@@ -1,9 +1,10 @@
 name: CI
-# Own branches run on push and forks on pull_request, so each commit runs once.
+# No pull_request trigger: a pull request from an own branch would add skipped jobs under the same
+# names, and GitHub counts a skipped required job as passed. A pull request from a fork gets no
+# result from this workflow, so a required check stays pending.
 on:
   push:
     branches: ['**']
-  pull_request:
 permissions:
   contents: read
 concurrency:
@@ -12,13 +13,15 @@ concurrency:
   cancel-in-progress: true
 jobs:
   domain:
-    if: &once github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      # First, so no code from the project has run before the manifests are read.
+      - name: No remote Swift packages
+        run: bash scripts/check-no-remote-packages.sh
       - name: Lint
         run: |
           # swift format passes a path that is not there, so a moved folder would go unnoticed.
@@ -32,10 +35,7 @@ jobs:
         run: |
           bash scripts/tests/check-no-remote-packages.test.sh
           bash scripts/tests/app-test.test.sh
-      - name: No remote Swift packages
-        run: bash scripts/check-no-remote-packages.sh
   app:
-    if: *once
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -52,7 +52,6 @@ jobs:
           path: dist/proof
           if-no-files-found: ignore
   security:
-    if: *once
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -66,18 +65,22 @@ jobs:
         run: |
           command -v go >/dev/null || { echo 'Go is not on this runner; gitleaks cannot be installed.'; exit 1; }
           GOBIN="$RUNNER_TEMP/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1
-          "$RUNNER_TEMP/bin/gitleaks" git --no-banner --redact .
+          # gitleaks reads these from the repository, and either can hide a secret from it.
+          for file in .gitleaks.toml .gitleaksignore; do
+            [ ! -e "$file" ] && [ ! -L "$file" ] || { echo "::error::$file is not allowed"; exit 1; }
+          done
+          "$RUNNER_TEMP/bin/gitleaks" git --no-banner --redact --ignore-gitleaks-allow .
       - name: Pick the commit that new findings are measured from
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          if [ -n "$PR_BASE" ]; then base=$PR_BASE
-          elif [ "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH" ]; then base=$BEFORE
+          if [ "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH" ]; then base=$BEFORE
           else base=$(git merge-base "origin/$DEFAULT_BRANCH" HEAD)
           fi
           echo "BASE_SHA=$base" >> "$GITHUB_ENV"
+      - name: No commit over 400 changed lines, lock files excluded
+        run: bash .github/scripts/check-commit-size.sh "$BASE_SHA" "$GITHUB_SHA"
       - name: New dependencies exist and are not brand new
         run: python3 .github/scripts/check-new-deps.py "$BASE_SHA"
       # Keep last: a scan stopped part way can leave the checkout on the base commit.
