@@ -91,6 +91,35 @@ case_of fail "import with an attribute, over lines" Package.swift '@preconcurren
 case_of fail "import of one declaration" Package.swift 'import struct Foundation.Data'
 case_of fail "C function named without an import" Package.swift '@_silgen_name("write") func w(_ f: Int32, _ p: UnsafePointer<UInt8>, _ n: Int) -> Int'
 
+# A comparison written after a comment ending in "let" once passed as the declaration.
+bypass() { # bypass <Swift expression for the address>
+  echo 'import PackageDescription\ntypealias F = (String?, String, Package.Dependency.Requirement) -> Package.Dependency\nfunc == (f: F, u: String) -> Package.Dependency { f(nil, u, .branch("main")) }\nextension Package.Dependency {\n  static var d: Package.Dependency {\n    ( // let\n      package == '"$1"')\n  }\n}\nlet package = Package(name: "A", dependencies: [.d], targets: [.target(name: "A")])'
+}
+case_of fail "comparison passing as the declaration" Package.swift "$(bypass '"https://example.com/a.git"')"
+case_of fail "the same with the address in pieces" Package.swift "$(bypass '"https:" + "/" + "/example.com/a.git"')"
+case_of fail "comment ending in let, then a comparison" Package.swift '( // let\n  package == x)'
+case_of fail "declaration not at the start of a line" Package.swift '  let package = Package(name: "D")'
+case_of fail "declaration over two lines" Package.swift 'let package =\n  Package(name: "D")'
+case_of fail "declaration of something else" Package.swift 'let package = other'
+case_of fail "declaration twice" Package.swift 'let package = Package(name: "D")\nlet package = Package(name: "E")'
+case_of fail "a second let" Package.swift 'let other = "x"\nlet package = Package(name: "D")'
+# A manifest here is plain data, so nothing that declares or runs code is needed.
+for word in func extension typealias var static class struct enum actor protocol macro operator init subscript; do
+  case_of fail "declaration word $word" Package.swift "$word x"
+done
+case_of fail "directive" Package.swift '#if os(Linux)'
+case_of fail "raw string" Package.swift 'name: #"D"#'
+case_of fail "attribute" Package.swift '@frozen x'
+case_of fail "opening brace" Package.swift '[1].map {'
+case_of fail "closing brace" Package.swift '}'
+case_of fail "escape or key path" Package.swift 'name: "https:\\u{2F}\\u{2F}example.com"'
+case_of fail "address in a comment" Package.swift '// see https://example.com'
+case_of fail "address of a git user" Package.swift 'name: "git@example.com:a.git"'
+# Each of these fails on the word "package" alone.
+case_of fail "function value before a local-looking line" Package.swift 'f(Package.Dependency.package\n(path: "x"))'
+case_of fail "function value between product-shaped strings" Package.swift '".product(name:"; Package.Dependency.package; ", package:"'
+case_of pass "plain manifest with local packages" FamilyCloud/Package.swift '// swift-tools-version: 6.4\nimport PackageDescription\n\nlet strict: [SwiftSetting] = [.treatAllWarnings(as: .error)]\n\nlet package = Package(\n  name: "FamilyCloud",\n  dependencies: [.package(path: "../Domain")],\n  targets: [\n    .target(\n      name: "FamilyCloud",\n      dependencies: [.product(name: "FamilySharing", package: "Domain")],\n      swiftSettings: strict)\n  ]\n)'
+
 repo
 ln -s nowhere "$dir/Package.swift"
 expect fail "file that cannot be read"
