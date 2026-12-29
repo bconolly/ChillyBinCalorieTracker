@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en-AU" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=393">
+<title>Food not recognised</title>
+<style>
+:root,
+[data-theme="light"] {
+  --surface: #f1efe9;
+  --surface-raised: #ffffff;
+  --surface-tint: #e7efec;
+  --ink: #14202b;
+  --ink-mute: #5b6671;
+  --line: #dfe3e2;
+  --edge: #14202b;
+  --accent: #2f7d6d;
+  --accent-deep: #235f53;
+  --on-accent: #ffffff;
+  --accent-text: #235f53;
+  --amber: #d9962b;
+  --amber-deep: #c07d12;
+  --on-amber: #14202b;
+  --amber-text: #7a4d06;
+  --pill-done-bg: #e3f1ee;
+  --pill-done-text: #1f5a4e;
+  --pill-open-bg: #fbeccf;
+  --pill-open-text: #7a4d06;
+  --focus: #14202b;
+  --code-bg: #14202b;
+  --code-text: #e8efee;
+  --shadow-hard: 6px 6px 0 #14202b;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 99px;
+  --space-card: 18px;
+  --border-hairline: 1px;
+  --border-control: 1.5px;
+  --border-strong: 3px;
+  --border-heavy: 3.5px;
+  --font-serif: Fraunces, Georgia, serif;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+[data-theme="dark"] {
+  --surface: #14202b;
+  --surface-raised: #1b2b39;
+  --surface-tint: #213a43;
+  --ink: #f1efe9;
+  --ink-mute: #9fb0bd;
+  --line: #2c3d4b;
+  --edge: #9fb0bd;
+  --accent-text: #6fc2af;
+  --amber-text: #d9962b;
+  --pill-done-bg: #1d3b3a;
+  --pill-done-text: #8fd3c2;
+  --pill-open-bg: #3a2f17;
+  --pill-open-text: #f0bd6a;
+  --focus: #d9962b;
+  --code-bg: #0a1118;
+  --shadow-hard: 6px 6px 0 #0a1118;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:393px;background:var(--surface);color:var(--ink);font:17px/1.35 var(--font-sans)}
+h1,h2,h3,.num{font-family:var(--font-serif);font-weight:600}
+h1{font-size:34px;line-height:1.15}h2{font-size:24px;line-height:1.2}h3{font-size:19px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;min-width:44px}
+button:focus-visible{outline:var(--border-strong) solid var(--focus)}
+.screen{width:393px;height:852px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.status{height:54px;padding:18px 0 0 40px;font-weight:600;flex:none}
+.nav{display:grid;grid-template-columns:90px 1fr 90px;align-items:center;min-height:44px;padding:0 8px;flex:none}
+.nav h3{text-align:center;grid-column:2;grid-row:1;white-space:nowrap}
+.link{color:var(--accent-text);font-weight:600;padding:0 8px}
+.nav .link{grid-row:1;grid-column:1;justify-self:start}
+.title{padding:4px 20px 8px;flex:none}
+.body{flex:1;min-height:0;padding:8px 20px;display:flex;flex-direction:column;gap:14px}
+.foot{padding:8px 20px 12px;display:flex;flex-direction:column;gap:6px;flex:none}
+.mute{color:var(--ink-mute);font-size:15px}
+.center{text-align:center}
+.btn{display:block;width:100%;min-height:52px;border-radius:var(--radius-md);font-weight:600}
+.primary{background:var(--accent);color:var(--on-accent)}
+.secondary{background:var(--surface-tint);color:var(--accent-text)}
+.btn:disabled{background:var(--line);color:var(--ink-mute)}
+.card{background:var(--surface-raised);border:var(--border-hairline) solid var(--line);border-radius:var(--radius-lg);padding:var(--space-card)}
+.list{padding:0 var(--space-card)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 0}
+.row+.row{border-top:var(--border-hairline) solid var(--line)}
+.row small{display:block;color:var(--ink-mute);font-size:15px}
+.seg{display:flex;background:var(--surface-tint);border-radius:var(--radius-md);padding:3px;gap:3px;flex:none}
+.seg button{flex:1;border-radius:var(--radius-sm);min-height:44px}
+.seg .on{background:var(--surface-raised);border:var(--border-control) solid var(--edge);font-weight:600}
+.stepper{display:flex;align-items:center;flex:none;gap:2px}
+.stepper button{width:44px;height:44px;background:var(--surface-tint);border-radius:var(--radius-md);font-size:24px;line-height:1}
+.stepper span{min-width:64px;text-align:center;font-weight:600;white-space:nowrap}
+.bar{height:12px;background:var(--line);border-radius:var(--radius-pill);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.big{font-size:40px;line-height:1.1}
+.tabs{display:flex;border-top:var(--border-hairline) solid var(--line);background:var(--surface-raised);padding:6px 8px 30px;flex:none}
+.tabs button{flex:1;font-size:15px;color:var(--ink-mute);border-radius:var(--radius-md)}
+.tabs .on{color:var(--accent-text);background:var(--surface-tint);font-weight:700}
+.sample{position:absolute;right:16px;top:20px;font-size:13px;color:var(--ink-mute)}
+.art{display:block;width:100%;height:auto}
+.hero{display:flex;justify-content:center;align-items:flex-end;flex:1;min-height:0}
+.hero .art{height:100%;width:100%}
+.photo{border-radius:var(--radius-lg);overflow:hidden;flex:none;line-height:0}
+.skel{background:var(--line);border-radius:var(--radius-sm);height:16px}
+.toggle{width:51px;height:31px;border-radius:var(--radius-pill);background:var(--ink-mute);position:relative;flex:none}
+.toggle:after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:var(--radius-pill);background:var(--surface-raised)}
+.toggle.on{background:var(--accent)}.toggle.on:after{left:22px}
+.val{display:flex;align-items:center;gap:8px;flex:none;font-size:15px;color:var(--ink-mute)}
+.val b{display:inline-block;width:28px;font-weight:600;color:var(--ink)}
+.dim{position:absolute;inset:0;background:var(--ink);opacity:.45}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:8px 20px 36px;display:flex;flex-direction:column;gap:14px}
+.field{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;background:var(--surface-raised);border:var(--border-control) solid var(--ink-mute);border-radius:var(--radius-md);padding:0 14px}
+</style>
+</head>
+<body>
+<main class="screen"><div class=status>12:30</div>
+<header class="nav"><button class=link>Cancel</button><h3>Check your meal</h3></header>
+<div class="body">
+<div class="photo"><svg viewBox="0 0 353 230" style="width:100%" role="img" aria-label="Your sample photo"><rect width="353" height="230" fill="#8c6a4f"/><g transform="translate(176,115.0) scale(1.0)"><circle r="130" fill="#fbfaf6"/><circle r="104" fill="#ecebe4"/>
+<g transform="translate(-42,-22)"><ellipse cx="-30" cy="0" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(20 -30 0)"/><ellipse cx="-16" cy="-18" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(-30 -16 -18)"/><ellipse cx="2" cy="-28" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(10 2 -28)"/><ellipse cx="18" cy="-14" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(50 18 -14)"/><ellipse cx="-18" cy="8" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(-10 -18 8)"/><ellipse cx="0" cy="-6" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(35 0 -6)"/><ellipse cx="14" cy="8" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(-40 14 8)"/><ellipse cx="-4" cy="20" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(15 -4 20)"/><ellipse cx="28" cy="2" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(5 28 2)"/><ellipse cx="-34" cy="-16" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(60 -34 -16)"/><ellipse cx="-8" cy="-36" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(-15 -8 -36)"/><ellipse cx="20" cy="28" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(25 20 28)"/><ellipse cx="-24" cy="26" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(-35 -24 26)"/><ellipse cx="32" cy="-28" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(40 32 -28)"/><ellipse cx="2" cy="38" rx="9" ry="5" fill="#fff" stroke="#d8d2bf" stroke-width="1.5" transform="rotate(-5 2 38)"/></g>
+<path d="M2 -52 C34 -78 82 -52 76 -18 C70 6 36 10 16 -4 C-4 -18 -12 -40 2 -52Z" fill="#c98a45"/><path d="M14 -44 L58 -16 M26 -56 L68 -30 M6 -30 L38 -8" stroke="#8a5527" stroke-width="6" stroke-linecap="round"/>
+<g transform="translate(-18,50)"><rect x="-5" y="2" width="11" height="20" rx="5" fill="#9ccc6b"/><circle cx="-10" cy="0" r="13" fill="#3f8f4a"/><circle cx="10" cy="-1" r="13" fill="#4a9d52"/><circle cx="0" cy="-11" r="13" fill="#57ad5a"/></g><g transform="translate(24,46)"><rect x="-5" y="2" width="11" height="20" rx="5" fill="#9ccc6b"/><circle cx="-10" cy="0" r="13" fill="#3f8f4a"/><circle cx="10" cy="-1" r="13" fill="#4a9d52"/><circle cx="0" cy="-11" r="13" fill="#57ad5a"/></g><g transform="translate(52,28)"><rect x="-5" y="2" width="11" height="20" rx="5" fill="#9ccc6b"/><circle cx="-10" cy="0" r="13" fill="#3f8f4a"/><circle cx="10" cy="-1" r="13" fill="#4a9d52"/><circle cx="0" cy="-11" r="13" fill="#57ad5a"/></g>
+<path d="M-62 28 Q-40 62 -6 76" fill="none" stroke="#f0d27a" stroke-width="7" stroke-linecap="round"/></g></svg></div>
+<div role="alert"><h2>Food not recognised</h2><p>Type in what you ate, or take another photo.</p></div>
+</div>
+<div class="foot" style="padding-bottom:30px"><button class="btn primary" >Type it in</button><button class="btn secondary" >Retake photo</button></div></main>
+</body>
+</html>
