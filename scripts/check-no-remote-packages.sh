@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Usage: check-no-remote-packages.sh [repository root]
 # The app has no third-party packages, and the CI dependency check cannot read Swift ones, so any
-# remote package fails here. Exit 0: none. Exit 1: found one. Exit 2: could not check.
+# remote package fails here, and so does any form that could hide one.
+# Exit 0: none. Exit 1: refused a file. Exit 2: could not check.
 set -uo pipefail
 root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
 list=$(mktemp)
@@ -20,9 +21,10 @@ perl -e '
   undef $/;
   for my $file (@files) {
     my ($base) = $file =~ m{([^/]*)\z};
-    my $kind = $base =~ /\APackage(\@swift-[0-9.]+)?\.swift\z/ ? "manifest"
-      : $base eq "Package.resolved" ? "resolved"
-      : $base =~ /\.pbxproj\z/ ? "project" : next;
+    # macOS volumes usually ignore case, so Xcode and SwiftPM find these however they are spelt.
+    my $kind = $base =~ /\APackage(\@swift-[0-9.]+)?\.swift\z/i ? "manifest"
+      : $base =~ /\APackage\.resolved\z/i ? "resolved"
+      : $base =~ /\.pbxproj\z/i ? "project" : next;
     my $text;
     if (open my $handle, "<", "$root/$file") { $text = <$handle> }
     if (!defined $text) { print "cannot read  $file\n"; $status = 2; next }
@@ -30,15 +32,23 @@ perl -e '
     my $remote;
     if ($kind eq "manifest") {
       $text =~ tr/`//d;
-      # Only the local forms are allowed, so a form not thought of here fails too.
-      $remote = $text =~ /\burl\s*:/
-        || $text =~ /\.\s*package\b(?!\s*:)(?!\s*\(\s*(name\s*:\s*"[^"]*"\s*,\s*)?path\s*:)/;
+      # Words are refused, comments and strings included, because reading Swift well enough to skip
+      # them is not worth it. The only uses of "package" let through are the declaration of the
+      # manifest itself, a local dependency and a product of one.
+      my $name = qr/"[^"\\]*"/;
+      $text =~ s/\blet\s+package\s*=//g;
+      $text =~ s/\.\s*product\s*\(\s*name\s*:\s*$name\s*,\s*package\s*:\s*$name/ /g;
+      $remote = $text =~ /\b(url|binaryTarget)\b/
+        || $text =~ /\bpackage\b(?!\s*\(\s*(name\s*:\s*$name\s*,\s*)?path\s*:)/;
     } elsif ($kind eq "resolved") {
       $remote = $text !~ /"pins"\s*:\s*\[\s*\]/ || $text =~ /repositoryURL/;
     } else {
-      $remote = $text =~ /XCRemoteSwiftPackageReference|repositoryURL/;
+      # Only the format Xcode writes is read, with no escape that could spell a name another way.
+      (my $plain = $text) =~ s/\\["\\nt]//g;
+      $remote = index($text, q{// !$*UTF8*$!}) != 0 || $plain =~ /\\/
+        || $text =~ /XCRemoteSwiftPackageReference|repositoryURL/;
     }
-    if ($remote) { print "remote package  $file\n"; $status ||= 1 }
+    if ($remote) { print "remote package, or a form that could hide one  $file\n"; $status ||= 1 }
   }
   if (!$checked && !$status) { print "no package or project files to check\n"; $status = 2 }
   print "$checked package and project files checked, none remote\n" unless $status;

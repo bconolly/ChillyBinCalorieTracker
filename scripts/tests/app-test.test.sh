@@ -22,4 +22,9 @@ expect 2 "needs a Mac" "refuses to run off a Mac" Linux 0
 expect 65 "fake xcodebuild test" "passes a test failure on" Darwin 65
 expect 0 "OS=27.0" "names the simulator OS" Darwin 0
 
+mkdir -p "$work/repo/dist/proof"
+touch "$work/repo/dist/proof/stale.png"
+expect 0 "fake xcodebuild test" "runs over an earlier run" Darwin 0
+if [[ -e $work/repo/dist/proof/stale.png ]]; then echo "FAIL clears earlier screenshots"; failed=1; else echo "ok   clears earlier screenshots"; fi
+
 exit "$failed"
