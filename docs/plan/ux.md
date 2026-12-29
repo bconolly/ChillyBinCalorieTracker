@@ -61,19 +61,22 @@ Sprig
 
 Family
 - AC-24: A child sees only Sprig, play actions and celebrations. No calories, food, weight, goals or wording that implies them appears.
-- AC-25: A child's device receives no calorie, food, weight or goal data, checked by a test on the shared data.
+- AC-25: No family member's device receives calorie, food, weight or goal data, checked by a test on the shared data.
 - AC-26: Play actions match what Sprig has at its stage.
-- AC-27: An adult sees Sprig and celebrations, plus only what the tracker switched on for that person (Calories, Meals and photos, Weight and goal). Every option starts off, and a child has no options.
+- AC-27: An adult family member sees Sprig and celebrations. In version one no calories, meals, photos, weight or goals are shared with them.
 - AC-28: An adult can send a cheer, after which the button reads "Cheer sent". The tracker sees who cheered.
-- AC-29: The tracker can invite a person, mark them Child or Adult, and remove them. Removing them or switching an option off stops further access.
+- AC-29: The tracker can invite a person, mark them Child or Adult, and remove them. Removing them stops further access.
 - AC-30: Each adult can have their own goal and Sprig, and each person's data is separate.
 
 Data and look
 - AC-31: The app works with no network connection, apart from photo analysis that needs Apple's servers and family updates.
-- AC-32: Data is kept on the phone, and is restored from iCloud on a new iPhone signed in to the same Apple Account.
+- AC-32: Data is kept on the phone and is included in the iPhone's own backup, so restoring a backup to a new iPhone brings it back. The app itself stores no health information in iCloud: only Sprig, celebrations, cheers and family membership go there.
 - AC-33: Text contrast is at least 4.5:1, body text is at least 15pt and every touch target is at least 44pt.
 - AC-34: The app uses one iPhone portrait layout with standard controls, and a tab bar with an icon and word for Today, Family and Goal.
 - AC-35: Text is in Australian English and dates are dd/mm/yyyy.
+
+Deferred
+- AC-36: The tracker can choose, per adult, to share Calories, Meals and photos, or Weight and goal. Every option starts off. Deferred by the owner on 29/12/2026 until Apple says whether this data may be shared through iCloud.
 
 ## Success measures
 The four-week measures in `intent.md` are checked with the owner's family after release, not by a build test.
