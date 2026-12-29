@@ -48,7 +48,7 @@ What a run of `.github/workflows/runner-check.yml` showed on 29/12/2026 (attempt
 | Question | Result |
 |---|---|
 | Xcode 27 with an iOS 27 SDK on `xcode-27` | Yes: macOS 27.0.1, default Xcode 27.1 (27A9275), iOS 27.1 simulator SDK |
-| An available iPhone simulator on iOS 27 | Yes: including iPhone 17 on iOS 27.0. No iPhone 16 is listed. |
+| An available iPhone simulator on iOS 27 | Yes: including iPhone 17 on iOS 27.0. No iPhone 16 is listed. iOS 27.1, the default SDK, has only the iPhone Duo simulator, so app tests name iPhone 17 with `OS=27.0`. |
 | `swift --version` and `swift format --version` on `xcode-27` | Apple Swift 6.4. `swift format` is present and prints `main` as its version. |
 | `swift` and `swift format` on `ubuntu-24.04` | Both present: Swift 6.4.3, `swift format` 6.4.3 |
 
