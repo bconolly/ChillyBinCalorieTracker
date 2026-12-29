@@ -16,10 +16,12 @@ expect() { # expect <pass|fail> <case name>, run against $dir
 
 case_of() { # case_of <pass|fail> <name> <file> <content>
   repo
+  local file
+  printf -v file '%b' "$3"
   # A clean manifest beside it, so a file that is skipped cannot fail a case as "nothing to check".
-  mkdir -p "$dir/clean" "$dir/$(dirname "$3")"
+  mkdir -p "$dir/clean" "$dir/$(dirname "$file")"
   echo '// clean' >"$dir/clean/Package.swift"
-  printf '%b\n' "$4" >"$dir/$3"
+  printf '%b\n' "$4" >"$dir/$file"
   expect "$1" "$2"
 }
 
@@ -57,6 +59,37 @@ case_of fail "unicode escape in the project" App/A.xcodeproj/project.pbxproj "$h
 case_of fail "octal escape in the project" App/A.xcodeproj/project.pbxproj "$header"'isa = "XC\\122emoteSwiftPackageReference";'
 case_of fail "needless escape in the project" App/A.xcodeproj/project.pbxproj "$header"'isa = "XC\\RemoteSwiftPackageReference";'
 case_of pass "ordinary escapes in the project" App/A.xcodeproj/project.pbxproj "$header"'shellScript = "echo \\"a\\"\\n\\\\t";'
+
+# Strings that look like the two halves of a product can have code between them.
+top='let u = "https://example.com/a.git"\nlet v: Version = "1.0.0"\n'
+end='\nlet package = Package(name: "A", dependencies: [d], targets: [.target(name: "A")])'
+case_of fail "dependency between product-shaped strings" Package.swift "$top"'let a = ".product(name:"; let d = Package.Dependency.package(url: u, from: v); let b = ", package:"; let c = ""'"$end"
+case_of fail "dependency between product-shaped strings over lines" Package.swift "$top"'let a = ".product(name: "\nlet d =\nPackage.Dependency.package(url: u, branch: "main")\nlet b = ", package: "\nlet c = "x"'"$end"
+case_of fail "dependency on its own line between product-shaped strings" Package.swift "$top"'let a = ".product(name: "\nlet d =\nPackage.Dependency.package(url: u, from: v)\nlet b = ", package: "\nlet c = "x"'"$end"
+case_of fail "binary target between product-shaped strings" Package.swift 'let a = ".product(name: "; let t = Target.binaryTarget; let b = ", package: "; let c = ""'
+case_of fail "function between product-shaped strings" Package.swift 'let a = ".product(name:"; let f = Package.Dependency.package; let b = ", package:"; let c = ""'
+case_of fail "hyphen in a product word" Package.swift '.product(name: "A", package: "a-b")'
+case_of fail "dot in a path package name" Package.swift '.package(name: "a.b", path: "../D")'
+case_of pass "product on its own" Package.swift '.product(\n  name: "A_1",\n  package: "D_2")'
+case_of fail "look-alike letter in a manifest name" "P\xd0\xb0ckage.swift" '// nothing'
+case_of fail "long s in a manifest extension" "Package.\xc5\xbfwift" '// nothing'
+case_of fail "Kelvin sign in a manifest name" "Pac\xe2\x84\xaaage.swift" '// nothing'
+case_of fail "non-ASCII resolved file" "D/Packag\xc3\xa9.RESOLVED" '{ "pins" : [ ] }'
+case_of fail "non-ASCII project file" "A.xcodeproj/proj\xc3\xa9ct.pbxproj" "$header"
+case_of pass "non-ASCII name of another kind" "caf\xc3\xa9.md" 'x'
+
+# A function named without its bracket on the same line is a value, and can be the remote overload.
+value='let f: (String?, String, Package.Dependency.Requirement) -> Package.Dependency = Package.Dependency.package'
+call='\nlet d = f(nil, "https://" + "example.com/a.git", .branch("main"))'
+case_of fail "function value, then a local-looking line" Package.swift "$value"'\n(path: "x", 1)'"$call"
+case_of fail "function value, comment then line" Package.swift "$value"' // x\n(path: "x", 1)'"$call"
+case_of fail "function value, carriage return" Package.swift "$value"'\r(path: "x", 1)'"$call"
+# A manifest is a program: one that can reach the system can write its own description.
+case_of pass "the manifest's own import" Package.swift 'import PackageDescription\n_ = 1'
+case_of fail "import of another module" Package.swift 'import PackageDescription\nimport Foundation'
+case_of fail "import with an attribute, over lines" Package.swift '@preconcurrency import\n  Glibc'
+case_of fail "import of one declaration" Package.swift 'import struct Foundation.Data'
+case_of fail "C function named without an import" Package.swift '@_silgen_name("write") func w(_ f: Int32, _ p: UnsafePointer<UInt8>, _ n: Int) -> Int'
 
 repo
 ln -s nowhere "$dir/Package.swift"
