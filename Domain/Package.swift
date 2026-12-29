@@ -13,7 +13,7 @@ let package = Package(
   targets: [
     .target(name: "FamilySharing", swiftSettings: strict),
     .target(name: "Tracking", dependencies: ["FamilySharing"], swiftSettings: strict),
-    .target(name: "TestSupport", swiftSettings: strict),
+    .target(name: "TestSupport", dependencies: ["Tracking"], swiftSettings: strict),
     .testTarget(
       name: "TrackingTests", dependencies: ["Tracking", "TestSupport"], swiftSettings: strict),
     .testTarget(

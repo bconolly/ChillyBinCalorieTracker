@@ -41,6 +41,6 @@ public func checkProperty(
   return true
 }
 
-private func report(_ line: String) {
+func report(_ line: String) {
   FileHandle.standardError.write(Data((line + "\n").utf8))
 }
