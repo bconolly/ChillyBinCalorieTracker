@@ -261,3 +261,197 @@ Plain values passed in the app within one transaction. No event bus.
 - Liveness and readiness endpoints: n/a, the project serves no API.
 - Failures never block logging. The family screen shows the last Sprig received.
 
+## New acceptance criteria
+Not in the agreed `ux.md`. Add them there once the owner agrees.
+
+- AC-37: On the Goal tab, a person can record their weight now with a standard picker. It shows the last weight and its date, and drives milestones. (D-2)
+- AC-38: Tapping a meal on Today lets the person change or delete it. Sprig loses nothing. (D-2)
+- AC-39: Every photo, label and CloudKit call ends within its time limit and leaves a usable screen.
+- AC-40: Only calls that are safe to repeat are retried, at most three tries with jitter. PCC is not called again on a day its limit was reported.
+- AC-41: A goal weight below the healthy range for the person's height cannot be saved, and the app suggests seeing a doctor. (D-4)
+- AC-42: What the family sees never says whether growth came from logging, a target or weight, and carries no date. (D-3)
+
+Three smaller gaps are filled with standard controls:
+- "Your name" on the first invite sheet, for "Alex's Sprig".
+- A kJ switch on the Goal tab.
+- A form with a name and calories behind "Type it in".
+
+## How to run it
+- **Boot:** `bash scripts/app-test.sh` builds the app and runs it in an iPhone simulator. It needs a Mac with Xcode 27 or the CI macOS runner.
+- **Flow:** open the app, tap Log a meal, tap Type it in, enter "Toast" and 250 Cal, tap Save meal. Today shows 250 Cal, Toast and Sprig.
+- **Proof:** `dist/proof/s1-today.png`, uploaded by CI as the artifact `proof`.
+
+## Commands
+Proposed for the Project section of `CLAUDE.md`, which the owner updates.
+
+| Line | Command | Runs on |
+|---|---|---|
+| Test | `swift test --package-path Domain` | Linux or Mac |
+| App tests | `bash scripts/app-test.sh` (wraps `xcodebuild test`) | Mac only |
+| Lint | `swift format lint --strict --recursive Domain App FamilyCloud` | Linux or Mac |
+
+- Warnings are treated as errors in both builds.
+- `swift format` should come with the Swift toolchain, so there is nothing to install (**to verify** in T1.1).
+- Whether cloud build sessions can install Swift has not been checked. If not, domain tests run in CI on Linux.
+- Property tests use a small seeded random generator (about 10 lines) inside Swift Testing. Each runs 500 cases and prints the seed on failure. This avoids an unverified dependency, at the cost of no automatic shrinking of failing cases.
+
+## CI and deployment
+- New `.github/workflows/ci.yml` with three jobs: **domain** (Linux: lint, tests), **app** (macOS: build, tests, screenshots), **security** (gitleaks, hidden characters, Semgrep). `docs/security-checks.md` describes a `ci.yml`, but the repository does not have one yet.
+- The existing dependency check does not read Swift packages. CI therefore fails on any remote package in a `Package.swift` or the Xcode project.
+- Pull request jobs get a read-only token and no secrets, because the repository is public.
+- To the phone: from Xcode on the owner's Mac at first, then TestFlight once enrolled. No signing key goes into GitHub unless D-5 says there is no Mac.
+- Real meal photos, weights and family names never go into the repository.
+
+## Cost
+
+| Item | Cost | Source |
+|---|---|---|
+| Apple Developer Program | 99 USD a year | `research.md`, Cost |
+| CloudKit | No charge expected: up to 1 PB per app with membership | `research.md`, Cost |
+| PCC | No API cost for eligible developers | `research.md`, Photo analysis |
+| CI | Free while the repository is public. If private, macOS is 0.062 USD a minute beyond any allowance. | `research.md`, Cost |
+| Food table | unknown until the licence is checked in T5.2 | |
+| Dietitian check before public release | unknown | |
+
+## Only the owner can do these
+
+| | Job | Blocks |
+|---|---|---|
+| O-1 | Turn on the Actions policy for `check.yml`, make checks required, and merge CI changes | S1 |
+| O-2 | Install the app on your iPhone from Xcode | Trying S1 to S5 on the phone, and T2.1 |
+| O-3 | Weigh and photograph 20 real meals. Keep the photos off GitHub. | T2.1, and so S5 |
+| O-4 | Enrol in the Apple Developer Program (done, 29/12/2026) | O-5, O-6, O-8, all of S6 |
+| O-5 | Join the Small Business Program (applied 29/12/2026) | O-6 |
+| O-6 | Request the PCC entitlement | T5.1 and T5.6. The rest of S5 works without it. |
+| O-7 | Lend a second iPhone with a child's Apple Account for a short test | T6.1, and so the rest of S6 |
+| O-8 | Set up TestFlight | Family members trying S6 |
+| O-9 | Ask App Review whether calorie and weight data may go through iCloud, and whether the iPhone's own backup counts | AC-36 and public release |
+| O-10 | Dietitian check, privacy policy and store listing that does not target children | Public release |
+
+Request O-6 early, because Apple's approval times are unknown.
+
+## Slices and tasks
+Spikes answer a question and write findings to `research.md`. Their code is not shipped.
+
+### S1 Walking skeleton
+Try it: type in a meal and see it on Today with Sprig.
+
+| Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
+|---|---|---|---|---|---|---|
+| T1.1 | Spike: CI runner check | S1 | AC-34 | `.github/workflows/runner-check.yml`, `docs/plan/research.md` | 60 | n/a: no logic, only checks for Xcode 27, an iPhone simulator and swift format |
+| T1.2 | Project and CI | S1 | AC-34 | `.github/workflows/ci.yml`, `Domain/Package.swift`, `App/ChillyBin.xcodeproj/project.pbxproj`, `App/ChillyBin/ChillyBinApp.swift`, `scripts/app-test.sh`, `scripts/check-no-remote-packages.sh`, `.gitignore` | 390 | n/a: configuration only |
+| T1.3 | Energy, meals and dates | S1 | AC-9, AC-35 | `Domain/Sources/Tracking/Energy.swift`, `Domain/Sources/Tracking/Meal.swift`, `Domain/Sources/Tracking/LocalDay.swift`, `Domain/Sources/TestSupport/SeededGenerator.swift`, `Domain/Tests/TrackingTests/EnergyTests.swift` | 300 | Whole Cal to kJ and back is unchanged; a day's total equals the sum of its meals in any order; parsing typed numbers never crashes on any text |
+| T1.4 | Phone store | S1 | AC-31, AC-32 | `Domain/Sources/Tracking/TrackerStore.swift`, `App/ChillyBin/Adapters/SwiftDataStore.swift`, `App/Tests/SwiftDataStoreTests.swift` | 320 | What is saved is what is read back after reopening; a failed commit changes nothing; CloudKit sync is off; the store is not excluded from backup |
+| T1.5 | Today and typed meal | S1 | AC-9, AC-31, AC-33, AC-35 | `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `App/ChillyBin/Theme.swift`, `App/Tests/UI/TypedMealFlowTests.swift`, `App/Tests/ThemeTests.swift` | 380 | Every text and background colour pair is at least 4.5:1. The flow test writes the proof screenshot. |
+
+If T1.1 finds no Xcode 27 on GitHub's runners, stop and tell the owner. The fallback is running the app tests on the owner's Mac.
+S1 is reviewed per task, because it sets up CI.
+
+### S2 Goals
+Try it: set a goal in under two minutes and see calories against your target.
+
+| Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
+|---|---|---|---|---|---|---|
+| T2.1 | Spike: photo accuracy | S2 | AC-12 | `Spikes/PhotoAccuracy`, `docs/plan/research.md` | 300 | n/a: throwaway measurement on the owner's phone, on-device model only |
+| T2.2 | Check the health numbers | S2 | AC-4, AC-5, AC-41 | `docs/plan/research.md` | 40 | n/a: sources only, for every figure marked to verify against T2.2 |
+| T2.3 | Target calculator | S2 | AC-4, AC-5 | `Domain/Sources/Tracking/Rules.swift`, `Domain/Sources/Tracking/TargetCalculator.swift`, `Domain/Tests/TrackingTests/TargetCalculatorTests.swift` | 260 | Never below 1,200 for any valid person; more activity never lowers it; a lose target is never above a gain target for the same person |
+| T2.4 | Goal rules | S2 | AC-2, AC-3, AC-5, AC-41 | `Domain/Sources/Tracking/Goal.swift`, `Domain/Tests/TrackingTests/GoalTests.swift` | 280 | Only listed moves are possible; equal weights, age under 18 and any target below 1,200 are always refused |
+| T2.5 | About you screen | S2 | AC-1, AC-2, AC-7, AC-33 | `App/ChillyBin/Screens/AboutYouScreen.swift`, `App/ChillyBin/Adapters/SwiftDataStore.swift`, `App/Tests/UI/AboutYouTests.swift` | 340 | n/a: screen only, rules tested in T2.4 |
+| T2.6 | Goal screen | S2 | AC-3, AC-4, AC-5, AC-6, AC-7, AC-33 | `App/ChillyBin/Screens/GoalScreen.swift`, `App/Tests/UI/GoalFlowTests.swift` | 340 | n/a: screen only. The flow test writes a screenshot. |
+| T2.7 | Today against target, and kJ | S2 | AC-8, AC-19, AC-34 | `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/GoalScreen.swift`, `Domain/Sources/Tracking/Energy.swift`, `App/Tests/UI/TodayTests.swift` | 300 | Changing unit never changes stored energy |
+| T2.8 | Change or delete a meal | S2 | AC-38 | `Domain/Sources/Tracking/EditMeal.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `Domain/Tests/TrackingTests/EditMealTests.swift` | 260 | Only the chosen meal changes; deleting asks first; the total always equals what is left |
+
+T2.1 looks up table energies by hand, because the bundled table comes in T5.2. A delay in T2.1 holds up S5, not the rest of S2.
+The owner times AC-7 on the phone.
+S2 is reviewed per task, because T2.8 deletes a person's data.
+
+### S3 Sprig grows
+Try it: log for two days and watch Sprig sprout. Record a weight and celebrate a milestone.
+
+| Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
+|---|---|---|---|---|---|---|
+| T3.1 | Growth rules | S3 | AC-20, AC-22, AC-23, AC-26 | `Domain/Sources/Tracking/Growth.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/GrowthTests.swift` | 300 | Points, stage and items never go down for any run of events; a milestone always moves up a stage or adds three items; every play action uses something Sprig has |
+| T3.2 | Day points | S3 | AC-20, AC-22, AC-23 | `Domain/Sources/Tracking/DayLedger.swift`, `App/ChillyBin/Adapters/SwiftDataStore.swift`, `Domain/Tests/TrackingTests/DayLedgerTests.swift`, `App/Tests/SwiftDataStoreTests.swift` | 340 | A date earns each award at most once, in any order and with any clock change; an over-target day still earns 2; a store from S2 opens with every meal |
+| T3.3 | Sprig drawings | S3 | AC-8, AC-22, AC-26 | `App/ChillyBin/Assets.xcassets/Sprig`, `App/ChillyBin/Screens/SprigView.swift`, `App/Tests/SprigViewTests.swift` | 380 | Every stage and any number of garden items has a drawing |
+| T3.4 | Weigh-ins and milestones | S3 | AC-21, AC-23, AC-37 | `Domain/Sources/Tracking/WeighIn.swift`, `Domain/Sources/Tracking/Goal.swift`, `App/ChillyBin/Adapters/SwiftDataStore.swift`, `Domain/Tests/TrackingTests/WeighInTests.swift` | 320 | Each quarter counts once per goal whatever the weight does; losing and gaining mirror each other; weigh-in and growth save together or not at all |
+| T3.5 | Record weight | S3 | AC-33, AC-37 | `App/ChillyBin/Screens/GoalScreen.swift`, `App/ChillyBin/Screens/WeighInSheet.swift`, `App/Tests/UI/WeighInTests.swift` | 240 | n/a: screen only, rules tested in T3.4 |
+| T3.6 | Celebrations | S3 | AC-21, AC-22, AC-23, AC-33 | `App/ChillyBin/Screens/CelebrationScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/UI/CelebrationTests.swift` | 300 | n/a: screen only. The flow test writes a screenshot. |
+
+Review: S3 once per slice, the tasks share one set of growth rules and none touches access, CI, deletion or outside accounts
+
+### S4 Labels
+Try it: photograph a food label and save the meal, with no network.
+
+| Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
+|---|---|---|---|---|---|---|
+| T4.1 | Label parser and checks | S4 | AC-17 | `Domain/Sources/Tracking/LabelParser.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/LabelParserTests.swift` | 380 | Never crashes on any text; a generated label reads back to its own numbers; a number that fails a check is never offered as confirmed |
+| T4.2 | Draft states | S4 | AC-14, AC-16 | `Domain/Sources/Tracking/MealDraft.swift`, `Domain/Tests/TrackingTests/MealDraftTests.swift` | 260 | Only Saved produces a meal; late answers to a discarded draft change nothing; only listed moves are possible |
+| T4.3 | Label text reader | S4 | AC-17, AC-18, AC-39 | `App/ChillyBin/Adapters/VisionLabelReader.swift`, `Domain/Sources/FamilySharing/TimeLimit.swift`, `App/Tests/VisionLabelReaderTests.swift` | 220 | Every call ends by its time limit |
+| T4.4 | Camera and capture screen | S4 | AC-10, AC-33 | `App/ChillyBin/Adapters/CameraPhotoSource.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/CaptureTests.swift` | 360 | n/a: camera and screen only. With camera access refused, Type it in still works. |
+| T4.5 | Label result screen | S4 | AC-14, AC-16, AC-17, AC-33 | `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/Tests/UI/LabelFlowTests.swift` | 340 | n/a: screen only. The flow test writes a screenshot. |
+
+The Food side of the capture switch appears in S5, which completes AC-10.
+S4 is reviewed per task, because it asks for camera permission.
+
+### S5 Food photos
+Try it: photograph dinner, fix a portion and save it.
+
+| Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
+|---|---|---|---|---|---|---|
+| T5.1 | Spike: photos on PCC | S5 | AC-18 | `Spikes/PhotoAccuracy`, `docs/plan/research.md` | 120 | n/a: throwaway. Does PCC accept images, and is it better on the T2.1 meals? |
+| T5.2 | Food table | S5 | AC-12 | `docs/plan/research.md`, `scripts/build-food-table.py`, `Domain/Sources/Tracking/Resources/foods.json`, `Domain/Tests/TrackingTests/FoodTableTests.swift` | 390 | Every row has a unique name and energy between 0 and 3,700 kJ per 100 g |
+| T5.3 | Match foods and portions | S5 | AC-12, AC-13 | `Domain/Sources/Tracking/FoodMatcher.swift`, `Domain/Sources/Tracking/Portion.swift`, `Domain/Tests/TrackingTests/FoodMatcherTests.swift` | 320 | Total equals the sum of items after any edits; a bigger portion never has less energy; any model answer is cut to the limits without crashing |
+| T5.4 | On-device recogniser | S5 | AC-18, AC-31, AC-39 | `App/ChillyBin/Adapters/OnDeviceFoodRecogniser.swift`, `App/Tests/FoodRecogniserTests.swift` | 260 | Every call ends by its time limit |
+| T5.5 | Photo result screen | S5 | AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-33 | `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 390 | n/a: screen only. The flow test checks three taps and writes a screenshot. |
+| T5.6 | PCC and daily limit | S5 | AC-16, AC-18, AC-39, AC-40 | `App/ChillyBin/Adapters/PCCFoodRecogniser.swift`, `Domain/Sources/Tracking/RecogniserPolicy.swift`, `Domain/Tests/TrackingTests/RecogniserPolicyTests.swift` | 320 | PCC is never called before the on-device model, more than once per photo, or again on a day its limit was reported |
+
+T5.2 checks the food data licence first and stops if it does not allow use in an app that will be sold. If T2.1 favours the model's own estimate, T5.2 is dropped and T5.3 is replanned.
+T5.6 goes ahead only if T5.1 shows PCC accepts images. Otherwise photos stay on-device and the owner is told. The owner times AC-11 on the phone.
+S5 is reviewed per task, because it sends photos outside the phone and uses an entitlement.
+
+### S6 Family
+Try it: invite your family, let the kids play with Sprig and get a cheer.
+
+| Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
+|---|---|---|---|---|---|---|
+| T6.1 | Spike: child accepts a share | S6 | AC-24, AC-29 | `Spikes/FamilyShare`, `docs/plan/research.md` | 250 | n/a: throwaway, on real phones. Can a child's Apple Account accept? Can a single-use link carry the role? Can a member raise their own permission? |
+| T6.2 | What the family receives | S6 | AC-25, AC-27, AC-42 | `Domain/Sources/FamilySharing/FamilySnapshot.swift`, `Domain/Sources/Tracking/FamilySnapshot+Growth.swift`, `Domain/Tests/FamilySharingTests/FamilySnapshotTests.swift` | 240 | Encodes and decodes unchanged; only version, name and level are ever present; level never goes down as Sprig grows; any two trackers at the same level and name send identical data |
+| T6.3 | Roles and members | S6 | AC-24, AC-29 | `Domain/Sources/FamilySharing/Role.swift`, `Domain/Sources/FamilySharing/Member.swift`, `Domain/Tests/FamilySharingTests/MemberTests.swift` | 260 | Any unknown permission gives Child; only listed moves are possible; Removed is reached only after confirmation |
+| T6.4 | Publish and fetch | S6 | AC-25, AC-30, AC-31, AC-39, AC-40 | `FamilyCloud/Package.swift`, `FamilyCloud/Sources/FamilyCloud/CloudKitFamilyShare.swift`, `Domain/Sources/FamilySharing/RetryPolicy.swift`, `FamilyCloud/Tests/FamilyCloudTests/RecordMappingTests.swift`, `App/ChillyBin.xcodeproj/project.pbxproj` | 390 | Record keys are exactly the allowed list; never more than 3 tries; waits stay within the cap; every call ends by its time limit |
+| T6.5 | Invite and remove | S6 | AC-29, AC-34, AC-39 | `FamilyCloud/Sources/FamilyCloud/CloudKitInvites.swift`, `App/ChillyBin/Screens/FamilyScreen.swift`, `App/ChillyBin/Screens/InviteSheet.swift`, `App/Tests/UI/InviteTests.swift` | 390 | A failed remove never shows as removed |
+| T6.6 | Child view | S6 | AC-24, AC-26, AC-33, AC-42 | `App/ChillyBin/Screens/ChildScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/UI/ChildViewTests.swift` | 340 | No text in the child view contains a word from the calorie, food, weight or goal list, at any level |
+| T6.7 | Adult view and cheers | S6 | AC-27, AC-28, AC-30, AC-33, AC-42 | `App/ChillyBin/Screens/FamilyMemberScreen.swift`, `FamilyCloud/Sources/FamilyCloud/CloudKitCheers.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/Tests/UI/CheerTests.swift` | 390 | At most one cheer per adult per level; "Cheer sent" shows only after CloudKit confirms |
+
+Tests use the in-memory share, never a real iCloud account. After T6.7 the owner checks invite, cheer and remove on two real phones.
+If a child's account cannot accept a share, stop after T6.1. The likely fallback is a child view opened on a parent's phone.
+S6 is reviewed per task, because it covers roles, access and real accounts.
+
+### Criteria that span slices
+- AC-33 and AC-35 apply to every screen as it is built.
+- AC-34 completes in S6 with the Family tab. AC-10 completes in S5.
+- AC-31 is checked again in S5 and S6 with the network off.
+- The restore half of AC-32 is an owner check on a real phone before public release.
+- AC-36 is deferred by the owner until Apple answers O-9.
+
+## Left out, not needed yet
+- Our own server or accounts: Apple's services cover version one.
+- CKSyncEngine: a tracker publishes one small record.
+- Push notifications and weigh-in reminders: no criterion asks for them.
+- Stored meal photos: no agreed screen shows them.
+- Logging to a past day: no criterion asks for it.
+- Weight charts and history: no criterion asks for them.
+- Apple Health: no criterion asks for it.
+- Third-party packages, including for property tests.
+- An abstraction for other AI providers: Apple only, by decision.
+- Payments: the owner will charge later, and nothing here prevents it.
+- AC-36 adult sharing: its second share is described above, not built.
+
+## Open questions for the owner
+
+| | Question | Recommendation |
+|---|---|---|
+| D-1 | Where should calories in a food photo come from? | A food table on the phone, unless the 20-meal test clearly favours the model |
+| D-2 | The mockups have no way to record weight later, or to fix a saved meal. Add both? | Yes. Milestones cannot work without weigh-ins. |
+| D-3 | What should family see when you reach a weight milestone? | "Alex's Sprig grew", with no date or reason |
+| D-4 | Should the app refuse a goal weight below the healthy range for your height? | Yes, using BMI 18.5 once checked against a source |
+| D-5 | Do you have a Mac that runs Xcode 27? | If so, install from it first and keep signing keys out of GitHub |
