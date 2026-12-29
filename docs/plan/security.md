@@ -7,7 +7,7 @@ Confirmed by the owner on 29/12/2026.
 - The app has no accounts, passwords or sign-in of its own. A person using it alone never signs in.
 - Family sharing uses the Apple Account already signed in on each iPhone, through iCloud. Apple handles its password and two-factor authentication.
 - Social logins do not apply.
-- Health data on the phone is encrypted by iOS whenever the phone is locked. There is no separate app lock.
+- Health data on the phone is encrypted by iOS whenever the phone is locked. The person can also turn on "Require Face ID", with the iPhone passcode as the fallback. The owner asked for this on 29/12/2026.
 
 ## Authorisation
 
@@ -70,6 +70,7 @@ Fill this in at the architecture step, before the approval gate. Use one row per
 | Phone to Private Cloud Compute | Denial of service | 15 s limit, one call per photo, none after the daily limit is reported. Typed entry always works. | Policy properties (T5.6) | open, planned |
 | Photo or label to app | Tampering | Text in a photo could try to steer the model. Its answer is limited in count, length and range, it has no tools, and the person confirms before saving. | Limit properties (T5.3), label checks (T4.1), draft state tests (T4.2) | open, planned |
 | App to phone storage | Information disclosure | Complete file protection. Photos are not stored. Health values, names and invite links are never logged. | File protection test (T1.4), review of log calls in every task | open, planned |
+| Person holding the unlocked phone to app | Information disclosure | Optional Face ID lock on opening and after one minute away. Contents are covered in the app switcher. Without the switch, anyone holding the unlocked phone can see the data. | App lock properties and a screen test (T2.9) | open, planned |
 | App to phone storage | Tampering and loss | Each change saves completely or not at all. A store that will not open is never deleted. Older stores must still open. | Store tests (T1.4, T3.2) | open, planned |
 | Phone to iPhone backup | Information disclosure | Health data is in the iPhone's own backup by the owner's choice. Whether Apple's iCloud rule covers it is unanswered. | Owner asks App Review (O-9) before public release | open, owner |
 | Pull request to CI | Elevation of privilege | Read-only token, no secrets, actions pinned by commit, workflow changes merged only by the owner | Workflow review (T1.2) | open, planned |

@@ -42,6 +42,7 @@ The first three hold or derive from health data and share one package target, `T
 | `FoodRecogniser` | image to proposed foods and grams | on-device model, and PCC | scripted answers |
 | `LabelTextReader` | image to lines of text | Vision | scripted lines |
 | `FamilyShare` | publish, fetch, invite, remove, cheer | CloudKit | in memory |
+| `DeviceUnlock` | can this phone check its owner; check now | Face ID with the passcode as fallback | scripted answers |
 | `Clock` | now, and today's local date | system | fixed |
 
 There is no scheduler port because nothing runs in the background. Day-end work happens when the app opens.
@@ -154,6 +155,16 @@ End states: Saved (outcome met) and Discarded. A late answer to a discarded draf
 | Removing | call fails | Removing, tried again, shown as "Removing" |
 
 End state: Removed (access ended). The app never says Removed before CloudKit confirms it.
+
+**App lock**, used only when the Face ID switch is on
+
+| State | Event | Next |
+|---|---|---|
+| Locked | Face ID or passcode succeeds | Unlocked |
+| Locked | check fails or is cancelled | Locked, with a button to try again |
+| Unlocked | app reopened, or back after more than one minute | Locked |
+
+There is no end state. The app starts Locked. Its contents are covered whenever it leaves the front, so the app switcher shows no health data.
 
 ## Photos to calories
 
@@ -269,6 +280,7 @@ Agreed by the owner on 29/12/2026 and added to `ux.md`.
 - AC-39: Every photo, label and CloudKit call ends within its time limit and leaves a usable screen.
 - AC-40: Only calls that are safe to repeat are retried, at most three tries with jitter. PCC is not called again on a day its limit was reported.
 - AC-41: A goal weight below the healthy range for the person's height cannot be saved, and the app suggests seeing a doctor. (D-4)
+- AC-43: The Goal tab has a "Require Face ID" switch, off by default. When it is on, opening the app, or returning after more than one minute away, needs Face ID or the iPhone passcode before any health data shows. The app switcher never shows health data while it is on. The switch cannot be turned on if the iPhone has no passcode. (Asked for by the owner on 29/12/2026.)
 - AC-42: What the family sees never says whether growth came from logging, a target or weight, and carries no date. (D-3)
 
 Three smaller gaps are filled with standard controls:
@@ -360,10 +372,11 @@ Try it: set a goal in under two minutes and see calories against your target.
 | T2.6 | Goal screen | S2 | AC-3, AC-4, AC-5, AC-6, AC-7, AC-33 | `App/ChillyBin/Screens/GoalScreen.swift`, `App/Tests/UI/GoalFlowTests.swift` | 340 | n/a: screen only. The flow test writes a screenshot. |
 | T2.7 | Today against target, and kJ | S2 | AC-8, AC-19, AC-34 | `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/GoalScreen.swift`, `Domain/Sources/Tracking/Energy.swift`, `App/Tests/UI/TodayTests.swift` | 300 | Changing unit never changes stored energy |
 | T2.8 | Change or delete a meal | S2 | AC-38 | `Domain/Sources/Tracking/EditMeal.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `Domain/Tests/TrackingTests/EditMealTests.swift` | 260 | Only the chosen meal changes; deleting asks first; the total always equals what is left |
+| T2.9 | Face ID lock | S2 | AC-33, AC-43 | `Domain/Sources/Tracking/AppLock.swift`, `App/ChillyBin/Adapters/FaceIDUnlock.swift`, `App/ChillyBin/Screens/LockScreen.swift`, `App/ChillyBin/Screens/GoalScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `Domain/Tests/TrackingTests/AppLockTests.swift` | 300 | Only a successful check moves Locked to Unlocked; with the switch on, any time away over one minute, or a clock moved backwards, locks |
 
 T2.1 looks up table energies by hand, because the bundled table comes in T5.2. A delay in T2.1 holds up S5, not the rest of S2.
 The owner times AC-7 on the phone.
-S2 is reviewed per task, because T2.8 deletes a person's data.
+S2 is reviewed per task, because T2.8 deletes a person's data and T2.9 guards access to it.
 
 ### S3 Sprig grows
 Try it: log for two days and watch Sprig sprout. Record a weight and celebrate a milestone.
@@ -456,5 +469,6 @@ Answered by the owner on 29/12/2026.
 | D-3 | What should family see at a weight milestone? | "Alex's Sprig grew", with no date or reason. This accepts that very fast growth could hint at a milestone. |
 | D-4 | Refuse a goal weight below the healthy range for the person's height? | Yes, and suggest a doctor |
 | D-5 | Is there a Mac that runs Xcode 27? | Yes. The owner installs test versions from it, and no signing key goes into GitHub. |
+| D-6 | Should Face ID be able to open the app? | Yes, as a switch |
 
 No questions are open.

@@ -51,6 +51,7 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - AC-40: Only calls that are safe to repeat are retried, at most three tries with jitter. PCC is not called again on a day its limit was reported.
 - AC-41: A goal weight below the healthy range for the person's height cannot be saved, and the app suggests seeing a doctor.
 - AC-42: What the family sees never says whether growth came from logging, a target or weight, and carries no date.
+- AC-43: The Goal tab has a "Require Face ID" switch, off by default. When it is on, opening the app, or returning after more than one minute away, needs Face ID or the iPhone passcode before any health data shows. The app switcher never shows health data while it is on. The switch cannot be turned on if the iPhone has no passcode.
 
 ## Architecture
 
@@ -64,7 +65,7 @@ Full text: `architecture.md`. Sources: `research.md`.
 
 ## Security
 
-No accounts of our own. Family sharing uses each person's Apple Account, and CloudKit enforces the Child and Adult roles. The threat table is in `security.md`. Its open rows are planned protections that stay open until their tests pass, plus one question for Apple about backups.
+No accounts of our own. Family sharing uses each person's Apple Account, and CloudKit enforces the Child and Adult roles. An optional Face ID lock protects health data on an unlocked phone. The threat table is in `security.md`. Its open rows are planned protections that stay open until their tests pass, plus one question for Apple about backups.
 
 ## Cost
 
@@ -109,6 +110,7 @@ S1 is approved by the owner before S2 starts. Notes on stop conditions and spike
 | T2.6 | Goal screen | S2 | AC-3, AC-4, AC-5, AC-6, AC-7, AC-33 | `App/ChillyBin/Screens/GoalScreen.swift`, `App/Tests/UI/GoalFlowTests.swift` | 340 | n/a: screen only. The flow test writes a screenshot. |
 | T2.7 | Today against target, and kJ | S2 | AC-8, AC-19, AC-34 | `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/GoalScreen.swift`, `Domain/Sources/Tracking/Energy.swift`, `App/Tests/UI/TodayTests.swift` | 300 | Changing unit never changes stored energy |
 | T2.8 | Change or delete a meal | S2 | AC-38 | `Domain/Sources/Tracking/EditMeal.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `Domain/Tests/TrackingTests/EditMealTests.swift` | 260 | Only the chosen meal changes; deleting asks first; the total always equals what is left |
+| T2.9 | Face ID lock | S2 | AC-33, AC-43 | `Domain/Sources/Tracking/AppLock.swift`, `App/ChillyBin/Adapters/FaceIDUnlock.swift`, `App/ChillyBin/Screens/LockScreen.swift`, `App/ChillyBin/Screens/GoalScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `Domain/Tests/TrackingTests/AppLockTests.swift` | 300 | Only a successful check moves Locked to Unlocked; with the switch on, any time away over one minute, or a clock moved backwards, locks |
 | T3.1 | Growth rules | S3 | AC-20, AC-22, AC-23, AC-26 | `Domain/Sources/Tracking/Growth.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/GrowthTests.swift` | 300 | Points, stage and items never go down for any run of events; a milestone always moves up a stage or adds three items; every play action uses something Sprig has |
 | T3.2 | Day points | S3 | AC-20, AC-22, AC-23 | `Domain/Sources/Tracking/DayLedger.swift`, `App/ChillyBin/Adapters/SwiftDataStore.swift`, `Domain/Tests/TrackingTests/DayLedgerTests.swift`, `App/Tests/SwiftDataStoreTests.swift` | 340 | A date earns each award at most once, in any order and with any clock change; an over-target day still earns 2; a store from S2 opens with every meal |
 | T3.3 | Sprig drawings | S3 | AC-8, AC-22, AC-26 | `App/ChillyBin/Assets.xcassets/Sprig`, `App/ChillyBin/Screens/SprigView.swift`, `App/Tests/SprigViewTests.swift` | 380 | Every stage and any number of garden items has a drawing |
@@ -144,7 +146,7 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 
 - [x] Intent framed through the interview: docs/plan/intent.md, confirmed 29/12/2026
 - [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026
-- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-42
+- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-43
 - [x] Architecture uses DDD and vertical slices: architecture.md, Domains and Slices
 - [x] SOLID principles applied: architecture.md, Ports and Tiers
 - [x] ACID transactions wherever there is a data store: architecture.md, Data stores and transactions
@@ -153,7 +155,7 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 - [x] Authentication answered, including social logins and MFA: security.md, Authentication, confirmed 29/12/2026
 - [x] Authorisation and roles answered: security.md, Authorisation and Roles, confirmed 29/12/2026
 - [x] NIST and OWASP guidance applied: security.md, Guidance applied
-- [x] STRIDE table filled in for each trust boundary: security.md, 18 rows across every trust boundary
+- [x] STRIDE table filled in for each trust boundary: security.md, 19 rows across every trust boundary
 - [x] SBOM kept, and trusted libraries only: security.md, Guidance applied, checked in CI by T1.2
 - [ ] CI security checks in place before PR acceptance
 - [x] Costs considered: Cost section, two items unknown
