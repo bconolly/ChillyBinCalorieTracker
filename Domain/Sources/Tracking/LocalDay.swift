@@ -31,13 +31,38 @@ public struct LocalDay: Hashable, Comparable, Sendable {
   }
 
   /// The date at that instant in that zone. Always Gregorian, whatever calendar the phone uses.
+  /// An instant outside the years 1 to 9999 gives the nearest day in them, so that whatever is
+  /// saved can be read back.
   public init(_ instant: Date, in timeZone: TimeZone) {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = timeZone
-    let parts = calendar.dateComponents([.year, .month, .day], from: instant)
-    year = parts.year!
-    month = parts.month!
-    day = parts.day!
+    // Held just past both ends first, as the arithmetic cannot take any number at all.
+    let seconds = Double.minimum(
+      Double.maximum(instant.timeIntervalSince1970, -Self.farSeconds), Self.farSeconds)
+    let offset = timeZone.secondsFromGMT(for: Date(timeIntervalSince1970: seconds))
+    let parts = Self.gregorian(
+      daysSince1970: Int(((seconds + Double(offset)) / 86_400).rounded(.down)))
+    self =
+      LocalDay(year: parts.year, month: parts.month, day: parts.day)
+      ?? (seconds < 0 ? Self.earliest : Self.latest)
+  }
+
+  private static let earliest = LocalDay(year: 1, month: 1, day: 1)!
+  private static let latest = LocalDay(year: 9999, month: 12, day: 31)!
+  /// About 9,500 years, so beyond both ends as seen from 1970.
+  private static let farSeconds = 3e11
+
+  /// Howard Hinnant's `civil_from_days`. Foundation's calendars give Julian dates before 1582,
+  /// whose leap days the check above would refuse.
+  private static func gregorian(daysSince1970: Int) -> (year: Int, month: Int, day: Int) {
+    // Counted from 1 March of year 0, so that a leap day is the last day of its year.
+    let days = daysSince1970 + 719_468
+    let cycle = (days >= 0 ? days : days - 146_096) / 146_097
+    let ofCycle = days - cycle * 146_097
+    let yearOfCycle = (ofCycle - ofCycle / 1460 + ofCycle / 36_524 - ofCycle / 146_096) / 365
+    let ofYear = ofCycle - (365 * yearOfCycle + yearOfCycle / 4 - yearOfCycle / 100)
+    let fromMarch = (5 * ofYear + 2) / 153
+    let month = fromMarch < 10 ? fromMarch + 3 : fromMarch - 9
+    let year = yearOfCycle + cycle * 400 + (month <= 2 ? 1 : 0)
+    return (year, month, ofYear - (153 * fromMarch + 2) / 5 + 1)
   }
 
   /// dd/mm/yyyy, whatever the phone's region.

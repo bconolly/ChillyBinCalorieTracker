@@ -61,6 +61,49 @@ struct LocalDayTests {
     #expect(clock.today.text == "01/01/2027")
   }
 
+  // Both ends of what a saved day can hold. An instant beyond them keeps the nearest day.
+  @Test(arguments: [
+    (-1e20, "01/01/0001"), (-Double.infinity, "01/01/0001"), (Double.nan, "01/01/0001"),
+    (Date.distantPast.timeIntervalSince1970 - 1, "01/01/0001"), (1e12, "31/12/9999"),
+    (1e20, "31/12/9999"), (Double.infinity, "31/12/9999"),
+  ])
+  func staysWithinTheYearsThatCanBeSaved(seconds: Double, shown: String) {
+    #expect(LocalDay(Date(timeIntervalSince1970: seconds), in: zone("UTC")).text == shown)
+  }
+
+  // Gregorian all the way back, or a day could come out that the leap year check refuses.
+  @Test func countsOldDatesTheGregorianWay() {
+    let noon = Date(timeIntervalSince1970: -14_825_851_200)
+    #expect(LocalDay(noon, in: zone("UTC")).text == "10/03/1500")
+  }
+
+  @Test func anyInstantAtAllGivesADayThatCanBeReadBack() {
+    let zones = ["UTC", "Pacific/Kiritimati", "Pacific/Pago_Pago", "Australia/Sydney"]
+    #expect(
+      checkProperty { random in
+        let here = zone(zones.randomElement(using: &random)!)
+        // Mostly around the years a calendar handles, sometimes far outside them.
+        let reach = [1e10, 7e10, 3e11, 1e19].randomElement(using: &random)!
+        let seconds = Double.random(in: -reach...reach, using: &random)
+        let day = LocalDay(Date(timeIntervalSince1970: seconds), in: here)
+        return LocalDay(year: day.year, month: day.month, day: day.day) == day
+      })
+  }
+
+  // Foundation is right from the year 1600 on, so it can judge the arithmetic there.
+  @Test func agreesWithTheSystemCalendar() {
+    let zones = ["UTC", "Australia/Adelaide", "Australia/Lord_Howe", "America/St_Johns"]
+    #expect(
+      checkProperty(cases: 2000) { random in
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone(zones.randomElement(using: &random)!)
+        let date = Date(timeIntervalSince1970: .random(in: -1.1e10...2.5e11, using: &random))
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        let day = LocalDay(date, in: calendar.timeZone)
+        return (day.year, day.month, day.day) == (parts.year!, parts.month!, parts.day!)
+      })
+  }
+
   @Test func everyDayIsARealDateAndNeverRunsBackwards() {
     let zones = ["Australia/Sydney", "Australia/Lord_Howe", "Australia/Perth", "Pacific/Auckland"]
     #expect(
