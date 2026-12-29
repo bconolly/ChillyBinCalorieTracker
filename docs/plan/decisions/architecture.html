@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KYkcn1lvnhLODgItBl5EDg7kPYP5Aks0dQl8mKVlExc='; style-src 'unsafe-inline'">
+<title>Decisions</title>
+<!-- Fixed template. Copy it, then change ONLY the JSON block with id="data". Never edit the script. Keep every key, even as []. Escape every "<" in the JSON as \u003c, or a </script> in the text breaks the page. -->
+<style>
+:root{--ink:#14202b;--accent:#2f7d6d;--amber:#d9962b;--paper:#f1efe9;--card:#fff;--mute:#5b6671;--line:#dfe3e2}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}h1{font-family:Georgia,serif;font-size:2rem;line-height:1.15;margin:8px 0 4px}.sub{color:var(--mute);margin:0 0 16px}
+.label{font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0}
+h2{font-family:Georgia,serif;font-size:1.3rem;margin:4px 0 12px}.layer{margin:0 0 4px}.layer .name{font-size:.78rem;font-weight:700;color:var(--mute)}.nodes{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
+.node{border:1.5px solid var(--ink);border-radius:8px;padding:6px 12px;background:#fff}.node.key{border-color:var(--accent);border-width:3px;background:#e3f1ee}
+.arrow{color:var(--mute);margin:0 0 4px 8px}.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.78rem;font-weight:700}.p-done{background:#e3f1ee;color:#1f5a4e}.p-open{background:#fbeccf;color:#7a4d06}
+table{width:100%;border-collapse:collapse;font-size:.95rem}th,td{text-align:left;vertical-align:top;padding:10px;border-top:1px solid var(--line)}th{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);border-top:0}
+tr.rec td{background:#fdf6e8}.rec-tag{color:#7a4d06;font-weight:700;font-size:.78rem}label.opt{display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-weight:600}
+input[type=radio]{margin-top:5px;accent-color:var(--accent);width:18px;height:18px}textarea{width:100%;min-height:54px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;margin-top:8px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+button.alt{background:#fff;color:var(--ink);border:1px solid var(--ink)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+pre{background:var(--ink);color:#e8efee;border-radius:8px;padding:12px;overflow:auto;font-size:.85rem;white-space:pre-wrap}.note{font-size:.85rem;color:var(--mute)}
+@media(max-width:700px){thead{display:none}tr,td{display:block}td{border:0;padding:4px 10px}tr{border-top:1px solid var(--line);padding:8px 0}td[data-l]::before{content:attr(data-l) ": ";font-weight:700;color:var(--mute);font-size:.8rem}}
+</style></head><body><div class="wrap">
+<span class="label" id="stage"></span>
+<h1 id="title"></h1><p class="sub" id="sub"></p>
+<section class="card"><div class="label">1 - Shape of the system</div><h2>Diagram</h2><div id="diagram"></div><p class="note" id="source"></p></section>
+<section class="card"><div class="label">2 - Your decisions</div><h2>Open decisions <span id="count" class="pill p-open"></span></h2>
+<table><thead><tr><th>Decision</th><th>Option</th><th>For</th><th>Against or unknown</th></tr></thead><tbody id="tb"></tbody></table>
+<div class="bar"><button id="copy" type="button">Copy answer</button><button id="dl" type="button" class="alt">Download decisions.json</button><span id="msg" class="note" role="status"></span></div>
+<pre id="out" aria-live="polite"></pre></section>
+<section class="card" id="decidedCard"><div class="label">Already decided</div><table><tbody id="decided"></tbody></table></section>
+</div>
+<script type="application/json" id="data">
+{
+  "title": "Calorie tracker: architecture decisions",
+  "stage": "Architecture",
+  "subtitle": "Five decisions. Pick an option for each, add a note if you like, then copy the answer into the chat.",
+  "source": "Source: docs/plan/architecture.md. Facts about Apple come from docs/plan/research.md, checked on 29/12/2026.",
+  "diagram": {"layers": [
+    {"name": "Screens on the iPhone", "nodes": [{"text": "Today"}, {"text": "Goal"}, {"text": "Capture and results"}, {"text": "Family"}, {"text": "Child view"}]},
+    {"name": "Rules (plain Swift, tested without a simulator)", "nodes": [{"text": "Food log", "key": true}, {"text": "Goal", "key": true}, {"text": "Sprig", "key": true}, {"text": "Family sharing (cannot see health data)", "key": true}]},
+    {"name": "Adapters", "nodes": [{"text": "Phone store"}, {"text": "Camera"}, {"text": "Label text reader"}, {"text": "Food recogniser"}, {"text": "Family share"}]},
+    {"name": "Where data goes", "nodes": [{"text": "iPhone and its backup: all health data"}, {"text": "Apple Private Cloud Compute: some food photos"}, {"text": "CloudKit: name, growth level, cheers, members"}]}
+  ]},
+  "decisions": [
+    {"id": "D-1", "question": "Where should the calories in a food photo come from?", "options": [
+      {"key": "a", "label": "A food table on the phone", "for": "Apple's AI names the food and guesses the grams, and the table supplies the energy. Figures can be traced, and the same food always gives the same number.", "against": "Mixed dishes match poorly. The licence for the Australian food data is not checked yet.", "suggested": true},
+      {"key": "b", "label": "Apple's AI estimates the calories", "for": "Copes with any dish, and there is no food data to bundle.", "against": "Figures cannot be explained and may vary between photos. Accuracy is unknown. A test on 20 of your weighed meals compares both options either way."}
+    ]},
+    {"id": "D-2", "question": "The mockups have no way to record your weight later, or to fix a saved meal. Add them?", "options": [
+      {"key": "a", "label": "Add both", "for": "Milestones need new weights. Weight becomes one row and a picker on the Goal tab. Tapping a meal on Today changes or deletes it.", "against": "Two small additions to the agreed screens.", "suggested": true},
+      {"key": "b", "label": "Add weight only", "for": "The least that makes milestones work.", "against": "A mistyped meal stays in the day's total."}
+    ]},
+    {"id": "D-3", "question": "What should family see when you reach a weight milestone?", "options": [
+      {"key": "a", "label": "\"Alex's Sprig grew\", with no date", "for": "Looks the same as growth from daily logging, so it does not reveal weight progress. Keeps health information out of iCloud.", "against": "Less specific than the mockup. Very fast growth could still hint at a milestone, and choosing this accepts that.", "suggested": true},
+      {"key": "b", "label": "\"Alex reached a milestone\", with the date", "for": "Matches the mockup, and family know what they are cheering.", "against": "Tells family, and stores in iCloud, that a weight milestone was reached on that day. Apple's rule against health information in iCloud may cover it."}
+    ]},
+    {"id": "D-4", "question": "Should the app refuse a goal weight below the healthy range for your height?", "options": [
+      {"key": "a", "label": "Refuse it and suggest a doctor", "for": "Stops the app from celebrating progress towards an unsafe weight. The calorie minimum alone does not prevent that.", "against": "Uses BMI, which does not suit everyone. The planned limit of 18.5 is still to be checked against a source.", "suggested": true},
+      {"key": "b", "label": "Warn but allow it", "for": "Leaves the choice with the person.", "against": "Sprig would still celebrate reaching an unsafe weight."}
+    ]},
+    {"id": "D-5", "question": "Do you have a Mac that runs Xcode 27?", "options": [
+      {"key": "a", "label": "Yes, I will install from my Mac", "for": "You can try the first slices before joining Apple's paid program. No signing keys go into GitHub.", "against": "You run the install for each slice until TestFlight is set up.", "suggested": true},
+      {"key": "b", "label": "No, send builds through TestFlight", "for": "New versions arrive on your phone without a Mac.", "against": "Needs the 99 USD a year Apple membership before you can try anything on your phone. An Apple signing key must be kept in GitHub's secrets."}
+    ]}
+  ],
+  "decided": [
+    {"title": "Platform", "text": "Native Swift app, iPhone 16 or newer, iOS 27 or later, portrait only."},
+    {"title": "Health data", "text": "Stays on the phone and in the iPhone's own backup. The code that talks to iCloud is built so that it cannot see it."},
+    {"title": "Photo analysis", "text": "Apple only. On the phone first, then Private Cloud Compute, then typing it in. Proposed in this plan: photos are not stored."},
+    {"title": "Food labels", "text": "Proposed in this plan: read on the phone, so labels work offline. Numbers that look wrong must be confirmed."},
+    {"title": "Child or adult", "text": "Set by the person who invites. Proposed in this plan: iCloud enforces it, and both receive the same data in version one."},
+    {"title": "Sprig's growth", "text": "Never goes backwards. Proposed in this plan: Daily habits alone reach the garden in about 22 to 32 logged days, and each weight milestone brings a new stage or three garden items."},
+    {"title": "Build order", "text": "Proposed in this plan: typed meal, goals, Sprig grows, labels, food photos, family."},
+    {"title": "Deferred", "text": "Sharing calories, meals or weight with another adult, until Apple answers. Payments come after version one."}
+  ]
+}
+</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  var ans = {}, notes = {}, text = "";
+  function el(tag, cls, txt, parent) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = String(txt);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  document.title = D.title;
+  $("stage").textContent = D.stage || "";
+  $("title").textContent = D.title;
+  $("sub").textContent = D.subtitle || "";
+  $("source").textContent = D.source || "";
+  (D.diagram.layers || []).forEach(function (l, i) {
+    var row = el("div", "layer", "", $("diagram"));
+    el("div", "name", l.name, row);
+    var ns = el("div", "nodes", "", row);
+    (l.nodes || []).forEach(function (n) { el("div", n.key ? "node key" : "node", n.text, ns); });
+    if (i < D.diagram.layers.length - 1) el("div", "arrow", "↓", $("diagram"));
+  });
+  D.decisions.forEach(function (d) {
+    d.options.forEach(function (o, i) {
+      var tr = el("tr", o.suggested ? "rec" : "", "", $("tb"));
+      if (i === 0) {
+        var q = el("td", "", "", tr);
+        q.setAttribute("data-l", "Decision");
+        q.rowSpan = d.options.length;
+        el("b", "", d.id, q);
+        q.appendChild(document.createTextNode(" " + d.question));
+        var ta = el("textarea", "", "", q);
+        ta.setAttribute("aria-label", "Note for " + d.id);
+        ta.placeholder = "Optional note";
+        ta.dataset.id = d.id;
+      }
+      var c = el("td", "", "", tr);
+      c.setAttribute("data-l", "Option");
+      var lab = el("label", "opt", "", c);
+      var r = el("input", "", "", lab);
+      r.type = "radio"; r.name = d.id; r.value = o.key;
+      lab.appendChild(document.createTextNode(o.label));
+      if (o.suggested) el("div", "rec-tag", "Suggested", c);
+      el("td", "", o.for, tr).setAttribute("data-l", "For");
+      el("td", "", o.against, tr).setAttribute("data-l", "Against or unknown");
+    });
+  });
+  (D.decided || []).forEach(function (x) {
+    var tr = el("tr", "", "", $("decided"));
+    el("b", "", x.title, el("td", "", "", tr));
+    el("span", "pill p-done", "Decided", el("td", "", "", tr));
+    el("td", "", x.text, tr);
+  });
+  if (!(D.decided || []).length) $("decidedCard").hidden = true;
+  function clean(t) { return String(t).replace(/[\p{Cc}\p{Cf}\p{Co}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]/gu, " "); }
+  function find(d) { return d.options.filter(function (o) { return o.key === ans[d.id]; })[0]; }
+  function render() {
+    var n = Object.keys(ans).length, total = D.decisions.length, c = $("count");
+    c.textContent = n + " of " + total + " answered";
+    c.className = "pill " + (n === total ? "p-done" : "p-open");
+    var lines = D.decisions.filter(function (d) { return ans[d.id] || notes[d.id]; }).map(function (d) {
+      var note = (notes[d.id] || "").replace(/\s*\n\s*/g, " ").trim();
+      return "- " + clean(d.id) + " " + clean(d.question) + ": " + (ans[d.id] ? clean(find(d).label) : "(no option)") + (note ? " (note: " + clean(note) + ")" : "");
+    });
+    text = lines.length ? "DECISIONS (" + clean(D.stage || D.title) + ")\n" + lines.join("\n") : "";
+    $("out").textContent = text || "Answer a decision to see the text that goes back to the plan.";
+  }
+  $("tb").addEventListener("change", function (e) {
+    if (e.target.type === "radio") { ans[e.target.name] = e.target.value; render(); }
+  });
+  $("tb").addEventListener("input", function (e) {
+    if (e.target.tagName === "TEXTAREA") { notes[e.target.dataset.id] = e.target.value; render(); }
+  });
+  $("copy").onclick = function () {
+    if (!text) { $("msg").textContent = "Answer a decision first."; return; }
+    var done = function () { $("msg").textContent = "Copied. Paste it into the chat."; };
+    var fail = function () { $("msg").textContent = "Copy failed. Select the text below and copy it."; };
+    try { navigator.clipboard.writeText(text).then(done, fail); } catch (x) { fail(); }
+  };
+  $("dl").onclick = function () {
+    var b = new Blob([JSON.stringify({ answers: ans, notes: notes }, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "decisions.json"; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  };
+  render();
+})();
+</script></body></html>
