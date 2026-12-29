@@ -80,6 +80,8 @@ jobs:
           fi
           echo "BASE_SHA=$base" >> "$GITHUB_ENV"
       - name: No commit over 400 changed lines, lock files excluded
+        # A squash merge joins commits that each passed on their branch.
+        if: github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
         run: bash .github/scripts/check-commit-size.sh "$BASE_SHA" "$GITHUB_SHA"
       - name: New dependencies exist and are not brand new
         run: python3 .github/scripts/check-new-deps.py "$BASE_SHA"
