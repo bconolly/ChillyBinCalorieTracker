@@ -1,0 +1,50 @@
+name: Runner check
+# Reports what GitHub's hosted runners offer before the app's CI depends on them.
+on:
+  push:
+    branches: [claude/project-thread-xbnrth]
+    paths: [.github/workflows/runner-check.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos:
+    name: macOS with Xcode 27
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - name: Report, then require Xcode 27, an iOS 27 iPhone simulator and swift format
+        shell: bash
+        run: |
+          set +e # print everything before failing
+          section() { printf '\n== %s\n' "$1"; }
+          section "System"; sw_vers
+          section "Xcode installs"; ls -d /Applications/Xcode*.app
+          section "Selected Xcode"; xcode=$(xcodebuild -version); echo "$xcode"
+          section "SDKs"; xcodebuild -showsdks
+          section "Simulator runtimes"; xcrun simctl list runtimes
+          section "Available simulators"; xcrun simctl list devices available
+          section "swift"; swift --version
+          section "swift format"; swift format --version; format_status=$?
+          section "Result"
+          failed=0
+          fail() { echo "::error::$1"; failed=1; }
+          [[ "$xcode" == "Xcode 27."* ]] || fail "Xcode 27 is not the selected Xcode"
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          [[ "$sdk" == 27.* ]] || fail "The selected Xcode has no iOS 27 simulator SDK"
+          iphones=$(xcrun simctl list devices available --json | jq -r '.devices | to_entries[]
+            | select(.key | test("SimRuntime[.]iOS-27-")) | .value[].name | select(startswith("iPhone"))')
+          [[ -n "$iphones" ]] || fail "There is no available iPhone simulator on iOS 27"
+          [[ $format_status -eq 0 ]] || fail "swift format is missing"
+          [[ $failed -eq 0 ]] && echo "All required tools found"
+          exit $failed
+  linux:
+    name: Ubuntu 24.04 Swift tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Report swift and swift format
+        shell: bash
+        run: |
+          swift --version || echo "::warning::swift is not present"
+          swift format --version || echo "::warning::swift format is not present"
