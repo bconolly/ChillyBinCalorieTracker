@@ -40,6 +40,7 @@
 
 		A000000000000000000000D0 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
 			SDKROOT = iphoneos;
+			ALWAYS_SEARCH_USER_PATHS = NO;
 			IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 			TARGETED_DEVICE_FAMILY = 1;
 			SUPPORTS_MACCATALYST = NO;
@@ -60,6 +61,7 @@
 		}; };
 		A000000000000000000000E0 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
 			SDKROOT = iphoneos;
+			ALWAYS_SEARCH_USER_PATHS = NO;
 			IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 			TARGETED_DEVICE_FAMILY = 1;
 			SUPPORTS_MACCATALYST = NO;
