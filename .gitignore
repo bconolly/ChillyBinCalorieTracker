@@ -1,0 +1,16 @@
+target/
+node_modules/
+.wrangler/
+.dev.vars
+*.env
+.env.*
+.dev.vars.*
+docs/plan/.progress-seen*
+dist/
+build/
+/mutants.out/
+/mutants-report/
+/web/.stryker-tmp/
+/web/reports/
+/.armature/capabilities.local.json
+/.claude/settings.local.json
