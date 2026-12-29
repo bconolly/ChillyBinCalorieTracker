@@ -11,7 +11,7 @@ Screens, rules and criteria agreed by the owner on 29/12/2026.
 ## Mockups
 All are in `docs/plan/mockups/`, each with a `.png` beside the `.html`. Numbers are samples. Colours come from `armature.css` and are placeholders.
 - `overview.png` (contact sheet), `characters`
-- `goal-setup-about`, `goal-setup`, `today`, `capture`, `photo-result`, `label-result`, `celebration`
+- `goal-setup-about`, `goal-setup`, `goal-tab`, `type-meal`, `edit-meal`, `today`, `capture`, `photo-result`, `label-result`, `celebration`
 - `family-child`, `family-adult`, `family-sharing`
 - States: `today-empty`, `photo-result-loading`, `photo-result-error`, `family-sharing-empty`, `family-sharing-invite`
 
@@ -74,6 +74,14 @@ Data and look
 - AC-33: Text contrast is at least 4.5:1, body text is at least 15pt and every touch target is at least 44pt.
 - AC-34: The app uses one iPhone portrait layout with standard controls, and a tab bar with an icon and word for Today, Family and Goal.
 - AC-35: Text is in Australian English and dates are dd/mm/yyyy.
+
+Added with the architecture, agreed 29/12/2026
+- AC-37: On the Goal tab, a person can record their weight now with a standard picker. It shows the last weight and its date, and drives milestones.
+- AC-38: Tapping a meal on Today lets the person change or delete it. Sprig loses nothing.
+- AC-39: Every photo, label and CloudKit call ends within its time limit and leaves a usable screen.
+- AC-40: Only calls that are safe to repeat are retried, at most three tries with jitter. PCC is not called again on a day its limit was reported.
+- AC-41: A goal weight below the healthy range for the person's height cannot be saved, and the app suggests seeing a doctor.
+- AC-42: What the family sees never says whether growth came from logging, a target or weight, and carries no date.
 
 Deferred
 - AC-36: The tracker can choose, per adult, to share Calories, Meals and photos, or Weight and goal. Every option starts off. Deferred by the owner on 29/12/2026 until Apple says whether this data may be shared through iCloud.

@@ -2,15 +2,45 @@
 
 ## Authentication
 
-Who signs in, and how? Cover social logins and multi-factor authentication. Write the answer here.
+Proposed, for the owner to confirm.
+
+- The app has no accounts, passwords or sign-in of its own. A person using it alone never signs in.
+- Family sharing uses the Apple Account already signed in on each iPhone, through iCloud. Apple handles its password and two-factor authentication.
+- Social logins do not apply.
+- Health data on the phone is encrypted by iOS whenever the phone is locked. There is no separate app lock.
 
 ## Authorisation
 
-What may each signed-in user do, and what must be refused? Write the answer here.
+Proposed, for the owner to confirm.
+
+- A tracker can read and change only their own data.
+- Family members can see a tracker's name and Sprig, and nothing else. An adult can also send a cheer. A child cannot write anything.
+- Only invited people can open a share. Only the tracker can invite or remove people.
+- Refused: opening a share without an invitation, any write by a child, raising your own role, and any health data going to iCloud.
 
 ## Roles
 
-Which roles exist, and what can each one reach? Write the answer here.
+Proposed, for the owner to confirm.
+
+| Role | Can reach |
+|---|---|
+| Tracker (adult, 18 or over) | Their own health data on their phone, their Sprig, their family list |
+| Adult family member | The tracker's name, Sprig and cheers |
+| Child family member | The tracker's name and Sprig, to look at and play with |
+
+The tracker picks the role when inviting, and CloudKit enforces it. An unknown role is treated as Child.
+
+## Guidance applied
+
+| Guidance | How it applies |
+|---|---|
+| OWASP Top 10, access control | Roles come from CloudKit permissions, not from data on the phone |
+| OWASP Top 10, supply chain | No third-party packages, CI fails on any, and CI actions are pinned by commit |
+| OWASP Top 10, input handling | Answers from the AI and text on labels are limited, checked and confirmed by the person |
+| OWASP Mobile Top 10, privacy and data storage | Health data stays on the phone, photos are not stored, and nothing sensitive is logged |
+| NIST Secure Software Development Framework | Tests first, two reviews of every slice, and security checks in CI before merge |
+
+Software bill of materials: the app uses Apple's frameworks only. CI proves it by failing on any remote package.
 
 ## STRIDE table
 
@@ -27,10 +57,9 @@ Fill this in at the architecture step, before the approval gate. Use one row per
 
 | Boundary | Threat | Mitigation | Test or evidence | Status |
 |---|---|---|---|---|
-| (example) Browser to Worker | Spoofing | Access token checked on every request | `auth_rejects_missing_token` | mitigated |
 | Phone to CloudKit | Information disclosure | The CloudKit package cannot import health types. Only version, name and family level are sent. | Record key test and snapshot properties (T6.2, T6.4) | open, planned |
 | Phone to CloudKit | Information disclosure (automatic sync) | SwiftData's own CloudKit sync is switched off explicitly | Store configuration test (T1.4) | open, planned |
-| Phone to CloudKit | Information disclosure (inference) | No dates, reasons, points or milestones are sent. Garden growth is sent in groups of three. Record change times and unusually fast growth can still hint at progress. | Snapshot properties (T6.2), and the owner's answer to D-3 for the remaining risk | open, owner to accept |
+| Phone to CloudKit | Information disclosure (inference) | No dates, reasons, points or milestones are sent. Garden growth is sent in groups of three. Record change times and unusually fast growth can still hint at progress. | Snapshot properties (T6.2). Remaining risk accepted in D-3 on 29/12/2026. | accepted by you |
 | Phone to CloudKit | Denial of service | 10 s limit, three tries with jitter, then wait for the next app open. Logging never waits for it. | Retry and time limit properties (T6.4) | open, planned |
 | CloudKit to family phone | Elevation of privilege | Role comes from the share permission that CloudKit enforces: Child is read only. Unknown means Child. Both roles receive the same data. | Role properties (T6.3), and a real-phone check that a member cannot raise their own permission (T6.1) | open, planned |
 | CloudKit to family phone | Information disclosure (after removal) | Removal is done on the share, shown only once confirmed, and the removed phone clears its copy at the next fetch | Member state tests (T6.3), owner check on two phones after T6.7 | open, planned |

@@ -93,7 +93,7 @@ One number, growth points, only ever goes up. All values live in `Rules.swift` a
 - Play actions depend on stage: wave from Seed, water from Sprout, smell the flower from Flower, chase the butterfly from Garden.
 - The near-target extra waits until the day is over because a day's total can still change.
 - One weigh-in can pass several quarters. Each counts for growth, with one celebration for the highest. Going back past a quarter and reaching it again earns nothing more.
-- The celebration headline says "A quarter of the way", "Halfway", "Three quarters" or "You reached your goal". The mockup's "5 kg down!" does not match quarters of its 8 kg goal.
+- The celebration headline says "A quarter of the way", "Halfway", "Three quarters" or "You reached your goal".
 
 ## State machines
 Each is an enum with one transition function. Any move not listed is refused and changes nothing.
@@ -210,8 +210,8 @@ Names typed for members stay on the tracker's phone. A cheer's sender comes from
 - **Family level** is one whole number: 0 to 3 for Seed to Flower, then 4 plus one for every three garden items. Item-by-item updates would show who hit their target, because 6 points take two near-target days or three others.
 - Never sent: points, dates, reasons for growth, near-target days, milestones, the final celebration.
 - The family's celebration is worked out on their own device: level went up, so "Sprig grew!". Habits and weight milestones look the same.
-- The mockup line "Alex reached a milestone, 29/12/2026" becomes "Alex's Sprig grew", with no date. See D-3.
-- **What remains:** CloudKit stamps records with a change time, and unusually fast growth could hint at a milestone. That comes with a character that grows on real progress. The owner accepts or rejects it in D-3.
+- Family sees "Alex's Sprig grew", with no date (D-3).
+- **What remains:** CloudKit stamps records with a change time, and unusually fast growth could hint at a milestone. That comes with a character that grows on real progress. The owner accepted it in D-3.
 
 ### Roles
 - The inviter picks Child or Adult. It is stored as the CloudKit permission on that person's share: Child is read only, Adult is read and write.
@@ -262,7 +262,7 @@ Plain values passed in the app within one transaction. No event bus.
 - Failures never block logging. The family screen shows the last Sprig received.
 
 ## New acceptance criteria
-Not in the agreed `ux.md`. Add them there once the owner agrees.
+Agreed by the owner on 29/12/2026 and added to `ux.md`.
 
 - AC-37: On the Goal tab, a person can record their weight now with a standard picker. It shows the last weight and its date, and drives milestones. (D-2)
 - AC-38: Tapping a meal on Today lets the person change or delete it. Sprig loses nothing. (D-2)
@@ -299,7 +299,7 @@ Proposed for the Project section of `CLAUDE.md`, which the owner updates.
 - New `.github/workflows/ci.yml` with three jobs: **domain** (Linux: lint, tests), **app** (macOS: build, tests, screenshots), **security** (gitleaks, hidden characters, Semgrep). `docs/security-checks.md` describes a `ci.yml`, but the repository does not have one yet.
 - The existing dependency check does not read Swift packages. CI therefore fails on any remote package in a `Package.swift` or the Xcode project.
 - Pull request jobs get a read-only token and no secrets, because the repository is public.
-- To the phone: from Xcode on the owner's Mac at first, then TestFlight once enrolled. No signing key goes into GitHub unless D-5 says there is no Mac.
+- To the phone: from Xcode on the owner's Mac at first, then TestFlight once enrolled. No signing key goes into GitHub.
 - Real meal photos, weights and family names never go into the repository.
 
 ## Cost
@@ -446,12 +446,15 @@ S6 is reviewed per task, because it covers roles, access and real accounts.
 - Payments: the owner will charge later, and nothing here prevents it.
 - AC-36 adult sharing: its second share is described above, not built.
 
-## Open questions for the owner
+## Decisions
+Answered by the owner on 29/12/2026.
 
-| | Question | Recommendation |
+| | Question | Answer |
 |---|---|---|
-| D-1 | Where should calories in a food photo come from? | A food table on the phone, unless the 20-meal test clearly favours the model |
-| D-2 | The mockups have no way to record weight later, or to fix a saved meal. Add both? | Yes. Milestones cannot work without weigh-ins. |
-| D-3 | What should family see when you reach a weight milestone? | "Alex's Sprig grew", with no date or reason |
-| D-4 | Should the app refuse a goal weight below the healthy range for your height? | Yes, using BMI 18.5 once checked against a source |
-| D-5 | Do you have a Mac that runs Xcode 27? | If so, install from it first and keep signing keys out of GitHub |
+| D-1 | Where should calories in a food photo come from? | A food table on the phone |
+| D-2 | Add recording weight later, and changing or deleting a meal? | Both |
+| D-3 | What should family see at a weight milestone? | "Alex's Sprig grew", with no date or reason. This accepts that very fast growth could hint at a milestone. |
+| D-4 | Refuse a goal weight below the healthy range for the person's height? | Yes, and suggest a doctor |
+| D-5 | Is there a Mac that runs Xcode 27? | Yes. The owner installs test versions from it, and no signing key goes into GitHub. |
+
+No questions are open.
