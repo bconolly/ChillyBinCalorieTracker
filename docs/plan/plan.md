@@ -150,8 +150,8 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 - [x] ACID transactions wherever there is a data store: architecture.md, Data stores and transactions
 - [x] APIs separate the tiers, with logic in the right tier: architecture.md, Tiers and the APIs between them
 - [x] Event driven where more than one domain is involved: architecture.md, Events
-- [ ] Authentication answered, including social logins and MFA
-- [ ] Authorisation and roles answered
+- [x] Authentication answered, including social logins and MFA: security.md, Authentication, confirmed 29/12/2026
+- [x] Authorisation and roles answered: security.md, Authorisation and Roles, confirmed 29/12/2026
 - [x] NIST and OWASP guidance applied: security.md, Guidance applied
 - [x] STRIDE table filled in for each trust boundary: security.md, 18 rows across every trust boundary
 - [x] SBOM kept, and trusted libraries only: security.md, Guidance applied, checked in CI by T1.2

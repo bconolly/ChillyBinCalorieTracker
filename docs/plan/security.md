@@ -2,7 +2,7 @@
 
 ## Authentication
 
-Proposed, for the owner to confirm.
+Confirmed by the owner on 29/12/2026.
 
 - The app has no accounts, passwords or sign-in of its own. A person using it alone never signs in.
 - Family sharing uses the Apple Account already signed in on each iPhone, through iCloud. Apple handles its password and two-factor authentication.
@@ -11,7 +11,7 @@ Proposed, for the owner to confirm.
 
 ## Authorisation
 
-Proposed, for the owner to confirm.
+Confirmed by the owner on 29/12/2026.
 
 - A tracker can read and change only their own data.
 - Family members can see a tracker's name and Sprig, and nothing else. An adult can also send a cheer. A child cannot write anything.
@@ -20,7 +20,7 @@ Proposed, for the owner to confirm.
 
 ## Roles
 
-Proposed, for the owner to confirm.
+Confirmed by the owner on 29/12/2026.
 
 | Role | Can reach |
 |---|---|
