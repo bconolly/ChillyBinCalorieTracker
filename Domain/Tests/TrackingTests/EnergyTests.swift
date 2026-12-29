@@ -34,6 +34,8 @@ struct EnergyTests {
   @Test func convertsWithTheAustralianFactor() {
     #expect(Energy(calories: 250)?.kilojoules == 1046)
     #expect(Energy(kilojoules: 1046)?.calories == 250)
+    // 12.552 kJ is stored to the nearest kJ, not cut off.
+    #expect(Energy(calories: 3)?.kilojoules == 13)
     // 2.092 kJ is exactly half a Cal.
     #expect(Energy(kilojoules: 2)?.calories == 0)
     #expect(Energy(kilojoules: 3)?.calories == 1)
@@ -81,7 +83,8 @@ struct TypedEnergyTests {
 
   @Test(arguments: [
     "", " ", "-5", "+5", "250.5", "250.0", "1.250", "1,25", "12,50", "1,2500", "1250,000",
-    ",250", "250,", "0,250", "1,,250", "1  250", "12 50", "1,000 000", "2e3", "0x10", "NaN",
+    ",250", "250,", "0,250", "1,,250", "1  250", "1,2,500", "1 2 500", "12 50", "1,000 000", "2e3",
+    "0x10", "NaN",
     "inf", "250 Cal", "two", "\u{FF12}\u{FF15}\u{FF10}", "\u{662}\u{665}", "2\u{301}50",
     "20001", "99999999999999999999999999", "1,000,000,000,000,000,000,000",
   ])

@@ -26,14 +26,15 @@ public struct Energy: Hashable, Comparable, Sendable {
     self.init(whole: (joules + 500) / 1000)
   }
 
-  /// Reads Cal as typed. Only whole numbers, with thousands optionally grouped in threes by one
-  /// kind of comma or space; anything that could mean two things is refused.
+  /// Reads Cal as typed. Only whole numbers, with a comma or space optionally before the last three
+  /// digits; anything that could mean two things is refused. No meal reaches a million, so one
+  /// such mark is enough.
   public init?(typedCalories text: String) {
     let trimmed = text.unicodeScalars.drop(while: \.properties.isWhitespace)
       .reversed().drop(while: \.properties.isWhitespace).reversed()
     var calories = 0
     var digits = 0
-    var separator: Unicode.Scalar?
+    var isGrouped = false
     for scalar in trimmed {
       switch scalar {
       case "0"..."9":
@@ -42,18 +43,14 @@ public struct Energy: Hashable, Comparable, Sendable {
         // Stopping here also means a long run of digits cannot overflow.
         guard calories <= Self.mostCaloriesPerMeal else { return nil }
       case ",", " ", "\u{A0}", "\u{202F}":
-        if let separator {
-          guard scalar == separator, digits == 3 else { return nil }
-        } else {
-          guard (1...3).contains(digits), trimmed.first != "0" else { return nil }
-          separator = scalar
-        }
+        guard !isGrouped, digits > 0, trimmed.first != "0" else { return nil }
+        isGrouped = true
         digits = 0
       default:
         return nil
       }
     }
-    guard digits > 0, separator == nil || digits == 3 else { return nil }
+    guard digits > 0, !isGrouped || digits == 3 else { return nil }
     self.init(calories: calories)
   }
 
