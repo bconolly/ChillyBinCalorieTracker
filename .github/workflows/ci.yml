@@ -1,0 +1,86 @@
+name: CI
+# Own branches run on push and forks on pull_request, so each commit runs once.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  # A newer push replaces a branch's run. Every run on the default branch finishes.
+  group: ci-${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.run_id || github.ref }}
+  cancel-in-progress: true
+jobs:
+  domain:
+    if: &once github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Lint
+        run: |
+          # swift format passes a path that is not there, so a moved folder would go unnoticed.
+          folders=(Domain App)
+          for folder in "${folders[@]}"; do [ -d "$folder" ] || { echo "::error::$folder is missing"; exit 1; }; done
+          if [ -d FamilyCloud ]; then folders+=(FamilyCloud); else echo 'There is no FamilyCloud folder to lint yet.'; fi
+          swift format lint --strict --recursive "${folders[@]}"
+      - name: Domain tests
+        run: swift test --package-path Domain
+      - name: Script tests
+        run: |
+          bash scripts/tests/check-no-remote-packages.test.sh
+          bash scripts/tests/app-test.test.sh
+      - name: No remote Swift packages
+        run: bash scripts/check-no-remote-packages.sh
+  app:
+    if: *once
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build and test the app
+        run: bash scripts/app-test.sh
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: proof
+          path: dist/proof
+          if-no-files-found: ignore
+  security:
+    if: *once
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: No hidden or bidi Unicode characters
+        run: bash .github/scripts/check-hidden-unicode.sh
+      - name: No secrets in the git history (gitleaks)
+        run: |
+          command -v go >/dev/null || { echo 'Go is not on this runner; gitleaks cannot be installed.'; exit 1; }
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          "$RUNNER_TEMP/bin/gitleaks" git --no-banner --redact .
+      - name: Pick the commit that new findings are measured from
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ -n "$PR_BASE" ]; then base=$PR_BASE
+          elif [ "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH" ]; then base=$BEFORE
+          else base=$(git merge-base "origin/$DEFAULT_BRANCH" HEAD)
+          fi
+          echo "BASE_SHA=$base" >> "$GITHUB_ENV"
+      - name: New dependencies exist and are not brand new
+        run: python3 .github/scripts/check-new-deps.py "$BASE_SHA"
+      # Keep last: a scan stopped part way can leave the checkout on the base commit.
+      - name: Semgrep, new findings block
+        timeout-minutes: 10
+        run: python3 .github/scripts/run-semgrep.py "$BASE_SHA"
