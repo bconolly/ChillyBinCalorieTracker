@@ -64,57 +64,63 @@
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:393px;background:var(--surface);color:var(--ink);font:17px/1.35 var(--font-sans)}
-h1,h2,h3,.num{font-family:var(--font-serif);font-weight:600}
-h1{font-size:34px;line-height:1.15}h2{font-size:24px;line-height:1.2}h3{font-size:19px}
+body{width:393px;background:var(--surface);color:var(--ink);font:17px/1.3 -apple-system,system-ui,sans-serif}
+h1,h2,h3,.num{font-family:-apple-system,system-ui,sans-serif;font-weight:700}
+h1{font-size:34px;line-height:1.2}h2{font-size:22px}h3{font-size:17px;font-weight:600}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;min-width:44px}
 button:focus-visible{outline:var(--border-strong) solid var(--focus)}
 .screen{width:393px;height:852px;display:flex;flex-direction:column;overflow:hidden;position:relative}
 .status{height:54px;padding:18px 0 0 40px;font-weight:600;flex:none}
-.nav{display:grid;grid-template-columns:90px 1fr 90px;align-items:center;min-height:44px;padding:0 8px;flex:none}
+.nav{display:grid;grid-template-columns:110px 1fr 110px;align-items:center;min-height:44px;padding:0 8px;flex:none}
 .nav h3{text-align:center;grid-column:2;grid-row:1;white-space:nowrap}
-.link{color:var(--accent-text);font-weight:600;padding:0 8px}
-.nav .link{grid-row:1;grid-column:1;justify-self:start}
-.title{padding:4px 20px 8px;flex:none}
-.body{flex:1;min-height:0;padding:8px 20px;display:flex;flex-direction:column;gap:14px}
-.foot{padding:8px 20px 12px;display:flex;flex-direction:column;gap:6px;flex:none}
+.link{color:var(--accent-text);padding:0 8px}
+.nav .link{grid-row:1;grid-column:1;justify-self:start;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.title{padding:4px 16px 8px;flex:none}
+.body{flex:1;min-height:0;overflow-y:auto;padding:8px 16px;display:flex;flex-direction:column;gap:14px}
+.foot{padding:8px 16px 12px;display:flex;flex-direction:column;gap:8px;flex:none}
 .mute{color:var(--ink-mute);font-size:15px}
 .center{text-align:center}
-.btn{display:block;width:100%;min-height:52px;border-radius:var(--radius-md);font-weight:600}
+.btn{display:block;width:100%;min-height:50px;border-radius:var(--radius-lg);font-weight:600;flex:none}
 .primary{background:var(--accent);color:var(--on-accent)}
 .secondary{background:var(--surface-tint);color:var(--accent-text)}
 .btn:disabled{background:var(--line);color:var(--ink-mute)}
-.card{background:var(--surface-raised);border:var(--border-hairline) solid var(--line);border-radius:var(--radius-lg);padding:var(--space-card)}
-.list{padding:0 var(--space-card)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 0}
-.row+.row{border-top:var(--border-hairline) solid var(--line)}
+.group{background:var(--surface-raised);border-radius:var(--radius-lg);flex:none}
+.head{font-size:15px;color:var(--ink-mute);padding:0 16px;margin-bottom:-8px}
+.note{font-size:13px;color:var(--ink-mute);padding:0 16px;margin-top:-8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:4px 12px 4px 0;margin-left:16px}
+.row+.row,.wheel+.row{border-top:var(--border-hairline) solid var(--line)}
+.row>div:first-child{flex:1}
 .row small{display:block;color:var(--ink-mute);font-size:15px}
-.seg{display:flex;background:var(--surface-tint);border-radius:var(--radius-md);padding:3px;gap:3px;flex:none}
-.seg button{flex:1;border-radius:var(--radius-sm);min-height:44px}
-.seg .on{background:var(--surface-raised);border:var(--border-control) solid var(--edge);font-weight:600}
-.stepper{display:flex;align-items:center;flex:none;gap:2px}
-.stepper button{width:44px;height:44px;background:var(--surface-tint);border-radius:var(--radius-md);font-size:24px;line-height:1}
-.stepper span{min-width:64px;text-align:center;font-weight:600;white-space:nowrap}
-.bar{height:12px;background:var(--line);border-radius:var(--radius-pill);overflow:hidden;margin-top:8px}
+.row>.link{padding:0;text-align:left}
+.seg{display:flex;background:var(--line);border-radius:var(--radius-md);padding:0 2px;flex:none}
+.seg button{flex:1;font-size:15px;position:relative;z-index:0}
+.seg .on{font-weight:600}
+.seg .on:before{content:"";position:absolute;inset:3px 0;z-index:-1;background:var(--surface-raised);border-radius:var(--radius-sm);box-shadow:0 1px 4px color-mix(in srgb,var(--ink) 18%,transparent)}
+.value{font-weight:600;white-space:nowrap}
+.stepper{display:flex;flex:none;position:relative;z-index:0}
+.stepper:before{content:"";position:absolute;inset:5px 0;z-index:-1;background:var(--surface);border-radius:var(--radius-md)}
+.stepper:after{content:"";position:absolute;left:50%;top:13px;bottom:13px;border-left:var(--border-hairline) solid var(--ink-mute)}
+.stepper button{width:47px;height:44px;font-size:22px;line-height:1}
+.bar{height:6px;background:var(--line);border-radius:var(--radius-pill);overflow:hidden;margin-top:10px}
 .bar i{display:block;height:100%;background:var(--accent)}
-.big{font-size:40px;line-height:1.1}
-.tabs{display:flex;border-top:var(--border-hairline) solid var(--line);background:var(--surface-raised);padding:6px 8px 30px;flex:none}
-.tabs button{flex:1;font-size:15px;color:var(--ink-mute);border-radius:var(--radius-md)}
-.tabs .on{color:var(--accent-text);background:var(--surface-tint);font-weight:700}
+.big{font-size:34px;line-height:1.15}
+.tabs{display:flex;border-top:var(--border-hairline) solid var(--line);background:var(--surface-raised);padding:4px 8px 28px;flex:none}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--ink-mute)}
+.tabs .on{color:var(--accent-text);font-weight:600}
+.tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs .on svg .f{fill:currentColor}
 .sample{position:absolute;right:16px;top:20px;font-size:13px;color:var(--ink-mute)}
 .art{display:block;width:100%;height:auto}
 .hero{display:flex;justify-content:center;align-items:flex-end;flex:1;min-height:0}
 .hero .art{height:100%;width:100%}
 .photo{border-radius:var(--radius-lg);overflow:hidden;flex:none;line-height:0}
 .skel{background:var(--line);border-radius:var(--radius-sm);height:16px}
-.toggle{width:51px;height:31px;border-radius:var(--radius-pill);background:var(--ink-mute);position:relative;flex:none}
-.toggle:after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:var(--radius-pill);background:var(--surface-raised)}
+.toggle{width:51px;height:31px;border-radius:var(--radius-pill);background:var(--line);position:relative;flex:none}
+.toggle:after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:var(--radius-pill);background:var(--surface-raised);box-shadow:0 2px 5px color-mix(in srgb,var(--ink) 30%,transparent)}
 .toggle.on{background:var(--accent)}.toggle.on:after{left:22px}
-.val{display:flex;align-items:center;gap:8px;flex:none;font-size:15px;color:var(--ink-mute)}
-.val b{display:inline-block;width:28px;font-weight:600;color:var(--ink)}
-.dim{position:absolute;inset:0;background:var(--ink);opacity:.45}
-.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:8px 20px 36px;display:flex;flex-direction:column;gap:14px}
-.field{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;background:var(--surface-raised);border:var(--border-control) solid var(--ink-mute);border-radius:var(--radius-md);padding:0 14px}
+.dim{position:absolute;inset:0;background:var(--ink);opacity:.35}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:6px 16px 36px;display:flex;flex-direction:column;gap:14px}
+.grab{width:36px;height:5px;border-radius:var(--radius-pill);background:var(--ink-mute);opacity:.5;align-self:center;margin-bottom:-8px}
 </style>
 </head>
 <body>
@@ -123,8 +129,7 @@ button:focus-visible{outline:var(--border-strong) solid var(--focus)}
 <div class="body">
 <div class="photo" style="background:var(--surface-tint);padding:12px"><svg viewBox="-2 -2 324 194" style="width:100%" role="img" aria-label="Sample nutrition label"><rect width="320" height="190" fill="#fff" stroke="#111" stroke-width="3"/><g font-family="Helvetica, Arial, sans-serif" fill="#111"><text x="12" y="24" font-size="16" font-weight="700">NUTRITION INFORMATION</text><text x="12" y="44" font-size="13">Serving size: 60 g (sample label)</text><text x="200" y="68" font-size="12" text-anchor="end">Per serve</text><text x="308" y="68" font-size="12" text-anchor="end">Per 100 g</text><path d="M12 76 H308" stroke="#111" stroke-width="2"/><text x="12" y="96" font-size="14">Energy</text><text x="200" y="96" font-size="14" text-anchor="end">1050 kJ</text><text x="308" y="96" font-size="14" text-anchor="end">1750 kJ</text><text x="12" y="118" font-size="14">Protein</text><text x="200" y="118" font-size="14" text-anchor="end">6.0 g</text><text x="308" y="118" font-size="14" text-anchor="end">10.0 g</text><text x="12" y="140" font-size="14">Fat, total</text><text x="200" y="140" font-size="14" text-anchor="end">7.2 g</text><text x="308" y="140" font-size="14" text-anchor="end">12.0 g</text><text x="12" y="162" font-size="14">Carbohydrate</text><text x="200" y="162" font-size="14" text-anchor="end">37.8 g</text><text x="308" y="162" font-size="14" text-anchor="end">63.0 g</text><text x="12" y="184" font-size="14">Sodium</text><text x="200" y="184" font-size="14" text-anchor="end">90 mg</text><text x="308" y="184" font-size="14" text-anchor="end">150 mg</text></g></svg></div>
 <div><div class="num big">1,575 kJ</div><h2 class="num">376 Cal</h2></div>
-<div class="card list"><div class="row"><div>Servings<small>60 g each</small></div><div class="stepper"><button aria-label="Less servings">&minus;</button><span>1.5</span><button aria-label="More servings">+</button></div></div><div class="row"><div>Energy per serving<small>Read from the label</small></div><span style="text-align:right">1,050 kJ<small>251 Cal</small></span></div></div>
-<button class="link" style="align-self:flex-start;padding:0">Fix the label number</button>
+<div class="group"><div class="row"><div>Servings<small>60 g each</small></div><span class="value">1.5</span><div class="stepper"><button aria-label="Less servings">&minus;</button><button aria-label="More servings">+</button></div></div><div class="row"><div>Energy per serving<small>Read from the label</small></div><span style="text-align:right">1,050 kJ<small>251 Cal</small></span></div><div class="row"><button class="link">Fix the label number</button></div></div>
 </div>
 <div class="foot" style="padding-bottom:30px"><button class="btn primary" >Save meal</button></div></main>
 </body>
