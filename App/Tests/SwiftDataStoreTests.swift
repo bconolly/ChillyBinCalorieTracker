@@ -1,0 +1,122 @@
+import Foundation
+import SQLite3
+import SwiftData
+import Testing
+import Tracking
+
+@testable import ChillyBin
+
+private func newFolder() -> URL {
+  URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+}
+
+private func meal(_ name: String) throws -> Meal {
+  let day = try #require(LocalDay(year: 2027, month: 1, day: 2))
+  let energy = try #require(Energy(kilojoules: 1000))
+  return try Meal(id: UUID(), name: name, energy: energy, day: day, loggedAt: Date())
+}
+
+private func path(_ url: URL) -> String {
+  url.path(percentEncoded: false)
+}
+
+/// Something SwiftData has no way to do: a save that fails part way through.
+private func refuseToInsert(named name: String, in folder: URL) throws {
+  var database: OpaquePointer?
+  defer { sqlite3_close(database) }
+  let file = folder.appending(path: SwiftDataStore.fileName)
+  try #require(sqlite3_open(path(file), &database) == SQLITE_OK)
+  let trigger = """
+    CREATE TRIGGER refuse BEFORE INSERT ON ZSTOREDMEAL WHEN NEW.ZNAME = '\(name)'
+    BEGIN SELECT RAISE(ABORT, 'refused'); END
+    """
+  try #require(sqlite3_exec(database, trigger, nil, nil, nil) == SQLITE_OK)
+}
+
+@Suite struct SwiftDataStoreTests {
+  @Test func keepsTheContractAndReadsItAllBackAfterReopening() async throws {
+    let folder = newFolder()
+    let saved = try await checkTrackerStoreContract(SwiftDataStore(folder: folder))
+    let reopened = try await SwiftDataStore(folder: folder).read()
+    #expect(reopened == saved)
+    // Equal strings can be spelt differently, and names must come back as they were.
+    #expect(
+      reopened.meals.map { Array($0.name.unicodeScalars) }
+        == saved.meals.map { Array($0.name.unicodeScalars) })
+  }
+
+  @Test func aSaveThatFailsPartWayChangesNothing() async throws {
+    let folder = newFolder()
+    let first = try meal("Toast")
+    let last = try meal("Soup")
+    try await SwiftDataStore(folder: folder).commit([.addMeal(first)])
+    try refuseToInsert(named: "Refused", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let changes = try [TrackerChange.addMeal(meal("Jam")), .addMeal(meal("Refused"))]
+    await #expect(throws: StoreError.cannotSave) { try await store.commit(changes) }
+    #expect(try await store.read() == TrackerData(meals: [first]))
+    // Nothing of the failed set may be carried into the next one.
+    try await store.commit([.addMeal(last)])
+    let reopened = try await SwiftDataStore(folder: folder).read()
+    #expect(reopened == TrackerData(meals: [first, last]))
+  }
+
+  @Test func neverSyncsThroughICloud() throws {
+    let store = try SwiftDataStore(folder: newFolder())
+    let used = try #require(store.container.configurations.first)
+    // The type cannot be compared, so its description is, after showing that the two differ.
+    let off = String(reflecting: ModelConfiguration.CloudKitDatabase.none)
+    #expect(off != String(reflecting: ModelConfiguration.CloudKitDatabase.automatic))
+    #expect(String(reflecting: used.cloudKitDatabase) == off)
+    #expect(used.cloudKitContainerIdentifier == nil)
+  }
+
+  @Test func isBackedUpAndUnreadableWhileThePhoneIsLocked() async throws {
+    #expect(SwiftDataStore.folder.deletingLastPathComponent() == .applicationSupportDirectory)
+    let store = try SwiftDataStore()
+    try await store.commit([.addMeal(meal("Toast"))])
+    let names = try FileManager.default.contentsOfDirectory(atPath: path(SwiftDataStore.folder))
+    let file = SwiftDataStore.fileName
+    #expect(Set(names).isSuperset(of: [file, "\(file)-wal", "\(file)-shm"]))
+    let items =
+      [SwiftDataStore.folder] + names.map { SwiftDataStore.folder.appending(path: $0) }
+    for item in items + [.applicationSupportDirectory] {
+      let values = try item.resourceValues(forKeys: [.isExcludedFromBackupKey])
+      #expect(values.isExcludedFromBackup == false, "\(item.lastPathComponent)")
+    }
+    for item in items {
+      let attributes = try FileManager.default.attributesOfItem(atPath: path(item))
+      #expect(
+        attributes[.protectionKey] as? FileProtectionType == .complete,
+        "\(item.lastPathComponent): \(String(describing: attributes[.protectionKey]))")
+    }
+  }
+
+  @Test func aFileThatIsNotAStoreIsReportedAndLeftAsItWas() throws {
+    let folder = newFolder()
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let file = folder.appending(path: SwiftDataStore.fileName)
+    let contents = Data(String(repeating: "not a database ", count: 500).utf8)
+    try contents.write(to: file)
+    #expect(throws: StoreError.cannotOpen) { try SwiftDataStore(folder: folder) }
+    #expect(try Data(contentsOf: file) == contents)
+  }
+
+  @Test(arguments: ["no name", "negative energy", "too much energy", "no such month"])
+  func aSavedRowThatFailsTheChecksIsReportedAndKept(damage: String) async throws {
+    let store = try SwiftDataStore(folder: newFolder())
+    try await store.commit([.addMeal(meal("Toast"))])
+    let context = ModelContext(store.container)
+    let row = try SwiftDataStore.StoredMeal(meal("Soup"))
+    switch damage {
+    case "no name": row.name = ""
+    case "negative energy": row.kilojoules = -1
+    case "too much energy": row.kilojoules = .max
+    default: row.month = 13
+    }
+    context.insert(row)
+    try context.save()
+    await #expect(throws: StoreError.unreadableData) { try await store.read() }
+    #expect(try context.fetchCount(FetchDescriptor<SwiftDataStore.StoredMeal>()) == 2)
+  }
+}
