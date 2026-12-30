@@ -280,6 +280,81 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     #expect(try rowsOnDisk(in: folder, table: "ZSTOREDDAY") == 1)
   }
 
+  /// The first goal is from 82.4 kg to 74 kg, so this is past one quarter.
+  private func weighIn(_ kilograms: Double = 80) throws -> WeighIn {
+    let day = try #require(LocalDay(year: 2027, month: 1, day: 5))
+    let weight = try #require(Weight(kilograms: kilograms))
+    return WeighIn(weight: weight, at: Date(timeIntervalSince1970: 1_800_000_000.5), day: day)
+  }
+
+  private func storeWithAGoal(in folder: URL) async throws {
+    try await SwiftDataStore(folder: folder).commit([.saveProfile(saved()), firstGoal()])
+  }
+
+  @Test func aWeighInIsKeptWithTheWeightTheGoalAndItsGrowth() async throws {
+    let folder = newFolder()
+    try await storeWithAGoal(in: folder)
+    let first = try weighIn()
+    try await SwiftDataStore(folder: folder).commit([.recordWeight(first)])
+    let data = try await SwiftDataStore(folder: folder).read()
+    #expect(data.weighIns == .success([first]))
+    #expect(try data.profile.get() == saved().weighed(first))
+    #expect(try data.goal.get() == .active(savedGoal(), quarters: 1))
+    #expect(data.growth == .success(Growth().after(.milestone)))
+  }
+
+  @Test(arguments: ["ZSTOREDWEIGHIN", "ZSTOREDPROFILE", "ZSTOREDGOAL", "ZSTOREDGROWTH"])
+  func aWeighInThatFailsToSaveChangesNothing(table: String) async throws {
+    let folder = newFolder()
+    try await storeWithAGoal(in: folder)
+    let before = try await SwiftDataStore(folder: folder).read()
+    try refuseToInsert(into: table, when: "1", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let change = try TrackerChange.recordWeight(weighIn())
+    await #expect(throws: StoreError.cannotSave) { try await store.commit([change]) }
+    #expect(try await SwiftDataStore(folder: folder).read() == before)
+  }
+
+  @Test(arguments: [("ZSTOREDGOAL", "state = 'other'"), ("ZSTOREDPROFILE", "age = 17")])
+  func aWeighInNeverWritesOverWhatCannotBeRead(table: String, damage: String) async throws {
+    let folder = newFolder()
+    try await storeWithAGoal(in: folder)
+    try damageRows(of: table, damage, in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let before = try await store.read()
+    let change = try TrackerChange.recordWeight(weighIn())
+    await #expect(throws: StoreError.unreadableData) { try await store.commit([change]) }
+    #expect(try await store.read() == before)
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDWEIGHIN") == 0)
+  }
+
+  @Test func aWeightStillSavesWhenGrowthCannotBeRead() async throws {
+    let folder = newFolder()
+    try await storeWithAGoal(in: folder)
+    try await SwiftDataStore(folder: folder).commit([.recordWeight(weighIn())])
+    try damageRows(of: "ZSTOREDGROWTH", "points = -1", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    try await store.commit([.recordWeight(weighIn(78))])
+    let data = try await store.read()
+    #expect(try data.weighIns.get().count == 2)
+    #expect(try data.goal.get() == .active(savedGoal(), quarters: 2))
+    #expect(data.growth == .failure(.unreadableData))
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDGROWTH") == 1)
+  }
+
+  @Test(arguments: ["kilograms = NULL", "kilograms = -1", "month = 13", "loggedat = NULL"])
+  func aBadWeighInIsReportedAndKeptAndTheNextStillSaves(damage: String) async throws {
+    let folder = newFolder()
+    try await storeWithAGoal(in: folder)
+    try await SwiftDataStore(folder: folder).commit([.recordWeight(weighIn())])
+    try damageRows(of: "ZSTOREDWEIGHIN", damage, in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    #expect(try await store.read().weighIns == .failure(.unreadableData))
+    try await store.commit([.recordWeight(weighIn(79))])
+    #expect(try await store.read().profile.get()?.profile.weight.kilograms == 79)
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDWEIGHIN") == 2)
+  }
+
   @Test(arguments: ["age = 17", "age = NULL", "gender = 'other'", "kilograms = 'x'"])
   @MainActor func unreadableDetailsCanBeEnteredAgain(damage: String) async throws {
     let folder = newFolder()
