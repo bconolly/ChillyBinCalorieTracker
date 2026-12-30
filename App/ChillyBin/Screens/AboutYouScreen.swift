@@ -106,10 +106,13 @@ struct AboutYouScreen: View {
         // Tapping the ticked choice leaves it chosen.
         let isChosen = Binding(
           get: { selection.wrappedValue == choice }, set: { _ in selection.wrappedValue = choice })
+        let name = choice[keyPath: words]
+        let subtitle = detail.map { choice[keyPath: $0] }
         Toggle(isOn: isChosen) {
-          Text(choice[keyPath: words])
-          if let detail { Text(choice[keyPath: detail]) }
+          Text(name)
+          if let subtitle { Text(subtitle) }
         }
+        .accessibilityLabel(subtitle.map { DetailRow.spoken(name, $0) } ?? name)
       }
     } label: {
       DetailRow(label: label, value: chosen ?? "Choose", canPick: true)
@@ -150,15 +153,13 @@ extension ActivityLevel {
     }
   }
 
-  /// NHMRC's description, with what it multiplies by.
+  /// Based on NHMRC's descriptions.
   var detail: String {
-    let description =
-      switch self {
-      case .mostlySitting: "Mostly sitting"
-      case .someWalkingAndStanding: "Some walking and standing"
-      case .mostlyOnFoot: "Mostly on foot"
-      case .heavyWorkOrVeryActive: "Heavy work or lots of sport"
-      }
-    return "\(description) (\(multiplier))"
+    switch self {
+    case .mostlySitting: "Mostly sitting"
+    case .someWalkingAndStanding: "Some walking and standing"
+    case .mostlyOnFoot: "Mostly on foot"
+    case .heavyWorkOrVeryActive: "Heavy work or lots of sport"
+    }
   }
 }

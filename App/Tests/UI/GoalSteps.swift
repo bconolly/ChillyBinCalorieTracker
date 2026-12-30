@@ -46,8 +46,10 @@ extension XCTestCase {
     try spin(["172 cm"], from: "Height, Choose", to: "Height, 172 cm", in: app)
     try choose("Female", from: "Gender, Choose", to: "Gender, Female", in: app)
     try spin(weight, from: "Weight now, Choose", to: weightRow, in: app, proof: proof)
-    try choose(
-      "Active", from: "Activity, Choose", to: "Activity, Active", in: app, proof: activityProof)
+    try choose("Active", from: "Activity, Choose", to: "Activity, Active", in: app) {
+      assertActivityDescriptions(app)
+      if let activityProof { try saveProof(activityProof) }
+    }
   }
 
   /// Opens a row's wheels, turns each in order and closes them again. `proof` names a
@@ -67,10 +69,26 @@ extension XCTestCase {
     XCTAssertTrue(app.pickerWheels.firstMatch.waitForNonExistence(timeout: 10))
   }
 
-  /// Picks from a row's menu. `proof` names a screenshot taken while it is open.
+  /// Each item of the open Activity menu says its name, then what it means.
+  @MainActor
+  private func assertActivityDescriptions(_ app: XCUIApplication) {
+    let items = [
+      ("Light", "Mostly sitting"), ("Moderate", "Some walking and standing"),
+      ("Active", "Mostly on foot"), ("Very active", "Heavy work or lots of sport"),
+    ]
+    for (name, description) in items {
+      let item = app.buttons.matching(
+        NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", name, description)
+      ).firstMatch
+      XCTAssertTrue(item.waitForExistence(timeout: 10), "\(name): \(description)")
+    }
+  }
+
+  /// Picks from a row's menu. `whileOpen` looks at the menu before the pick.
   @MainActor
   func choose(
-    _ choice: String, from: String, to: String, in app: XCUIApplication, proof: String? = nil
+    _ choice: String, from: String, to: String, in app: XCUIApplication,
+    whileOpen: @MainActor () throws -> Void = {}
   ) throws {
     // A menu and its label can both answer to a row's name.
     app.buttons[from].firstMatch.tap()
@@ -79,7 +97,7 @@ extension XCTestCase {
       NSPredicate(format: "label == %@ OR label BEGINSWITH %@", choice, "\(choice), ")
     ).firstMatch
     XCTAssertTrue(item.waitForExistence(timeout: 10), choice)
-    if let proof { try saveProof(proof) }
+    try whileOpen()
     item.tap()
     XCTAssertTrue(app.buttons[to].firstMatch.waitForExistence(timeout: 10), to)
   }

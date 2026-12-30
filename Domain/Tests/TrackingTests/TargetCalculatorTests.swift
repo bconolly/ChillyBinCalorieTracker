@@ -77,10 +77,6 @@ struct TargetCalculatorTests {
       })
   }
 
-  @Test func eachActivityLevelSaysWhatItMultipliesBy() {
-    #expect(ActivityLevel.allCases.map(\.multiplier) == [1.4, 1.6, 1.8, 2.0])
-  }
-
   @Test func moreActivityNeverLowersIt() {
     #expect(
       checkProperty { random in
