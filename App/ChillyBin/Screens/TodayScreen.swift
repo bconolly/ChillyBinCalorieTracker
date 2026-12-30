@@ -60,8 +60,10 @@ struct TodayScreen: View {
           .foregroundStyle(Theme.Pair.mute.text.color)
       }
       // Where growth cannot be read, the notes say so below.
-      SprigView(growth: summary.growth.drawn)
-        .frame(maxWidth: .infinity, minHeight: 200, maxHeight: .infinity, alignment: .bottom)
+      // Sized by the width alone, so that nothing logged draws Sprig smaller. The page scrolls.
+      SprigView(growth: summary.growth.drawn, trimsSky: true)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .padding(.bottom, 24)
       total(summary)
       if !summary.notes.isEmpty {

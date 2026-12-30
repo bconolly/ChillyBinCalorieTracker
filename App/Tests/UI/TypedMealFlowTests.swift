@@ -84,11 +84,6 @@ final class TypedMealFlowTests: XCTestCase {
   }
 
   @MainActor
-  private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
-    app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-  }
-
-  @MainActor
   private func assertTotal(_ text: String, in app: XCUIApplication) {
     let total = element("total", in: app)
     XCTAssertTrue(total.waitForExistence(timeout: 30))

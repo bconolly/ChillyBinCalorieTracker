@@ -3,6 +3,11 @@ import XCTest
 /// Steps with meals that more than one test takes. Every value is made up.
 extension XCTestCase {
   @MainActor
+  func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+    app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+  }
+
+  @MainActor
   func openForm(_ app: XCUIApplication) {
     app.buttons["Log a meal"].tap()
     let choice = app.buttons["Type it in"]
