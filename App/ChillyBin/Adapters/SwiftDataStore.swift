@@ -157,14 +157,20 @@ actor SwiftDataStore: TrackerStore {
   }
 
   /// Saves what the changes earn, in the same save as them. Growth or a day that cannot be read
-  /// is left as it is, and the rest of the set is still saved.
+  /// is left as it is, and the rest of the set is still saved. Any other failure fails the set.
   private func moveGrowth(_ changes: [TrackerChange], in context: ModelContext)
     throws(StoreError)
   {
+    guard changes.contains(where: \.movesGrowth) else { return }
+    let old: DayLedger
+    do {
+      old = try Self.ledger(in: context)
+    } catch {
+      guard error == .unreadableData else { throw error }
+      return
+    }
     // What is read is what was held before this set.
-    guard changes.contains(where: \.movesGrowth), let held = try? read(),
-      let old = try? Self.ledger(in: context)
-    else { return }
+    let held = try read()
     let new = old.after(changes, on: held)
     if new.growth != old.growth {
       try Self.replaceAll(with: StoredGrowth(new.growth), in: context)
@@ -330,9 +336,13 @@ actor SwiftDataStore: TrackerStore {
     // Everything under it too, as a file in a subfolder may not take the folder's protection.
     let under = try files.subpathsOfDirectory(atPath: folder.path(percentEncoded: false))
     for item in [folder] + under.map({ folder.appending(path: $0) }) {
-      try files.setAttributes(
-        [.protectionKey: FileProtectionType.complete],
-        ofItemAtPath: item.path(percentEncoded: false))
+      do {
+        try files.setAttributes(
+          [.protectionKey: FileProtectionType.complete],
+          ofItemAtPath: item.path(percentEncoded: false))
+      } catch CocoaError.fileNoSuchFile {
+        // Gone since it was listed, so there is nothing to protect.
+      }
     }
   }
 }

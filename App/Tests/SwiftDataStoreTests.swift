@@ -28,9 +28,12 @@ private final class Asked: @unchecked Sendable {
 
 private final class RecordingFiles: FileManager {
   private let asked: Asked
+  /// A file of this name is gone by the time anything is asked of it.
+  private let vanishing: String?
 
-  init(_ asked: Asked) {
+  init(_ asked: Asked, vanishing: String? = nil) {
     self.asked = asked
+    self.vanishing = vanishing
     super.init()
   }
 
@@ -38,6 +41,7 @@ private final class RecordingFiles: FileManager {
     _ attributes: [FileAttributeKey: Any], ofItemAtPath path: String
   ) throws {
     let name = URL(filePath: path).lastPathComponent
+    if name == vanishing { try removeItem(atPath: path) }
     asked.byName[name] = attributes[.protectionKey] as? FileProtectionType
     try super.setAttributes(attributes, ofItemAtPath: path)
   }
@@ -303,6 +307,30 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     let changes = try [TrackerChange.replaceProfile(saved())]
     await #expect(throws: StoreError.cannotSave) { try await store.commit(changes) }
     #expect(try rowsOnDisk(in: folder, table: "ZSTOREDPROFILE") == 1)
+  }
+
+  /// One listed and then gone, as a temporary file of the database's may be.
+  @Test func opensWhenAFileGoesBeforeItIsProtected() async throws {
+    let folder = newFolder()
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try Data().write(to: folder.appending(path: "passing"))
+    let asked = Asked()
+    let store = try SwiftDataStore(
+      folder: folder, files: RecordingFiles(asked, vanishing: "passing"))
+    #expect(asked.byName[SwiftDataStore.fileName] == .complete)
+    #expect(try await store.read() == TrackerData())
+  }
+
+  /// Only growth that cannot be read is passed over. Any other failure fails the whole save, so
+  /// that the meal, its day and growth stay one.
+  @Test func aMealIsNotSavedWithoutItsGrowthWhenReadingItFails() async throws {
+    let folder = newFolder()
+    _ = try SwiftDataStore(folder: folder)
+    try run("DROP TABLE ZSTOREDDAY", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let toast = try meal("Toast")
+    await #expect(throws: StoreError.cannotRead) { try await store.save(toast) }
+    #expect(try rowsOnDisk(in: folder) == 0)
   }
 
   @Test func asksTheSameOfFilesInSubfolders() throws {
