@@ -35,3 +35,5 @@
 S3 per task from here
 
 S3 app tests, on a Mac with the iPhone 17 simulator (iOS 27.3), 30/12/2026: 83 of 84 passed at 1f47be1. The one failure was a mistake in the test. After that fix and two small screen fixes, the affected tests were run again: 79 of 79 at 4596b55, and the corrected Sprig test at f46a79a.
+
+S8 app tests, on the same Mac and simulator, 30/12/2026: 93 of 93 passed at db3280c.
