@@ -13,10 +13,11 @@ All are in `docs/plan/mockups/`, each with a `.png` beside the `.html`. Numbers 
 - `overview.png` (contact sheet), `characters`
 - `goal-setup-about`, `goal-setup`, `goal-tab`, `type-meal`, `edit-meal`, `today`, `capture`, `photo-result`, `label-result`, `celebration`
 - `family-child`, `family-adult`, `family-sharing`
+- Food list, added 30/12/2026: `log-a-meal`, `food-search`, `food-serve`, `food-search-none`
 - States: `today-empty`, `photo-result-loading`, `photo-result-error`, `family-sharing-empty`, `family-sharing-invite`
 
 ## Rules
-1. The suggested daily target uses the Mifflin-St Jeor formula with an activity allowance and aims for gradual change.
+1. The suggested daily target uses the Mifflin-St Jeor formula with NHMRC's activity levels and aims for gradual change.
 2. The app never suggests or accepts a target below 1,200 Cal a day.
 3. Only people aged 18 or over can set a goal. Anyone pregnant, breastfeeding or with a health condition is told to see their doctor first.
 4. "Near target" is within 10% above or below.
@@ -34,7 +35,7 @@ Goal
 - AC-1: "About you" asks once each for age, height, gender, weight now and activity level, using standard iPhone pickers and rows. The age picker starts at 18.
 - AC-2: Gender offers Male, Female and Prefer not to say. With Prefer not to say, the person types their own target and no suggestion is shown.
 - AC-3: The goal screen asks only for a goal weight. Lose or gain is worked out from the two weights and shown, for example "8 kg to lose". A goal equal to the weight now cannot be saved.
-- AC-4: The suggested target matches the published Mifflin-St Jeor definition with the activity allowance, is labelled a suggestion and not medical advice, and can be changed. The saved figure is the one shown on Today.
+- AC-4: The suggested target matches the published Mifflin-St Jeor formula multiplied by the NHMRC activity level, is labelled a suggestion and not medical advice, and can be changed. The saved figure is the one shown on Today.
 - AC-5: No suggested, typed or stepped target below 1,200 Cal can be saved.
 - AC-6: Before the first goal is saved, the app tells anyone pregnant, breastfeeding or with a health condition to see their doctor first.
 - AC-7: A first-time user completes both goal screens in under two minutes.
@@ -83,6 +84,15 @@ Added with the architecture, agreed 29/12/2026
 - AC-41: A goal weight below the healthy range for the person's height cannot be saved, and the app suggests seeing a doctor.
 - AC-42: What the family sees never says whether growth came from logging, a target or weight, and carries no date.
 - AC-43: The Goal tab has a "Require Face ID" switch, off by default. When it is on, opening the app, or returning after more than one minute away, needs Face ID or the iPhone passcode before any health data shows. The app switcher never shows health data while it is on. The switch cannot be turned on if the iPhone has no passcode.
+
+Food list, asked for by the owner on 30/12/2026
+- AC-44: "Log a meal" offers "Find a food" as the main button and "Type it in" below it. Once photos and labels exist, both sit under "Take photo".
+- AC-45: Food search works with no network connection and updates as the person types, ignoring letter case and accents.
+- AC-46: Each match shows the food's name, its usual serve and that serve's energy. A long list is capped with "Show more".
+- AC-47: A chosen food offers its serve sizes with a number of serves, or a weight in grams. The energy updates with every change.
+- AC-48: "Save meal" stores the food's name and exactly the energy shown. Nothing is stored before it is tapped.
+- AC-49: A search always offers "Type it in". With no match, the screen says so and the typed text is filled in as the name.
+- AC-50: The app credits the food data's source with the wording its licence requires.
 
 Deferred
 - AC-36: The tracker can choose, per adult, to share Calories, Meals and photos, or Weight and goal. Every option starts off. Deferred by the owner on 29/12/2026 until Apple says whether this data may be shared through iCloud.

@@ -13,7 +13,7 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - AC-1: "About you" asks once each for age, height, gender, weight now and activity level, using standard iPhone pickers and rows. The age picker starts at 18.
 - AC-2: Gender offers Male, Female and Prefer not to say. With Prefer not to say, the person types their own target and no suggestion is shown.
 - AC-3: The goal screen asks only for a goal weight. Lose or gain is worked out from the two weights and shown, for example "8 kg to lose". A goal equal to the weight now cannot be saved.
-- AC-4: The suggested target matches the published Mifflin-St Jeor definition with the activity allowance, is labelled a suggestion and not medical advice, and can be changed. The saved figure is the one shown on Today.
+- AC-4: The suggested target matches the published Mifflin-St Jeor formula multiplied by the NHMRC activity level, is labelled a suggestion and not medical advice, and can be changed. The saved figure is the one shown on Today.
 - AC-5: No suggested, typed or stepped target below 1,200 Cal can be saved.
 - AC-6: Before the first goal is saved, the app tells anyone pregnant, breastfeeding or with a health condition to see their doctor first.
 - AC-7: A first-time user completes both goal screens in under two minutes.
@@ -52,13 +52,20 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - AC-41: A goal weight below the healthy range for the person's height cannot be saved, and the app suggests seeing a doctor.
 - AC-42: What the family sees never says whether growth came from logging, a target or weight, and carries no date.
 - AC-43: The Goal tab has a "Require Face ID" switch, off by default. When it is on, opening the app, or returning after more than one minute away, needs Face ID or the iPhone passcode before any health data shows. The app switcher never shows health data while it is on. The switch cannot be turned on if the iPhone has no passcode.
+- AC-44: "Log a meal" offers "Find a food" as the main button and "Type it in" below it. Once photos and labels exist, both sit under "Take photo".
+- AC-45: Food search works with no network connection and updates as the person types, ignoring letter case and accents.
+- AC-46: Each match shows the food's name, its usual serve and that serve's energy. A long list is capped with "Show more".
+- AC-47: A chosen food offers its serve sizes with a number of serves, or a weight in grams. The energy updates with every change.
+- AC-48: "Save meal" stores the food's name and exactly the energy shown. Nothing is stored before it is tapped.
+- AC-49: A search always offers "Type it in". With no match, the screen says so and the typed text is filled in as the name.
+- AC-50: The app credits the food data's source with the wording its licence requires.
 
 ## Architecture
 
 - One Swift app for iPhone 16 or newer on iOS 27, with no server of ours and no third-party packages.
 - All rules sit in a plain Swift package tested without a simulator.
 - Health data is in one store on the phone. The code that talks to iCloud is a separate package that cannot see health types.
-- Photos go to the on-device model first, then Apple's Private Cloud Compute, then typing it in. A food table on the phone supplies the calories.
+- Photos go to the on-device model first, then Apple's Private Cloud Compute, then typing it in. A food table on the phone supplies the calories, and the searchable food list.
 - Labels are read on the phone.
 
 Full text: `architecture.md`. Sources: `research.md`.
@@ -75,12 +82,13 @@ No accounts of our own. Family sharing uses each person's Apple Account, and Clo
 | CloudKit | No charge expected: up to 1 PB per app with membership | `research.md`, Cost |
 | PCC | No API cost for eligible developers | `research.md`, Photo analysis |
 | CI | Free while the repository is public. If private, macOS is 0.062 USD a minute beyond any allowance. | `research.md`, Cost |
-| Food table | unknown until the licence is checked in T5.2 | |
+| Food table | unknown until the licence is checked in T7.1 | |
 | Dietitian check before public release | unknown | |
 
 ## CI and deployment
 
 - CI runs on GitHub: domain tests and lint on Linux, app build and tests on macOS, and security checks. T1.2 creates it.
+- By the owner's choice on 30/12/2026, app tests run on the owner's Mac at the end of each slice, so GitHub's macOS job is not waited for.
 - The owner installs test versions from Xcode on their Mac. Family members get them through TestFlight in S6.
 - Test: `swift test --package-path Domain`. App tests: `bash scripts/app-test.sh`. Lint: `swift format lint --strict --recursive Domain App FamilyCloud`.
 
@@ -88,6 +96,7 @@ No accounts of our own. Family sharing uses each person's Apple Account, and Clo
 
 - S1 Walking skeleton. Try it: type in a meal and see it on Today with Sprig.
 - S2 Goals. Try it: set a goal in under two minutes and see calories against your target.
+- S7 Food list, built before S3. Try it: search for toast, pick two slices and save it, with no network.
 - S3 Sprig grows. Try it: log for two days and watch Sprig sprout. Record a weight and celebrate a milestone.
 - S4 Labels. Try it: photograph a food label and save the meal, with no network.
 - S5 Food photos. Try it: photograph dinner, fix a portion and save it.
@@ -111,6 +120,9 @@ S1 is approved by the owner before S2 starts. Notes on stop conditions and spike
 | T2.7 | Today against target, and kJ | S2 | AC-8, AC-19, AC-34 | `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/GoalScreen.swift`, `Domain/Sources/Tracking/Energy.swift`, `App/Tests/UI/TodayTests.swift` | 300 | Changing unit never changes stored energy |
 | T2.8 | Change or delete a meal | S2 | AC-38 | `Domain/Sources/Tracking/EditMeal.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `Domain/Tests/TrackingTests/EditMealTests.swift` | 260 | Only the chosen meal changes; deleting asks first; the total always equals what is left |
 | T2.9 | Face ID lock | S2 | AC-33, AC-43 | `Domain/Sources/Tracking/AppLock.swift`, `App/ChillyBin/Adapters/FaceIDUnlock.swift`, `App/ChillyBin/Screens/LockScreen.swift`, `App/ChillyBin/Screens/GoalScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `Domain/Tests/TrackingTests/AppLockTests.swift` | 300 | Only a successful check moves Locked to Unlocked; with the switch on, any time away over one minute, or a clock moved backwards, locks |
+| T7.1 | Food data | S7 | AC-12, AC-46, AC-50 | `docs/plan/research.md`, `scripts/build-food-table.py`, `Domain/Sources/Tracking/FoodTable.swift`, `Domain/Sources/Tracking/Resources/foods.json`, `Domain/Package.swift`, `Domain/Tests/TrackingTests/FoodTableTests.swift` | 390 | Every row has a unique name, energy between 0 and 3,700 kJ per 100 g, and at least one serve above 0 g |
+| T7.2 | Food search and serves | S7 | AC-45, AC-47, AC-48 | `Domain/Sources/Tracking/FoodSearch.swift`, `Domain/Sources/Tracking/Serve.swift`, `Domain/Tests/TrackingTests/FoodSearchTests.swift` | 300 | A food is always found by its own full name; adding letters never adds matches; more serves or grams never means less energy; no typed text crashes it |
+| T7.3 | Find a food screens | S7 | AC-33, AC-44, AC-45, AC-46, AC-47, AC-48, AC-49, AC-50 | `App/ChillyBin/Screens/FindFoodScreen.swift`, `App/ChillyBin/Screens/FoodServeScreen.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/Tests/UI/FindFoodFlowTests.swift` | 390 | n/a: screens only, rules tested in T7.2. The flow test writes a screenshot. |
 | T3.1 | Growth rules | S3 | AC-20, AC-22, AC-23, AC-26 | `Domain/Sources/Tracking/Growth.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/GrowthTests.swift` | 300 | Points, stage and items never go down for any run of events; a milestone always moves up a stage or adds three items; every play action uses something Sprig has |
 | T3.2 | Day points | S3 | AC-20, AC-22, AC-23 | `Domain/Sources/Tracking/DayLedger.swift`, `App/ChillyBin/Adapters/SwiftDataStore.swift`, `Domain/Tests/TrackingTests/DayLedgerTests.swift`, `App/Tests/SwiftDataStoreTests.swift` | 340 | A date earns each award at most once, in any order and with any clock change; an over-target day still earns 2; a store from S2 opens with every meal |
 | T3.3 | Sprig drawings | S3 | AC-8, AC-22, AC-26 | `App/ChillyBin/Assets.xcassets/Sprig`, `App/ChillyBin/Screens/SprigView.swift`, `App/Tests/SprigViewTests.swift` | 380 | Every stage and any number of garden items has a drawing |
@@ -123,7 +135,6 @@ S1 is approved by the owner before S2 starts. Notes on stop conditions and spike
 | T4.4 | Camera and capture screen | S4 | AC-10, AC-33 | `App/ChillyBin/Adapters/CameraPhotoSource.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/CaptureTests.swift` | 360 | n/a: camera and screen only. With camera access refused, Type it in still works. |
 | T4.5 | Label result screen | S4 | AC-14, AC-16, AC-17, AC-33 | `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/Tests/UI/LabelFlowTests.swift` | 340 | n/a: screen only. The flow test writes a screenshot. |
 | T5.1 | Spike: photos on PCC | S5 | AC-18 | `Spikes/PhotoAccuracy`, `docs/plan/research.md` | 120 | n/a: throwaway. Does PCC accept images, and is it better on the T2.1 meals? |
-| T5.2 | Food table | S5 | AC-12 | `docs/plan/research.md`, `scripts/build-food-table.py`, `Domain/Sources/Tracking/Resources/foods.json`, `Domain/Tests/TrackingTests/FoodTableTests.swift` | 390 | Every row has a unique name and energy between 0 and 3,700 kJ per 100 g |
 | T5.3 | Match foods and portions | S5 | AC-12, AC-13 | `Domain/Sources/Tracking/FoodMatcher.swift`, `Domain/Sources/Tracking/Portion.swift`, `Domain/Tests/TrackingTests/FoodMatcherTests.swift` | 320 | Total equals the sum of items after any edits; a bigger portion never has less energy; any model answer is cut to the limits without crashing |
 | T5.4 | On-device recogniser | S5 | AC-18, AC-31, AC-39 | `App/ChillyBin/Adapters/OnDeviceFoodRecogniser.swift`, `App/Tests/FoodRecogniserTests.swift` | 260 | Every call ends by its time limit |
 | T5.5 | Photo result screen | S5 | AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-33 | `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 390 | n/a: screen only. The flow test checks three taps and writes a screenshot. |
@@ -145,8 +156,8 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 ## Planning gate checklist
 
 - [x] Intent framed through the interview: docs/plan/intent.md, confirmed 29/12/2026
-- [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026
-- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-43
+- [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026, food list screens added 30/12/2026
+- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-50
 - [x] Architecture uses DDD and vertical slices: architecture.md, Domains and Slices
 - [x] SOLID principles applied: architecture.md, Ports and Tiers
 - [x] ACID transactions wherever there is a data store: architecture.md, Data stores and transactions
@@ -155,9 +166,9 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 - [x] Authentication answered, including social logins and MFA: security.md, Authentication, confirmed 29/12/2026
 - [x] Authorisation and roles answered: security.md, Authorisation and Roles, confirmed 29/12/2026
 - [x] NIST and OWASP guidance applied: security.md, Guidance applied
-- [x] STRIDE table filled in for each trust boundary: security.md, 19 rows across every trust boundary
+- [x] STRIDE table filled in for each trust boundary: security.md, 20 rows across every trust boundary
 - [x] SBOM kept, and trusted libraries only: security.md, Guidance applied, checked in CI by T1.2
 - [ ] CI security checks in place before PR acceptance
 - [x] Costs considered: Cost section, two items unknown
 - [x] CI planned and deployment assessed: CI and deployment section
-- [x] Plan approved: by the owner, 29/12/2026, "Otherwise Good", with the Face ID change added
+- [ ] Plan approved
