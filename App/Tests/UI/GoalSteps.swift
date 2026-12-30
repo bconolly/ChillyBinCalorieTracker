@@ -35,17 +35,19 @@ extension XCTestCase {
   }
 
   /// Picks every choice on an empty "About you". `weight` turns its wheels to `weightRow`, and
-  /// `proof` names a screenshot taken while they are open.
+  /// `proof` names a screenshot taken while they are open, and `activityProof` one of the open
+  /// Activity menu.
   @MainActor
   func fillAboutYou(
-    _ app: XCUIApplication, weight: [String], weightRow: String, proof: String? = nil
+    _ app: XCUIApplication, weight: [String], weightRow: String, proof: String? = nil,
+    activityProof: String? = nil
   ) throws {
     try spin(["40"], from: "Age, Choose", to: "Age, 40", in: app)
     try spin(["172 cm"], from: "Height, Choose", to: "Height, 172 cm", in: app)
-    choose("Female", from: "Gender, Choose", to: "Gender, Female", in: app)
+    try choose("Female", from: "Gender, Choose", to: "Gender, Female", in: app)
     try spin(weight, from: "Weight now, Choose", to: weightRow, in: app, proof: proof)
-    choose(
-      "Mostly on foot", from: "Activity, Choose", to: "Activity, Mostly on foot", in: app)
+    try choose(
+      "Active", from: "Activity, Choose", to: "Activity, Active", in: app, proof: activityProof)
   }
 
   /// Opens a row's wheels, turns each in order and closes them again. `proof` names a
@@ -65,12 +67,20 @@ extension XCTestCase {
     XCTAssertTrue(app.pickerWheels.firstMatch.waitForNonExistence(timeout: 10))
   }
 
+  /// Picks from a row's menu. `proof` names a screenshot taken while it is open.
   @MainActor
-  func choose(_ choice: String, from: String, to: String, in app: XCUIApplication) {
+  func choose(
+    _ choice: String, from: String, to: String, in app: XCUIApplication, proof: String? = nil
+  ) throws {
     // A menu and its label can both answer to a row's name.
     app.buttons[from].firstMatch.tap()
-    XCTAssertTrue(app.buttons[choice].firstMatch.waitForExistence(timeout: 10))
-    app.buttons[choice].firstMatch.tap()
+    // An item with a subtitle may answer to both lines, its name first.
+    let item = app.buttons.matching(
+      NSPredicate(format: "label == %@ OR label BEGINSWITH %@", choice, "\(choice), ")
+    ).firstMatch
+    XCTAssertTrue(item.waitForExistence(timeout: 10), choice)
+    if let proof { try saveProof(proof) }
+    item.tap()
     XCTAssertTrue(app.buttons[to].firstMatch.waitForExistence(timeout: 10), to)
   }
 

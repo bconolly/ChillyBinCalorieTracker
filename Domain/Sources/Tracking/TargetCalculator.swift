@@ -35,6 +35,9 @@ public enum Gender: String, CaseIterable, Sendable {
 /// Named for NHMRC's descriptions, from the least active to the most. Saved by these names.
 public enum ActivityLevel: String, CaseIterable, Sendable {
   case mostlySitting, someWalkingAndStanding, mostlyOnFoot, heavyWorkOrVeryActive
+
+  /// What the resting figure is multiplied by, for showing beside the level's name.
+  public var multiplier: Double { Rules.activityTenths(for: self) / 10 }
 }
 
 public enum GoalDirection: Sendable {

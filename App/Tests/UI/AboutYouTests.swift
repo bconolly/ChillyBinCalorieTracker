@@ -7,7 +7,7 @@ final class AboutYouTests: XCTestCase {
   /// Made up.
   private let saved = [
     "Age, 40", "Height, 172 cm", "Gender, Female", "Weight now, 82.4 kg",
-    "Activity, Mostly on foot",
+    "Activity, Active",
   ]
 
   @MainActor
@@ -21,7 +21,8 @@ final class AboutYouTests: XCTestCase {
     try saveProof("s2-about-you-empty")
 
     try fillAboutYou(
-      app, weight: ["82", ".4 kg"], weightRow: saved[3], proof: "s2-about-you-weight")
+      app, weight: ["82", ".4 kg"], weightRow: saved[3], proof: "s2-about-you-weight",
+      activityProof: "s2-about-you-activity")
     try saveProof("s2-about-you")
     app.buttons["See suggestion"].tap()
     assertSaved(app)

@@ -41,7 +41,7 @@ struct AboutYouScreen: View {
           heightRows
           menuRow("Gender", $draft.gender, Gender.allCases, \.words)
           weightRows
-          menuRow("Activity", $draft.activity, ActivityLevel.allCases, \.words)
+          menuRow("Activity", $draft.activity, ActivityLevel.allCases, \.words, detail: \.detail)
         }
         CardNotes {
           Text("Used to suggest your daily figure.")
@@ -94,14 +94,22 @@ struct AboutYouScreen: View {
     WheelRow(label: label, value: value) { open = open == wheel ? nil : wheel }
   }
 
-  private func menuRow<Choice: Hashable>(
+  /// Toggles rather than a Picker: a menu shows a control's second line of text as its subtitle,
+  /// and a chosen one keeps the tick.
+  private func menuRow<Choice: Hashable & Sendable>(
     _ label: String, _ selection: Binding<Choice?>, _ choices: [Choice],
-    _ words: KeyPath<Choice, String>
+    _ words: KeyPath<Choice, String>, detail: KeyPath<Choice, String>? = nil
   ) -> some View {
     let chosen = selection.wrappedValue?[keyPath: words]
     return Menu {
-      Picker(label, selection: selection) {
-        ForEach(choices, id: \.self) { Text($0[keyPath: words]).tag(Choice?.some($0)) }
+      ForEach(choices, id: \.self) { choice in
+        // Tapping the ticked choice leaves it chosen.
+        let isChosen = Binding(
+          get: { selection.wrappedValue == choice }, set: { _ in selection.wrappedValue = choice })
+        Toggle(isOn: isChosen) {
+          Text(choice[keyPath: words])
+          if let detail { Text(choice[keyPath: detail]) }
+        }
       }
     } label: {
       DetailRow(label: label, value: chosen ?? "Choose", canPick: true)
@@ -133,13 +141,24 @@ extension Gender {
 }
 
 extension ActivityLevel {
-  /// NHMRC's descriptions.
   var words: String {
     switch self {
-    case .mostlySitting: "Mostly sitting"
-    case .someWalkingAndStanding: "Some walking and standing"
-    case .mostlyOnFoot: "Mostly on foot"
-    case .heavyWorkOrVeryActive: "Heavy work or very active"
+    case .mostlySitting: "Light"
+    case .someWalkingAndStanding: "Moderate"
+    case .mostlyOnFoot: "Active"
+    case .heavyWorkOrVeryActive: "Very active"
     }
+  }
+
+  /// NHMRC's description, with what it multiplies by.
+  var detail: String {
+    let description =
+      switch self {
+      case .mostlySitting: "Mostly sitting"
+      case .someWalkingAndStanding: "Some walking and standing"
+      case .mostlyOnFoot: "Mostly on foot"
+      case .heavyWorkOrVeryActive: "Heavy work or lots of sport"
+      }
+    return "\(description) (\(multiplier))"
   }
 }
