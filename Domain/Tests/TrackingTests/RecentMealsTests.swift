@@ -155,3 +155,57 @@ struct MealAgainTests {
     }
   }
 }
+
+private func food(_ name: String, amount: String = "", kilojoules: Int = 400) throws -> MealFood {
+  try MealFood(name: name, amount: amount, energy: #require(Energy(kilojoules: kilojoules)))
+}
+
+private func meal(of foods: [MealFood]) throws -> Meal {
+  try Meal(type: .lunch, foods: foods, clock: sydneyNoon)
+}
+
+/// A meal of several foods is listed by its foods, and is filled in as one line of them.
+struct RecentMealsOfFoodsTests {
+  @Test func differentFoodsMakeAnotherMealThoughTheirNamesJoinAlike() throws {
+    let one = try meal(of: [food("Toast and Jam", kilojoules: 800)])
+    let two = try meal(of: [food("Toast"), food("Jam")])
+    #expect(TrackerData(meals: [one, two]).recentMeals.count == 2)
+    // Rows show neither amounts nor how the energy is shared out.
+    let again = try meal(of: [
+      food("toast", amount: "2 slices", kilojoules: 700), food("JAM", kilojoules: 100),
+    ])
+    #expect(TrackerData(meals: [one, two, again]).recentMeals.count == 2)
+  }
+
+  @Test func loggedAgainUntouchedItKeepsEveryFood() throws {
+    let long = String(repeating: "a", count: Meal.longestName)
+    let old = try meal(of: [food(long, amount: "150 g"), food("Jam")])
+    let new = try MealAgain(old, unit: .calories).meal(clock: sydneyNoon)
+    #expect(new.foods == old.foods)
+    #expect(new.type == .lunch)
+    #expect(new.id != old.id)
+  }
+
+  @Test func anUntouchedEditOfSeveralFoodsIsTheSameMeal() throws {
+    let holds = try checkProperty { random in
+      let foods = try (0..<Int.random(in: Rules.foodsInAMeal, using: &random)).map { _ in
+        try food(
+          ["Toast", String(repeating: "a", count: Meal.longestName)].randomElement(using: &random)!,
+          kilojoules: .random(in: 0...2000, using: &random))
+      }
+      let old = try meal(of: foods)
+      let unit = EnergyUnit.allCases.randomElement(using: &random)!
+      return try EditMeal(old, unit: unit).changed() == old
+    }
+    #expect(holds)
+  }
+
+  @Test func loggedAgainWithNoTimeItSaysSo() throws {
+    let old = try meal(of: [food("Toast"), food("Jam")])
+    let noTime = FixedClock(
+      now: Date(timeIntervalSince1970: .nan), timeZone: sydneyNoon.timeZone)
+    #expect(throws: TypedMeal.Problems(name: .noTime, energy: nil)) {
+      try MealAgain(old, unit: .calories).meal(clock: noTime)
+    }
+  }
+}

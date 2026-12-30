@@ -9,9 +9,11 @@ public struct EditMeal: Sendable {
     typed = TypedMeal(filledWith: meal, unit: unit)
   }
 
-  /// The meal as the form now has it, checked like a typed one.
+  /// The meal as the form now has it, checked like a typed one. Left as it was filled in, it is
+  /// the meal as it was, with all its foods. Typed over, it is one food of what was typed.
   public func changed() throws(TypedMeal.Problems) -> Meal {
-    try typed.checked { (name, read) throws(Meal.Refusal) in
+    if typed.isLeft(as: meal.name, meal.energy) { return meal }
+    return try typed.checked { (name, read) throws(Meal.Refusal) in
       try Meal(
         id: meal.id, name: name, energy: typed.energy(read, over: meal.energy), day: meal.day,
         loggedAt: meal.loggedAt, type: meal.type)
