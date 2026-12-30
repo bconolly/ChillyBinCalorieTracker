@@ -138,9 +138,13 @@ struct SavedDetailsAsChoicesTests {
 }
 
 struct EmptyWheelRowTests {
-  @Test(arguments: [nil, 80], [nil, 81])
-  func isOfferedUnlessAFigureWasHeldFromTheStartAndStillIs(opening: Int?, now: Int?) {
-    let row = EmptyWheelRow(openedOn: opening)
-    #expect(row.isOffered(for: now) == (opening == nil || now == nil))
+  @Test(
+    arguments: [
+      (nil, nil, true), (nil, 81, true), (80, nil, true), (80, 81, false),
+    ] as [(Int?, Int?, Bool)])
+  func isOfferedUnlessAFigureWasHeldFromTheStartAndStillIs(
+    opening: Int?, now: Int?, isOffered: Bool
+  ) {
+    #expect(EmptyWheelRow(openedOn: opening).isOffered(for: now) == isOffered)
   }
 }
