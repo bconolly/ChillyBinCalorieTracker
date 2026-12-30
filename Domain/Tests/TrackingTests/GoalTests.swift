@@ -124,8 +124,29 @@ struct GoalTests {
     let new = try plan(from: 75, to: 68)
     let change = Goal.active(old, quarters: 2).after(.save(new))
     #expect(change == Goal.Change(.replaced(old), next: .active(new, quarters: 0)))
-    let sameGoalWeight = try plan(from: 75, to: 70, calories: 1500)
-    #expect(Goal.active(old, quarters: 2).after(.save(sameGoalWeight)) == nil)
+  }
+
+  /// Saved later, at a new weight, so that the start would move if it were taken from the save.
+  @Test func aNewTargetKeepsTheProgress() throws {
+    let old = try plan(from: 80, to: 70)
+    let goal = Goal.active(old, quarters: 2)
+    for calories in [1500, 20_000] {
+      let change = try #require(goal.after(.save(plan(from: 75, to: 70.04, calories: calories))))
+      guard case .active(let saved, let quarters) = change.goal else {
+        Issue.record("not active")
+        return
+      }
+      #expect(quarters == 2)
+      #expect(saved.start == old.start)
+      #expect(saved.goal == old.goal)
+      #expect(saved.target.calories == calories)
+      #expect(change.next == nil)
+    }
+  }
+
+  @Test func savingWithNothingChangedChangesNothing() throws {
+    let goal = try Goal.active(plan(from: 80, to: 70), quarters: 2)
+    #expect(goal.after(.save(try plan(from: 75, to: 70))) == nil)
   }
 
   @Test func refusesEveryOtherMove() throws {
@@ -207,9 +228,9 @@ private func randomEvent(_ random: inout SeededGenerator) -> Goal.Event {
   let profile = Profile(
     age: Age(years: 30)!, height: Height(centimetres: 170)!, gender: .female,
     weight: Weight(kilograms: Double(now) / 10)!, activity: .mostlySitting)
+  let target = [Rules.lowestTarget, Rules.highestTarget].randomElement(using: &random)!
   return .save(
-    try! GoalPlan(
-      profile: profile, goal: Weight(kilograms: Double(goal) / 10)!, target: Rules.lowestTarget))
+    try! GoalPlan(profile: profile, goal: Weight(kilograms: Double(goal) / 10)!, target: target))
 }
 
 private func isListed(_ change: Goal.Change?, from goal: Goal, on event: Goal.Event) -> Bool {
@@ -217,7 +238,14 @@ private func isListed(_ change: Goal.Change?, from goal: Goal, on event: Goal.Ev
   case (.notSet, .save(let plan)):
     return change == Goal.Change(.active(plan, quarters: 0))
   case (.active(let old, _), .save(let new)):
-    if old.goal.tenths == new.goal.tenths { return change == nil }
+    if old.goal.tenths == new.goal.tenths {
+      if old.target == new.target { return change == nil }
+      guard case .active(let saved, let kept) = change?.goal, change?.next == nil else {
+        return false
+      }
+      return kept == quarters && saved.start == old.start && saved.goal == old.goal
+        && saved.target == new.target
+    }
     return change == Goal.Change(.replaced(old), next: .active(new, quarters: 0))
   case (.active(let plan, let quarters), .weighIn(let now)):
     let whole = plan.start.tenths - plan.goal.tenths

@@ -18,7 +18,7 @@ public struct GoalPlan: Hashable, Sendable {
   /// The weight when the goal was saved.
   public let start: Weight
   public let goal: Weight
-  public let target: Energy
+  public fileprivate(set) var target: Energy
 
   public var direction: GoalDirection {
     goal.tenths < start.tenths ? .lose : .gain
@@ -76,13 +76,21 @@ public enum Goal: Hashable, Sendable {
     }
   }
 
-  /// The one way a goal changes. Nil for any move that is not listed, which changes nothing.
+  /// The one way a goal changes. Nil when nothing changes: a move that is not listed, or a save
+  /// with nothing new in it.
   public func after(_ event: Event) -> Change? {
     switch (self, event) {
     case (.notSet, .save(let plan)):
       return Change(.active(plan, quarters: 0))
-    case (.active(let old, _), .save(let new)) where old.goal.tenths != new.goal.tenths:
-      return Change(.replaced(old), next: .active(new, quarters: 0))
+    case (.active(let old, let passed), .save(let new)):
+      if old.goal.tenths != new.goal.tenths {
+        return Change(.replaced(old), next: .active(new, quarters: 0))
+      }
+      guard old.target != new.target else { return nil }
+      // Only the target is taken, so that the start and the progress stay.
+      var kept = old
+      kept.target = new.target
+      return Change(.active(kept, quarters: passed))
     case (.active(let plan, let passed), .weighIn(let now)):
       let quarters = plan.quarters(at: now)
       if quarters >= 4 { return Change(.reached(plan)) }
