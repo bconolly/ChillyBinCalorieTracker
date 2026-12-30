@@ -68,5 +68,7 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T7.3-code-7 | T7.3 | App/ChillyBin/Screens/FoodServeScreen.swift not looked at with many serves, a long name, the largest text sizes or dark mode while the number pad is up | commissar | open |
 | T3.2-sec-3 | T3.2 | App/Tests/SwiftDataStoreTests.swift a saved energy of the wrong type may still read as 0 Cal without a note; look at what the Mac run gives | inquisitor | open |
 | T3.2-sec-4 | T3.2 | App/ChillyBin/Adapters/SwiftDataStore.swift a lost growth row reads as a new Sprig even when day records exist; no path in the app removes it alone | inquisitor | open |
-| T3.2-sec-5 | T3.2 | A saved goal that cannot be read drops the target from Today with no note, and the Goal tab offers only Try again | inquisitor | open |
-| T3.2-sec-6 | T3.2 | Domain/Sources/Tracking/TrackerStore.swift growth that cannot be read never starts again, and the note says only that Sprig is not growing for now | inquisitor | open |
+| T3.2-sec-5 | T3.2 | A saved goal that cannot be read drops the target from Today with no note, and the Goal tab offers only Try again, and it blocks weigh-ins too | inquisitor | open |
+| T3.2-sec-6 | T3.2 | Domain/Sources/Tracking/TrackerStore.swift growth that cannot be read never starts again, and the note says only that Sprig is not growing for now; milestones passed meanwhile are lost | inquisitor | open |
+| T3.4-code-1 | T3.4 | Domain/Sources/Tracking/TodayLog.swift:126 two overlapping weigh-ins both return the same milestone and both are kept, so the Record weight screen must allow one save at a time | commissar | planned in T3.5 |
+| T3.4-code-2 | T3.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:181 a weigh-in with no details saved is refused, but only the in-memory store is tested for it; add it to the shared store contract | commissar | planned in T3.5 |
