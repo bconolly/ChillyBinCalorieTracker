@@ -8,7 +8,7 @@ Written 29/12/2026 from `intent.md`, `ux.md` and `research.md`. Apple limits and
 - The family receives two things about a tracker: a name and one growth number.
 - Rules and numbers sit in a plain Swift package that is tested without a simulator.
 - No third-party packages.
-- Six slices. S1 is: launch, type in a meal, see it on Today with Sprig.
+- Seven slices. The food list (S7) is built between S2 and S3. S1 is: launch, type in a meal, see it on Today with Sprig.
 
 ## Domains and their language
 
@@ -62,10 +62,10 @@ There is no scheduler port because nothing runs in the background. Day-end work 
 Energy is stored as whole kJ. Typed Cal survive the round trip exactly. Totals add kJ first, then round once for display.
 
 ## The daily target
-- Resting energy (Mifflin-St Jeor): `10 x kg + 6.25 x cm - 5 x age`, then `+5` for male or `-161` for female. **To verify** in T2.2.
-- Multiplied by activity: 1.2 sedentary, 1.375 light, 1.55 moderate, 1.725 very active. **To verify** in T2.2.
-- To lose: minus 500 Cal a day. That sits in the 480 to 960 range Australian guidance calls modest (`research.md`). The exact figure is a choice, **to verify** in T2.2.
-- To gain: plus 300 Cal a day. **To verify** in T2.2.
+- Resting energy (Mifflin-St Jeor): `10 x kg + 6.25 x cm - 5 x age`, then `+5` for male or `-161` for female. Confirmed in T2.2. The study covered ages 19 to 78.
+- Multiplied by NHMRC's activity levels: 1.4 mostly sitting, 1.6 some walking and standing, 1.8 mostly on foot, 2.0 heavy work or very active. The owner chose these on 30/12/2026 (D-8). They may run slightly high, because NHMRC applies them to basal energy.
+- To lose: minus 500 Cal a day. That sits in the 480 to 960 range Australian guidance calls modest (`research.md`). The exact figure is a choice, checked in T2.2.
+- To gain: plus 300 Cal a day. UK NHS advice, checked in T2.2. No Australian figure was found.
 - Rounded to the nearest 50, then raised to 1,200 if lower. The same floor is checked again when saving, however the figure was entered.
 - Prefer not to say: no suggestion. The person types a target.
 - A saved target changes only when the person changes it.
@@ -176,7 +176,8 @@ There is no end state. The app starts Locked. Its contents are covered whenever 
 | Against | Mixed dishes match poorly. Needs a licence and a list to maintain. | Cannot be explained or checked. May vary between photos of the same meal. |
 
 - Portion size is likely to be the larger error either way, so correcting a portion must be quick.
-- Proposed source: the FSANZ Australian food composition data. **Licence to verify** in T5.2. Start with about 300 common foods, not the full set.
+- The table also supplies the food list (S7), so it is built there, in T7.1.
+- Proposed source: FSANZ's AUSNUT 2011-13, whose licence appears to be Creative Commons Attribution 3.0 Australia. **Exact wording to verify** in T7.1. FSANZ's newer AFCD appears to need changes shared under the same terms, so it is not the first choice. Start with at least 500 common foods, with plain names, energy per 100 g and usual serves.
 - A food not in the table appears with its calories blank. The person types them or removes the item before saving.
 - T2.1 tests both ways on 20 weighed meals. The table stays unless the model's median error is at least 10 percentage points lower. If the better of the two is over 40%, work on photos stops and the owner decides. For scale, the best 2024 models were off by about 36%.
 
@@ -199,7 +200,7 @@ The model's answer is untrusted: at most 12 foods, names up to 40 characters, 1 
 **Recommendation: Vision reads the text on the phone, and our own parser finds the numbers.** It works offline, uses no quota and can be tested on Linux with saved text. The model could cope with odd layouts, but it can invent a number.
 
 Checks before a number is offered:
-- Energy per 100 g is above 0 and no more than 3,700 kJ, about that of pure fat (**to verify** in T2.2).
+- Energy per 100 g is above 0 and no more than 3,700 kJ, that of pure fat (confirmed in T2.2).
 - Per serve agrees with per 100 g and the serving size, within 10%.
 - If both kJ and Cal are printed, they agree within 5%.
 
@@ -322,7 +323,7 @@ Proposed for the Project section of `CLAUDE.md`, which the owner updates.
 | CloudKit | No charge expected: up to 1 PB per app with membership | `research.md`, Cost |
 | PCC | No API cost for eligible developers | `research.md`, Photo analysis |
 | CI | Free while the repository is public. If private, macOS is 0.062 USD a minute beyond any allowance. | `research.md`, Cost |
-| Food table | unknown until the licence is checked in T5.2 | |
+| Food table | unknown until the licence is checked in T7.1 | |
 | Dietitian check before public release | unknown | |
 
 ## Only the owner can do these
@@ -374,9 +375,21 @@ Try it: set a goal in under two minutes and see calories against your target.
 | T2.8 | Change or delete a meal | S2 | AC-38 | `Domain/Sources/Tracking/EditMeal.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `Domain/Tests/TrackingTests/EditMealTests.swift` | 260 | Only the chosen meal changes; deleting asks first; the total always equals what is left |
 | T2.9 | Face ID lock | S2 | AC-33, AC-43 | `Domain/Sources/Tracking/AppLock.swift`, `App/ChillyBin/Adapters/FaceIDUnlock.swift`, `App/ChillyBin/Screens/LockScreen.swift`, `App/ChillyBin/Screens/GoalScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `Domain/Tests/TrackingTests/AppLockTests.swift` | 300 | Only a successful check moves Locked to Unlocked; with the switch on, any time away over one minute, or a clock moved backwards, locks |
 
-T2.1 looks up table energies by hand, because the bundled table comes in T5.2. A delay in T2.1 holds up S5, not the rest of S2.
+T2.1 looks up table energies by hand, because the bundled table comes in T7.1. A delay in T2.1 holds up S5, not the rest of S2.
 The owner times AC-7 on the phone.
 S2 is reviewed per task, because T2.8 deletes a person's data and T2.9 guards access to it.
+
+### S7 Food list
+Built after S2 and before S3. Try it: search for toast, pick two slices and save it, with no network.
+
+| Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
+|---|---|---|---|---|---|---|
+| T7.1 | Food data | S7 | AC-12, AC-46, AC-50 | `docs/plan/research.md`, `scripts/build-food-table.py`, `Domain/Sources/Tracking/FoodTable.swift`, `Domain/Sources/Tracking/Resources/foods.json`, `Domain/Package.swift`, `Domain/Tests/TrackingTests/FoodTableTests.swift` | 390 | Every row has a unique name, energy between 0 and 3,700 kJ per 100 g, and at least one serve above 0 g |
+| T7.2 | Food search and serves | S7 | AC-45, AC-47, AC-48 | `Domain/Sources/Tracking/FoodSearch.swift`, `Domain/Sources/Tracking/Serve.swift`, `Domain/Tests/TrackingTests/FoodSearchTests.swift` | 300 | A food is always found by its own full name; adding letters never adds matches; more serves or grams never means less energy; no typed text crashes it |
+| T7.3 | Find a food screens | S7 | AC-33, AC-44, AC-45, AC-46, AC-47, AC-48, AC-49, AC-50 | `App/ChillyBin/Screens/FindFoodScreen.swift`, `App/ChillyBin/Screens/FoodServeScreen.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/Tests/UI/FindFoodFlowTests.swift` | 390 | n/a: screens only, rules tested in T7.2. The flow test writes a screenshot. |
+
+T7.1 checks the licence first, word for word, and stops if it does not allow use in an app that will be sold. The source file's address and checksum are recorded.
+S7 is reviewed per task, because it brings in outside data.
 
 ### S3 Sprig grows
 Try it: log for two days and watch Sprig sprout. Record a weight and celebrate a milestone.
@@ -412,13 +425,12 @@ Try it: photograph dinner, fix a portion and save it.
 | Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
 |---|---|---|---|---|---|---|
 | T5.1 | Spike: photos on PCC | S5 | AC-18 | `Spikes/PhotoAccuracy`, `docs/plan/research.md` | 120 | n/a: throwaway. Does PCC accept images, and is it better on the T2.1 meals? |
-| T5.2 | Food table | S5 | AC-12 | `docs/plan/research.md`, `scripts/build-food-table.py`, `Domain/Sources/Tracking/Resources/foods.json`, `Domain/Tests/TrackingTests/FoodTableTests.swift` | 390 | Every row has a unique name and energy between 0 and 3,700 kJ per 100 g |
 | T5.3 | Match foods and portions | S5 | AC-12, AC-13 | `Domain/Sources/Tracking/FoodMatcher.swift`, `Domain/Sources/Tracking/Portion.swift`, `Domain/Tests/TrackingTests/FoodMatcherTests.swift` | 320 | Total equals the sum of items after any edits; a bigger portion never has less energy; any model answer is cut to the limits without crashing |
 | T5.4 | On-device recogniser | S5 | AC-18, AC-31, AC-39 | `App/ChillyBin/Adapters/OnDeviceFoodRecogniser.swift`, `App/Tests/FoodRecogniserTests.swift` | 260 | Every call ends by its time limit |
 | T5.5 | Photo result screen | S5 | AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-33 | `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 390 | n/a: screen only. The flow test checks three taps and writes a screenshot. |
 | T5.6 | PCC and daily limit | S5 | AC-16, AC-18, AC-39, AC-40 | `App/ChillyBin/Adapters/PCCFoodRecogniser.swift`, `Domain/Sources/Tracking/RecogniserPolicy.swift`, `Domain/Tests/TrackingTests/RecogniserPolicyTests.swift` | 320 | PCC is never called before the on-device model, more than once per photo, or again on a day its limit was reported |
 
-T5.2 checks the food data licence first and stops if it does not allow use in an app that will be sold. If T2.1 favours the model's own estimate, T5.2 is dropped and T5.3 is replanned.
+The food table comes from T7.1. If T2.1 favours the model's own estimate, T5.3 is replanned, and the food list keeps the table.
 T5.6 goes ahead only if T5.1 shows PCC accepts images. Otherwise photos stay on-device and the owner is told. The owner times AC-11 on the phone.
 S5 is reviewed per task, because it sends photos outside the phone and uses an entitlement.
 
@@ -470,5 +482,7 @@ Answered by the owner on 29/12/2026.
 | D-4 | Refuse a goal weight below the healthy range for the person's height? | Yes, and suggest a doctor |
 | D-5 | Is there a Mac that runs Xcode 27? | Yes. The owner installs test versions from it, and no signing key goes into GitHub. |
 | D-6 | Should Face ID be able to open the app? | Yes, as a switch |
+| D-7 | When should a searchable food list be added? | Right after goals (30/12/2026) |
+| D-8 | Which activity levels should the suggested target use? | Official Australian figures (30/12/2026) |
 
 No questions are open.
