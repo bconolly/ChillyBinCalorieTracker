@@ -1,7 +1,7 @@
 import Observation
 import Tracking
 
-/// Opens the store when first asked, and holds what Today shows.
+/// What the screens watch. The rules are in `TodayLog`.
 @MainActor @Observable final class TodayModel {
   enum State: Equatable {
     case loading, failed
@@ -9,36 +9,24 @@ import Tracking
   }
 
   private(set) var state = State.loading
-  let clock: any Tracking.Clock
-  private let open: @MainActor () throws(StoreError) -> any TrackerStore
-  private var store: (any TrackerStore)?
+  private let log: TodayLog
+  var clock: any Tracking.Clock { log.clock }
 
-  init(
-    clock: any Tracking.Clock, open: @escaping @MainActor () throws(StoreError) -> any TrackerStore
-  ) {
-    self.clock = clock
-    self.open = open
+  init(log: TodayLog) {
+    self.log = log
   }
 
-  /// Reads again, and takes today's date again. A failure leaves everything saved where it is.
+  /// A failure leaves everything saved where it is.
   func refresh() async {
     do {
-      let data = try await opened().read()
-      state = .ready(data.summary(on: clock.today))
+      state = .ready(try await log.today())
     } catch {
       state = .failed
     }
   }
 
   func save(_ meal: Meal) async throws(StoreError) {
-    try await opened().save(meal)
+    try await log.save(meal)
     await refresh()
-  }
-
-  private func opened() throws(StoreError) -> any TrackerStore {
-    if let store { return store }
-    let new = try open()
-    store = new
-    return new
   }
 }

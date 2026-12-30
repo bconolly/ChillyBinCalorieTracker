@@ -3,9 +3,10 @@ import Tracking
 
 @main
 struct ChillyBinApp: App {
-  @State private var model = TodayModel(clock: SystemClock()) { () throws(StoreError) in
-    try SwiftDataStore(folder: ChillyBinApp.storeFolder)
-  }
+  @State private var model = TodayModel(
+    log: TodayLog(clock: SystemClock()) { () throws(StoreError) in
+      try SwiftDataStore(folder: ChillyBinApp.storeFolder)
+    })
 
   var body: some Scene {
     WindowGroup {
