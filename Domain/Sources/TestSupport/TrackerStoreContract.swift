@@ -15,6 +15,7 @@ public func checkTrackerStoreContract(
   var random = SeededGenerator(seed: seed)
   var saved: [Meal] = []
   var details: SavedProfile?
+  var goal = Goal.notSet
   for index in 0...sets {
     // The first pass saves nothing, to see that an empty store reads as empty.
     var meals: [Meal] = []
@@ -28,6 +29,13 @@ public func checkTrackerStoreContract(
       let new = SavedProfile(profile: randomProfile(&random), weighedOn: randomDay(&random))
       changes.append(.saveProfile(new))
       given = new
+    }
+    // Some sets move the goal on, now and then more than once.
+    var moved = goal
+    for _ in 0..<(index == 0 ? 0 : [0, 0, 1, 2].randomElement(using: &random) ?? 0) {
+      guard let change = moved.after(randomGoalEvent(&random, on: moved)) else { continue }
+      changes.append(.saveGoal(change))
+      moved = change.open
     }
     // Some sets have one bad change: a meal that is saved already, or twice in the set.
     let again =
@@ -44,12 +52,38 @@ public func checkTrackerStoreContract(
     if again == nil {
       saved += meals
       details = given ?? details
+      goal = moved
     }
-    guard try await store.read() == TrackerData(meals: saved, profile: .success(details)) else {
+    let held = TrackerData(meals: saved, profile: .success(details), goal: .success(goal))
+    guard try await store.read() == held else {
       throw ContractBroken(what: "after set \(index) the store does not hold what was saved")
     }
   }
-  return TrackerData(meals: saved, profile: .success(details))
+  return TrackerData(meals: saved, profile: .success(details), goal: .success(goal))
+}
+
+/// A new goal, a new target for the open one, or a weigh-in that may end it.
+private func randomGoalEvent(_ random: inout SeededGenerator, on goal: Goal) -> Goal.Event {
+  if case .active(let plan, _) = goal {
+    let target = Energy(calories: .random(in: 1200...5000, using: &random))!
+    switch Int.random(in: 0..<4, using: &random) {
+    case 0: return .weighIn(plan.goal)
+    case 1: return .weighIn(randomPickedWeight(&random))
+    case 2:
+      if let same = try? GoalPlan.planned(
+        profile: randomPickedProfile(&random), goal: plan.goal, target: target, over: plan)
+      {
+        return .save(same)
+      }
+    default: break
+    }
+  }
+  while true {
+    switch randomGoal(&random) {
+    case .active(let plan, _), .reached(let plan), .replaced(let plan): return .save(plan)
+    case .notSet: continue
+    }
+  }
 }
 
 private func randomMeal(_ random: inout SeededGenerator) throws -> Meal {

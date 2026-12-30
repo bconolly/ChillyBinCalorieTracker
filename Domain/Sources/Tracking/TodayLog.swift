@@ -1,3 +1,15 @@
+/// What the Goal tab shows once details are saved.
+public struct GoalDetails: Hashable, Sendable {
+  public let saved: SavedProfile
+  /// Nil until a goal is saved.
+  public let plan: GoalPlan?
+
+  public init(saved: SavedProfile, plan: GoalPlan?) {
+    self.saved = saved
+    self.plan = plan
+  }
+}
+
 /// Opens the store when first asked, and reads and saves what the screens show.
 @MainActor public final class TodayLog {
   public let clock: any Clock
@@ -24,6 +36,23 @@
   /// Nil until "About you" has been saved.
   public func profile() async throws(StoreError) -> SavedProfile? {
     try await opened().read().profile.get()
+  }
+
+  /// Nil until "About you" has been saved.
+  public func details() async throws(StoreError) -> GoalDetails? {
+    let data = try await opened().read()
+    guard let saved = try data.profile.get() else { return nil }
+    guard case .active(let plan, _) = try data.goal.get() else {
+      return GoalDetails(saved: saved, plan: nil)
+    }
+    return GoalDetails(saved: saved, plan: plan)
+  }
+
+  /// Saving what is already saved changes nothing.
+  public func save(_ plan: GoalPlan) async throws(StoreError) {
+    let goal = try await opened().read().goal.get()
+    guard let change = goal.after(.save(plan)) else { return }
+    try await opened().commit([.saveGoal(change)])
   }
 
   /// The weight given is the weight today.

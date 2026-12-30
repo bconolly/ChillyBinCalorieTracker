@@ -6,8 +6,16 @@ public struct TrackerData: Hashable, Sendable {
   /// do not hide them.
   public let profile: Result<SavedProfile?, StoreError>
 
-  public init(meals: [Meal] = [], profile: Result<SavedProfile?, StoreError> = .success(nil)) {
+  /// The goal being worked on, or `.notSet` when there is none. Ended goals are kept by the
+  /// store and not read back here.
+  public let goal: Result<Goal, StoreError>
+
+  public init(
+    meals: [Meal] = [], profile: Result<SavedProfile?, StoreError> = .success(nil),
+    goal: Result<Goal, StoreError> = .success(.notSet)
+  ) {
     self.profile = profile
+    self.goal = goal
     // The id settles meals logged in the same instant, so that every store gives the same order.
     self.meals = meals.sorted {
       ($0.loggedAt, $0.id.uuidString) < ($1.loggedAt, $1.id.uuidString)
@@ -36,6 +44,9 @@ public enum TrackerChange: Hashable, Sendable {
   /// Takes the place of the saved details. Refused as unreadable if those there cannot be read,
   /// so that they are not written over.
   case saveProfile(SavedProfile)
+  /// Writes a move of the open goal, closing it when another takes over. Refused as unreadable
+  /// if the saved goals cannot be read, so that they are not written over.
+  case saveGoal(Goal.Change)
 }
 
 /// Why the store failed. It carries nothing else, so that showing or logging it gives nothing away.

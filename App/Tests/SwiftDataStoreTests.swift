@@ -66,6 +66,17 @@ private func saved() throws -> SavedProfile {
     profile: profile, weighedOn: #require(LocalDay(year: 2027, month: 1, day: 2)))
 }
 
+/// Made up.
+private func savedGoal(target: Int = 1500) throws -> GoalPlan {
+  try GoalPlan(
+    profile: saved().profile, goal: #require(Weight(kilograms: 74)),
+    target: #require(Energy(calories: target)))
+}
+
+private func firstGoal() throws -> TrackerChange {
+  try .saveGoal(#require(Goal.notSet.after(.save(savedGoal()))))
+}
+
 /// A store as the app made it before it kept the person's details.
 private func makeVersionOneStore(in folder: URL, holding meals: [Meal]) throws {
   try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -175,6 +186,54 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     await #expect(throws: StoreError.cannotSave) { try await store.commit(changes) }
     let reopened = try await SwiftDataStore(folder: folder).read()
     #expect(reopened == TrackerData(profile: .success(old)))
+  }
+
+  @Test func aReplacedGoalIsKeptBesideTheNewOne() async throws {
+    let folder = newFolder()
+    let store = try SwiftDataStore(folder: folder)
+    try await store.commit([firstGoal()])
+    let old = try Goal.active(savedGoal(), quarters: 0)
+    let other = try GoalPlan(
+      profile: saved().profile, goal: #require(Weight(kilograms: 70)), target: savedGoal().target)
+    try await store.commit([.saveGoal(#require(old.after(.save(other))))])
+    let reopened = try await SwiftDataStore(folder: folder).read()
+    #expect(reopened == TrackerData(goal: .success(.active(other, quarters: 0))))
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDGOAL") == 2)
+  }
+
+  @Test(arguments: [
+    "quarters = 4", "quarters = NULL", "startkilograms = 0", "goalkilograms = NULL",
+    "targetkilojoules = 100", "state = 'other'", "state = NULL",
+  ])
+  func aBadGoalIsReportedAndKeptAndTheRestStillReads(damage: String) async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    let column = "Z" + damage.prefix { $0 != " " }.uppercased()
+    let changes = try [TrackerChange.addMeal(toast), .saveProfile(saved()), firstGoal()]
+    try await SwiftDataStore(folder: folder).commit(changes)
+    try run("UPDATE ZSTOREDGOAL SET \(column) \(damage.drop { $0 != "=" })", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let data = try await store.read()
+    let expected = try TrackerData(
+      meals: [toast], profile: .success(saved()), goal: .failure(.unreadableData))
+    #expect(data == expected)
+    let again = try [firstGoal()]
+    await #expect(throws: StoreError.unreadableData) { try await store.commit(again) }
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDGOAL") == 1)
+  }
+
+  @Test func aGoalThatFailsToSaveLeavesTheOldOne() async throws {
+    let folder = newFolder()
+    try await SwiftDataStore(folder: folder).commit([firstGoal()])
+    try refuseToInsert(into: "ZSTOREDGOAL", when: "1", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let old = try Goal.active(savedGoal(), quarters: 0)
+    let other = try GoalPlan(
+      profile: saved().profile, goal: #require(Weight(kilograms: 70)), target: savedGoal().target)
+    let changes = try [TrackerChange.saveGoal(#require(old.after(.save(other))))]
+    await #expect(throws: StoreError.cannotSave) { try await store.commit(changes) }
+    let reopened = try await SwiftDataStore(folder: folder).read()
+    #expect(reopened == TrackerData(goal: .success(old)))
   }
 
   @Test func neverSyncsThroughICloud() throws {

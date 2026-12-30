@@ -40,7 +40,13 @@ actor SwiftDataStore: TrackerStore {
     } catch {
       profile = .failure(error)
     }
-    return TrackerData(meals: meals, profile: profile)
+    let goal: Result<Goal, StoreError>
+    do {
+      goal = .success(try Self.openGoal(in: context)?.goal ?? .notSet)
+    } catch {
+      goal = .failure(error)
+    }
+    return TrackerData(meals: meals, profile: profile, goal: goal)
   }
 
   func commit(_ changes: [TrackerChange]) throws(StoreError) {
@@ -49,6 +55,7 @@ actor SwiftDataStore: TrackerStore {
     context.autosaveEnabled = false
     // Only the last of a set is written, so that there is never more than one row.
     var profile: SavedProfile?
+    var moves: [Goal.Change] = []
     do {
       for change in changes {
         switch change {
@@ -59,6 +66,8 @@ actor SwiftDataStore: TrackerStore {
           context.insert(StoredMeal(meal))
         case .saveProfile(let saved):
           profile = saved
+        case .saveGoal(let move):
+          moves.append(move)
         }
       }
       if let profile {
@@ -69,6 +78,7 @@ actor SwiftDataStore: TrackerStore {
         }
         context.insert(StoredProfile(ProfileRecord(profile)))
       }
+      try Self.write(moves, in: context)
       try context.save()
     } catch let refusal as StoreError {
       throw refusal
@@ -101,6 +111,39 @@ actor SwiftDataStore: TrackerStore {
     guard rows.count <= 1 else { throw .unreadableData }
     guard let row = rows.first else { return nil }
     return (row, try row.record.checked())
+  }
+
+  /// The row of the goal being worked on and what it says, or nil when there is none.
+  private static func openGoal(in context: ModelContext) throws(StoreError)
+    -> (row: StoredGoal, goal: Goal)?
+  {
+    let rows = try every(StoredGoal.self, in: context)
+    // A state that cannot be told apart could be the open goal, so it is not passed over.
+    guard rows.allSatisfy({ GoalRecord.knows($0.state) }) else { throw .unreadableData }
+    let open = rows.filter { GoalRecord.isOpen($0.state) }
+    guard open.count <= 1 else { throw .unreadableData }
+    guard let row = open.first else { return nil }
+    return (row, try row.record.checked())
+  }
+
+  /// Writes the moves in turn over the open goal's row, adding a row for each goal that starts.
+  private static func write(_ moves: [Goal.Change], in context: ModelContext) throws(StoreError) {
+    guard !moves.isEmpty else { return }
+    var open = try openGoal(in: context)?.row
+    for move in moves {
+      for goal in [move.goal, move.next].compactMap({ $0 }) {
+        // Only no goal has no record, and no move leads there.
+        guard let record = GoalRecord(goal) else { continue }
+        if let row = open {
+          row.take(record)
+        } else {
+          let row = StoredGoal(record)
+          context.insert(row)
+          open = row
+        }
+        if !GoalRecord.isOpen(record.state) { open = nil }
+      }
+    }
   }
 
   /// Makes the files unreadable while the phone is locked. SwiftData has no setting for it, and
@@ -143,10 +186,12 @@ extension SwiftDataStore {
     }
   }
 
-  /// Adds the person's details. Recording later weigh-ins can add to it in the same way.
+  /// Adds the person's details and goals. Recording later weigh-ins can add to it in the same way.
   enum SchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
-    static var models: [any PersistentModel.Type] { [StoredMeal.self, StoredProfile.self] }
+    static var models: [any PersistentModel.Type] {
+      [StoredMeal.self, StoredProfile.self, StoredGoal.self]
+    }
 
     @Model final class StoredProfile {
       var age: Int
@@ -170,10 +215,28 @@ extension SwiftDataStore {
         day = record.day
       }
     }
+
+    /// A row for each goal. Ended ones are kept.
+    @Model final class StoredGoal {
+      var startKilograms: Double
+      var goalKilograms: Double
+      var targetKilojoules: Int
+      var quarters: Int
+      var state: String
+
+      init(_ record: GoalRecord) {
+        startKilograms = record.startKilograms
+        goalKilograms = record.goalKilograms
+        targetKilojoules = record.targetKilojoules
+        quarters = record.quarters
+        state = record.state
+      }
+    }
   }
 
   typealias StoredMeal = SchemaV1.StoredMeal
   typealias StoredProfile = SchemaV2.StoredProfile
+  typealias StoredGoal = SchemaV2.StoredGoal
 
   enum Plan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
@@ -188,6 +251,22 @@ extension SwiftDataStore.StoredProfile {
     ProfileRecord(
       age: age, centimetres: centimetres, gender: gender, kilograms: kilograms,
       activity: activity, year: year, month: month, day: day)
+  }
+}
+
+extension SwiftDataStore.StoredGoal {
+  var record: GoalRecord {
+    GoalRecord(
+      startKilograms: startKilograms, goalKilograms: goalKilograms,
+      targetKilojoules: targetKilojoules, quarters: quarters, state: state)
+  }
+
+  fileprivate func take(_ record: GoalRecord) {
+    startKilograms = record.startKilograms
+    goalKilograms = record.goalKilograms
+    targetKilojoules = record.targetKilojoules
+    quarters = record.quarters
+    state = record.state
   }
 }
 

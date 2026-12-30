@@ -112,6 +112,13 @@ public enum Goal: Hashable, Sendable {
     /// The goal that takes over from a replaced one.
     public let next: Goal?
 
+    /// The goal being worked on once this is saved. One that has ended is not.
+    public var open: Goal {
+      let after = next ?? goal
+      guard case .active = after else { return .notSet }
+      return after
+    }
+
     init(_ goal: Goal, next: Goal? = nil) {
       self.goal = goal
       self.next = next

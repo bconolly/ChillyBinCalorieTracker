@@ -22,6 +22,16 @@ public struct GoalRecord: Hashable, Sendable {
   }
 
   /// Nil for no goal, as there is then nothing to keep.
+  /// Whether `state` is one of the names a goal is saved by.
+  public static func knows(_ state: String) -> Bool {
+    State(rawValue: state) != nil
+  }
+
+  /// Whether a goal saved as `state` is still being worked on.
+  public static func isOpen(_ state: String) -> Bool {
+    State(rawValue: state) == .active
+  }
+
   public init?(_ goal: Goal) {
     let plan: GoalPlan
     let state: State
