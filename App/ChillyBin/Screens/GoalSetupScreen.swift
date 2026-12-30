@@ -41,7 +41,8 @@ struct GoalSetupScreen: View {
     .alert("Daily target in Cal", isPresented: $isTyping) {
       TextField("Cal", text: $typed).keyboardType(.numberPad)
       Button("Cancel", role: .cancel) {}
-      Button("OK") { isMistyped = !draft.type(typed) }
+      // Left empty, the target stays as it was.
+      Button("OK") { isMistyped = !typed.isEmpty && !draft.type(typed) }
     }
   }
 
@@ -110,7 +111,7 @@ struct GoalSetupScreen: View {
   private var figure: some View {
     let value = draft.target.map { "\($0.caloriesText) Cal" }
     return Button {
-      typed = draft.target.map { "\($0.calories)" } ?? ""
+      typed = ""
       isTyping = true
     } label: {
       Text(value ?? "Type your target")
