@@ -93,9 +93,9 @@ private func rowsOnDisk(in folder: URL, table: String = "ZSTOREDMEAL") throws ->
 
 /// A save that fails part way through. It is an arithmetic error, as Core Data stops the app on a
 /// broken constraint, which this store has none of.
-private func refuseToInsert(named name: String, in folder: URL) throws {
+private func refuseToInsert(into table: String, when condition: String, in folder: URL) throws {
   let trigger = """
-    CREATE TRIGGER refuse BEFORE INSERT ON ZSTOREDMEAL WHEN NEW.ZNAME = '\(name)'
+    CREATE TRIGGER refuse BEFORE INSERT ON \(table) WHEN \(condition)
     BEGIN SELECT abs(-9223372036854775808); END
     """
   try run(trigger, in: folder)
@@ -126,7 +126,8 @@ private func refuseToInsert(named name: String, in folder: URL) throws {
   }
 
   @Test(arguments: [
-    "age = 17", "centimetres = 0", "gender = 'other'", "kilograms = -1", "activity = NULL",
+    "age = 17", "age = NULL", "kilograms = NULL", "centimetres = 0", "gender = 'other'",
+    "kilograms = -1", "activity = NULL",
     "month = 13",
   ])
   func badDetailsAreReportedAndKeptAndTheMealsStillRead(damage: String) async throws {
@@ -151,7 +152,7 @@ private func refuseToInsert(named name: String, in folder: URL) throws {
     let first = try meal("Toast")
     let last = try meal("Soup")
     try await SwiftDataStore(folder: folder).commit([.addMeal(first)])
-    try refuseToInsert(named: "Refused", in: folder)
+    try refuseToInsert(into: "ZSTOREDMEAL", when: "NEW.ZNAME = 'Refused'", in: folder)
     let store = try SwiftDataStore(folder: folder)
     let changes = try [TrackerChange.addMeal(meal("Jam")), .addMeal(meal("Refused"))]
     await #expect(throws: StoreError.cannotSave) { try await store.commit(changes) }
@@ -160,6 +161,20 @@ private func refuseToInsert(named name: String, in folder: URL) throws {
     try await store.commit([.addMeal(last)])
     let reopened = try await SwiftDataStore(folder: folder).read()
     #expect(reopened == TrackerData(meals: [first, last]))
+  }
+
+  @Test func aSaveThatFailsKeepsTheOldDetails() async throws {
+    let folder = newFolder()
+    let old = try saved()
+    try await SwiftDataStore(folder: folder).commit([.saveProfile(old)])
+    try refuseToInsert(into: "ZSTOREDPROFILE", when: "1", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    var new = old
+    new.profile.activity = .mostlySitting
+    let changes = [TrackerChange.saveProfile(new)]
+    await #expect(throws: StoreError.cannotSave) { try await store.commit(changes) }
+    let reopened = try await SwiftDataStore(folder: folder).read()
+    #expect(reopened == TrackerData(profile: .success(old)))
   }
 
   @Test func neverSyncsThroughICloud() throws {
@@ -190,8 +205,12 @@ private func refuseToInsert(named name: String, in folder: URL) throws {
   #endif
 
   // Only what is asked for can be seen here. Whether a locked phone enforces it needs a real one.
-  @Test func asksForEveryFileToBeUnreadableWhileThePhoneIsLocked() throws {
+  @Test(arguments: [false, true])
+  func asksForEveryFileToBeUnreadableWhileThePhoneIsLocked(olderStore: Bool) throws {
     let folder = newFolder()
+    if olderStore {
+      try makeVersionOneStore(in: folder, holding: [meal("Toast")])
+    }
     let asked = Asked()
     _ = try SwiftDataStore(folder: folder, files: RecordingFiles(asked))
     let file = SwiftDataStore.fileName

@@ -30,17 +30,8 @@ actor SwiftDataStore: TrackerStore {
   func read() throws(StoreError) -> TrackerData {
     // The rows are only good while their context lasts.
     let context = ModelContext(container)
-    let rows: [StoredMeal]
-    let saved: Int
-    do {
-      let all = FetchDescriptor<StoredMeal>()
-      rows = try context.fetch(all)
-      saved = try context.fetchCount(all)
-    } catch { throw .cannotRead }
-    // A row with a required value missing is left out of a fetch without an error.
-    guard rows.count == saved else { throw .unreadableData }
     var meals: [Meal] = []
-    for row in rows {
+    for row in try Self.every(StoredMeal.self, in: context) {
       meals.append(try row.meal())
     }
     let profile: Result<SavedProfile?, StoreError>
@@ -71,12 +62,12 @@ actor SwiftDataStore: TrackerStore {
         }
       }
       if let profile {
-        // Reading first refuses to write over details that cannot be read.
-        if let row = try Self.savedProfile(in: context)?.row {
-          row.take(ProfileRecord(profile))
-        } else {
-          context.insert(StoredProfile(ProfileRecord(profile)))
+        // Reading first refuses to write over details that cannot be read. The old row is deleted
+        // and the new one inserted in the one save, so a failed save keeps the old.
+        if let old = try Self.savedProfile(in: context)?.row {
+          context.delete(old)
         }
+        context.insert(StoredProfile(ProfileRecord(profile)))
       }
       try context.save()
     } catch let refusal as StoreError {
@@ -86,19 +77,28 @@ actor SwiftDataStore: TrackerStore {
     }
   }
 
+  /// Every saved row of one kind. A row with a required value missing is left out of a fetch
+  /// without an error, so the rows are counted too.
+  private static func every<Row: PersistentModel>(_: Row.Type, in context: ModelContext)
+    throws(StoreError) -> [Row]
+  {
+    let rows: [Row]
+    let saved: Int
+    do {
+      let all = FetchDescriptor<Row>()
+      rows = try context.fetch(all)
+      saved = try context.fetchCount(all)
+    } catch { throw .cannotRead }
+    guard rows.count == saved else { throw .unreadableData }
+    return rows
+  }
+
   /// The one row of details and what it says, or nil when none is saved.
   private static func savedProfile(in context: ModelContext) throws(StoreError)
     -> (row: StoredProfile, saved: SavedProfile)?
   {
-    let rows: [StoredProfile]
-    let count: Int
-    do {
-      let all = FetchDescriptor<StoredProfile>()
-      rows = try context.fetch(all)
-      count = try context.fetchCount(all)
-    } catch { throw .cannotRead }
-    // As for meals, a row with a value missing is left out of a fetch.
-    guard rows.count == count, count <= 1 else { throw .unreadableData }
+    let rows = try every(StoredProfile.self, in: context)
+    guard rows.count <= 1 else { throw .unreadableData }
     guard let row = rows.first else { return nil }
     return (row, try row.record.checked())
   }
@@ -188,17 +188,6 @@ extension SwiftDataStore.StoredProfile {
     ProfileRecord(
       age: age, centimetres: centimetres, gender: gender, kilograms: kilograms,
       activity: activity, year: year, month: month, day: day)
-  }
-
-  fileprivate func take(_ record: ProfileRecord) {
-    age = record.age
-    centimetres = record.centimetres
-    gender = record.gender
-    kilograms = record.kilograms
-    activity = record.activity
-    year = record.year
-    month = record.month
-    day = record.day
   }
 }
 
