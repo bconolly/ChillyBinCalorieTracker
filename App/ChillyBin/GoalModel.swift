@@ -28,11 +28,10 @@ import Tracking
   var sheet: OpenSheet?
   /// Until the last sheet has gone from the screen, which is after `sheet` is cleared.
   private var isSheetUp = false
-  /// Today's "Log a meal" sheet, held here as nothing may be celebrated over it either. Set
-  /// through `openLog`, and cleared as the sheet starts to leave.
-  var isLogging = false
-  /// Until that sheet has gone from the screen.
-  private var isLogUp = false
+  /// Today's "Log a meal" sheet and Settings, held here as nothing may be celebrated over
+  /// them either.
+  private var logSheet = HeldSheet()
+  private var settingsSheet = HeldSheet()
   /// What has yet to be celebrated.
   private var waiting: Celebration?
   /// Whether a weigh-in was kept, when the tab could not show the details after it.
@@ -109,15 +108,35 @@ import Tracking
     celebrate()
   }
 
-  func openLog() {
-    isLogUp = true
-    isLogging = true
+  /// Set through `openLog`, and cleared as the sheet starts to leave.
+  var isLogging: Bool {
+    get { logSheet.isAsked }
+    set { logSheet.isAsked = newValue }
   }
 
-  /// Said once Today's sheet has gone, which can be after it was asked for again.
+  func openLog() {
+    logSheet.open()
+  }
+
+  /// Said once Today's sheet has gone.
   func logClosed() {
-    guard !isLogging else { return }
-    isLogUp = false
+    logSheet.gone()
+    celebrate()
+  }
+
+  /// Set through `openSettings`, and cleared as the sheet starts to leave.
+  var isInSettings: Bool {
+    get { settingsSheet.isAsked }
+    set { settingsSheet.isAsked = newValue }
+  }
+
+  func openSettings() {
+    settingsSheet.open()
+  }
+
+  /// Said once Settings has gone.
+  func settingsClosed() {
+    settingsSheet.gone()
     celebrate()
   }
 
@@ -129,7 +148,7 @@ import Tracking
 
   /// Nothing goes up over a sheet, and what waits is kept until it can.
   private func celebrate() {
-    guard !isSheetUp, !isLogUp, let new = waiting else { return }
+    guard !isSheetUp, !logSheet.isUp, !settingsSheet.isUp, let new = waiting else { return }
     waiting = nil
     celebration = celebration.map { $0.followed(by: new) } ?? new
   }
