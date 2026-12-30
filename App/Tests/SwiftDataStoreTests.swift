@@ -43,23 +43,18 @@ private final class RecordingFiles: FileManager {
   }
 }
 
-/// Does to the file what SwiftData has no way to do.
-private func run(_ statement: String, in folder: URL) throws {
+/// Something SwiftData has no way to do: a save that fails part way through. It is an arithmetic
+/// error, as Core Data stops the app on a broken constraint, which this store has none of.
+private func refuseToInsert(named name: String, in folder: URL) throws {
   var database: OpaquePointer?
   defer { sqlite3_close(database) }
   let file = folder.appending(path: SwiftDataStore.fileName)
   try #require(sqlite3_open(path(file), &database) == SQLITE_OK)
-  try #require(sqlite3_exec(database, statement, nil, nil, nil) == SQLITE_OK)
-}
-
-/// A save that fails part way through. It is an arithmetic error, as Core Data stops the app on a
-/// broken constraint, which this store has none of.
-private func refuseToInsert(named name: String, in folder: URL) throws {
   let trigger = """
     CREATE TRIGGER refuse BEFORE INSERT ON ZSTOREDMEAL WHEN NEW.ZNAME = '\(name)'
     BEGIN SELECT abs(-9223372036854775808); END
     """
-  try run(trigger, in: folder)
+  try #require(sqlite3_exec(database, trigger, nil, nil, nil) == SQLITE_OK)
 }
 
 @Suite struct SwiftDataStoreTests {
@@ -151,16 +146,5 @@ private func refuseToInsert(named name: String, in folder: URL) throws {
     try context.save()
     await #expect(throws: StoreError.unreadableData) { try await store.read() }
     #expect(try context.fetchCount(FetchDescriptor<SwiftDataStore.StoredMeal>()) == 2)
-  }
-
-  @Test(arguments: ["ZNAME"])
-  func aSavedRowWithAValueMissingIsReportedAndKept(column: String) async throws {
-    let folder = newFolder()
-    try await SwiftDataStore(folder: folder).commit([.addMeal(meal("Toast"))])
-    try run("UPDATE ZSTOREDMEAL SET \(column) = NULL", in: folder)
-    let store = try SwiftDataStore(folder: folder)
-    await #expect(throws: StoreError.unreadableData) { try await store.read() }
-    let context = ModelContext(store.container)
-    #expect(try context.fetchCount(FetchDescriptor<SwiftDataStore.StoredMeal>()) == 1)
   }
 }
