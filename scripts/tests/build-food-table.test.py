@@ -75,6 +75,22 @@ class Serves(unittest.TestCase):
         self.assertEqual(table.serves([per_ml]), [["100 g", 1000]])
         self.assertEqual(table.serves([per_ml, measure("can")], drink=True), [["1 can", 270]])
 
+    def test_no_cup_of_what_has_to_be_made_up_first(self):
+        for name in ["Coffee, instant, dry powder", "Cocoa powder", "Tea, black, dry",
+                     "Cordial base, fruit juice/flavours", "Juice concentrate, grape",
+                     "Coffee & milk concentrate", "Chai latte mix, with milk solids & sugar",
+                     "Beverage base, malted milk powder"]:
+            self.assertFalse(table.takes_a_cup("11100001", name), name)
+
+    def test_a_cup_of_what_is_ready_to_drink(self):
+        for name in ["Tea, black", "Coffee, black, from instant coffee powder",
+                     "Coffee, made from coffee & milk concentrate & water",
+                     "Chai latte, made with chai mix powder & water",
+                     "Vegetable &/or fruit drink, made from powder & water",
+                     "Coffee, latte, single shot & legume based milk (soy)",
+                     "Juice, green"]:
+            self.assertTrue(table.takes_a_cup("11100001", name), name)
+
     def test_only_the_drinks_group_gets_a_cup(self):
         measures = {key: [measure("density", grams="1", volume="1")]
                     for key in ("11100001", "12100001")}

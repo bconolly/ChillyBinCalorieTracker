@@ -104,6 +104,14 @@ def cup(measures):
     return [["1 cup (250 mL)", rounded(decimal.Decimal(per_ml[0]["Gram amount"]) * 250, 1)]]
 
 
+def takes_a_cup(survey_id, name):
+    """Whether it is a drink as it is drunk, not something a drink is made up from."""
+    # What a drink is made from says nothing about the drink itself.
+    itself = re.split(r"\b(?:made (?:from|with)|from)\b", name)[0]
+    # Major group 11 is the non-alcoholic drinks.
+    return survey_id.startswith("11") and not re.search(r"\b(dry|powder|base|concentrate|mix)\b", itself)
+
+
 def serves(measures, drink=False):
     """[label, tenths of a gram] pairs, the usual serve first."""
     real = [m for m in measures if m["Descriptor 1"].strip() != "density"]
@@ -127,9 +135,8 @@ def build(foods, measures):
         if len(set(values)) != len(values):
             sys.exit(f"two foods have the same {what}")
     groups = collections.defaultdict(list)
-    for (survey_id, key, _, energy), name in zip(kept, final):
-        # Major group 11 is the non-alcoholic drinks.
-        drink = survey_id.startswith("11")
+    for (survey_id, key, source_name, energy), name in zip(kept, final):
+        drink = takes_a_cup(survey_id, source_name)
         row = [key, name, rounded(energy, 0), serves(measures.get(survey_id, []), drink)]
         groups[survey_id[:2]].append(json.dumps(row, ensure_ascii=False, separators=(",", ":")))
     lines = ",\n".join(f"[{','.join(rows)}]" for rows in groups.values())
