@@ -65,20 +65,16 @@ final class YourMealTests: XCTestCase {
     XCTAssertTrue(app.buttons["Save meal"].waitForExistence(timeout: 10))
   }
 
-  /// By a swipe down and by "Cancel", each answered by keeping the meal.
+  /// A swipe down leaves the sheet open, and "Cancel" asks.
   @MainActor
   private func assertClosingAsks(_ app: XCUIApplication) {
     let bar = app.navigationBars["Your meal"]
     bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
       forDuration: 0.05,
       thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
-    keepMeal(app)
+    XCTAssertFalse(bar.waitForNonExistence(timeout: 3))
+    assertShown(["Total, 210 calories"], in: app)
     app.buttons["Cancel"].tap()
-    keepMeal(app)
-  }
-
-  @MainActor
-  private func keepMeal(_ app: XCUIApplication) {
     let question = app.alerts["Discard this meal?"]
     XCTAssertTrue(question.waitForExistence(timeout: 10))
     question.buttons["Keep meal"].tap()

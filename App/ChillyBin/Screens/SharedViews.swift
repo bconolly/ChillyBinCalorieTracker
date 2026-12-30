@@ -224,7 +224,7 @@ struct CancellableSheet<Content: View>: View {
   }
 }
 
-/// What to ask before a sheet closes, when closing would lose something.
+/// What "Cancel" asks before a sheet closes, when closing would lose something.
 struct CloseQuestion {
   /// False lets the sheet close as any other does.
   let isNeeded: Bool
@@ -236,12 +236,10 @@ struct BarSheet<Content: View>: View {
   let button: String
   let placement: ToolbarItemPlacement
   var isEnabled = true
-  /// Given for a sheet that may have to ask: its button and a swipe down then ask.
+  /// While it is needed, the button asks and a swipe down does not close the sheet.
   var ask: CloseQuestion?
   @ViewBuilder let content: Content
   @Environment(\.dismiss) private var dismiss
-
-  private var asks: Bool { ask?.isNeeded == true }
 
   var body: some View {
     NavigationStack {
@@ -257,11 +255,7 @@ struct BarSheet<Content: View>: View {
         }
         .themed()
     }
-    .interactiveDismissDisabled(!isEnabled || asks)
-    // There whether or not it is asking, as taking it away would leave the sheet unheard.
-    .background {
-      if let ask { SwipeQuestion(ask: asks && isEnabled ? ask.ask : nil) }
-    }
+    .interactiveDismissDisabled(!isEnabled || ask?.isNeeded == true)
   }
 }
 
