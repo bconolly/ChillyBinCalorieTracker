@@ -25,9 +25,9 @@ struct GoalScreen: View {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       case .failed:
         OpenFailure(what: "Your details couldn't be opened.") { await model.refresh() }
-      case .unreadableDetails:
+      case .unreadableDetails(let hasGoal):
         if isEnteringAgain {
-          AboutYouScreen(model: model, onSaved: { isEnteringAgain = false })
+          AboutYouScreen(model: model, leadsToGoal: !hasGoal, onSaved: { isEnteringAgain = false })
         } else {
           OpenFailure(
             what: "Your saved details can't be read.",

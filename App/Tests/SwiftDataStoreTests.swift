@@ -289,7 +289,7 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     let store = try SwiftDataStore(folder: folder)
     let model = GoalModel(log: TodayLog(clock: SystemClock()) { store })
     await model.refresh()
-    #expect(model.state == .unreadableDetails)
+    #expect(model.state == .unreadableDetails(hasGoal: false))
     let profile = try saved().profile
     try await model.save(profile)
     let data = try await store.read()

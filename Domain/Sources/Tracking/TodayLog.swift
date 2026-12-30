@@ -65,9 +65,13 @@ extension TrackerData {
     try await read().details()
   }
 
-  /// Whether saved details are there and cannot be read, which entering them again puts right.
-  public func detailsAreUnreadable() async -> Bool {
-    (try? await read())?.profile == .failure(.unreadableData)
+  /// Nil unless saved details are there and cannot be read, which entering them again puts
+  /// right. Otherwise, whether a goal is being worked on beside them.
+  public func goalBesideUnreadableDetails() async -> Bool? {
+    guard let data = try? await read(), data.profile == .failure(.unreadableData) else {
+      return nil
+    }
+    return (try? data.goal.get())?.activePlan != nil
   }
 
   /// Saves over details that cannot be read. `save` refuses to.

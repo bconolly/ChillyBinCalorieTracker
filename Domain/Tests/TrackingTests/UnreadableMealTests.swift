@@ -92,7 +92,7 @@ struct MissingMealTests {
     #expect(
       notes([nil, day], .failure(.unreadableData)) == [
         "2 saved meals can't be read. Nothing has been deleted.",
-        "Sprig's growth can't be read just now. Nothing has been deleted.",
+        "Sprig isn't growing for now. Nothing has been deleted.",
       ])
   }
 
@@ -130,11 +130,22 @@ private actor DamagedStore: TrackerStore {
 
   @Test func areToldApartFromOtherFailures() async throws {
     let damaged = DamagedStore(TrackerData(profile: .failure(.unreadableData)))
-    #expect(await TodayLog(clock: clock) { damaged }.detailsAreUnreadable())
+    #expect(await TodayLog(clock: clock) { damaged }.goalBesideUnreadableDetails() == false)
     let goal = DamagedStore(TrackerData(goal: .failure(.unreadableData)))
-    #expect(await TodayLog(clock: clock) { goal }.detailsAreUnreadable() == false)
+    #expect(await TodayLog(clock: clock) { goal }.goalBesideUnreadableDetails() == nil)
     let shut = TodayLog(clock: clock) { () throws(StoreError) in throw .cannotOpen }
-    #expect(await shut.detailsAreUnreadable() == false)
+    #expect(await shut.goalBesideUnreadableDetails() == nil)
+  }
+
+  /// So that the form that replaces them does not offer a goal that is there already.
+  @Test func sayWhetherAGoalIsSavedBesideThem() async throws {
+    let plan = try GoalPlan(
+      profile: #require(AboutYouTests.complete().profile),
+      goal: #require(Weight(kilograms: 60)), target: #require(Energy(calories: 2000)))
+    let store = DamagedStore(
+      TrackerData(
+        profile: .failure(.unreadableData), goal: .success(.active(plan, quarters: 0))))
+    #expect(await TodayLog(clock: clock) { store }.goalBesideUnreadableDetails() == true)
   }
 
   @Test func areReplacedOnlyWhenAskedForByName() async throws {

@@ -91,7 +91,7 @@ public struct DaySummary: Hashable, Sendable {
       notes.append("\(unreadableMeals) saved \(meals) can't be read. Nothing has been deleted.")
     }
     if case .failure = growth {
-      notes.append("Sprig's growth can't be read just now. Nothing has been deleted.")
+      notes.append("Sprig isn't growing for now. Nothing has been deleted.")
     }
     return notes
   }
