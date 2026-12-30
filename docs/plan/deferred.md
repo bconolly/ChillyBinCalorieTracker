@@ -28,7 +28,7 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T1.5-code-3 | T1.5 | App/ChillyBin/Screens/TodayScreen.swift:47 one unreadable saved meal hides every meal and Log a meal, and Try again cannot help; no test reaches that screen (rest of T1.4-sec-5) | commissar | fixed in T3.2 |
 | T1.5-code-4 | T1.5 | App/Tests/SwiftDataStoreTests.swift:179 tests a missing name only, not other missing or wrong-typed columns (rest of T1.4-code-3) | commissar | fixed in T3.2 |
 | T1.5-sec-2 | T1.5 | Pushes marked skip ci run no checks, so the last commit before a merge needs a full run, and the merge message must not hold that marker | inquisitor | open |
-| T1.5-sec-5 | T1.5 | docs/plan/security.md still says open, planned for the T1.4 storage and sync rows whose tests now exist | inquisitor | open |
+| T1.5-sec-5 | T1.5 | docs/plan/security.md still says open, planned for the T1.4 storage and sync rows whose tests now exist | inquisitor | fixed in S9-fix1 |
 | T2.2-code-1 | T2.2 | docs/plan/research.md:53 omits that healthdirect says athletes, pregnant people, older people and some ethnic groups should not rely on BMI for underweight, so the refusal should say to ask a doctor, not that the weight is unhealthy | commissar | fixed in T2.6 |
 | T2.2-code-2 | T2.2 | docs/plan/research.md:52 for small or older people the 1,200 floor can leave little or no deficit, so a lose suggestion of 1,200 may not cause weight loss | commissar | fixed in T2.6 |
 | T2.2-code-3 | T2.2 | docs/plan/research.md:38 does not say the US guide dates from October 2000, and line 52 is firmer for women than the source | commissar | open |
@@ -122,4 +122,5 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T9.4-code-4 | T9.4 | Domain/Sources/Tracking/TypedMeal.swift:84 no test covers the refusals passed on to the old change form; they go with that form | commissar | fixed in T9.5 |
 | T9.4-code-5 | T9.4 | App/ChillyBin/Screens/YourMealScreen.swift:45 "Add another food" and "Save meal" pressed together leave Cancel off: check the save will start before setting the flag | commissar | fixed in T9.5 |
 | T9.4-sec-1 | T9.4 | App/Tests/UI/YourMealTests.swift no test swipes down on a screen opened over "Your meal" | inquisitor | fixed in T9.5 |
-| T9.5-code-5 | T9.5 | App/Tests/UI/TodayTests.swift:66 choosing Lunch from the menu can tap the food named Lunch instead: open the other meal there | commissar | planned in S9-fix1 |
+| T9.5-code-5 | T9.5 | App/Tests/UI/TodayTests.swift:66 choosing Lunch from the menu can tap the food named Lunch instead: open the other meal there | commissar | fixed in S9-fix1 |
+| S9-fix1-sec-1 | S9-fix1 | App/Tests/UI/TodayTests.swift the "Discard changes" step does not check that the meal's type stayed as it was: compare the row's whole label before and after | inquisitor | open |

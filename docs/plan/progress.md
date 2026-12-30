@@ -38,9 +38,12 @@
 | T9.3 | done | 2 | base: e7245f5b8a2fea17503c96c3b5f963c0c2cdc685, head: ceacf4126ca0d44a7f462f5a4d0762f0c2efa5c6, code: PASS, sec: PASS, 1 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, sec-1@2f, sec-2@2f, sec-3@1d |
 | T9.4 | done | 2 | base: 38642edd9ebacae0b22b0c83becf3d95564bab26, head: 38f5967f1a6b18270381957982f293e5bd65f212, code: PASS, sec: PASS, 3 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@1d, code-5@2d, sec-1@1d |
 | T9.5 | done | 2 | base: 723dc5ef8ef99a0d3541bbb59520c429fd636954, head: 2acff5f5809c78cc31204cbd679d3be09fbf774c, code: PASS, sec: PASS, 1 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2d |
+| S9-fix1 | done | 1 | base: f650c5adc07b3da3cc0e5412d900d00fff0e391d, head: a4a5116505415e4c4e99a91dbd6c3ca796cb737c, code: PASS, sec: PASS, 1 deferred, closed: sec-1@1d |
 
 S3 per task from here
 
 S3 app tests, on a Mac with the iPhone 17 simulator (iOS 27.3), 30/12/2026: 83 of 84 passed at 1f47be1. The one failure was a mistake in the test. After that fix and two small screen fixes, the affected tests were run again: 79 of 79 at 4596b55, and the corrected Sprig test at f46a79a.
 
 S8 app tests, on the same Mac and simulator, 30/12/2026: 93 of 93 passed at db3280c.
+
+S9 app tests, with T4.1 and T4.3, on the same Mac and simulator, 31/12/2026: 110 of 111 passed at 2acff5f. The one failure was a button measured a rounding error under 44 points. After that fix the two changed test classes passed at a4a5116, 2 of 2.
