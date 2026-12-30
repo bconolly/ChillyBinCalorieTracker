@@ -30,6 +30,15 @@ public enum Rules {
   /// Only stops damaged data, and keeps the arithmetic of a serve far from overflowing.
   static let heaviestServeTenths = 100_000
 
+  /// How far a label's energy per serve may be from what its per 100 g figure and serving size
+  /// give, and its Cal figure from its kJ one, before the number has to be checked.
+  static let serveAgreementPercent = 10
+  static let unitAgreementPercent = 5
+  /// How much text of a picture is read, in pieces and in Unicode scalars a piece. A panel is
+  /// well inside both.
+  static let mostLabelPieces = 400
+  static let longestLabelPiece = 200
+
   /// How many of one serve can be saved at once.
   public static let serveCounts = 1...99
   /// What can be weighed in as one portion of a food.
