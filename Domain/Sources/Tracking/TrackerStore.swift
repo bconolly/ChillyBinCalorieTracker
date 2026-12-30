@@ -1,3 +1,5 @@
+import Foundation
+
 /// Everything kept on the phone, as it was last saved.
 public struct TrackerData: Hashable, Sendable {
   /// Oldest first.
@@ -92,6 +94,11 @@ extension TrackerData {
 public enum TrackerChange: Hashable, Sendable {
   /// Refused if a meal with its id is already saved, so that nothing is written over.
   case addMeal(Meal)
+  /// Takes the place of the saved meal with its id. Refused if there is none, so that a deleted
+  /// meal is not brought back, or as unreadable if that one cannot be read.
+  case changeMeal(Meal)
+  /// Refused like `changeMeal`.
+  case deleteMeal(UUID)
   /// Takes the place of the saved details. Refused as unreadable if those there cannot be read,
   /// so that they are not written over.
   case saveProfile(SavedProfile)
@@ -109,6 +116,7 @@ public enum StoreError: Error, Equatable {
   /// Something saved no longer passes the checks. It is left where it is.
   case unreadableData
   case alreadySaved
+  case notFound
 }
 
 public protocol TrackerStore: Sendable {
@@ -121,10 +129,25 @@ public protocol TrackerStore: Sendable {
 extension TrackerStore {
   /// Saving a meal that is already saved is not a failure, so that a repeated tap adds nothing.
   public func save(_ meal: Meal) async throws(StoreError) {
+    try await commit(.addMeal(meal), done: .alreadySaved)
+  }
+
+  /// A meal that is gone stays gone, and that is not a failure.
+  public func change(_ meal: Meal) async throws(StoreError) {
+    try await commit(.changeMeal(meal), done: .notFound)
+  }
+
+  /// Deleting what is already deleted is not a failure.
+  public func delete(_ meal: Meal) async throws(StoreError) {
+    try await commit(.deleteMeal(meal.id), done: .notFound)
+  }
+
+  /// `done` is the refusal that means there is nothing left to do.
+  private func commit(_ change: TrackerChange, done: StoreError) async throws(StoreError) {
     do {
-      try await commit([.addMeal(meal)])
+      try await commit([change])
     } catch {
-      guard error == .alreadySaved else { throw error }
+      guard error == done else { throw error }
     }
   }
 }

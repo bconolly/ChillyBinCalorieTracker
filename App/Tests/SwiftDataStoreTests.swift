@@ -201,6 +201,54 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     #expect(reopened == TrackerData(profile: .success(old)))
   }
 
+  @Test func aChangeThatFailsToSaveKeepsTheOldMeal() async throws {
+    let folder = newFolder()
+    let old = try meal("Toast")
+    try await SwiftDataStore(folder: folder).commit([.addMeal(old)])
+    try refuseToInsert(into: "ZSTOREDMEAL", when: "1", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let new = try Meal(
+      id: old.id, name: "Jam", energy: old.energy, day: old.day, loggedAt: old.loggedAt)
+    await #expect(throws: StoreError.cannotSave) { try await store.change(new) }
+    let reopened = try await SwiftDataStore(folder: folder).read()
+    #expect(reopened == TrackerData(meals: [old]))
+  }
+
+  @Test func deletingAMealLeavesEveryOtherRowAlone() async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    let soup = try meal("Soup")
+    let store = try SwiftDataStore(folder: folder)
+    let changes = try [
+      TrackerChange.addMeal(toast), .addMeal(soup), .saveProfile(saved()), firstGoal(),
+      .saveUnit(.kilojoules),
+    ]
+    try await store.commit(changes)
+    try await store.delete(toast)
+    try await store.delete(toast)
+    let expected = try TrackerData(
+      meals: [soup], profile: .success(saved()),
+      goal: .success(.active(savedGoal(), quarters: 0)), unit: .success(.kilojoules))
+    #expect(try await SwiftDataStore(folder: folder).read() == expected)
+    #expect(try rowsOnDisk(in: folder) == 1)
+  }
+
+  @Test(arguments: ["ZNAME = NULL", "ZNAME = ''", "ZMONTH = 13"])
+  func anUnreadableMealIsNeverChangedOrDeleted(damage: String) async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    let soup = try meal("Soup")
+    try await SwiftDataStore(folder: folder).commit([.addMeal(toast), .addMeal(soup)])
+    try run("UPDATE ZSTOREDMEAL SET \(damage) WHERE ZNAME = 'Soup'", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    await #expect(throws: StoreError.unreadableData) { try await store.change(soup) }
+    await #expect(throws: StoreError.unreadableData) { try await store.delete(soup) }
+    #expect(try rowsOnDisk(in: folder) == 2)
+    // The others can still be deleted.
+    try await store.delete(toast)
+    #expect(try rowsOnDisk(in: folder) == 1)
+  }
+
   @Test func aReplacedGoalIsKeptBesideTheNewOne() async throws {
     let folder = newFolder()
     let store = try SwiftDataStore(folder: folder)

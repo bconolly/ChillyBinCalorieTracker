@@ -1,3 +1,4 @@
+import Foundation
 import Tracking
 
 /// The `TrackerStore` for tests that need one but not the phone's.
@@ -24,6 +25,10 @@ public actor InMemoryTrackerStore: TrackerStore {
       case .addMeal(let meal):
         guard !after.contains(where: { $0.id == meal.id }) else { throw .alreadySaved }
         after.append(meal)
+      case .changeMeal(let meal):
+        after[try Self.index(of: meal.id, in: after)] = meal
+      case .deleteMeal(let id):
+        after.remove(at: try Self.index(of: id, in: after))
       case .saveProfile(let new):
         details = new
       case .saveGoal(let change):
@@ -36,5 +41,10 @@ public actor InMemoryTrackerStore: TrackerStore {
     profile = details
     goal = open
     unit = shown
+  }
+
+  private static func index(of id: UUID, in meals: [Meal]) throws(StoreError) -> Int {
+    guard let index = meals.firstIndex(where: { $0.id == id }) else { throw .notFound }
+    return index
   }
 }

@@ -63,14 +63,31 @@ actor SwiftDataStore: TrackerStore {
     var profile: SavedProfile?
     var unit: EnergyUnit?
     var moves: [Goal.Change] = []
+    // What the set has done to each meal so far, nil once deleted, as a fetch may not show what
+    // is not yet saved.
+    var meals: [UUID: StoredMeal?] = [:]
     do {
       for change in changes {
         switch change {
         case .addMeal(let meal):
-          let id = meal.id
-          let same = FetchDescriptor<StoredMeal>(predicate: #Predicate { $0.mealID == id })
-          guard try context.fetchCount(same) == 0 else { throw StoreError.alreadySaved }
-          context.insert(StoredMeal(meal))
+          let isThere: Bool
+          if let known = meals[meal.id] {
+            isThere = known != nil
+          } else {
+            let same = FetchDescriptor<StoredMeal>(predicate: Self.meal(with: meal.id))
+            isThere = try context.fetchCount(same) > 0
+          }
+          guard !isThere else { throw StoreError.alreadySaved }
+          let row = StoredMeal(meal)
+          context.insert(row)
+          meals[meal.id] = row
+        case .changeMeal(let meal):
+          let row = StoredMeal(meal)
+          Self.put(row, over: try Self.row(of: meal.id, after: meals, in: context), in: context)
+          meals[meal.id] = row
+        case .deleteMeal(let id):
+          context.delete(try Self.row(of: id, after: meals, in: context))
+          meals.updateValue(nil, forKey: id)
         case .saveProfile(let saved):
           profile = saved
         case .saveGoal(let move):
@@ -98,15 +115,15 @@ actor SwiftDataStore: TrackerStore {
     }
   }
 
-  /// Every saved row of one kind. A row with a required value missing is left out of a fetch
+  /// Every saved row of one kind, or those of it that are `wanted`. A row with a required value missing is left out of a fetch
   /// without an error, so the rows are counted too.
-  private static func every<Row: PersistentModel>(_: Row.Type, in context: ModelContext)
-    throws(StoreError) -> [Row]
-  {
+  private static func every<Row: PersistentModel>(
+    _: Row.Type, where wanted: Predicate<Row>? = nil, in context: ModelContext
+  ) throws(StoreError) -> [Row] {
     let rows: [Row]
     let saved: Int
     do {
-      let all = FetchDescriptor<Row>()
+      let all = FetchDescriptor<Row>(predicate: wanted)
       rows = try context.fetch(all)
       saved = try context.fetchCount(all)
     } catch { throw .cannotRead }
@@ -122,6 +139,26 @@ actor SwiftDataStore: TrackerStore {
     guard rows.count <= 1 else { throw .unreadableData }
     guard let row = rows.first else { return nil }
     return (row, try checked(row))
+  }
+
+  private static func meal(with id: UUID) -> Predicate<StoredMeal> {
+    #Predicate { $0.mealID == id }
+  }
+
+  /// The row of a meal as the set has it so far. One that cannot be read is refused, so that it
+  /// is left as it is.
+  private static func row(
+    of id: UUID, after meals: [UUID: StoredMeal?], in context: ModelContext
+  ) throws(StoreError) -> StoredMeal {
+    let found: StoredMeal?
+    if let known = meals[id] {
+      found = known
+    } else {
+      let rows = try every(StoredMeal.self, where: meal(with: id), in: context)
+      found = try only(rows) { (row) throws(StoreError) in try row.meal() }?.row
+    }
+    guard let found else { throw .notFound }
+    return found
   }
 
   /// The one row of details and what it says, or nil when none is saved.
