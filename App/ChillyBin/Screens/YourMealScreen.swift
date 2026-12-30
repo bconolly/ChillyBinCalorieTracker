@@ -42,6 +42,8 @@ import Tracking
 
   private func save(_ builder: MealBuilder, with saving: Saving) throws(Meal.FoodsRefusal) {
     let meal = try builder.meal(clock: model.clock)
+    // Checked first, as a save that does not start would never set the flag back.
+    guard !saving.isRunning else { return }
     isSaving.wrappedValue = true
     saving.start {
       defer { isSaving.wrappedValue = false }
