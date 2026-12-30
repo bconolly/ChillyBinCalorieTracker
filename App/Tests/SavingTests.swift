@@ -12,4 +12,15 @@ import Testing
     await first?.value
     #expect(saves == 1)
   }
+
+  /// The screen can only be left again once a failed save is no longer running.
+  @Test func aSaveThatThrowsStopsRunningAndSaysItFailed() async {
+    struct Refused: Error {}
+    let saving = Saving()
+    let save = saving.start { throw Refused() }
+    #expect(saving.isRunning)
+    await save?.value
+    #expect(!saving.isRunning)
+    #expect(saving.failed)
+  }
 }

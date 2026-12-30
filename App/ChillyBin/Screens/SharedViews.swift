@@ -99,6 +99,8 @@ struct Page<Content: View, Below: View>: View {
         .padding(.horizontal, 16)
         .padding(.vertical, pageInset)
       }
+      // So that what has scrolled past is not drawn under the bar's buttons.
+      .scrollEdgeEffectStyle(.hard, for: .vertical)
     }
   }
 }

@@ -31,7 +31,7 @@ struct FoodServeScreen: View {
       .onReceive(
         NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)
       ) { _ in
-        if isWeighing { scroller.scrollTo("amount", anchor: .bottom) }
+        if isWeighing { scroller.scrollTo("amount") }
       }
     }
     .footer(
@@ -53,6 +53,8 @@ struct FoodServeScreen: View {
           .font(.subheadline)
           .multilineTextAlignment(.center)
           .keepsItsHeight()
+          // Capped, like the figure, so that it cannot push the field out of sight.
+          .dynamicTypeSize(...DynamicTypeSize.accessibility1)
       }
       // Its room is kept with no portion, so that the field above does not move as one is typed.
       if let energy {
