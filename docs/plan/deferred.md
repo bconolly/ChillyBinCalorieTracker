@@ -48,11 +48,15 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T2.5-sec-3 | T2.5 | Saved details that cannot be read leave the person at Try again with no way forward | inquisitor | open |
 | T2.6-code-7 | T2.6 | App/ChillyBin/Screens/GoalSetupScreen.swift:39 shows the Today Sprig, not the seed in its shell that the mock-up shows | commissar | planned in T3.3 |
 | T2.6-sec-2 | T2.6 | Domain/Sources/Tracking/TodayLog.swift:61 repeats the body of profile(): call it instead | inquisitor | fixed in T2.7 |
-| T2.7-code-1 | T2.7 | App/ChillyBin/Screens/GoalScreen.swift:75 the switch's closures do not name the main actor, which may warn when built | commissar | planned in T2.8 |
-| T2.7-code-2 | T2.7 | App/ChillyBin/Screens/GoalSetupScreen.swift:228 a refused 5,020 kJ shows as 1,200 Cal beside a message that 1,200 Cal is the lowest | commissar | planned in T2.8 |
-| T2.7-code-3 | T2.7 | Domain/Sources/Tracking/GoalDraft.swift:78 second copy of turning a figure and a unit into energy | commissar | planned in T2.8 |
-| T2.7-code-4 | T2.7 | Domain/Tests/TrackingTests/GoalDraftTests.swift:180 the limits property steps and types in Cal only | commissar | planned in T2.8 |
-| T2.7-code-5 | T2.7 | Domain/Sources/Tracking/TodayLog.swift:44 details() reads the whole store twice | commissar | planned in T2.8 |
-| T2.7-code-6 | T2.7 | App/ChillyBin/Screens/GoalScreen.swift:82 an unreadable unit row makes the switch fail every time | commissar | planned in T2.8 |
-| T2.7-sec-2 | T2.7 | App/ChillyBin/Adapters/SwiftDataStore.swift:227 once a slice 2 build holds real meals, SchemaV2 must be frozen and a version 3 added: say so in its comment | inquisitor | planned in T2.8 |
-| T2.7-sec-3 | T2.7 | App/ChillyBin/Screens/GoalSetupScreen.swift:59 a typed figure is read in the unit at OK, not the unit when the box opened | inquisitor | planned in T2.8 |
+| T2.7-code-1 | T2.7 | App/ChillyBin/Screens/GoalScreen.swift:75 the switch's closures do not name the main actor, which may warn when built | commissar | fixed in T2.8 |
+| T2.7-code-2 | T2.7 | App/ChillyBin/Screens/GoalSetupScreen.swift:228 a refused 5,020 kJ shows as 1,200 Cal beside a message that 1,200 Cal is the lowest | commissar | fixed in T2.8 |
+| T2.7-code-3 | T2.7 | Domain/Sources/Tracking/GoalDraft.swift:78 second copy of turning a figure and a unit into energy | commissar | fixed in T2.8 |
+| T2.7-code-4 | T2.7 | Domain/Tests/TrackingTests/GoalDraftTests.swift:180 the limits property steps and types in Cal only | commissar | fixed in T2.8 |
+| T2.7-code-5 | T2.7 | Domain/Sources/Tracking/TodayLog.swift:44 details() reads the whole store twice | commissar | fixed in T2.8 |
+| T2.7-code-6 | T2.7 | App/ChillyBin/Screens/GoalScreen.swift:82 an unreadable unit row makes the switch fail every time | commissar | fixed in T2.8 |
+| T2.7-sec-2 | T2.7 | App/ChillyBin/Adapters/SwiftDataStore.swift:227 once a slice 2 build holds real meals, SchemaV2 must be frozen and a version 3 added: say so in its comment | inquisitor | fixed in T2.8 |
+| T2.7-sec-3 | T2.7 | App/ChillyBin/Screens/GoalSetupScreen.swift:59 a typed figure is read in the unit at OK, not the unit when the box opened | inquisitor | fixed in T2.8 |
+| T2.8-code-1 | T2.8 | App/ChillyBin/Screens/TodayScreen.swift:132 a long meal name may wrap centred now the row is a button | commissar | planned in T2.9 |
+| T2.8-code-2 | T2.8 | Domain/Tests/TrackingTests/EditMealTests.swift:86 the property cannot notice a form that shifts the stored energy, day or time | commissar | planned in T2.9 |
+| T2.8-sec-1 | T2.8 | App/ChillyBin/Adapters/SwiftDataStore.swift:201 no test of an unreadable unit row with a save that fails | inquisitor | planned in T2.9 |
+| T2.8-sec-3 | T2.8 | App/ChillyBin/Screens/TodayScreen.swift:24 a slow delete that finishes can close another meal opened since | inquisitor | planned in T2.9 |
