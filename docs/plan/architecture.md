@@ -8,7 +8,7 @@ Written 29/12/2026 from `intent.md`, `ux.md` and `research.md`. Apple limits and
 - The family receives two things about a tracker: a name and one growth number.
 - Rules and numbers sit in a plain Swift package that is tested without a simulator.
 - No third-party packages.
-- Eight slices. The food list (S7) is built between S2 and S3, and the Settings page (S8) between S3 and S4. S1 is: launch, type in a meal, see it on Today with Sprig.
+- Nine slices. The food list (S7) is built between S2 and S3, and the Settings page (S8) between S3 and S4. Meals with several foods (S9) are built after T4.1 and T4.3, before the rest of S4. S1 is: launch, type in a meal, see it on Today with Sprig.
 
 ## Domains and their language
 
@@ -284,6 +284,11 @@ Agreed by the owner on 29/12/2026 and added to `ux.md`.
 - AC-41: A goal weight below the healthy range for the person's height cannot be saved, and the app suggests seeing a doctor. (D-4)
 - AC-43: Settings has a "Require Face ID" switch, off by default. When it is on, opening the app, or returning after more than one minute away, needs Face ID or the iPhone passcode before any health data shows. The app switcher never shows health data while it is on. The switch cannot be turned on if the iPhone has no passcode. (Asked for by the owner on 29/12/2026.)
 - AC-52: Today and the Goal tab have a gear button, "Settings", at the top right whatever the tab shows. It opens a Settings page with the "Show energy in kJ" and "Require Face ID" switches, and "Done" returns to the same tab. The switches are nowhere else. (Asked for by the owner on 30/12/2026.)
+- AC-53: Logging a food by search, by typing or from a recent meal offers "Save meal" and, below it, "Add another food". A meal of one food takes no more taps than before. (Asked for by the owner on 31/12/2026.)
+- AC-54: "Add another food" opens "Your meal": each food with its amount and energy and a remove button, the ways to add another, the meal type, and a total equal to the sum of the foods. A food added from there has "Add to meal". Nothing is stored before "Save meal", and cancelling with foods listed asks first. (Asked for by the owner on 31/12/2026.)
+- AC-55: Every meal is Breakfast, Lunch, Dinner or Snack, filled in from the time: Breakfast from 4 am, Lunch from 11 am to 3 pm, Dinner from 5 pm to 9 pm, and Snack at any other time or when that meal is already logged that day. The person can change it, and a type they chose is never replaced. (Asked for by the owner on 31/12/2026.)
+- AC-56: Today shows each meal's type with its foods below. Tapping a meal opens it, to change its type, add, change or remove foods, or delete it. A meal saved before this keeps its name and energy and shows as one food. (Asked for by the owner on 31/12/2026.)
+- AC-57: A label result asks for a name for the food. Left blank, it is saved as "Packaged food". It offers "Add another food" as in AC-53. (Asked for by the owner on 31/12/2026.)
 - AC-42: What the family sees never says whether growth came from logging, a target or weight, and carries no date. (D-3)
 
 Three smaller gaps are filled with standard controls:
@@ -416,6 +421,25 @@ Built after S3 and before S4, asked for by the owner on 30/12/2026. Try it: tap 
 |---|---|---|---|---|---|---|
 | T8.1 | Settings page | S8 | AC-19, AC-33, AC-43, AC-52 | `App/ChillyBin/Screens/SettingsScreen.swift`, `App/ChillyBin/Screens/SettingsCard.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/GoalScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/UI/SettingsTests.swift` | 280 | n/a: screen only, the switches keep their rules. The flow test writes a screenshot. |
 
+### S9 Meals with several foods
+
+Built after T4.1 and T4.3 and before the rest of S4, asked for by the owner on 31/12/2026. Try it: before 11 am, log toast and a banana as one meal and see "Breakfast" on Today.
+
+- A meal holds its type and 1 to 30 foods. A food is a name, an amount in words and its energy, all fixed when it is added. The meal's energy is the sum of its foods.
+- The type is worked out once, when the meal is started, by `MealType` from the clock and that day's meals.
+- The store gets a new schema version. An earlier meal becomes one food with its old name and energy, and its type comes from the time it was logged.
+- The draft of a photo or label (T4.2) ends by giving foods to the meal being built, so there is one way to save.
+
+| Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
+|---|---|---|---|---|---|---|
+| T9.1 | Meal types and foods | S9 | AC-54, AC-55 | `Domain/Sources/Tracking/MealType.swift`, `Domain/Sources/Tracking/MealFood.swift`, `Domain/Sources/Tracking/Meal.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/MealTypeTests.swift` | 360 | A meal's energy always equals the sum of its foods; every time of day gives exactly one type; a type already logged that day is never filled in again, except Snack |
+| T9.2 | Building and changing a meal | S9 | AC-38, AC-51, AC-53, AC-54, AC-55, AC-56 | `Domain/Sources/Tracking/MealBuilder.swift`, `Domain/Sources/Tracking/EditMeal.swift`, `Domain/Sources/Tracking/RecentMeals.swift`, `Domain/Tests/TrackingTests/MealBuilderTests.swift` | 380 | After any run of adding, changing and removing foods the total equals what is left; a chosen type is never replaced; saving twice saves one meal |
+| T9.3 | Store meals with foods | S9 | AC-32, AC-56 | `App/ChillyBin/Adapters/SwiftDataStore.swift`, `Domain/Sources/Tracking/TrackerStore.swift`, `Domain/Sources/TestSupport/TrackerStoreContract.swift`, `App/Tests/SwiftDataStoreTests.swift` | 380 | What is saved is what is read back; a store from S8 opens with every meal, name and energy unchanged |
+| T9.4 | Your meal screen | S9 | AC-33, AC-53, AC-54, AC-55 | `App/ChillyBin/Screens/YourMealScreen.swift`, `App/ChillyBin/Screens/LogMealSheet.swift`, `App/ChillyBin/Screens/FindFoodScreen.swift`, `App/ChillyBin/Screens/FoodServeScreen.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `App/Tests/UI/YourMealTests.swift` | 390 | n/a: screens only, rules tested in T9.2. The flow test writes a screenshot. |
+| T9.5 | Today and changing a meal | S9 | AC-33, AC-38, AC-56 | `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/EditMealScreen.swift`, `App/Tests/UI/TodayTests.swift` | 320 | n/a: screens only, rules tested in T9.2. The flow test writes a screenshot. |
+
+S9 is reviewed per task, because it changes stored health data.
+
 ### S4 Labels
 Try it: photograph a food label and save the meal, with no network.
 
@@ -425,7 +449,7 @@ Try it: photograph a food label and save the meal, with no network.
 | T4.2 | Draft states | S4 | AC-14, AC-16 | `Domain/Sources/Tracking/MealDraft.swift`, `Domain/Tests/TrackingTests/MealDraftTests.swift` | 260 | Only Saved produces a meal; late answers to a discarded draft change nothing; only listed moves are possible |
 | T4.3 | Label text reader | S4 | AC-17, AC-18, AC-39 | `App/ChillyBin/Adapters/VisionLabelReader.swift`, `Domain/Sources/FamilySharing/TimeLimit.swift`, `App/Tests/VisionLabelReaderTests.swift` | 220 | Every call ends by its time limit |
 | T4.4 | Camera and capture screen | S4 | AC-10, AC-33, AC-44 | `App/ChillyBin/Adapters/CameraPhotoSource.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/CaptureTests.swift` | 360 | n/a: camera and screen only. With camera access refused, Type it in still works. |
-| T4.5 | Label result screen | S4 | AC-14, AC-16, AC-17, AC-33 | `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/Tests/UI/LabelFlowTests.swift` | 340 | n/a: screen only. The flow test writes a screenshot. |
+| T4.5 | Label result screen | S4 | AC-14, AC-16, AC-17, AC-33, AC-57 | `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/Tests/UI/LabelFlowTests.swift` | 340 | n/a: screen only. The flow test writes a screenshot. |
 
 The Food side of the capture switch appears in S5, which completes AC-10.
 S4 is reviewed per task, because it asks for camera permission.
