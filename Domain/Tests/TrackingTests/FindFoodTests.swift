@@ -94,6 +94,15 @@ struct TypedNameTests {
     #expect(Meal.name(from: String(repeating: "a", count: 500)).count == Meal.longestName)
   }
 
+  @Test func cutsAShortNameBuiltFromTooManyMarks() {
+    // 100 characters, but 2,100 scalars.
+    let text = String(repeating: "a" + String(repeating: "\u{301}", count: 20), count: 100)
+    let name = Meal.name(from: text)
+    #expect(!name.isEmpty)
+    #expect(name.count < text.count)
+    #expect((try? Meal.checked(name)) == name)
+  }
+
   /// The result is always empty or a name a meal keeps as it is.
   @Test func isAlwaysEmptyOrAGoodName() {
     #expect(
