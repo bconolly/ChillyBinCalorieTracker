@@ -12,7 +12,7 @@ final class CelebrationTests: XCTestCase {
     assertCelebrated(
       [
         "Halfway!", "You’re halfway to your goal weight.", "Sprig has grown",
-        "New: arms, feet and a watering can.",
+        "New: arms, feet and a chilly bin.",
       ], in: app)
     try saveProof("s3-celebration")
     leaveCelebration(by: "Back to today", in: app)
@@ -24,7 +24,7 @@ final class CelebrationTests: XCTestCase {
     assertCelebrated(
       [
         "You reached your goal!", "Sprig has grown",
-        "New: a flower, a tree and a butterfly.",
+        "New: a flower, a red bag, a tree and a butterfly.",
       ], in: app)
     XCTAssertGreaterThanOrEqual(app.buttons["Back to today"].frame.height, 44)
     try saveProof("s3-goal-reached")

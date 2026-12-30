@@ -215,7 +215,8 @@ struct GoalDraftTests {
     var draft = picking(74, GoalDraft(profile: try person()))
     expectType("2000", into: &draft, taken: true)
     let lighter = try person(now: 80)
-    draft.update(profile: lighter)
+    let restarted = draft.update(profile: lighter)
+    #expect(!restarted)
     #expect(draft.difference == "6 kg to lose")
     #expect(calories(draft) == 2000)
     #expect(draft.suggestion == TargetCalculator.suggestion(for: lighter, to: .lose))
@@ -224,7 +225,8 @@ struct GoalDraftTests {
   @Test func otherDetailsChangedStartTheDraftAgain() throws {
     var draft = picking(74, GoalDraft(profile: try person()))
     let older = try person(age: 41)
-    draft.update(profile: older)
+    let restarted = draft.update(profile: older)
+    #expect(restarted)
     #expect(draft == GoalDraft(profile: older))
   }
 

@@ -4,20 +4,7 @@ import Tracking
 /// The Goal tab: "About you" until details are saved, then the goal screen until a goal is, then
 /// the goal.
 struct GoalScreen: View {
-  /// A sheet over the tab, with what was saved when it was opened. Each opening has an id of its
-  /// own, so that a save that finishes late closes no later sheet.
-  private struct Editing: Identifiable {
-    enum Sheet { case details, goal, weight }
-
-    let id = UUID()
-    let sheet: Sheet
-    let saved: GoalDetails
-  }
-
   let model: GoalModel
-  @State private var editing: Editing?
-  /// Until the sheet has gone from the screen, which is after `editing` is cleared.
-  @State private var isSheetUp = false
   @State private var isEnteringAgain = false
 
   var body: some View {
@@ -50,47 +37,33 @@ struct GoalScreen: View {
     // A sheet would hide what the tab now has to say, such as that something can't be read.
     .onChange(of: model.state) {
       if case .ready(.some) = model.state { return }
-      editing = nil
+      model.sheet = nil
     }
-    // For a save that finishes after its sheet has gone.
-    .onChange(of: model.lastWeighIn) {
-      if !isSheetUp { model.celebrate() }
-    }
-    .sheet(item: $editing, onDismiss: sheetClosed) { sheet($0) }
+    .sheet(item: Bindable(model).sheet, onDismiss: { model.sheetClosed() }, content: sheet)
   }
 
   private func note(_ advice: String) -> String {
     [model.weighInNote, advice].compactMap(\.self).joined(separator: " ")
   }
 
-  private func open(_ sheet: Editing.Sheet, _ details: GoalDetails) {
-    isSheetUp = true
-    editing = Editing(sheet: sheet, saved: details)
-  }
-
-  private func sheetClosed() {
-    isSheetUp = false
-    model.celebrate()
-  }
-
   @ViewBuilder private func saved(_ details: GoalDetails) -> some View {
     if let plan = details.plan {
       GoalSummary(
         model: model, saved: details.saved, plan: plan,
-        recordWeight: { open(.weight, details) },
-        changeGoal: { open(.goal, details) },
-        changeDetails: { open(.details, details) })
+        recordWeight: { model.open(.weight, details) },
+        changeGoal: { model.open(.goal, details) },
+        changeDetails: { model.open(.details, details) })
     } else {
       GoalSetupScreen(
-        model: model, details: details, back: { open(.details, details) },
-        recordWeight: { open(.weight, details) })
+        model: model, details: details, back: { model.open(.details, details) },
+        recordWeight: { model.open(.weight, details) })
     }
   }
 
-  @ViewBuilder private func sheet(_ opened: Editing) -> some View {
+  @ViewBuilder private func sheet(_ opened: GoalModel.OpenSheet) -> some View {
     let details = opened.saved
-    let close = { @MainActor in editing.close(opened) }
-    switch opened.sheet {
+    let close = { @MainActor in model.sheet.close(opened) }
+    switch opened.kind {
     case .details:
       CancellableSheet {
         AboutYouScreen(

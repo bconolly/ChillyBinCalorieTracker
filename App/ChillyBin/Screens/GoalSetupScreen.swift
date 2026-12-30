@@ -63,7 +63,7 @@ struct GoalSetupScreen: View {
     }
     .footer("Save goal", isEnabled: draft.plan != nil && !saving.isRunning, action: save)
     .disabled(saving.isRunning)
-    .onChange(of: saved.profile) { draft.update(profile: saved.profile) }
+    .onChange(of: saved.profile) { detailsChanged() }
     .alert("Daily energy in \(typedUnit.symbol)", isPresented: $isTyping) {
       TextField(typedUnit.symbol, text: $typed).keyboardType(.numberPad)
       Button("Cancel", role: .cancel) {}
@@ -216,6 +216,14 @@ struct GoalSetupScreen: View {
     } else if draft.isGoalMet {
       Text("Nothing is suggested at or past your goal weight. Choose a new one, or set a figure.")
     }
+  }
+
+  private func detailsChanged() {
+    guard draft.update(profile: saved.profile) else { return }
+    // What was said of the old draft is not true of the new one.
+    isMistyped = false
+    isPicking = false
+    saving.clear()
   }
 
   private func save() {

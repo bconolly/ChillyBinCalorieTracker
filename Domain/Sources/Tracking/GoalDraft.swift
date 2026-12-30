@@ -21,15 +21,17 @@ public struct GoalDraft: Hashable, Sendable {
 
   /// Details saved while the draft is open. After a weigh-in what is picked and typed stays, and
   /// the suggestion follows the new weight. Any other change starts again, as the suggestion
-  /// comes from all of them.
-  public mutating func update(profile new: Profile) {
+  /// comes from all of them. True when it did.
+  @discardableResult
+  public mutating func update(profile new: Profile) -> Bool {
     var reweighed = profile
     reweighed.weight = new.weight
     if reweighed == new {
       profile = new
-    } else {
-      self = GoalDraft(profile: new, current: current)
+      return false
     }
+    self = GoalDraft(profile: new, current: current)
+    return true
   }
 
   private var checked: Result<GoalDirection, GoalPlan.Refusal>? {

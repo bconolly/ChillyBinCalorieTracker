@@ -36,6 +36,20 @@ private func newStore() throws -> SwiftDataStore {
   return form
 }
 
+@MainActor private func openSheet(on model: GoalModel) throws {
+  guard case .ready(let details?) = model.state else {
+    Issue.record("not ready")
+    return
+  }
+  model.open(.weight, details)
+}
+
+/// As the screen does: the sheet is cleared, and says later that it has gone.
+@MainActor private func closeSheet(on model: GoalModel) {
+  model.sheet = nil
+  model.sheetClosed()
+}
+
 @MainActor @Suite struct WeighInFormTests {
   @Test func theWheelsStartAtTheLastWeight() throws {
     let form = WeighInForm(last: try person(82.4).weight)
@@ -54,7 +68,7 @@ private func newStore() throws -> SwiftDataStore {
     await first?.value
     #expect(saves == 1)
     #expect(try await store.read().weighIns.get().count == 1)
-    #expect(model.lastWeighIn?.milestone == .quarter(1))
+    #expect(model.celebration?.milestone == .quarter(1))
   }
 
   /// An About you form opened from these details cannot put the older weight back.
@@ -69,22 +83,77 @@ private func newStore() throws -> SwiftDataStore {
     #expect(details.saved.weighedOn == log.clock.today)
   }
 
-  @Test func aMilestoneIsCelebratedOnce() async throws {
+  @Test func aMilestoneIsCelebratedOnceItsSheetHasGone() async throws {
     let (model, _) = try await savedGoal(on: newStore())
+    try openSheet(on: model)
     try await picked(80).save(to: model) {}?.value
     #expect(model.celebration == nil)
-    model.celebrate()
+    closeSheet(on: model)
     #expect(model.celebration?.milestone == .quarter(1))
     model.celebration = nil
-    model.celebrate()
+    model.sheetClosed()
     #expect(model.celebration == nil)
   }
 
   @Test func aWeighInThatPassesNothingIsNotCelebrated() async throws {
     let (model, _) = try await savedGoal(on: newStore())
+    try openSheet(on: model)
     try await picked(81).save(to: model) {}?.value
-    model.celebrate()
+    closeSheet(on: model)
     #expect(model.celebration == nil)
+  }
+
+  /// The first sheet says it has gone only after the next was opened.
+  @Test func nothingGoesUpOverASheetOpenedWhileAnotherWasLeaving() async throws {
+    let (model, _) = try await savedGoal(on: newStore())
+    try openSheet(on: model)
+    try await picked(80).save(to: model) {}?.value
+    model.sheet = nil
+    try openSheet(on: model)
+    model.sheetClosed()
+    #expect(model.celebration == nil)
+    closeSheet(on: model)
+    #expect(model.celebration?.milestone == .quarter(1))
+  }
+
+  @Test func aWeighInAfterACancelledSheetIsCelebrated() async throws {
+    let (model, _) = try await savedGoal(on: newStore())
+    try openSheet(on: model)
+    closeSheet(on: model)
+    #expect(model.celebration == nil)
+    try openSheet(on: model)
+    try await picked(80).save(to: model) {}?.value
+    closeSheet(on: model)
+    #expect(model.celebration?.milestone == .quarter(1))
+  }
+
+  @Test func aSaveThatFinishesAfterItsSheetHasGoneIsCelebratedAtOnce() async throws {
+    let (model, _) = try await savedGoal(on: newStore())
+    try openSheet(on: model)
+    closeSheet(on: model)
+    try await picked(80).save(to: model) {}?.value
+    #expect(model.celebration?.milestone == .quarter(1))
+  }
+
+  @Test(arguments: [77, 81])
+  func aWaitingMilestoneIsNotLostToALaterWeighIn(later: Int) async throws {
+    let (model, _) = try await savedGoal(on: newStore())
+    try openSheet(on: model)
+    try await picked(80).save(to: model) {}?.value
+    try await picked(later).save(to: model) {}?.value
+    closeSheet(on: model)
+    #expect(model.celebration?.milestone == .quarter(later == 77 ? 2 : 1))
+    let new = later == 77 ? "arms, feet and a chilly bin" : "arms and feet"
+    #expect(model.celebration?.newWords == "New: \(new).")
+  }
+
+  @Test func closingAnEarlierSheetLeavesTheLaterOneOpen() async throws {
+    let (model, _) = try await savedGoal(on: newStore())
+    try openSheet(on: model)
+    let first = try #require(model.sheet)
+    try openSheet(on: model)
+    model.sheet.close(first)
+    #expect(model.sheet != nil)
   }
 
   @Test func aFailedSaveSaysSoAndGivesNoResult() async throws {
@@ -97,7 +166,7 @@ private func newStore() throws -> SwiftDataStore {
     #expect(saves == 0)
     #expect(form.saving.failed)
     #expect(!form.saving.isRunning)
-    #expect(model.lastWeighIn == nil)
+    #expect(model.celebration == nil)
     #expect(try await store.read().weighIns.get().isEmpty)
   }
 
@@ -116,17 +185,28 @@ private func newStore() throws -> SwiftDataStore {
     try await model.save(person(80))
     #expect(model.weighInNote == nil)
   }
+
+  /// The details may still not be readable after they are saved again.
+  @Test func savingDetailsAgainDropsWhatWasSaidOfTheWeighIn() async throws {
+    let (model, _) = try await savedGoal(on: DamagedOnSaveStore(staysDamaged: true))
+    try await picked(80).save(to: model) {}?.value
+    try await model.save(person(80))
+    #expect(model.state == .unreadableDetails(hasGoal: true))
+    #expect(model.weighInNote == nil)
+  }
 }
 
 /// Reads well until a weigh-in is tried, as if the details were damaged in between. With
 /// `keeps`, the weigh-in is saved first.
 private actor DamagedOnSaveStore: TrackerStore {
   private let keeps: Bool
+  private let staysDamaged: Bool
   private var profile: Result<SavedProfile?, StoreError> = .success(nil)
   private var goal = Goal.notSet
 
-  init(keeps: Bool = false) {
+  init(keeps: Bool = false, staysDamaged: Bool = false) {
     self.keeps = keeps
+    self.staysDamaged = staysDamaged
   }
 
   func read() -> TrackerData { TrackerData(profile: profile, goal: .success(goal)) }
@@ -136,7 +216,9 @@ private actor DamagedOnSaveStore: TrackerStore {
   func commit(_ changes: [TrackerChange]) throws(StoreError) {
     for change in changes {
       switch change {
-      case .saveProfile(let new), .replaceProfile(let new): profile = .success(new)
+      case .saveProfile(let new): profile = .success(new)
+      case .replaceProfile(let new):
+        if !staysDamaged { profile = .success(new) }
       case .saveGoal(let change): goal = change.open
       case .recordWeight:
         profile = .failure(.unreadableData)

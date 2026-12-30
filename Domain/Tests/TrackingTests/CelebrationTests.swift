@@ -27,9 +27,9 @@ private let headlines: [(Milestone, String, String)] = [
 
 private let gains: [(Int, Int, String)] = [
   (0, 4, "New: arms and feet."),
-  (0, 18, "New: arms, feet and a watering can."),
-  (4, 18, "New: a watering can."),
-  (18, 64, "New: a flower, a tree and a butterfly."),
+  (0, 18, "New: arms, feet and a chilly bin."),
+  (4, 18, "New: a chilly bin."),
+  (18, 64, "New: a flower, a red bag, a tree and a butterfly."),
   (64, 82, "New: an orange flower, a purple flower and a red flower."),
   (64 + 6 * 10, 64 + 6 * 13, "New: a strawberry, the sun and 1 more thing for the garden."),
   (64 + 6 * 12, 64 + 6 * 15, "New: 3 more things for the garden."),
@@ -106,6 +106,29 @@ struct CelebrationTests {
       })
   }
 
+  /// Two that waited together are one: the highest, with all that was gained.
+  @Test(arguments: [
+    (Milestone.quarter(1), Milestone.quarter(2), Milestone.quarter(2)),
+    (.quarter(3), .quarter(2), .quarter(3)),
+    (.quarter(3), .goalReached, .goalReached),
+    (.goalReached, .quarter(1), .goalReached),
+  ])
+  func tellsTwoAsOne(one: Milestone, other: Milestone, told: Milestone) throws {
+    let first = try celebration(one, from: 0, to: 4)
+    let second = try celebration(other, from: 4, to: 18)
+    let both = try celebration(told, from: 0, to: 18)
+    #expect(first.followed(by: second) == both)
+    #expect(second.followed(by: first) == both)
+  }
+
+  @Test func keepsTheGrowthThatIsKnownWhenOneOfTwoHasNone() throws {
+    let known = try celebration(.quarter(1), from: 0, to: 4)
+    let unread = try #require(Celebration(milestone: .quarter(2), growth: nil))
+    let both = try celebration(.quarter(2), from: 0, to: 4)
+    #expect(known.followed(by: unread) == both)
+    #expect(unread.followed(by: known) == both)
+  }
+
   /// From a real weigh-in, as far as the words: halfway, then the goal.
   @Test @MainActor func aWeighInPastHalfwayAndThenTheGoalAreEachCelebrated() async throws {
     let store = InMemoryTrackerStore()
@@ -129,16 +152,18 @@ struct CelebrationTests {
     }
     #expect(
       told == [
-        ["Halfway!", "New: arms, feet and a watering can."],
-        ["You reached your goal!", "New: a flower, a tree and a butterfly."],
+        ["Halfway!", "New: arms, feet and a chilly bin."],
+        ["You reached your goal!", "New: a flower, a red bag, a tree and a butterfly."],
       ])
   }
 }
 
 /// All that Sprig has that has a name, from the seed, in the order it was gained.
 private func named(_ growth: Growth) -> [String] {
-  let brought = ["arms", "feet", "a watering can", "a flower", "a tree", "a butterfly"]
-  let byStage = [0, 2, 3, 4, 6]
+  let brought = [
+    "arms", "feet", "a chilly bin", "a flower", "a red bag", "a tree", "a butterfly",
+  ]
+  let byStage = [0, 2, 3, 5, 7]
   return Array(brought.prefix(byStage[growth.stage.rawValue]))
     + Growth.gardenItemNames.prefix(growth.gardenItems)
 }

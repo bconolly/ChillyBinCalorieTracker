@@ -1,8 +1,19 @@
+import Foundation
 import Observation
 import Tracking
 
 /// What the Goal tab watches. The rules are in `TodayLog` and `GoalDraft`.
 @MainActor @Observable final class GoalModel {
+  /// A sheet over the tab, with what was saved when it was opened. Each opening has an id of its
+  /// own, so that a save that finishes late closes no later sheet.
+  struct OpenSheet: Identifiable {
+    enum Kind { case details, goal, weight }
+
+    let id = UUID()
+    let kind: Kind
+    let saved: GoalDetails
+  }
+
   enum State: Equatable {
     case loading, failed
     case unreadableDetails(hasGoal: Bool)
@@ -11,10 +22,14 @@ import Tracking
 
   private(set) var state = State.loading
   private(set) var unit = EnergyUnit.calories
-  /// What the latest weigh-in came to, for whatever celebrates it.
-  private(set) var lastWeighIn: WeighInResult?
   /// The one on screen, until it is left.
   var celebration: Celebration?
+  /// Set through `open`. Cleared as its sheet starts to leave.
+  var sheet: OpenSheet?
+  /// Until the last sheet has gone from the screen, which is after `sheet` is cleared.
+  private var isSheetUp = false
+  /// What has yet to be celebrated.
+  private var waiting: Celebration?
   /// Whether a weigh-in was kept, when the tab could not show the details after it.
   private var wasWeightKept: Bool?
   private let log: TodayLog
@@ -51,14 +66,18 @@ import Tracking
     } else {
       try await log.save(profile)
     }
+    // The details have been given again, so what was said of a weigh-in no longer holds.
+    wasWeightKept = nil
     await refresh()
   }
 
-  /// Every weigh-in goes through here, so this is where its result is handed on.
+  /// Every weigh-in goes through here, so this is where a milestone is picked up.
   func record(_ weight: Weight) async throws(StoreError) {
     wasWeightKept = nil
     do {
-      lastWeighIn = try await log.record(weight)
+      if let new = Celebration(try await log.record(weight)) {
+        waiting = waiting.map { $0.followed(by: new) } ?? new
+      }
     } catch {
       // So that the tab says what can't be read. After any other failure it stays as it was.
       if error == .unreadableData {
@@ -69,6 +88,20 @@ import Tracking
     }
     await refresh()
     note(weightKept: true)
+    // For a save that finishes after its sheet has gone.
+    celebrate()
+  }
+
+  func open(_ kind: OpenSheet.Kind, _ details: GoalDetails) {
+    isSheetUp = true
+    sheet = OpenSheet(kind: kind, saved: details)
+  }
+
+  /// Said once a sheet has gone, which can be after the next one was opened.
+  func sheetClosed() {
+    guard sheet == nil else { return }
+    isSheetUp = false
+    celebrate()
   }
 
   /// Only where the tab has stopped showing the details, as the sheet closes with it.
@@ -77,12 +110,11 @@ import Tracking
     wasWeightKept = weightKept
   }
 
-  /// Called once no sheet is up, as a celebration must not cover one. A weigh-in is celebrated
-  /// at most once.
-  func celebrate() {
-    guard let result = lastWeighIn else { return }
-    lastWeighIn = nil
-    celebration = Celebration(result)
+  /// Nothing goes up over a sheet, and what waits is kept until it can.
+  private func celebrate() {
+    guard !isSheetUp, let new = waiting else { return }
+    waiting = nil
+    celebration = celebration.map { $0.followed(by: new) } ?? new
   }
 
   func save(_ unit: EnergyUnit) async throws(StoreError) {

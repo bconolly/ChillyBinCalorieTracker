@@ -29,18 +29,28 @@ extension Growth.Stage {
     switch self {
     case .seed: []
     case .sprout: ["arms", "feet"]
-    case .leafy: ["a watering can"]
-    case .flower: ["a flower"]
+    case .leafy: ["a chilly bin"]
+    case .flower: ["a flower", "a red bag"]
     case .garden: ["a tree", "a butterfly"]
+    }
+  }
+}
+
+extension Milestone {
+  /// Its place in the order they are passed in.
+  fileprivate var rank: Int {
+    switch self {
+    case .quarter(let quarter): quarter
+    case .goalReached: 4
     }
   }
 }
 
 /// What is shown for a weigh-in that passed a milestone. It names no weight.
 public struct Celebration: Hashable, Sendable, Identifiable {
-  public let milestone: Milestone
+  public private(set) var milestone: Milestone
   /// Nil when growth cannot be told.
-  private let growth: GrowthChange?
+  private var growth: GrowthChange?
 
   /// Nil when there is nothing to celebrate.
   public init?(milestone: Milestone?, growth: GrowthChange?) {
@@ -90,6 +100,20 @@ public struct Celebration: Hashable, Sendable, Identifiable {
     guard let last = gains.last else { return "Sprig is a little bigger." }
     let others = gains.dropLast().joined(separator: ", ")
     return "New: \(others.isEmpty ? last : "\(others) and \(last)")."
+  }
+
+  /// The one celebration for two that waited together: the higher milestone, with all that was
+  /// gained across both. They may come in either order.
+  public func followed(by later: Celebration) -> Celebration {
+    var both = self
+    if later.milestone.rank > milestone.rank { both.milestone = later.milestone }
+    let known = [growth, later.growth].compactMap(\.self)
+    if let first = known.min(by: { $0.before.points < $1.before.points }),
+      let last = known.max(by: { $0.after.points < $1.after.points })
+    {
+      both.growth = GrowthChange(before: first.before, after: last.after)
+    }
+    return both
   }
 
   private var grown: GrowthChange? {
