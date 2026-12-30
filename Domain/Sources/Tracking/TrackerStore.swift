@@ -108,6 +108,9 @@ public enum TrackerChange: Hashable, Sendable {
   /// Takes the place of the saved unit, even one that cannot be read, as a display preference
   /// holds nothing to keep.
   case saveUnit(EnergyUnit)
+  /// Sets the "Require Face ID" switch, taking the place of one that cannot be read. It is for
+  /// after the phone has checked its owner.
+  case saveRequiresUnlock(Bool)
 }
 
 /// Why the store failed. It carries nothing else, so that showing or logging it gives nothing away.
@@ -121,6 +124,11 @@ public enum StoreError: Error, Equatable {
 
 public protocol TrackerStore: Sendable {
   func read() async throws(StoreError) -> TrackerData
+
+  /// The "Require Face ID" switch, off when none is saved. It is read on its own, so that nothing
+  /// else is read while locked and nothing else that cannot be read gets in its way. Throws
+  /// `unreadableData` when one is saved that cannot be read, so that it is not taken for off.
+  func requiresUnlock() async throws(StoreError) -> Bool
 
   /// Saves every change or, when it throws, none of them.
   func commit(_ changes: [TrackerChange]) async throws(StoreError)

@@ -7,6 +7,7 @@ public actor InMemoryTrackerStore: TrackerStore {
   private var profile: SavedProfile?
   private var goal = Goal.notSet
   private var unit = EnergyUnit.calories
+  private var isLocking = false
 
   public init() {}
 
@@ -15,11 +16,14 @@ public actor InMemoryTrackerStore: TrackerStore {
       meals: meals, profile: .success(profile), goal: .success(goal), unit: .success(unit))
   }
 
+  public func requiresUnlock() -> Bool { isLocking }
+
   public func commit(_ changes: [TrackerChange]) throws(StoreError) {
     var after = meals
     var details = profile
     var open = goal
     var shown = unit
+    var locks = isLocking
     for change in changes {
       switch change {
       case .addMeal(let meal):
@@ -35,12 +39,15 @@ public actor InMemoryTrackerStore: TrackerStore {
         open = change.open
       case .saveUnit(let new):
         shown = new
+      case .saveRequiresUnlock(let new):
+        locks = new
       }
     }
     meals = after
     profile = details
     goal = open
     unit = shown
+    isLocking = locks
   }
 
   private static func index(of id: UUID, in meals: [Meal]) throws(StoreError) -> Int {

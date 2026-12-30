@@ -193,11 +193,13 @@ private final class MovingClock: Clock {
 /// Cannot be read, and takes nothing more.
 private struct FullStore: TrackerStore {
   func read() throws(StoreError) -> TrackerData { throw .unreadableData }
+  func requiresUnlock() -> Bool { false }
   func commit(_ changes: [TrackerChange]) throws(StoreError) { throw .cannotSave }
 }
 
 private struct FixedStore: TrackerStore {
   let data: TrackerData
   func read() -> TrackerData { data }
+  func requiresUnlock() -> Bool { false }
   func commit(_ changes: [TrackerChange]) throws(StoreError) { throw .cannotSave }
 }

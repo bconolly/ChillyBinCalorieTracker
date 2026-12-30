@@ -70,6 +70,14 @@ extension TrackerData {
     try await opened().commit([.saveUnit(unit)])
   }
 
+  public func requiresUnlock() async throws(StoreError) -> Bool {
+    try await opened().requiresUnlock()
+  }
+
+  public func save(requiresUnlock: Bool) async throws(StoreError) {
+    try await opened().commit([.saveRequiresUnlock(requiresUnlock)])
+  }
+
   /// Saving what is already saved changes nothing.
   public func save(_ plan: GoalPlan) async throws(StoreError) {
     let goal = try await read().goal.get()

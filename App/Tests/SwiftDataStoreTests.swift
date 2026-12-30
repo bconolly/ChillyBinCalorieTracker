@@ -307,6 +307,52 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     #expect(try rowsOnDisk(in: folder, table: "ZSTOREDUNIT") == 1)
   }
 
+  @Test func withNoRowTheSwitchIsOffAndTheSavedOneStaysOneRow() async throws {
+    let folder = newFolder()
+    let store = try SwiftDataStore(folder: folder)
+    #expect(try await store.requiresUnlock() == false)
+    try await store.commit([.saveRequiresUnlock(false)])
+    try await store.commit([.saveRequiresUnlock(true)])
+    let reopened = try SwiftDataStore(folder: folder)
+    #expect(try await reopened.requiresUnlock())
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDLOCK") == 1)
+  }
+
+  @Test(arguments: ["name = 'yes'", "name = NULL"])
+  func aBadSwitchIsReportedRatherThanTakenForOff(damage: String) async throws {
+    let folder = newFolder()
+    try await SwiftDataStore(folder: folder).commit([.saveRequiresUnlock(false)])
+    try damageRows(of: "ZSTOREDLOCK", damage, in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    await #expect(throws: StoreError.unreadableData) { try await store.requiresUnlock() }
+    // It takes a new one, for after a check.
+    try await store.commit([.saveRequiresUnlock(false)])
+    #expect(try await store.requiresUnlock() == false)
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDLOCK") == 1)
+  }
+
+  @Test(arguments: [
+    ("ZSTOREDUNIT", TrackerChange.saveUnit(.kilojoules)),
+    ("ZSTOREDLOCK", .saveRequiresUnlock(true)),
+  ])
+  func aSaveThatFailsLeavesAnUnreadableSettingAsItWas(
+    table: String, change: TrackerChange
+  ) async throws {
+    let folder = newFolder()
+    try await SwiftDataStore(folder: folder).commit([change])
+    try damageRows(of: table, "name = 'other'", in: folder)
+    try refuseToInsert(into: table, when: "1", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    await #expect(throws: StoreError.cannotSave) { try await store.commit([change]) }
+    #expect(try rowsOnDisk(in: folder, table: table) == 1)
+    let reopened = try SwiftDataStore(folder: folder)
+    if table == "ZSTOREDUNIT" {
+      #expect(try await reopened.read().unit == .failure(.unreadableData))
+    } else {
+      await #expect(throws: StoreError.unreadableData) { try await reopened.requiresUnlock() }
+    }
+  }
+
   @Test func twoOpenGoalsAreRefusedAndBothKept() async throws {
     let folder = newFolder()
     let toast = try meal("Toast")

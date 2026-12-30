@@ -55,6 +55,12 @@ actor SwiftDataStore: TrackerStore {
     return TrackerData(meals: meals, profile: profile, goal: goal, unit: unit)
   }
 
+  func requiresUnlock() throws(StoreError) -> Bool {
+    let context = ModelContext(container)
+    let saved = try Self.setting(StoredLock.self, in: context) { ["on": true, "off": false][$0] }
+    return saved?.value ?? false
+  }
+
   func commit(_ changes: [TrackerChange]) throws(StoreError) {
     // A context of its own, dropped if anything fails, so that no part of a set is saved later.
     let context = ModelContext(container)
@@ -62,6 +68,7 @@ actor SwiftDataStore: TrackerStore {
     // Only the last of a set is written, so that there is never more than one row.
     var profile: SavedProfile?
     var unit: EnergyUnit?
+    var requiresUnlock: Bool?
     var moves: [Goal.Change] = []
     // What the set has done to each meal so far, nil once deleted, as a fetch may not show what
     // is not yet saved.
@@ -94,6 +101,8 @@ actor SwiftDataStore: TrackerStore {
           moves.append(move)
         case .saveUnit(let new):
           unit = new
+        case .saveRequiresUnlock(let new):
+          requiresUnlock = new
         }
       }
       // Reading first refuses to write over what cannot be read. The old row is deleted and the
@@ -103,9 +112,11 @@ actor SwiftDataStore: TrackerStore {
         Self.put(StoredProfile(ProfileRecord(profile)), over: old, in: context)
       }
       try Self.write(moves, in: context)
-      // Last, so that nothing after it can refuse the set.
       if let unit {
-        try Self.write(unit, in: context)
+        try Self.replaceSetting(with: StoredUnit(unit), in: context)
+      }
+      if let requiresUnlock {
+        try Self.replaceSetting(with: StoredLock(requiresUnlock), in: context)
       }
       try context.save()
     } catch let refusal as StoreError {
@@ -170,14 +181,31 @@ actor SwiftDataStore: TrackerStore {
     }
   }
 
-  /// The one row of the unit and what it says, or nil when none is saved.
   private static func savedUnit(in context: ModelContext) throws(StoreError)
     -> (row: StoredUnit, value: EnergyUnit)?
   {
-    try only(every(StoredUnit.self, in: context)) { (row) throws(StoreError) in
-      guard let unit = EnergyUnit(rawValue: row.name) else { throw .unreadableData }
-      return unit
+    try setting(StoredUnit.self, in: context) { EnergyUnit(rawValue: $0) }
+  }
+
+  /// The one row of a setting and what it says, or nil when none is saved.
+  private static func setting<Row: SettingRow, Value>(
+    _: Row.Type, in context: ModelContext, _ read: (String) -> Value?
+  ) throws(StoreError) -> (row: Row, value: Value)? {
+    try only(every(Row.self, in: context)) { (row) throws(StoreError) in
+      guard let value = row.name.flatMap(read) else { throw .unreadableData }
+      return value
     }
+  }
+
+  /// Takes the place of a saved setting, even one that cannot be read, as it holds nothing to
+  /// keep. The old rows are deleted one by one, which is certain to wait for the save.
+  private static func replaceSetting<Row: SettingRow>(
+    with new: Row, in context: ModelContext
+  ) throws(StoreError) {
+    for old in try every(Row.self, in: context) {
+      context.delete(old)
+    }
+    context.insert(new)
   }
 
   private static func put<Row: PersistentModel>(
@@ -187,20 +215,6 @@ actor SwiftDataStore: TrackerStore {
       context.delete(old)
     }
     context.insert(new)
-  }
-
-  /// Takes the place of the saved unit. A display preference holds nothing to keep, so rows that
-  /// cannot be read are cleared away.
-  private static func write(_ unit: EnergyUnit, in context: ModelContext) throws {
-    do throws(StoreError) {
-      let old = try savedUnit(in: context)?.row
-      put(StoredUnit(unit), over: old, in: context)
-    } catch {
-      guard error == .unreadableData else { throw error }
-      // A fetch leaves out a row with no name, so the rows are deleted without being fetched.
-      try context.delete(model: StoredUnit.self)
-      context.insert(StoredUnit(unit))
-    }
   }
 
   /// The row of the goal being worked on and what it says, or nil when there is none.
@@ -274,20 +288,32 @@ extension SwiftDataStore {
     }
   }
 
-  /// Adds the person's details, goals and unit. It may be changed only until a build holds real
+  /// Adds the person's details, goals, unit and lock switch. It may be changed only until a build holds real
   /// meals. After that it stays as it is, and new fields need a version 3.
   enum SchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
     static var models: [any PersistentModel.Type] {
-      [StoredMeal.self, StoredProfile.self, StoredGoal.self, StoredUnit.self]
+      [StoredMeal.self, StoredProfile.self, StoredGoal.self, StoredUnit.self, StoredLock.self]
     }
 
     /// The unit energy is shown in. Never more than one row.
     @Model final class StoredUnit {
-      var name: String
+      // Optional, as for the switch below.
+      var name: String?
 
       init(_ unit: EnergyUnit) {
         name = unit.rawValue
+      }
+    }
+
+    /// The "Require Face ID" switch, "on" or "off". Never more than one row.
+    @Model final class StoredLock {
+      // Optional, so that a row with nothing in it is still fetched: it reads as unreadable, and
+      // can be deleted within a save.
+      var name: String?
+
+      init(_ isOn: Bool) {
+        name = isOn ? "on" : "off"
       }
     }
 
@@ -336,6 +362,7 @@ extension SwiftDataStore {
   typealias StoredProfile = SchemaV2.StoredProfile
   typealias StoredGoal = SchemaV2.StoredGoal
   typealias StoredUnit = SchemaV2.StoredUnit
+  typealias StoredLock = SchemaV2.StoredLock
 
   enum Plan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
@@ -344,6 +371,14 @@ extension SwiftDataStore {
     }
   }
 }
+
+/// A setting kept as one word in a row of its own.
+private protocol SettingRow: PersistentModel {
+  var name: String? { get }
+}
+
+extension SwiftDataStore.StoredUnit: SettingRow {}
+extension SwiftDataStore.StoredLock: SettingRow {}
 
 extension SwiftDataStore.StoredProfile {
   var record: ProfileRecord {

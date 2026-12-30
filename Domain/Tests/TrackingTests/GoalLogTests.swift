@@ -78,6 +78,7 @@ private func plan(_ profile: Profile, to goal: Double, calories: Int) throws -> 
 private struct FixedGoalStore: TrackerStore {
   let data: TrackerData
   func read() -> TrackerData { data }
+  func requiresUnlock() -> Bool { false }
   func commit(_ changes: [TrackerChange]) throws(StoreError) { throw .cannotSave }
 }
 
@@ -89,6 +90,8 @@ private actor CountingStore: TrackerStore {
     reads += 1
     return await kept.read()
   }
+
+  func requiresUnlock() async -> Bool { await kept.requiresUnlock() }
 
   func commit(_ changes: [TrackerChange]) async throws(StoreError) {
     try await kept.commit(changes)

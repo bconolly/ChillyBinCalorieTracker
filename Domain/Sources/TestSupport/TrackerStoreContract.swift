@@ -17,6 +17,7 @@ public func checkTrackerStoreContract(
   var details: SavedProfile?
   var goal = Goal.notSet
   var unit = EnergyUnit.calories
+  var requiresUnlock = false
   func holding() -> TrackerData {
     TrackerData(
       meals: saved, profile: .success(details), goal: .success(goal), unit: .success(unit))
@@ -44,6 +45,12 @@ public func checkTrackerStoreContract(
       shown = EnergyUnit.allCases.randomElement(using: &random) ?? shown
       changes.append(.saveUnit(shown))
     }
+    // Some sets move the lock's switch, now and then more than once.
+    var locks = requiresUnlock
+    for _ in 0..<(index == 0 ? 0 : [0, 0, 1, 2].randomElement(using: &random) ?? 0) {
+      locks = Bool.random(using: &random)
+      changes.append(.saveRequiresUnlock(locks))
+    }
     // Some sets have one change that the store must refuse, somewhere among the others.
     var expected: StoreError?
     if Int.random(in: 0..<4, using: &random) == 0 {
@@ -59,8 +66,10 @@ public func checkTrackerStoreContract(
       details = given ?? details
       goal = moved
       unit = shown
+      requiresUnlock = locks
     }
-    guard try await store.read() == holding() else {
+    let isLocking = try await store.requiresUnlock()
+    guard try await store.read() == holding(), isLocking == requiresUnlock else {
       throw ContractBroken(what: "after set \(index) the store does not hold what was saved")
     }
   }

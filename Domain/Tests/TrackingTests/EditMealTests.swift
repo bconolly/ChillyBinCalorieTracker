@@ -131,5 +131,6 @@ struct EditMealTests {
 
 private struct RefusingStore: TrackerStore {
   func read() -> TrackerData { TrackerData() }
+  func requiresUnlock() -> Bool { false }
   func commit(_ changes: [TrackerChange]) throws(StoreError) { throw .cannotSave }
 }
