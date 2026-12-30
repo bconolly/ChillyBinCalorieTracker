@@ -7,12 +7,26 @@ extension XCTestCase {
     app.descendants(matching: .any).matching(identifier: identifier).firstMatch
   }
 
+  /// Opens the panel of ways to log a meal.
+  @MainActor
+  func openLog(_ app: XCUIApplication) {
+    let log = app.buttons["Log a meal"]
+    XCTAssertTrue(log.waitForExistence(timeout: 60))
+    log.tap()
+    XCTAssertTrue(app.buttons["searchFoods"].waitForExistence(timeout: 10))
+  }
+
+  @MainActor
+  func openSearch(_ app: XCUIApplication) {
+    openLog(app)
+    app.buttons["searchFoods"].tap()
+    XCTAssertTrue(app.textFields["Search foods"].waitForExistence(timeout: 10))
+  }
+
   @MainActor
   func openForm(_ app: XCUIApplication) {
-    app.buttons["Log a meal"].tap()
-    let choice = app.buttons["Type it in"]
-    XCTAssertTrue(choice.waitForExistence(timeout: 10))
-    choice.tap()
+    openLog(app)
+    app.buttons["typeItIn"].tap()
     XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10))
   }
 

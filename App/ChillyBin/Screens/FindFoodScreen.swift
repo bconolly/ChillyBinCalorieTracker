@@ -54,7 +54,7 @@ struct FindFoodScreen: View {
         if !offersTyping { cannotFind }
       }
     )
-    .navigationTitle("Find a food")
+    .navigationTitle("Search foods")
     .navigationDestination(item: $chosen) { food in
       FoodServeScreen(model: model, food: food, onSaved: onSaved)
     }

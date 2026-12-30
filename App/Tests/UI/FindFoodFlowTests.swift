@@ -22,9 +22,9 @@ final class FindFoodFlowTests: XCTestCase {
   @MainActor
   private func saveBread(_ app: XCUIApplication) throws {
     openLog(app)
-    XCTAssertTrue(app.buttons["Type it in"].exists)
-    try saveProof("s7-log-a-meal")
-    findFood(app)
+    try assertShortPanel(app)
+    app.buttons["searchFoods"].tap()
+    XCTAssertTrue(app.textFields["Search foods"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.buttons["Type it in"].exists)
     // Typed with no tap first, as the field has the keys on opening.
     app.textFields["Search foods"].typeText("white toasted")
@@ -89,8 +89,7 @@ final class FindFoodFlowTests: XCTestCase {
   /// "bread" matches far more foods than are first listed.
   @MainActor
   private func showMore(_ app: XCUIApplication) throws {
-    openLog(app)
-    findFood(app)
+    openSearch(app)
     app.textFields["Search foods"].typeText("bread")
     let foods = app.buttons.matching(identifier: "food")
     let more = app.buttons["Show more"]
@@ -109,8 +108,7 @@ final class FindFoodFlowTests: XCTestCase {
 
   @MainActor
   private func typeWhatIsMissing(_ app: XCUIApplication) throws {
-    openLog(app)
-    findFood(app)
+    openSearch(app)
     app.textFields["Search foods"].typeText("kumquat lamington")
     assertShown(["No food in the list matches “kumquat lamington”."], in: app)
     XCTAssertTrue(app.staticTexts["The name will be filled in for you."].exists)
@@ -121,18 +119,17 @@ final class FindFoodFlowTests: XCTestCase {
     XCTAssertEqual(name.value as? String, "kumquat lamington")
   }
 
+  /// The panel is there with both ways, low on the screen with Today behind it.
   @MainActor
-  private func openLog(_ app: XCUIApplication) {
-    let log = app.buttons["Log a meal"]
-    XCTAssertTrue(log.waitForExistence(timeout: 60))
-    log.tap()
-    XCTAssertTrue(app.buttons["Find a food"].waitForExistence(timeout: 10))
-  }
-
-  @MainActor
-  private func findFood(_ app: XCUIApplication) {
-    app.buttons["Find a food"].tap()
-    XCTAssertTrue(app.textFields["Search foods"].waitForExistence(timeout: 10))
+  private func assertShortPanel(_ app: XCUIApplication) throws {
+    let counted = NSPredicate(
+      format: "identifier == %@ AND label CONTAINS %@", "searchFoods", "Pick from 3,739 foods")
+    XCTAssertTrue(app.buttons.matching(counted).firstMatch.waitForExistence(timeout: 30))
+    let search = app.buttons["searchFoods"].frame
+    XCTAssertGreaterThan(search.minY, app.frame.midY)
+    XCTAssertLessThanOrEqual(search.maxY, app.buttons["typeItIn"].frame.minY)
+    XCTAssertTrue(app.buttons["typeItIn"].isHittable)
+    try saveProof("s3-log-a-meal")
   }
 
   @MainActor

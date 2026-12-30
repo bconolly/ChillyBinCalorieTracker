@@ -1,54 +1,6 @@
 import SwiftUI
 import Tracking
 
-/// How to log a meal: from the food list, or typed.
-struct LogMealSheet: View {
-  private enum Way: Equatable {
-    case choosing, finding
-    case typing(name: String)
-  }
-
-  let model: TodayModel
-  let library: FoodLibrary
-  @State private var way = Way.choosing
-  @Environment(\.dismiss) private var dismiss
-
-  var body: some View {
-    CancellableSheet {
-      switch way {
-      case .choosing:
-        choices
-      case .finding:
-        FindFoodScreen(
-          model: model, library: library, typeIt: { way = .typing(name: $0) },
-          onSaved: { dismiss() })
-      case .typing(let name):
-        TypeMealScreen(model: model, name: name, onSaved: { dismiss() })
-      }
-    }
-  }
-
-  private var choices: some View {
-    Color.clear
-      .footer("Find a food") { way = .finding }
-      // Put on after the main button, so that it sits below it.
-      .safeAreaInset(edge: .bottom, spacing: 0) {
-        Button {
-          way = .typing(name: "")
-        } label: {
-          Text("Type it in")
-            .font(.headline)
-            .foregroundStyle(Theme.Pair.link.text.color)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .contentShape(.rect)
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
-      }
-      .navigationTitle("Log a meal")
-  }
-}
-
 struct TypeMealScreen: View {
   let model: TodayModel
   let onSaved: () -> Void
