@@ -261,6 +261,7 @@ private func refuseToInsert(into table: String, when condition: String, in folde
 
   @Test(arguments: [
     "state = 'other'", "state = NULL", "targetkilojoules = -1", "targetkilojoules = 'x'",
+    "targetkilojoules = 9223372036854775807",
   ])
   func aDayThatCannotBeReadEarnsNothingMoreAndIsKept(damage: String) async throws {
     let folder = newFolder()

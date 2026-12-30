@@ -129,6 +129,10 @@ struct DayRecordTests {
     DayRecord(date: 20_270_101, state: nil, targetKilojoules: nil),
     DayRecord(date: 20_270_101, state: "logged", targetKilojoules: -1),
     DayRecord(date: 20_270_101, state: "logged", targetKilojoules: 0),
+    DayRecord(
+      date: 20_270_101, state: "logged",
+      targetKilojoules: Rules.highestTarget.kilojoules + 1),
+    DayRecord(date: 20_270_101, state: "logged", targetKilojoules: .max),
   ])
   func takesADayThatCannotBeReadAsClosed(record: DayRecord) {
     #expect(DayLedger(growth: Growth(), records: [record]).days == [date(1): .closed])

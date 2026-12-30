@@ -69,8 +69,9 @@ public struct GoalPlan: Hashable, Sendable {
   /// no suggestion at all, so it is checked here however it was reached.
   init(start: Weight, goal: Weight, target: Energy) throws(Refusal) {
     guard goal.tenths != start.tenths else { throw .sameAsWeightNow }
-    guard target >= Rules.lowestTarget else { throw .targetTooLow }
-    guard target <= Rules.highestTarget else { throw .targetTooHigh }
+    guard Rules.targets.contains(target) else {
+      throw target < Rules.lowestTarget ? .targetTooLow : .targetTooHigh
+    }
     self.start = start.toTenth
     self.goal = goal.toTenth
     self.target = target

@@ -20,6 +20,8 @@ public enum Rules {
   /// Only to catch a slipped finger, so it is the same outer limit as for a meal. It is above
   /// anything that can be suggested.
   public static let highestTarget = Energy.mostPerMeal
+  /// What a saved target must be within, on a goal or on a day.
+  static let targets = lowestTarget...highestTarget
   /// In kg per square metre. No goal weight below this is saved.
   static let lowestBMIForAGoal = 18.5
 

@@ -22,8 +22,7 @@ public struct Meal: Identifiable, Hashable, Sendable {
     throws(Refusal)
   {
     guard energy.fitsAMeal else { throw .tooMuchEnergy }
-    // A store keeps a time that is not a number as no value at all.
-    guard loggedAt.timeIntervalSince1970.isFinite else { throw .noTime }
+    guard Self.isATime(loggedAt) else { throw .noTime }
     self.id = id
     self.name = try Self.checked(name)
     self.energy = energy
@@ -41,7 +40,7 @@ public struct Meal: Identifiable, Hashable, Sendable {
     -> Meal?
   {
     guard !name.allSatisfy(\.isWhitespace), name.unicodeScalars.count <= mostSavedNameScalars,
-      energy.kilojoules <= mostSavedKilojoules, loggedAt.timeIntervalSince1970.isFinite
+      energy.kilojoules <= mostSavedKilojoules, isATime(loggedAt)
     else { return nil }
     return Meal(unchecked: id, name: name, energy: energy, day: day, loggedAt: loggedAt)
   }
@@ -52,6 +51,11 @@ public struct Meal: Identifiable, Hashable, Sendable {
     self.energy = energy
     self.day = day
     self.loggedAt = loggedAt
+  }
+
+  /// A store keeps a time that is not a number as no value at all.
+  private static func isATime(_ instant: Date) -> Bool {
+    instant.timeIntervalSince1970.isFinite
   }
 
   /// For a meal eaten now.

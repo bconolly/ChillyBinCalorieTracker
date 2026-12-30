@@ -156,7 +156,7 @@ public struct DayRecord: Hashable, Sendable {
   fileprivate var day: Day {
     guard state == State.logged.rawValue else { return .closed }
     guard let targetKilojoules else { return .logged(target: nil) }
-    guard let target = Energy(kilojoules: targetKilojoules), target >= Rules.lowestTarget
+    guard let target = Energy(kilojoules: targetKilojoules), Rules.targets.contains(target)
     else { return .closed }
     return .logged(target: target)
   }
