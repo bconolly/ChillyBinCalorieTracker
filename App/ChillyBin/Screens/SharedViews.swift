@@ -446,6 +446,18 @@ struct NameAndNote: View {
   }
 }
 
+/// A short line in the middle of what is pinned above a button, such as why it did not work.
+struct PinnedNote: View {
+  let words: String
+
+  var body: some View {
+    Text(words)
+      .font(.subheadline)
+      .multilineTextAlignment(.center)
+      .keepsItsHeight()
+  }
+}
+
 /// The large figure of an energy, with its unit.
 struct EnergyFigure: View {
   let energy: Energy

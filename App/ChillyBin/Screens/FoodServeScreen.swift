@@ -51,12 +51,7 @@ struct FoodServeScreen: View {
       let failed =
         saving.failed
         ? "That didn't save. Your choices are still here, so try Save meal again." : nil
-      if let words = refusal ?? failed {
-        Text(words)
-          .font(.subheadline)
-          .multilineTextAlignment(.center)
-          .keepsItsHeight()
-      }
+      if let words = refusal ?? failed { PinnedNote(words: words) }
       // With no portion the reason takes the figure's room, so that nothing above it moves.
       ZStack {
         if let energy {
@@ -65,12 +60,7 @@ struct FoodServeScreen: View {
         } else {
           EnergyFigure(energy: .zero, unit: model.unit).hidden()
         }
-        if let problem {
-          Text(problem)
-            .font(.subheadline)
-            .multilineTextAlignment(.center)
-            .keepsItsHeight()
-        }
+        if let problem { PinnedNote(words: problem) }
       }
     }
     .padding(.top, 8)

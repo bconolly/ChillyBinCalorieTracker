@@ -170,12 +170,7 @@ struct YourMealScreen<Adding: View>: View {
   @ViewBuilder private var problem: some View {
     let failed =
       saving.failed ? "That didn't save. Your foods are still here, so try Save meal again." : nil
-    if let words = refusal ?? failed {
-      Text(words)
-        .font(.subheadline)
-        .multilineTextAlignment(.center)
-        .keepsItsHeight()
-    }
+    if let words = refusal ?? failed { PinnedNote(words: words) }
   }
 
   private func remove(_ item: MealBuilder.Item) {
