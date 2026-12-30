@@ -55,6 +55,21 @@ Findings:
 - kJ to Cal, 4.184: [NIST] says 1 thermochemical calorie = 4.184 J exactly. [S11] S11-2(4) says labels that show Cal use kJ / 4.18 (the equation is an image on the page). [NRV] uses 4.18; [EFH] says 4.2. **Confirmed with a limit:** labels may differ from our figure by under 0.5%.
 - Targets as weight changes: [NIH] says energy needs fall as weight falls, so the same intake gives a smaller deficit. [CPG] says to review the plan. **Confirmed with a limit:** a saved target that never changes is allowed, but goes out of date; offering a new suggestion after a weigh-in would fit the guidance.
 
+## Food data
+Checked 30/12/2026 on FSANZ's own pages. Not legal advice.
+
+- **Used: AUSNUT 2023.** 3,741 foods with energy per 100 g and 9,816 measures. Files are on FSANZ's data files page: https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/data-files
+- **Licence, word for word** (https://www.foodstandards.gov.au/legal-policies/copyright, updated 29/10/2026): "Unless expressly noted otherwise, material presented on this website is provided under a Creative Commons Attribution 4.0 Australia (CC BY 4.0) licence, except for: the Food Standards Australia New Zealand logo; and third party material." and "You may copy, distribute, transmit and adapt the material covered by the CC BY 4.0 licence for commercial and non-commercial purposes; but you must attribute the work in the following manner: © Food Standards Australia New Zealand. The attribution must not, in any way, suggest that FSANZ endorses you or your use of the work."
+- No other licence is noted on the data files page or inside the files used. FSANZ's two AUSNUT 2023 guides state CC BY 3.0 Australia, with the same uses and credit.
+- CC BY 4.0 also asks for a link to the licence and a note that the data was changed.
+- **Doubt that remains:** an older FSANZ page, last updated 25/02/2025, puts "food composition publications" under a share-alike licence. It names AUSNUT 2007 and 2011-13, not 2023, and the data files page does not link to it. Some of the data is borrowed from others, which FSANZ's terms leave out. A short written yes from FSANZ would settle both before the app is sold.
+- **Not used: AUSNUT 2011-13**, the first proposal. Its page still states CC BY 3.0 with commercial use, but FSANZ no longer serves its data pages.
+
+| File | Address under https://www.foodstandards.gov.au/sites/default/files/ | SHA-256 |
+|---|---|---|
+| Food nutrient profiles | `2025-09/AUSNUT%202023%20-%20Food%20nutrient%20profiles.xlsx` | `374650afc59951009d5ddf48fe35f712467458eb07eef513ea9f54c8f110f317` |
+| Food measures | `2025-08/AUSNUT%202023%20-%20Food%20measures.xlsx` | `58bee1204610efb72bb831dc7fb65acc23db540b51d056f83c6ac0ce84590475` |
+
 ## Children
 - Outside the Kids Category, the store listing cannot imply children are the main audience. Apps that can share personal information from a minor need a privacy policy and must follow children's privacy laws (guideline 5.1.4). https://developer.apple.com/app-store/review/guidelines/
 - Apps should tell people to check with a doctor, and must disclose the method behind health measurements (guideline 1.4.1). Same source.

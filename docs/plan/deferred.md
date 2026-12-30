@@ -11,22 +11,22 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T1.1-sec-2 | T1.1 | .github/workflows/runner-check.yml:5 push trigger names a working branch, so delete the file or the trigger once app CI exists | inquisitor | open |
 | T1.1-sec-3 | T1.1 | .github/CODEOWNERS still has the placeholder handle on every line, so the owner is not told about workflow changes | inquisitor | open |
 | T1.2-sec-5 | T1.2 | scripts/check-no-remote-packages.sh is not in the protected list in .github/scripts/check-patterns.sh, so a pull request can weaken it without turning the check red | inquisitor | open |
-| T1.3-code-1 | T1.3 | Domain/Sources/Tracking/Meal.swift:50 refuses names with the England, Scotland or Wales flag, and Persian names that use U+200C | commissar | open |
-| T1.3-code-2 | T1.3 | Domain/Sources/Tracking/Meal.swift:55 accepts a name made only of blank-looking characters such as U+3164 or U+2800 | commissar | open |
+| T1.3-code-1 | T1.3 | Domain/Sources/Tracking/Meal.swift:50 refuses names with the England, Scotland or Wales flag, and Persian names that use U+200C | commissar | planned in T4.1 |
+| T1.3-code-2 | T1.3 | Domain/Sources/Tracking/Meal.swift:55 accepts a name made only of blank-looking characters such as U+3164 or U+2800 | commissar | planned in T4.1 |
 | T1.3-code-3 | T1.3 | Domain/Sources/Tracking/LocalDay.swift:38 skips the 1 to 9999 year check when made from an instant, so a store could not read that day back | commissar | fixed in T1.4 |
-| T1.3-sec-1 | T1.3 | Domain/Sources/Tracking/Meal.swift lets look-alike names through before label or model text reaches it, same place as T1.3-code-2 | inquisitor | open |
+| T1.3-sec-1 | T1.3 | Domain/Sources/Tracking/Meal.swift lets look-alike names through before label or model text reaches it, same place as T1.3-code-2 | inquisitor | planned in T4.1 |
 | T1.3-sec-2 | T1.3 | Domain/Sources/Tracking/LocalDay.swift force-unwraps calendar parts for an extreme instant, same place as T1.3-code-3 | inquisitor | fixed in T1.4 |
-| T1.3-sec-3 | T1.3 | Domain/Sources/Tracking/Meal.swift name check needs extracting, not copying, when family names are added in S6 | inquisitor | open |
-| T1.4-code-1 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:116 reads saved rows through the rules for new meals, so tightening Meal later (T1.3-code-2, T1.3-sec-1) would make older meals unreadable: tighten only where text enters, and test an old row | commissar | open |
+| T1.3-sec-3 | T1.3 | Domain/Sources/Tracking/Meal.swift name check needs extracting, not copying, when family names are added in S6 | inquisitor | planned in T6.3 |
+| T1.4-code-1 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:116 reads saved rows through the rules for new meals, so tightening Meal later (T1.3-code-2, T1.3-sec-1) would make older meals unreadable: tighten only where text enters, and test an old row | commissar | planned in T3.2 |
 | T1.4-code-2 | T1.4 | Domain/Sources/TestSupport/TrackerStoreContract.swift:52 makes meal ids outside the seed, so a failing seed may not replay | commissar | fixed in T1.5 |
-| T1.4-code-3 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:89 a NULL or wrong-typed column may stop the app instead of giving unreadableData, and Meal accepts a NaN loggedAt, which is stored as NULL | commissar | open |
-| T1.4-sec-1 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:70 asks for complete protection, but the class iOS applies is unproven: check folder, store, -wal and -shm on a real iPhone after opening and after a save, before real meals are saved | inquisitor | open |
-| T1.4-sec-2 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:56 missing fact: whether Core Data logs meal values when a save fails on a full disk or locked phone (a forced I/O error in CI logged none, a broken constraint does) | inquisitor | open |
+| T1.4-code-3 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:89 a NULL or wrong-typed column may stop the app instead of giving unreadableData, and Meal accepts a NaN loggedAt, which is stored as NULL | commissar | planned in T3.2 |
+| T1.4-sec-1 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:70 asks for complete protection, but the class iOS applies is unproven: check folder, store, -wal and -shm on a real iPhone after opening and after a save, before real meals are saved | inquisitor | planned in T2.1 |
+| T1.4-sec-2 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:56 missing fact: whether Core Data logs meal values when a save fails on a full disk or locked phone (a forced I/O error in CI logged none, a broken constraint does) | inquisitor | planned in T2.1 |
 | T1.4-sec-3 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift does not say beside mealID why it is not unique: a broken constraint stops the app and logs the meal | inquisitor | fixed in T1.5 |
-| T1.4-sec-4 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift protects only the top level of the folder, so files in a subfolder, such as external storage, would rely on inheritance | inquisitor | open |
-| T1.4-sec-5 | T1.4 | One bad row makes the whole read fail, so the Today screen needs a usable state for that error | inquisitor | open |
-| T1.5-code-3 | T1.5 | App/ChillyBin/Screens/TodayScreen.swift:47 one unreadable saved meal hides every meal and Log a meal, and Try again cannot help; no test reaches that screen (rest of T1.4-sec-5) | commissar | open |
-| T1.5-code-4 | T1.5 | App/Tests/SwiftDataStoreTests.swift:179 tests a missing name only, not other missing or wrong-typed columns (rest of T1.4-code-3) | commissar | open |
+| T1.4-sec-4 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift protects only the top level of the folder, so files in a subfolder, such as external storage, would rely on inheritance | inquisitor | planned in T3.2 |
+| T1.4-sec-5 | T1.4 | One bad row makes the whole read fail, so the Today screen needs a usable state for that error | inquisitor | planned in T3.2 |
+| T1.5-code-3 | T1.5 | App/ChillyBin/Screens/TodayScreen.swift:47 one unreadable saved meal hides every meal and Log a meal, and Try again cannot help; no test reaches that screen (rest of T1.4-sec-5) | commissar | planned in T3.2 |
+| T1.5-code-4 | T1.5 | App/Tests/SwiftDataStoreTests.swift:179 tests a missing name only, not other missing or wrong-typed columns (rest of T1.4-code-3) | commissar | planned in T3.2 |
 | T1.5-sec-2 | T1.5 | Pushes marked skip ci run no checks, so the last commit before a merge needs a full run, and the merge message must not hold that marker | inquisitor | open |
 | T1.5-sec-5 | T1.5 | docs/plan/security.md still says open, planned for the T1.4 storage and sync rows whose tests now exist | inquisitor | open |
 | T2.2-code-1 | T2.2 | docs/plan/research.md:53 omits that healthdirect says athletes, pregnant people, older people and some ethnic groups should not rely on BMI for underweight, so the refusal should say to ask a doctor, not that the weight is unhealthy | commissar | fixed in T2.6 |
@@ -45,7 +45,7 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T2.4-sec-3 | T2.4 | Loading a saved goal needs a checked route that keeps the original starting weight | inquisitor | fixed in T2.6 |
 | T2.4-sec-4 | T2.4 | Correcting the height later can put an active goal below the healthy range with nothing said | inquisitor | fixed in T2.6 |
 | T2.5-sec-2 | T2.5 | App/ChillyBin/Screens/SharedViews.swift Saving.start relies on the button being off to stop a second save: refuse to start while one is running | inquisitor | fixed in T2.6 |
-| T2.5-sec-3 | T2.5 | Saved details that cannot be read leave the person at Try again with no way forward | inquisitor | open |
+| T2.5-sec-3 | T2.5 | Saved details that cannot be read leave the person at Try again with no way forward | inquisitor | planned in T3.2 |
 | T2.6-code-7 | T2.6 | App/ChillyBin/Screens/GoalSetupScreen.swift:39 shows the Today Sprig, not the seed in its shell that the mock-up shows | commissar | planned in T3.3 |
 | T2.6-sec-2 | T2.6 | Domain/Sources/Tracking/TodayLog.swift:61 repeats the body of profile(): call it instead | inquisitor | fixed in T2.7 |
 | T2.7-code-1 | T2.7 | App/ChillyBin/Screens/GoalScreen.swift:75 the switch's closures do not name the main actor, which may warn when built | commissar | fixed in T2.8 |
@@ -60,5 +60,5 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T2.8-code-2 | T2.8 | Domain/Tests/TrackingTests/EditMealTests.swift:86 the property cannot notice a form that shifts the stored energy, day or time | commissar | fixed in T2.9 |
 | T2.8-sec-1 | T2.8 | App/ChillyBin/Adapters/SwiftDataStore.swift:201 no test of an unreadable unit row with a save that fails | inquisitor | fixed in T2.9 |
 | T2.8-sec-3 | T2.8 | App/ChillyBin/Screens/TodayScreen.swift:24 a slow delete that finishes can close another meal opened since | inquisitor | fixed in T2.9 |
-| T2.9-sec-4 | T2.9 | On a real iPhone, check the app switcher picture with a sheet, an alert and the keyboard open, a real Face ID and passcode, and VoiceOver while locked | inquisitor | open |
+| T2.9-sec-4 | T2.9 | On a real iPhone, check the app switcher picture with a sheet, an alert and the keyboard open, a real Face ID and passcode, and VoiceOver while locked | inquisitor | planned in T2.1 |
 | S2-fix1-code-5 | S2-fix1 | minor: the activity menu test reads the label the app sets, so it would not notice the description missing on screen; the screenshot shows it (AboutYouScreen.swift:115) | commissar | open |
