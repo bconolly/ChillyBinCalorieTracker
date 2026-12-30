@@ -1,11 +1,11 @@
 import Observation
 import Tracking
 
-/// What the Goal tab watches. The rules are in `TodayLog`.
+/// What the Goal tab watches. The rules are in `TodayLog` and `GoalDraft`.
 @MainActor @Observable final class GoalModel {
   enum State: Equatable {
     case loading, failed
-    case ready(SavedProfile?)
+    case ready(GoalDetails?)
   }
 
   private(set) var state = State.loading
@@ -18,7 +18,7 @@ import Tracking
   /// A failure leaves everything saved where it is.
   func refresh() async {
     do {
-      state = .ready(try await log.profile())
+      state = .ready(try await log.details())
     } catch {
       state = .failed
     }
