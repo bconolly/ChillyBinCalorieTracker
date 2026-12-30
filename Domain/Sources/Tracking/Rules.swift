@@ -10,6 +10,11 @@ public enum Rules {
 
   /// No target is suggested or saved below this, however it was reached.
   public static let lowestTarget = Energy(calories: 1200)!
+  /// Only to catch a slipped finger, so it is the same outer limit as for a meal. It is above
+  /// anything that can be suggested.
+  public static let highestTarget = Energy.mostPerMeal
+  /// In kg per square metre. No goal weight below this is saved.
+  static let lowestBMIForAGoal = 18.5
 
   static let caloriesOffToLose = 500.0
   static let caloriesExtraToGain = 300.0
