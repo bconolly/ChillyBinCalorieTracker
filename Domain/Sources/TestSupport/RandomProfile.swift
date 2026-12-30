@@ -30,3 +30,17 @@ public func randomDay(_ random: inout SeededGenerator) -> LocalDay {
     year: .random(in: 1...9999, using: &random), month: .random(in: 1...12, using: &random),
     day: .random(in: 1...28, using: &random))!
 }
+
+/// Any goal that can be saved, in any of its states.
+public func randomGoal(_ random: inout SeededGenerator) -> Goal {
+  while true {
+    let target = Int.random(in: Rules.lowestTarget.calories...5000, using: &random)
+    let profile = randomPickedProfile(&random)
+    let goal = randomPickedWeight(&random)
+    guard
+      let plan = try? GoalPlan(profile: profile, goal: goal, target: Energy(calories: target)!)
+    else { continue }
+    let active = Goal.active(plan, quarters: .random(in: 0...3, using: &random))
+    return [active, active, .reached(plan), .replaced(plan)].randomElement(using: &random)!
+  }
+}

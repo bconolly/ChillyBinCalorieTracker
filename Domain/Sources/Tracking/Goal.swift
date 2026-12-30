@@ -2,6 +2,12 @@ extension Weight {
   /// Weights are picked and shown to 0.1 kg, so they are compared in whole tenths. Two that show
   /// the same are then the same, and quarters fall exactly where the shown figures say.
   var tenths: Int { Int((kilograms * 10).rounded()) }
+
+  /// The nearest weight that can be picked, which is what is checked and so what is kept.
+  var toTenth: Weight {
+    // Every range ends on a whole tenth, so rounding cannot leave it.
+    Weight(kilograms: Double(tenths) / 10)!
+  }
 }
 
 /// What a person has set out to do. A plan that exists has passed the checks.
@@ -24,21 +30,57 @@ public struct GoalPlan: Hashable, Sendable {
     goal.tenths < start.tenths ? .lose : .gain
   }
 
-  /// The target may be a suggestion, a changed one or one typed with no suggestion at all, so it
-  /// is checked here however it was reached.
-  public init(profile: Profile, goal: Weight, target: Energy) throws(Refusal) {
-    guard goal.tenths != profile.weight.tenths else { throw .sameAsWeightNow }
+  /// The direction and the refusals of a goal weight, which are known before there is a target.
+  /// A goal weight that is kept from `current` also keeps its direction, and may by now be the
+  /// weight the person has reached.
+  public static func direction(
+    from profile: Profile, to goal: Weight, over current: GoalPlan? = nil
+  ) throws(Refusal) -> GoalDirection {
+    let kept = current.flatMap { $0.goal.tenths == goal.tenths ? $0 : nil }
+    guard kept != nil || goal.tenths != profile.weight.tenths else { throw .sameAsWeightNow }
+    guard !isBelowBMIRange(goal, at: profile.height) else { throw .belowBMIRange }
+    return kept?.direction ?? (goal.tenths < profile.weight.tenths ? .lose : .gain)
+  }
+
+  /// For details corrected after the goal was saved.
+  public func isBelowBMIRange(at height: Height) -> Bool {
+    Self.isBelowBMIRange(goal, at: height)
+  }
+
+  private static func isBelowBMIRange(_ goal: Weight, at height: Height) -> Bool {
     // Worked in tenths of a kg and whole centimetres, so that a weight exactly on the line is
     // not put below it by rounding.
-    let centimetres = profile.height.centimetres
-    guard Double(goal.tenths) * 1000 >= Rules.lowestBMIForAGoal * centimetres * centimetres else {
-      throw .belowBMIRange
-    }
+    let centimetres = height.centimetres
+    return Double(goal.tenths) * 1000 < Rules.lowestBMIForAGoal * centimetres * centimetres
+  }
+
+  public init(profile: Profile, goal: Weight, target: Energy) throws(Refusal) {
+    _ = try Self.direction(from: profile, to: goal)
+    try self.init(start: profile.weight, goal: goal, target: target)
+  }
+
+  /// What a saved goal must still pass. The healthy range is not asked again, as the height may
+  /// have been corrected since. The target may be a suggestion, a changed one or one typed with
+  /// no suggestion at all, so it is checked here however it was reached.
+  init(start: Weight, goal: Weight, target: Energy) throws(Refusal) {
+    guard goal.tenths != start.tenths else { throw .sameAsWeightNow }
     guard target >= Rules.lowestTarget else { throw .targetTooLow }
     guard target <= Rules.highestTarget else { throw .targetTooHigh }
-    self.start = profile.weight
-    self.goal = goal
+    self.start = start.toTenth
+    self.goal = goal.toTenth
     self.target = target
+  }
+
+  /// The plan to save for a goal weight and target. With the goal weight of `current`, only the
+  /// target changes, so the start stays.
+  public static func planned(
+    profile: Profile, goal: Weight, target: Energy, over current: GoalPlan?
+  ) throws(Refusal) -> GoalPlan {
+    guard let current, current.goal.tenths == goal.tenths else {
+      return try GoalPlan(profile: profile, goal: goal, target: target)
+    }
+    _ = try direction(from: profile, to: goal, over: current)
+    return try GoalPlan(start: current.start, goal: current.goal, target: target)
   }
 
   /// How many quarters of the way from the start to the goal weight `now` is. 4 or more is the
@@ -98,5 +140,14 @@ public enum Goal: Hashable, Sendable {
     default:
       return nil
     }
+  }
+}
+
+extension GoalDirection {
+  /// For example "8 kg to lose".
+  public func toGo(from now: Weight, to goal: Weight) -> String {
+    let tenths = self == .lose ? now.tenths - goal.tenths : goal.tenths - now.tenths
+    guard tenths > 0 else { return "At your goal weight" }
+    return "\(Weight.text(tenths: tenths)) to \(self == .lose ? "lose" : "gain")"
   }
 }

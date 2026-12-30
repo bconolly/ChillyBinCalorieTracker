@@ -46,7 +46,9 @@ extension Height {
 
 extension Weight {
   /// To 0.1 kg, with no tenth shown when it is none.
-  public var text: String {
+  public var text: String { Self.text(tenths: tenths) }
+
+  static func text(tenths: Int) -> String {
     let (whole, tenth) = tenths.quotientAndRemainder(dividingBy: 10)
     return tenth == 0 ? "\(whole) kg" : "\(whole).\(tenth) kg"
   }
