@@ -214,11 +214,21 @@ extension View {
 struct CancellableSheet<Content: View>: View {
   /// False holds the sheet open, against a swipe too.
   var canCancel = true
+  var ask: CloseQuestion?
   @ViewBuilder let content: Content
 
   var body: some View {
-    BarSheet(button: "Cancel", placement: .cancellationAction, isEnabled: canCancel) { content }
+    BarSheet(
+      button: "Cancel", placement: .cancellationAction, isEnabled: canCancel, ask: ask
+    ) { content }
   }
+}
+
+/// What to ask before a sheet closes, when closing would lose something.
+struct CloseQuestion {
+  /// False lets the sheet close as any other does.
+  let isNeeded: Bool
+  let ask: @MainActor () -> Void
 }
 
 /// A sheet with a button at the top that closes it. Turned off, a swipe does not close it either.
@@ -226,8 +236,12 @@ struct BarSheet<Content: View>: View {
   let button: String
   let placement: ToolbarItemPlacement
   var isEnabled = true
+  /// Given for a sheet that may have to ask: its button and a swipe down then ask.
+  var ask: CloseQuestion?
   @ViewBuilder let content: Content
   @Environment(\.dismiss) private var dismiss
+
+  private var asks: Bool { ask?.isNeeded == true }
 
   var body: some View {
     NavigationStack {
@@ -235,13 +249,19 @@ struct BarSheet<Content: View>: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
           ToolbarItem(placement: placement) {
-            Button(button) { dismiss() }
-              .disabled(!isEnabled)
+            Button(button) {
+              if let ask, ask.isNeeded { ask.ask() } else { dismiss() }
+            }
+            .disabled(!isEnabled)
           }
         }
         .themed()
     }
-    .interactiveDismissDisabled(!isEnabled)
+    .interactiveDismissDisabled(!isEnabled || asks)
+    // There whether or not it is asking, as taking it away would leave the sheet unheard.
+    .background {
+      if let ask { SwipeQuestion(ask: asks && isEnabled ? ask.ask : nil) }
+    }
   }
 }
 
@@ -414,12 +434,35 @@ struct NameAndNote: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text(name)
-      Text(note)
-        .font(.subheadline)
-        .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+      if !note.isEmpty {
+        Text(note)
+          .font(.subheadline)
+          .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+      }
     }
     // A button centres lines that wrap unless told otherwise.
     .multilineTextAlignment(.leading)
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// The large figure of an energy, with its unit.
+struct EnergyFigure: View {
+  let energy: Energy
+  let unit: EnergyUnit
+  /// Read out before the figure, to say what it is.
+  var lead: String?
+  @ScaledMetric private var size: CGFloat = 56
+
+  var body: some View {
+    // Capped, as it may be pinned and must leave room for the rest.
+    let number = Text(energy.figureText(in: unit))
+      .font(.system(size: min(size, 80), weight: .bold))
+    let spoken = energy.spoken(in: unit)
+    Text("\(number) \(unit.symbol)")
+      .lineLimit(1)
+      .minimumScaleFactor(0.5)
+      .keepsItsHeight()
+      .accessibilityLabel(lead.map { DetailRow.spoken($0, spoken) } ?? spoken)
   }
 }
