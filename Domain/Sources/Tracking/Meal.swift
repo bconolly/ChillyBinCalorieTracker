@@ -138,14 +138,28 @@ public struct Meal: Identifiable, Hashable, Sendable {
         if isJoiner(scalar) {
           joins(scalar, after: kept.last, before: next)
         } else if scalar.properties.isVariationSelector {
-          kept.last.map { !looksBlank($0) && !$0.properties.isWhitespace } ?? false
+          selects(scalar, after: kept.last, before: next)
         } else {
-          scalar == "\u{2800}" ? false : !looksBlank(scalar)
+          !looksBlank(scalar)
         }
       if fits { kept.append(scalar) }
       index += 1
     }
     return kept
+  }
+
+  /// Whether a variation selector can change how the character before it is drawn. After others
+  /// it changes nothing seen.
+  private static func selects(
+    _ selector: Unicode.Scalar, after: Unicode.Scalar?, before: Unicode.Scalar?
+  ) -> Bool {
+    guard let base = after else { return false }
+    return switch selector.value {
+    // A digit, "#" or "*" is a picture only as a keycap.
+    case 0xFE0E, 0xFE0F: base.properties.isEmoji && (base.value > 0x7F || before == "\u{20E3}")
+    case 0x180B...0x180F: (0x1820...0x18AA).contains(base.value)
+    default: base.properties.isIdeographic
+    }
   }
 
   private static func joins(

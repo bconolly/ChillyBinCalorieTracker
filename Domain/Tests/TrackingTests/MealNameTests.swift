@@ -32,7 +32,8 @@ struct MealNameTests {
     // A Devanagari virama followed by each joiner.
     "\u{915}\u{94D}\u{200C}\u{937}", "\u{915}\u{94D}\u{200D}\u{937}",
     "\u{1F469}\u{1F3FD}\u{200D}\u{1F373}", "\u{2764}\u{FE0F}\u{200D}\u{1F525} wings",
-    "Sushi \u{845B}\u{E0100}", "\u{D55C}\u{AE00}",
+    "Sushi \u{845B}\u{E0100}", "\u{D55C}\u{AE00}", "No. 1\u{FE0F}\u{20E3}", "\u{2764}\u{FE0E}",
+    "\u{1820}\u{180B}",
   ])
   func takesNamesThatNeedInvisibleCharacters(name: String) throws {
     #expect(try entered(name).name == name)
@@ -52,7 +53,8 @@ struct MealNameTests {
     "Toast\u{3164}", "To\u{2800}ast", "To\u{34F}ast", "To\u{200C}ast", "To\u{200D}ast",
     "Toast\u{FE0F}\u{FE0F}", "Toast \u{FE0F}", "To\u{17B4}ast", "To\u{180B}\u{180B}ast",
     "Toast\u{E0067}", "Toast\u{1F3F4}\u{E0067}\u{E0062}\u{E007F}",
-    "\u{645}\u{200C}\u{200C}\u{631}",
+    "\u{645}\u{200C}\u{200C}\u{631}", "Toast\u{FE0F}", "Toast\u{FE0E}", "Toast\u{FE00}",
+    "Toast\u{E0100}", "Toast\u{180B}", "B1\u{FE0F}", "\u{845B}\u{FE0F}",
   ])
   func refusesInvisibleCharactersThatChangeNothingSeen(name: String) {
     #expect(throws: Meal.Refusal.nameNotPlain) { try entered(name) }
