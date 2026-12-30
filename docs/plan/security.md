@@ -58,7 +58,7 @@ Fill this in at the architecture step, before the approval gate. Use one row per
 | Boundary | Threat | Mitigation | Test or evidence | Status |
 |---|---|---|---|---|
 | Phone to CloudKit | Information disclosure | The CloudKit package cannot import health types. Only version, name and family level are sent. | Record key test and snapshot properties (T6.2, T6.4) | open, planned |
-| Phone to CloudKit | Information disclosure (automatic sync) | SwiftData's own CloudKit sync is switched off explicitly | Store configuration test (T1.4) | open, planned |
+| Phone to CloudKit | Information disclosure (automatic sync) | SwiftData's own CloudKit sync is switched off explicitly | Store configuration test (T1.4) | mitigated |
 | Phone to CloudKit | Information disclosure (inference) | No dates, reasons, points or milestones are sent. Garden growth is sent in groups of three. Record change times and unusually fast growth can still hint at progress. | Snapshot properties (T6.2). Remaining risk accepted in D-3 on 29/12/2026. | accepted by you |
 | Phone to CloudKit | Denial of service | 10 s limit, three tries with jitter, then wait for the next app open. Logging never waits for it. | Retry and time limit properties (T6.4) | open, planned |
 | CloudKit to family phone | Elevation of privilege | Role comes from the share permission that CloudKit enforces: Child is read only. Unknown means Child. Both roles receive the same data. | Role properties (T6.3), and a real-phone check that a member cannot raise their own permission (T6.1) | open, planned |
@@ -70,12 +70,12 @@ Fill this in at the architecture step, before the approval gate. Use one row per
 | Phone to Private Cloud Compute | Denial of service | 15 s limit, one call per photo, none after the daily limit is reported. Typed entry always works. | Policy properties (T5.6) | open, planned |
 | Photo or label to app | Tampering | Text in a photo could try to steer the model. Its answer is limited in count, length and range, it has no tools, and the person confirms before saving. | Limit properties (T5.3), label checks (T4.1), draft state tests (T4.2) | open, planned |
 | Food data file to app | Tampering | The source address and checksum are recorded. The build script checks names, energy range and serves. The app never downloads food data. | Food table tests (T7.1) | open, planned |
-| App to phone storage | Information disclosure | Complete file protection. Photos are not stored. Health values, names and invite links are never logged. | File protection test (T1.4), review of log calls in every task | open, planned |
-| Person holding the unlocked phone to app | Information disclosure | Optional Face ID lock on opening and after one minute away. Contents are covered in the app switcher. Without the switch, anyone holding the unlocked phone can see the data. | App lock properties and a screen test (T2.9) | open, planned |
+| App to phone storage | Information disclosure | Complete file protection. Photos are not stored. Health values, names and invite links are never logged. | File protection test (T1.4), review of log calls in every task | open, real iPhone check |
+| Person holding the unlocked phone to app | Information disclosure | Optional Face ID lock on opening and after one minute away. Contents are covered in the app switcher. Without the switch, anyone holding the unlocked phone can see the data. | App lock properties and a screen test (T2.9) | open, real iPhone check |
 | App to phone storage | Tampering and loss | Each change saves completely or not at all. A store that will not open is never deleted. Older stores must still open. | Store tests (T1.4, T3.2) | open, planned |
 | Phone to iPhone backup | Information disclosure | Health data is in the iPhone's own backup by the owner's choice. Whether Apple's iCloud rule covers it is unanswered. | Owner asks App Review (O-9) before public release | open, owner |
 | Pull request to CI | Elevation of privilege | Read-only token, no secrets, actions pinned by commit, workflow changes merged only by the owner | Workflow review (T1.2) | open, planned |
-| Pull request to CI | Tampering (dependencies) | No third-party packages. CI fails on any remote Swift package. | `scripts/check-no-remote-packages.sh` (T1.2) | open, planned |
+| Pull request to CI | Tampering (dependencies) | No third-party packages. CI fails on any remote Swift package. | `scripts/check-no-remote-packages.sh` (T1.2) | mitigated |
 | Public repository | Information disclosure | No real meal photos, weights, names or signing keys are committed | gitleaks (T1.2), review of spike files (T2.1, T6.1) | open, planned |
 
 Status is one of: mitigated, accepted by you, or open. The inquisitor checks that every row has a mitigation, a test or a risk you have signed off.

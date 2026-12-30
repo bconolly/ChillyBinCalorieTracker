@@ -56,7 +56,8 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T2.7-code-6 | T2.7 | App/ChillyBin/Screens/GoalScreen.swift:82 an unreadable unit row makes the switch fail every time | commissar | fixed in T2.8 |
 | T2.7-sec-2 | T2.7 | App/ChillyBin/Adapters/SwiftDataStore.swift:227 once a slice 2 build holds real meals, SchemaV2 must be frozen and a version 3 added: say so in its comment | inquisitor | fixed in T2.8 |
 | T2.7-sec-3 | T2.7 | App/ChillyBin/Screens/GoalSetupScreen.swift:59 a typed figure is read in the unit at OK, not the unit when the box opened | inquisitor | fixed in T2.8 |
-| T2.8-code-1 | T2.8 | App/ChillyBin/Screens/TodayScreen.swift:132 a long meal name may wrap centred now the row is a button | commissar | planned in T2.9 |
-| T2.8-code-2 | T2.8 | Domain/Tests/TrackingTests/EditMealTests.swift:86 the property cannot notice a form that shifts the stored energy, day or time | commissar | planned in T2.9 |
-| T2.8-sec-1 | T2.8 | App/ChillyBin/Adapters/SwiftDataStore.swift:201 no test of an unreadable unit row with a save that fails | inquisitor | planned in T2.9 |
-| T2.8-sec-3 | T2.8 | App/ChillyBin/Screens/TodayScreen.swift:24 a slow delete that finishes can close another meal opened since | inquisitor | planned in T2.9 |
+| T2.8-code-1 | T2.8 | App/ChillyBin/Screens/TodayScreen.swift:132 a long meal name may wrap centred now the row is a button | commissar | fixed in T2.9 |
+| T2.8-code-2 | T2.8 | Domain/Tests/TrackingTests/EditMealTests.swift:86 the property cannot notice a form that shifts the stored energy, day or time | commissar | fixed in T2.9 |
+| T2.8-sec-1 | T2.8 | App/ChillyBin/Adapters/SwiftDataStore.swift:201 no test of an unreadable unit row with a save that fails | inquisitor | fixed in T2.9 |
+| T2.8-sec-3 | T2.8 | App/ChillyBin/Screens/TodayScreen.swift:24 a slow delete that finishes can close another meal opened since | inquisitor | fixed in T2.9 |
+| T2.9-sec-4 | T2.9 | On a real iPhone, check the app switcher picture with a sheet, an alert and the keyboard open, a real Face ID and passcode, and VoiceOver while locked | inquisitor | open |
