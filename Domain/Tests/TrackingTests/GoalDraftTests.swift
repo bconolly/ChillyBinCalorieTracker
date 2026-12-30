@@ -126,6 +126,48 @@ struct GoalDraftTests {
     #expect(gaining.target == gaining.suggestion?.target)
   }
 
+  @Test(arguments: [(82.0, 70, 70.0), (82.0, 70, 62.0), (60.0, 70, 70.0), (60.0, 70, 75.0)])
+  func suggestsNothingOnceTheWeightNowIsAtOrPastTheGoal(
+    start: Double, goal: Int, now: Double
+  ) throws {
+    let current = try GoalPlan(
+      profile: person(now: start), goal: #require(Weight(kilograms: Double(goal))),
+      target: #require(Energy(calories: 1700)))
+    var draft = GoalDraft(profile: try person(now: now), current: current)
+    #expect(draft.isGoalMet)
+    #expect(draft.suggestion == nil)
+    // The saved figure stays, and can still be changed without moving the start.
+    #expect(draft.plan == current)
+    draft.step(1)
+    #expect(draft.plan?.start == current.start)
+    #expect(draft.plan?.target.calories == 1750)
+  }
+
+  /// Whatever was saved before, a suggestion only ever heads from the weight now to the goal.
+  @Test func neverSuggestsAwayFromTheGoal() {
+    #expect(
+      checkProperty { random in
+        // Close weights, so that the weight now is often on either side of the goal, or on it.
+        func weight() -> Weight {
+          Weight(kilograms: Double(Int.random(in: 700...740, using: &random)) / 10)!
+        }
+        var then = randomPickedProfile(&random)
+        then.height = Height(centimetres: 170)!
+        then.weight = weight()
+        var now = then
+        now.weight = weight()
+        let current = try? GoalPlan(profile: then, goal: weight(), target: Rules.lowestTarget)
+        var draft = GoalDraft(profile: now, current: current)
+        if Bool.random(using: &random) { draft.pick = WeightPick(weight()) }
+        guard let goal = draft.pick.weight, let suggestion = draft.suggestion else { return true }
+        let losing = TargetCalculator.suggestion(for: now, to: .lose)
+        let gaining = TargetCalculator.suggestion(for: now, to: .gain)
+        if now.weight.kilograms > goal.kilograms { return suggestion == losing }
+        if now.weight.kilograms < goal.kilograms { return suggestion == gaining }
+        return false
+      })
+  }
+
   @Test func aPlanOfferedIsAlwaysWithinTheRules() {
     #expect(
       checkProperty { random in

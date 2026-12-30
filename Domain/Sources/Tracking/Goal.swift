@@ -30,9 +30,14 @@ public struct GoalPlan: Hashable, Sendable {
     goal.tenths < start.tenths ? .lose : .gain
   }
 
+  /// Whether `now` is at the goal weight or past it.
+  public func isMet(at now: Weight) -> Bool {
+    direction == .lose ? now.tenths <= goal.tenths : now.tenths >= goal.tenths
+  }
+
   /// The direction and the refusals of a goal weight, which are known before there is a target.
-  /// A goal weight that is kept from `current` also keeps its direction, and may by now be the
-  /// weight the person has reached.
+  /// A goal weight that is kept from `current` also keeps its direction, so that its target can
+  /// still be changed once the weight now has reached it.
   public static func direction(
     from profile: Profile, to goal: Weight, over current: GoalPlan? = nil
   ) throws(Refusal) -> GoalDirection {
@@ -154,7 +159,10 @@ extension GoalDirection {
   /// For example "8 kg to lose".
   public func toGo(from now: Weight, to goal: Weight) -> String {
     let tenths = self == .lose ? now.tenths - goal.tenths : goal.tenths - now.tenths
-    guard tenths > 0 else { return "At your goal weight" }
+    if tenths == 0 { return "At your goal weight" }
+    if tenths < 0 {
+      return "\(Weight.text(tenths: -tenths)) \(self == .lose ? "below" : "above") your goal weight"
+    }
     return "\(Weight.text(tenths: tenths)) to \(self == .lose ? "lose" : "gain")"
   }
 }

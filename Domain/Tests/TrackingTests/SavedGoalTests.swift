@@ -55,7 +55,13 @@ struct GoalWeightTests {
   @Test func saysHowFarThereIsToGo() throws {
     #expect(try GoalDirection.lose.toGo(from: kilos(82), to: kilos(74)) == "8 kg to lose")
     #expect(try GoalDirection.gain.toGo(from: kilos(60), to: kilos(62.5)) == "2.5 kg to gain")
-    #expect(try GoalDirection.lose.toGo(from: kilos(73), to: kilos(74)) == "At your goal weight")
+    #expect(try GoalDirection.lose.toGo(from: kilos(74.04), to: kilos(74)) == "At your goal weight")
+    #expect(
+      try GoalDirection.lose.toGo(from: kilos(66), to: kilos(74)) == "8 kg below your goal weight")
+    #expect(try GoalDirection.gain.toGo(from: kilos(62), to: kilos(62)) == "At your goal weight")
+    #expect(
+      try GoalDirection.gain.toGo(from: kilos(65), to: kilos(62.5))
+        == "2.5 kg above your goal weight")
   }
 }
 

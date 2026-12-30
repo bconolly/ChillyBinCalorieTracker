@@ -41,9 +41,17 @@ public struct GoalDraft: Hashable, Sendable {
     return direction.toGo(from: profile.weight, to: goal)
   }
 
-  /// Only for a goal weight that passes, so that nothing is suggested towards one that does not.
+  /// The goal weight is one being worked on that the weight now has reached or passed.
+  public var isGoalMet: Bool {
+    guard let current, current.goal == pick.weight else { return false }
+    return current.isMet(at: profile.weight)
+  }
+
+  /// Only for a goal weight that passes and is still ahead, so that nothing is suggested towards
+  /// one that does not, or further past one.
   public var suggestion: TargetSuggestion? {
-    direction.flatMap { TargetCalculator.suggestion(for: profile, to: $0) }
+    if isGoalMet { return nil }
+    return direction.flatMap { TargetCalculator.suggestion(for: profile, to: $0) }
   }
 
   /// The target shown, which is the one saved.
