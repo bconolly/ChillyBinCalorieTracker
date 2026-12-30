@@ -63,7 +63,7 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T2.9-sec-4 | T2.9 | On a real iPhone, check the app switcher picture with a sheet, an alert and the keyboard open, a real Face ID and passcode, and VoiceOver while locked, also with a celebration showing or arriving | inquisitor | planned in T2.1 |
 | S2-fix1-code-5 | S2-fix1 | minor: the activity menu test reads the label the app sets, so it would not notice the description missing on screen; the screenshot shows it (AboutYouScreen.swift:115) | commissar | open |
 | T7.1-code-5 | T7.1 | scripts/build-food-table.py:128 no test covers a cooked food whose cup is already ahead of its tablespoon | commissar | fixed in T7.2 |
-| T7.1-code-6 | T7.1 | .github/workflows/ci.yml does not run scripts/tests/build-food-table.test.py; changing that file needs the owner's yes | commissar | open |
+| T7.1-code-6 | T7.1 | .github/workflows/ci.yml does not run scripts/tests/build-food-table.test.py; done on 30/12/2026 in pull request 9, which was not a task | commissar | open |
 | T7.1-sec-2 | T7.1 | Meal now takes names up to 160 characters, so the photo model's 40-character limit (architecture.md, Photos to calories) needs its own check | inquisitor | planned in T5.3 |
 | T7.3-code-7 | T7.3 | App/ChillyBin/Screens/FoodServeScreen.swift not looked at with many serves, a long name, the largest text sizes or dark mode while the number pad is up | commissar | open |
 | T3.2-sec-3 | T3.2 | App/Tests/SwiftDataStoreTests.swift a saved energy of the wrong type may still read as 0 Cal without a note; look at what the Mac run gives | inquisitor | open |
@@ -81,6 +81,6 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T3.7-code-1 | T3.7 | App/ChillyBin/GoalModel.swift:114 if iOS drops the Log a meal panel while the weigh-in sheet is closing, the button and celebrations stay blocked until the app restarts; not seen, needs a check on a phone | commissar | open |
 | T3.7-code-2 | T3.7 | Domain/Tests/TrackingTests/LocalDayTests.swift:14 the same fixed noon is declared in nine test files | commissar | open |
 | T3.7-code-3 | T3.7 | App/ChillyBin/Screens/TypeMealScreen.swift:50 the Log again and Type it in screens repeat the same form wiring | commissar | open |
-| S3-fix1-code-1 | S3-fix1 | Domain/Tests/TrackingTests/DrawingsTests.swift:31 the comment says UI tests may save proof into the checkout, which only the Mac run shows | commissar | open |
-| S3-fix1-code-2 | S3-fix1 | Domain/Tests/TrackingTests/DrawingsTests.swift:33 the guard does not look at Domain/Sources/TestSupport, which is compiled into the app's tests too | commissar | open |
-| S3-fix1-code-3 | S3-fix1 | App/Tests/SprigViewTests.swift:26 still encodes a PNG that nothing uses | commissar | open |
+| S3-fix1-code-1 | S3-fix1 | Domain/Tests/TrackingTests/DrawingsTests.swift:31 the comment says UI tests may save proof into the checkout, which only the Mac run shows | commissar | fixed in S3-fix2 |
+| S3-fix1-code-2 | S3-fix1 | Domain/Tests/TrackingTests/DrawingsTests.swift:33 the guard does not look at Domain/Sources/TestSupport, which is compiled into the app's tests too | commissar | fixed in S3-fix2 |
+| S3-fix1-code-3 | S3-fix1 | App/Tests/SprigViewTests.swift:26 still encodes a PNG that nothing uses | commissar | fixed in S3-fix2 |
