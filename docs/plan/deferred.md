@@ -13,7 +13,15 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T1.2-sec-5 | T1.2 | scripts/check-no-remote-packages.sh is not in the protected list in .github/scripts/check-patterns.sh, so a pull request can weaken it without turning the check red | inquisitor | open |
 | T1.3-code-1 | T1.3 | Domain/Sources/Tracking/Meal.swift:50 refuses names with the England, Scotland or Wales flag, and Persian names that use U+200C | commissar | open |
 | T1.3-code-2 | T1.3 | Domain/Sources/Tracking/Meal.swift:55 accepts a name made only of blank-looking characters such as U+3164 or U+2800 | commissar | open |
-| T1.3-code-3 | T1.3 | Domain/Sources/Tracking/LocalDay.swift:38 skips the 1 to 9999 year check when made from an instant, so a store could not read that day back | commissar | planned in T1.4 |
+| T1.3-code-3 | T1.3 | Domain/Sources/Tracking/LocalDay.swift:38 skips the 1 to 9999 year check when made from an instant, so a store could not read that day back | commissar | fixed in T1.4 |
 | T1.3-sec-1 | T1.3 | Domain/Sources/Tracking/Meal.swift lets look-alike names through before label or model text reaches it, same place as T1.3-code-2 | inquisitor | open |
-| T1.3-sec-2 | T1.3 | Domain/Sources/Tracking/LocalDay.swift force-unwraps calendar parts for an extreme instant, same place as T1.3-code-3 | inquisitor | planned in T1.4 |
+| T1.3-sec-2 | T1.3 | Domain/Sources/Tracking/LocalDay.swift force-unwraps calendar parts for an extreme instant, same place as T1.3-code-3 | inquisitor | fixed in T1.4 |
 | T1.3-sec-3 | T1.3 | Domain/Sources/Tracking/Meal.swift name check needs extracting, not copying, when family names are added in S6 | inquisitor | open |
+| T1.4-code-1 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:116 reads saved rows through the rules for new meals, so tightening Meal later (T1.3-code-2, T1.3-sec-1) would make older meals unreadable: tighten only where text enters, and test an old row | commissar | open |
+| T1.4-code-2 | T1.4 | Domain/Sources/TestSupport/TrackerStoreContract.swift:52 makes meal ids outside the seed, so a failing seed may not replay | commissar | planned in T1.5 |
+| T1.4-code-3 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:89 a NULL or wrong-typed column may stop the app instead of giving unreadableData, and Meal accepts a NaN loggedAt, which is stored as NULL | commissar | planned in T1.5 |
+| T1.4-sec-1 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:70 asks for complete protection, but the class iOS applies is unproven: check folder, store, -wal and -shm on a real iPhone after opening and after a save, before real meals are saved | inquisitor | open |
+| T1.4-sec-2 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:56 missing fact: whether Core Data logs meal values when a save fails on a full disk or locked phone (a forced I/O error in CI logged none, a broken constraint does) | inquisitor | open |
+| T1.4-sec-3 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift does not say beside mealID why it is not unique: a broken constraint stops the app and logs the meal | inquisitor | planned in T1.5 |
+| T1.4-sec-4 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift protects only the top level of the folder, so files in a subfolder, such as external storage, would rely on inheritance | inquisitor | open |
+| T1.4-sec-5 | T1.4 | One bad row makes the whole read fail, so the Today screen needs a usable state for that error | inquisitor | planned in T1.5 |
