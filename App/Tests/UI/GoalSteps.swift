@@ -34,6 +34,22 @@ extension XCTestCase {
     row.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
   }
 
+  /// Fills "About you" for 82 kg and goes on to "Your goal".
+  @MainActor
+  func reachYourGoal(_ app: XCUIApplication) throws {
+    try fillAboutYou(app, weight: ["82"], weightRow: "Weight now, 82 kg")
+    app.buttons["See suggestion"].tap()
+    XCTAssertTrue(app.staticTexts["Your goal"].waitForExistence(timeout: 30))
+  }
+
+  /// Saves a goal of 74 kg from an empty "Your goal".
+  @MainActor
+  func saveFirstGoal(_ app: XCUIApplication) throws {
+    try spin(["74"], from: "Goal weight, Choose", to: "Goal weight, 74 kg", in: app)
+    app.buttons["Save goal"].tap()
+    XCTAssertTrue(app.buttons["Save goal"].waitForNonExistence(timeout: 30))
+  }
+
   /// Picks every choice on an empty "About you". `weight` turns its wheels to `weightRow`, and
   /// `proof` names a screenshot taken while they are open, and `activityProof` one of the open
   /// Activity menu.

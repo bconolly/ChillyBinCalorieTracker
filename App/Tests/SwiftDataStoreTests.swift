@@ -6,7 +6,7 @@ import Tracking
 
 @testable import ChillyBin
 
-private func newFolder() -> URL {
+func newFolder() -> URL {
   URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
 }
 

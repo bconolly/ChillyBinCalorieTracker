@@ -27,8 +27,7 @@ private func person(_ kilograms: Double) throws -> Profile {
 }
 
 private func newStore() throws -> SwiftDataStore {
-  try SwiftDataStore(
-    folder: URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory))
+  try SwiftDataStore(folder: newFolder())
 }
 
 @MainActor private func picked(_ kilograms: Int) throws -> WeighInForm {

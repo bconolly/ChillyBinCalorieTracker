@@ -7,12 +7,8 @@ final class WeighInTests: XCTestCase {
     let app = launchOnAboutYou()
     // With no details saved there is nothing to record against.
     XCTAssertFalse(app.buttons["recordWeight"].exists)
-    try fillAboutYou(app, weight: ["82"], weightRow: "Weight now, 82 kg")
-    app.buttons["See suggestion"].tap()
-    XCTAssertTrue(app.staticTexts["Your goal"].waitForExistence(timeout: 30))
-    try spin(["74"], from: "Goal weight, Choose", to: "Goal weight, 74 kg", in: app)
-    app.buttons["Save goal"].tap()
-    XCTAssertTrue(app.buttons["Save goal"].waitForNonExistence(timeout: 30))
+    try reachYourGoal(app)
+    try saveFirstGoal(app)
 
     XCTAssertGreaterThanOrEqual(app.buttons["recordWeight"].frame.height, 44)
     try record(["80"], in: app, proof: "s3-record-weight")
@@ -29,9 +25,7 @@ final class WeighInTests: XCTestCase {
   func testAWeightIsRecordedWithNoGoal() throws {
     continueAfterFailure = false
     let app = launchOnAboutYou()
-    try fillAboutYou(app, weight: ["82"], weightRow: "Weight now, 82 kg")
-    app.buttons["See suggestion"].tap()
-    XCTAssertTrue(app.staticTexts["Your goal"].waitForExistence(timeout: 30))
+    try reachYourGoal(app)
     assertShown([weightRow("82 kg")], in: app)
 
     try record(["82", ".5 kg"], in: app)
