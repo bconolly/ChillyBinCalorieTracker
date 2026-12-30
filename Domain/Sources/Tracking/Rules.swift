@@ -61,6 +61,12 @@ public enum Rules {
   /// pasted in.
   static let longestSearch = Meal.mostNameScalars
 
+  /// The hours of the day, from 0 to 23, at which each meal is filled in. Any other hour is a
+  /// snack.
+  static let breakfastHours = 4..<11
+  static let lunchHours = 11..<15
+  static let dinnerHours = 17..<21
+
   /// With the lock on, being away for longer than this, in seconds, locks the app.
   static let longestAwayUnlocked: TimeInterval = 60
 
