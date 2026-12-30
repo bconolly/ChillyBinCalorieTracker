@@ -43,6 +43,8 @@ public enum Rules {
 
   /// How many meals Today lists before "Show more".
   public static let mealsFirstShown = 4
+  /// How many meals "Search foods" offers to log again.
+  public static let recentMealsShown = 5
   /// How many foods a search lists at first, and how many more each "Show more" adds.
   public static let foodsShownAtOnce = 20
 

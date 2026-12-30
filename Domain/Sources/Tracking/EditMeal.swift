@@ -6,18 +6,14 @@ public struct EditMeal: Sendable {
 
   public init(_ meal: Meal, unit: EnergyUnit = .calories) {
     self.meal = meal
-    typed = TypedMeal(unit: unit)
-    typed.name = meal.name
-    typed.energy = String(meal.energy.figure(in: unit))
+    typed = TypedMeal(filledWith: meal, unit: unit)
   }
 
   /// The meal as the form now has it, checked like a typed one.
   public func changed() throws(TypedMeal.Problems) -> Meal {
     try typed.checked { (name, read) throws(Meal.Refusal) in
-      // A figure is rounded when shown, so one left as it was keeps what is stored.
-      let isSameFigure = read.figure(in: typed.unit) == meal.energy.figure(in: typed.unit)
-      return try Meal(
-        id: meal.id, name: name, energy: isSameFigure ? meal.energy : read, day: meal.day,
+      try Meal(
+        id: meal.id, name: name, energy: typed.energy(read, over: meal.energy), day: meal.day,
         loggedAt: meal.loggedAt)
     }
   }

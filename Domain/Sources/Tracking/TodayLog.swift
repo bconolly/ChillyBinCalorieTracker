@@ -44,6 +44,11 @@ extension TrackerData {
     return data.summary(on: clock.today)
   }
 
+  /// See `TrackerData.recentMeals`.
+  public func recentMeals() async throws(StoreError) -> [Meal] {
+    try await read().recentMeals
+  }
+
   public func save(_ meal: Meal) async throws(StoreError) {
     try await opened().save(meal)
   }

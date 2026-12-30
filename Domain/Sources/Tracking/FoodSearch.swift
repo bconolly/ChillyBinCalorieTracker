@@ -23,6 +23,9 @@ public struct FoodSearch: Sendable {
     }
   }
 
+  /// How many foods are searched.
+  public var count: Int { entries.count }
+
   /// What one typed word finds: any word it starts, and any word that is a singular of it. A
   /// singular has to be the whole word, or "cos" would find everything that starts with "co".
   private struct Wanted: Sendable {
