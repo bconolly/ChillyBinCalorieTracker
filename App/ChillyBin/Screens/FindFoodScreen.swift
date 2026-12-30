@@ -1,0 +1,193 @@
+import SwiftUI
+import Tracking
+
+/// Searches the food table as the person types.
+struct FindFoodScreen: View {
+  private struct Found {
+    let text: String
+    /// Nil when the table cannot be read.
+    let foods: [Food]?
+  }
+
+  let model: TodayModel
+  let library: FoodLibrary
+  /// Goes to typing a meal, with the name to start from.
+  let typeIt: @MainActor (String) -> Void
+  let onSaved: () -> Void
+  @State private var text = ""
+  @State private var found: Found?
+  @State private var shown = Rules.foodsShownAtOnce
+  @State private var chosen: Food?
+  @FocusState private var isSearching: Bool
+
+  private var isUnreadable: Bool { found.map { $0.foods == nil } ?? false }
+
+  private var isBlank: Bool { text.allSatisfy(\.isWhitespace) }
+
+  /// What was searched for, when nothing matched it.
+  private var unmatched: String? {
+    guard !isBlank, let found, found.foods?.isEmpty == true else { return nil }
+    let searched = found.text.trimmingCharacters(in: .whitespacesAndNewlines)
+    return searched.isEmpty ? nil : searched
+  }
+
+  var body: some View {
+    Page {
+      if isUnreadable {
+        Text("The food list couldn't be opened. You can still type your meal in.")
+          .keepsItsHeight()
+      } else {
+        searchField
+        results
+      }
+    }
+    .scrollDismissesKeyboard(.immediately)
+    .footer("Type it in", isShown: isUnreadable || unmatched != nil) {
+      typeIt(Meal.name(from: text))
+    }
+    .navigationTitle("Find a food")
+    .navigationDestination(item: $chosen) { food in
+      FoodServeScreen(model: model, food: food, onSaved: onSaved)
+    }
+    .onAppear { isSearching = true }
+    .onChange(of: text) { shown = Rules.foodsShownAtOnce }
+    .onChange(of: unmatched != nil) { _, isUnmatched in
+      if isUnmatched { AccessibilityNotification.Announcement("No match").post() }
+    }
+    .task(id: text) {
+      let foods = await library.matches(text)
+      // A later search may already have answered.
+      if !Task.isCancelled { found = Found(text: text, foods: foods) }
+    }
+  }
+
+  private var searchField: some View {
+    HStack(spacing: 8) {
+      Image(systemName: "magnifyingglass")
+        .foregroundStyle(Theme.Pair.mute.text.color)
+        .accessibilityHidden(true)
+      TextField("", text: $text)
+        .accessibilityLabel("Search foods")
+        .focused($isSearching)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .submitLabel(.search)
+        .frame(minHeight: 48)
+      if !text.isEmpty {
+        Button {
+          text = ""
+          isSearching = true
+        } label: {
+          Image(systemName: "xmark.circle.fill")
+            .foregroundStyle(Theme.Pair.mute.text.color)
+            .frame(width: 44, height: 44)
+            .contentShape(.rect)
+        }
+        .accessibilityLabel("Clear search")
+      }
+    }
+    .foregroundStyle(Theme.Pair.field.text.color)
+    .padding(.leading, 12)
+    .background(Theme.Pair.field.background.color, in: .rect(cornerRadius: Theme.corner))
+  }
+
+  @ViewBuilder private var results: some View {
+    if let unmatched {
+      noMatch(unmatched)
+    } else {
+      if !isBlank {
+        if let foods = found?.foods {
+          if !foods.isEmpty { list(foods) }
+        } else {
+          ProgressView().frame(maxWidth: .infinity)
+        }
+      }
+      cannotFind
+    }
+  }
+
+  private func list(_ foods: [Food]) -> some View {
+    CardRows {
+      ForEach(foods.prefix(shown)) { food in
+        FoodRow(food: food, unit: model.unit) { chosen = food }
+      }
+      if foods.count > shown {
+        LinkRow(title: "Show more") { shown += Rules.foodsShownAtOnce }
+      }
+    }
+  }
+
+  private func noMatch(_ searched: String) -> some View {
+    VStack(spacing: 8) {
+      Text("No match")
+        .font(.title2.bold())
+        .accessibilityAddTraits(.isHeader)
+      Text("No food in the list matches “\(searched)”.")
+      Text("The name will be filled in for you.")
+        .font(.subheadline)
+        .foregroundStyle(Theme.Pair.mute.text.color)
+    }
+    .multilineTextAlignment(.center)
+    .keepsItsHeight()
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  private var cannotFind: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 4) { cannotFindParts }
+      VStack(spacing: 0) { cannotFindParts }
+    }
+    .font(.subheadline)
+    .frame(maxWidth: .infinity)
+  }
+
+  @ViewBuilder private var cannotFindParts: some View {
+    Text("Can't find it?")
+      .foregroundStyle(Theme.Pair.mute.text.color)
+    Button {
+      typeIt("")
+    } label: {
+      Text("Type it in")
+        .foregroundStyle(Theme.Pair.link.text.color)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(.rect)
+    }
+  }
+}
+
+/// One match: its name, its usual serve and that serve's energy.
+private struct FoodRow: View {
+  let food: Food
+  let unit: EnergyUnit
+  let action: @MainActor () -> Void
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let serve = food.usualServe
+    let energy = (try? Portion(of: food, .serves(serve, count: 1)))?.energy
+    let layout = typeSize.rowLayout
+    Button(action: action) {
+      layout {
+        VStack(alignment: .leading, spacing: 0) {
+          Text(food.name)
+          Text(serve.text)
+            .font(.subheadline)
+            .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+        }
+        // A button centres lines that wrap unless told otherwise.
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        if let energy {
+          Text(energy.text(in: unit))
+        }
+      }
+      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      .cardRow()
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(
+      [food.name, serve.text, energy?.spoken(in: unit)].compactMap { $0 }.joined(separator: ", ")
+    )
+    .accessibilityIdentifier("food")
+  }
+}

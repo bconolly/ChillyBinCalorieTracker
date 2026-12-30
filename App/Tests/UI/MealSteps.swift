@@ -8,19 +8,30 @@ extension XCTestCase {
     let choice = app.buttons["Type it in"]
     XCTAssertTrue(choice.waitForExistence(timeout: 10))
     choice.tap()
-    XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10))
+    XCTAssertTrue(field("Name", of: app).waitForExistence(timeout: 10))
+  }
+
+  /// A field that grows over several lines can answer as a text view.
+  @MainActor
+  func field(_ label: String, of app: XCUIApplication) -> XCUIElement {
+    app.descendants(matching: .any).matching(
+      NSPredicate(
+        format: "label == %@ AND (elementType == %d OR elementType == %d)", label,
+        XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)
+    ).firstMatch
   }
 
   @MainActor
-  func type(_ text: String, into field: String, of app: XCUIApplication) {
-    app.textFields[field].tap()
-    app.textFields[field].typeText(text)
+  func type(_ text: String, into label: String, of app: XCUIApplication) {
+    let box = field(label, of: app)
+    box.tap()
+    box.typeText(text)
   }
 
   /// Clears what the field holds first. The tap is at its end, so that the cursor goes there.
   @MainActor
-  func retype(_ text: String, over field: String, of app: XCUIApplication) {
-    let box = app.textFields[field]
+  func retype(_ text: String, over label: String, of app: XCUIApplication) {
+    let box = field(label, of: app)
     box.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
     let old = box.value as? String ?? ""
     let clear = String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)

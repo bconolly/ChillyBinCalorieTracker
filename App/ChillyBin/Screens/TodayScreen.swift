@@ -3,6 +3,7 @@ import Tracking
 
 struct TodayScreen: View {
   let model: TodayModel
+  let library: FoodLibrary
   /// Goes to where daily energy is set.
   let setGoal: @MainActor () -> Void
   @State private var isLogging = false
@@ -46,7 +47,7 @@ struct TodayScreen: View {
       Task { await model.refresh() }
     }
     .sheet(isPresented: $isLogging) {
-      LogMealSheet(model: model)
+      LogMealSheet(model: model, library: library)
     }
   }
 
