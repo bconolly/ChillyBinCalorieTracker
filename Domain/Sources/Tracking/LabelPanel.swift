@@ -19,6 +19,8 @@ struct LabelPanel {
     let unit: LabelAmount.Unit?
     var span: LabelSpan
     let piece: Int
+    /// What a serve weighs, where the heading says, as in "per 30 g serving".
+    var amount: LabelAmount?
     /// Whether it is its piece's only heading, so that the piece shows where it is.
     var isAlone = true
   }
@@ -28,6 +30,8 @@ struct LabelPanel {
     let energy: Energy?
     let span: LabelSpan
     let piece: Int
+    /// Whether it came in a piece of its own, apart from any words.
+    let isCell: Bool
   }
 
   private var headings: [Heading] = []
@@ -45,6 +49,16 @@ struct LabelPanel {
 
   var per100Unit: LabelAmount.Unit? {
     headings.lazy.compactMap(\.unit).first
+  }
+
+  var headingAmounts: [LabelAmount] {
+    headings.compactMap(\.amount)
+  }
+
+  /// Whether a figure shared its piece with words, as where a row of the panel arrives whole.
+  /// Its place is then a guess, and another figure lost from the row leaves no gap.
+  var hasWholeLines: Bool {
+    figures.values.joined().contains { !$0.isCell }
   }
 
   /// A unit whose figures cannot each be put under a heading of their own is not used, and
@@ -101,35 +115,24 @@ struct LabelPanel {
     "qty", "di", "daily", "intake", "nutrient", "nutrients", "typical", "values",
   ]
 
-  private static func headings(in whole: [LabelToken]) -> [Heading] {
+  private static func headings(in row: [LabelToken]) -> [Heading] {
     // Each piece is judged on its own, so that another cell of the row does not hide a heading.
     let others = Set(
-      whole.filter { $0.word.map { !headingWords.contains($0) } ?? false }.map(\.piece))
-    let row = whole.filter { !others.contains($0.piece) }
+      Dictionary(grouping: row, by: \.piece).filter { !mayHead($0.value) }.keys)
     var found: [Heading] = []
     var after = 0
-    for (index, token) in row.enumerated() where token.word == "per" && index + 1 < row.count {
-      let next = row[index + 1]
-      let basis: LabelReading.Basis
-      var end = index + 1
-      var unit: LabelAmount.Unit?
-      if ["serve", "serving"].contains(next.word) {
-        // "%DI per serve" heads a column of percentages.
-        let isShare = row[after..<index].contains {
+    for (index, token) in row.enumerated()
+    where token.word == "per" && !others.contains(token.piece) {
+      guard let (heading, end) = heading(at: index, of: row, without: others) else { continue }
+      // "%DI per serve" heads a column of percentages.
+      let isShare =
+        heading.basis == .serving
+        && row[after..<index].contains {
           $0.piece == token.piece && ($0.kind == .mark("%") || $0.word == "di")
         }
-        if isShare { continue }
-        basis = .serving
-      } else if next.tenths == 1000, index + 2 < row.count,
-        let measure = LabelReading.unit(row[index + 2])
-      {
-        (basis, unit, end) = (.per100, measure, index + 2)
-      } else {
-        continue
-      }
+      if isShare { continue }
       after = end + 1
-      let span = LabelSpan(from: token.span.from, to: row[end].span.to)
-      found.append(Heading(basis: basis, unit: unit, span: span, piece: token.piece))
+      found.append(heading)
     }
     for index in found.indices {
       found[index].isAlone = found.filter { $0.piece == found[index].piece }.count == 1
@@ -138,6 +141,49 @@ struct LabelPanel {
       }
     }
     return found
+  }
+
+  /// False for other words, and for an amount before "per", as in the claim "5 g per serve".
+  private static func mayHead(_ piece: [LabelToken]) -> Bool {
+    guard piece.allSatisfy({ $0.word.map(headingWords.contains) ?? true }) else { return false }
+    let before = piece.prefix { $0.word != "per" }
+    guard before.count < piece.count else { return true }
+    return !zip(before, before.dropFirst()).contains {
+      $0.isNumber && LabelReading.unit($1) != nil
+    }
+  }
+
+  /// The heading that the "per" at `index` starts, and where it ends. Its words follow one
+  /// another in the row: nothing is joined across a cell that is left out.
+  private static func heading(
+    at index: Int, of row: [LabelToken], without others: Set<Int>
+  ) -> (Heading, end: Int)? {
+    func token(_ offset: Int) -> LabelToken? {
+      let place = index + offset
+      guard place < row.count, !others.contains(row[place].piece) else { return nil }
+      return row[place]
+    }
+    func isServe(_ offset: Int) -> Bool {
+      ["serve", "serving"].contains(token(offset)?.word)
+    }
+    let basis: LabelReading.Basis
+    let length: Int
+    var unit: LabelAmount.Unit?
+    var amount: LabelAmount?
+    if isServe(1) {
+      (basis, length) = (.serving, 1)
+    } else if token(1)?.tenths == 1000, let measure = LabelReading.unit(token(2)) {
+      (basis, unit, length) = (.per100, measure, 2)
+    } else if let tenths = token(1)?.tenths, let measure = LabelReading.unit(token(2)), isServe(3) {
+      (basis, amount, length) = (.serving, LabelAmount(tenths: tenths, unit: measure), 3)
+    } else {
+      return nil
+    }
+    let end = index + length
+    let span = LabelSpan(from: row[index].span.from, to: row[end].span.to)
+    let heading = Heading(
+      basis: basis, unit: unit, span: span, piece: row[index].piece, amount: amount)
+    return (heading, end)
   }
 
   private mutating func takeFigures(from row: [LabelToken], isNamed: Bool) {
@@ -159,13 +205,20 @@ struct LabelPanel {
       }
       return
     }
-    // In "kJ 850 Cal 203" each unit goes with the figure after it, not the one before.
+    // In "kJ 850 Cal 203" each unit goes with the figure after it, not the one before. A word
+    // after the last figure, as in "Cal 203 avg", does not change that.
+    func isUnitless(_ index: Int) -> Bool {
+      guard index + 1 < row.count else { return true }
+      let next = row[index + 1]
+      return unit(after: index) == nil && next.kind != .mark("%")
+        && !["g", "mg", "ml"].contains(next.word)
+    }
     func isAfterAUnit(_ index: Int) -> Bool {
       // Marks are passed over, as in "kJ: 850".
       let before = row[..<index].last { $0.word != nil || $0.isNumber }
       return before.flatMap(Self.energyUnit) != nil
     }
-    if numbers.contains(where: { isBare($0) && isAfterAUnit($0) }) {
+    if numbers.contains(where: { isUnitless($0) && isAfterAUnit($0) }) {
       hasUnclearUnits = true
     }
     for index in marked {
@@ -188,7 +241,8 @@ struct LabelPanel {
       $0.piece != token.piece || $0.word == nil || Self.energyUnit($0) != nil
     }
     let span = isCell ? token.pieceSpan : LabelSpan(from: token.span.from, to: row[end].span.to)
-    figures[unit, default: []].append(Figure(energy: energy, span: span, piece: token.piece))
+    let figure = Figure(energy: energy, span: span, piece: token.piece, isCell: isCell)
+    figures[unit, default: []].append(figure)
   }
 
   /// A sign, or digits that may be the thousands of this figure, as in "1 050".

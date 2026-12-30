@@ -126,12 +126,10 @@ struct LabelParserTests {
     #expect(LabelReading(lines(text)).offered?.needsChecking == true)
   }
 
-  @Test(arguments: [
-    ["Per 100 g", "Energy 1750 kJ (418 Cal)"],
-    ["Per serve", "Energy 1050 kJ (251 Cal)"],
-  ])
-  func kilojoulesAndCaloriesConfirmEachOther(text: [String]) {
-    #expect(LabelReading(lines(text)).offered?.needsChecking == false)
+  @Test(arguments: [("Per 100 g", "1750 kJ (418 Cal)"), ("Per serve", "1050 kJ (251 Cal)")])
+  func kilojoulesAndCaloriesConfirmEachOther(heading: String, figure: String) {
+    let reading = LabelReading(table([[nil, heading], ["Energy", figure]]))
+    #expect(reading.offered?.needsChecking == false)
   }
 
   @Test(arguments: [
@@ -145,7 +143,8 @@ struct LabelParserTests {
 
   @Test(arguments: [(251, false), (252, true), (227, false), (226, true)])
   func allowsCaloriesWithinFivePercent(calories: Int, needsChecking: Bool) {
-    let reading = LabelReading(lines(["Per serve", "Energy 1000 kJ \(calories) Cal"]))
+    let reading = LabelReading(
+      table([[nil, "Per serve"], ["Energy", "1000 kJ \(calories) Cal"]]))
     #expect(reading.offered?.needsChecking == needsChecking)
   }
 

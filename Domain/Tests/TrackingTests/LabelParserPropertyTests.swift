@@ -11,7 +11,8 @@ private struct Panel {
   var isHundredFirst = false
   var isJoined = false
   var hasCaloriesBelow = false
-  var note: String?
+  /// The cells of a row above the panel.
+  var note: [String]?
   /// Cells of the table that the camera missed, by row and column. Nothing is missed from a row
   /// that arrives whole, where there is no telling which column was lost.
   var missed: Set<[Int]> = []
@@ -40,7 +41,7 @@ private struct Panel {
       ["", ""] + below, ["Protein", "", "6.0 g", "10.0 g"],
     ]
     if let note {
-      rows.insert([note], at: 0)
+      rows.insert(note, at: 0)
     }
     if let serveTenths {
       rows.insert(["Serving size: \(serveTenths / 10).\(serveTenths % 10) g"], at: 0)
@@ -87,7 +88,8 @@ private func doubtfulPanel(_ random: inout SeededGenerator) -> Panel {
   if Int.random(in: 0..<4, using: &random) == 0 { panel.serveTenths = nil }
   if Bool.random(using: &random) {
     panel.note = [
-      "Less than 5 g sugar per 100 g", "Contains 5 g protein per serve", "Serve with milk",
+      ["Less than 5 g sugar per 100 g"], ["Contains 5 g protein per serve"], ["Serve with milk"],
+      ["Protein", "", "5 g per serve"], ["", "Per", "biscuit", "100 g"], ["", "5 g per 100 g"],
     ].randomElement(using: &random)!
   }
   // Headings, the Energy label and figures alike.

@@ -163,4 +163,49 @@ struct LabelColumnsTests {
     #expect(reading(marks: Rules.mostRowTokens - 3).perServing == kilojoules(1050))
     #expect(reading(marks: Rules.mostRowTokens - 2).offered == nil)
   }
+
+  @Test func aClaimCellIsNotAHeading() {
+    let reading = LabelReading(
+      table([["Protein", "5 g per serve"], ["Energy", "1750 kJ (418 Cal)"]]))
+    #expect(reading.offered == nil)
+  }
+
+  @Test func wordsEitherSideOfAnotherCellAreNotJoined() {
+    let reading = LabelReading(table([["Per", "biscuit", "100 g"], ["Energy 350 kJ (84 Cal)"]]))
+    #expect(reading.offered == nil)
+  }
+
+  @Test func aLoneColumnFromWholeLinesIsToBeChecked() {
+    // The per 100 g heading and the figure per serve are both lost.
+    let reading = LabelReading(lines(["Per serve", "Energy 1750 kJ (418 Cal)"]))
+    #expect(reading.offered?.needsChecking == true)
+  }
+
+  @Test(arguments: ["Per 30 g serving", "Per 30g serve"])
+  func aHeadingMayGiveTheWeightOfAServe(heading: String) {
+    let reading = LabelReading(
+      table([[nil, heading, "per 100g"], ["Energy", "465 kJ", "1550 kJ"]]))
+    #expect(reading.perServing == kilojoules(465))
+    #expect(reading.per100 == kilojoules(1550))
+    #expect(reading.servingSize == LabelAmount(tenths: 300, unit: .grams))
+    #expect(reading.offered?.needsChecking == false)
+  }
+
+  @Test func readsThatHeadingInAWholeRow() {
+    let reading = LabelReading(
+      lines(["Typical values Per 100g Per 30g serve", "Energy 1550 kJ 465 kJ"]))
+    #expect(reading.perServing == kilojoules(465))
+    #expect(reading.per100 == kilojoules(1550))
+  }
+
+  @Test func aPrintedServingSizeOutranksTheHeadings() {
+    let reading = LabelReading(
+      table([["Serving size 40 g"], [nil, "Per 30 g serving"], ["Energy", "465 kJ"]]))
+    #expect(reading.servingSize == LabelAmount(tenths: 400, unit: .grams))
+  }
+
+  @Test(arguments: ["Energy kJ: 300 Cal: 72 avg", "Energy kJ 300 Cal 72 approx"])
+  func aWordAfterTheLastFigureDoesNotMoveTheUnits(row: String) {
+    #expect(LabelReading(lines(["Per serve", row])).offered == nil)
+  }
 }

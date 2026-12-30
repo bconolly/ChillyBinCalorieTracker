@@ -25,7 +25,8 @@ public struct LabelReading: Equatable, Sendable {
     public let energy: Energy
     public let basis: Basis
     /// Unless this is false, it must be confirmed or corrected before saving. It is false only
-    /// when no check failed and a second figure on the label agrees with this one.
+    /// when no check failed and a second figure on the label agrees with this one. With one
+    /// column read, its figures must also have come in cells of their own.
     public let needsChecking: Bool
 
     public init(energy: Energy, basis: Basis, needsChecking: Bool) {
@@ -47,7 +48,7 @@ public struct LabelReading: Equatable, Sendable {
     let panel = LabelPanel(rows)
     let serving = panel.column(.serving)
     let hundred = panel.column(.per100)
-    let size = Self.servingSize(in: rows)
+    let size = Self.servingSize(in: rows, orElse: panel.headingAmounts)
     servingSize = size
     perServing = serving.energy
     per100 = hundred.energy
@@ -69,7 +70,8 @@ public struct LabelReading: Equatable, Sendable {
     let column = serving.energy == nil ? hundred : serving
     // Two columns vouch only for each other: kJ and Cal can agree in the wrong column.
     let isAlone = serving.energy == nil || hundred.energy == nil
-    let isConfirmed = !isFailed && (isAlone ? column.hasBothUnits : doColumnsAgree)
+    let isProven = isAlone ? column.hasBothUnits && !panel.hasWholeLines : doColumnsAgree
+    let isConfirmed = !isFailed && isProven
     offered = column.energy.map {
       Offered(
         energy: $0, basis: serving.energy == nil ? .per100 : .serving,
@@ -85,8 +87,11 @@ public struct LabelReading: Equatable, Sendable {
     }
   }
 
-  /// The one weight or volume printed after "serving size". Two different ones are no answer.
-  private static func servingSize(in rows: [[LabelToken]]) -> LabelAmount? {
+  /// The one weight or volume printed after "serving size", or else in the column headings. Two
+  /// different ones are no answer.
+  private static func servingSize(
+    in rows: [[LabelToken]], orElse headed: [LabelAmount]
+  ) -> LabelAmount? {
     var found: Set<LabelAmount> = []
     for row in rows {
       guard
@@ -99,6 +104,9 @@ public struct LabelReading: Equatable, Sendable {
           found.insert(LabelAmount(tenths: tenths, unit: unit))
         }
       }
+    }
+    if found.isEmpty {
+      found.formUnion(headed)
     }
     guard found.count == 1, let size = found.first,
       Rules.serveTenths.contains(size.tenths)
