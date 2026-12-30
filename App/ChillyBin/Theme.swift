@@ -41,7 +41,8 @@ enum Theme {
   /// Every colour of text with what it is drawn on. Views take their text colours from here only,
   /// so that the contrast test covers them all.
   enum Pair: CaseIterable {
-    case body, bodyOnCard, mute, muteOnCard, link, linkOnCard, button, buttonWaiting, problem, field, muteOnField
+    case body, bodyOnCard, mute, muteOnCard, link, linkOnCard, button, buttonWaiting, problem,
+      field, muteOnField
 
     var text: RGB {
       switch self {

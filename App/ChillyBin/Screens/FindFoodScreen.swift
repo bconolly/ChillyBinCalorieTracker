@@ -140,8 +140,8 @@ struct FindFoodScreen: View {
 
   private var cannotFind: some View {
     SideBySide(spacing: 4) { cannotFindParts }
-    .font(.subheadline)
-    .frame(maxWidth: .infinity)
+      .font(.subheadline)
+      .frame(maxWidth: .infinity)
   }
 
   @ViewBuilder private var cannotFindParts: some View {
