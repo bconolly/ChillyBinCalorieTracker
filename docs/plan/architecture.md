@@ -63,7 +63,7 @@ Energy is stored as whole kJ. Typed Cal survive the round trip exactly. Totals a
 
 ## The daily target
 - Resting energy (Mifflin-St Jeor): `10 x kg + 6.25 x cm - 5 x age`, then `+5` for male or `-161` for female. Confirmed in T2.2. The study covered ages 19 to 78.
-- Multiplied by NHMRC's activity levels: 1.4 mostly sitting, 1.6 some walking and standing, 1.8 mostly on foot, 2.0 heavy work or very active. The owner chose these on 30/12/2026 (D-8). They may run slightly high, because NHMRC applies them to basal energy.
+- Multiplied by NHMRC's activity levels: 1.4 mostly sitting, 1.6 some walking and standing, 1.8 mostly on foot, 2.0 heavy work or very active. The owner chose these on 30/12/2026 (D-8). At the owner's request the app names them Light, Moderate, Active and Very active, each with a short description. They may run slightly high, because NHMRC applies them to basal energy.
 - To lose: minus 500 Cal a day. That sits in the 480 to 960 range Australian guidance calls modest (`research.md`). The exact figure is a choice, checked in T2.2.
 - To gain: plus 300 Cal a day. UK NHS advice, checked in T2.2. No Australian figure was found.
 - Rounded to the nearest 50, then raised to 1,200 if lower. The same floor is checked again when saving, however the figure was entered.

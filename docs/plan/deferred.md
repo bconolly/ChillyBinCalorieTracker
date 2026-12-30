@@ -61,3 +61,4 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T2.8-sec-1 | T2.8 | App/ChillyBin/Adapters/SwiftDataStore.swift:201 no test of an unreadable unit row with a save that fails | inquisitor | fixed in T2.9 |
 | T2.8-sec-3 | T2.8 | App/ChillyBin/Screens/TodayScreen.swift:24 a slow delete that finishes can close another meal opened since | inquisitor | fixed in T2.9 |
 | T2.9-sec-4 | T2.9 | On a real iPhone, check the app switcher picture with a sheet, an alert and the keyboard open, a real Face ID and passcode, and VoiceOver while locked | inquisitor | open |
+| S2-fix1-code-5 | S2-fix1 | minor: the activity menu test reads the label the app sets, so it would not notice the description missing on screen; the screenshot shows it (AboutYouScreen.swift:115) | commissar | open |
