@@ -30,19 +30,20 @@ final class GoalFlowTests: XCTestCase {
     assertShown(goal, in: app)
 
     // A height that puts the goal below the range is saved, and the goal tab says so.
-    let change = app.buttons["Change your details"]
-    scroll(to: change, in: app)
-    change.tap()
+    // The whole tab is on the screen, so its last row can be tapped where it is.
+    XCTAssertTrue(app.buttons["Your details"].isHittable)
+    app.buttons["Your details"].tap()
     try spin(["230 cm"], from: "Height, 172 cm", to: "Height, 230 cm", in: app)
     app.buttons["Save"].tap()
     XCTAssertTrue(app.buttons["Save"].waitForNonExistence(timeout: 30))
-    // The tab is longer than the screen, so each is brought into view.
-    for label in [
-      "\(refused) Then choose a new goal weight.", "Daily energy, 2,000 calories",
-      "Choose a new goal weight", "Height, 230 cm",
-    ] {
-      scroll(to: app.descendants(matching: .any)[label].firstMatch, in: app)
-    }
+    assertShown(
+      [
+        "\(refused) Then choose a new goal weight.", "Daily energy, 2,000 calories",
+        "Choose a new goal weight",
+      ],
+      in: app)
+    app.buttons["Your details"].tap()
+    assertShown(["Height, 230 cm"], in: app)
   }
 
   /// A weight that is refused first, then one that is not.

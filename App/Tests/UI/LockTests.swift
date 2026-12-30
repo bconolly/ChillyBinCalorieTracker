@@ -13,8 +13,7 @@ final class LockTests: XCTestCase {
     openGoal(app)
     assertOnAboutYou(app)
     let row = app.switches["Require Face ID"]
-    // Below the form, which may not all fit.
-    scroll(to: row, in: app)
+    XCTAssertTrue(row.waitForExistence(timeout: 30))
     XCTAssertEqual(row.value as? String, "0")
     flip("Require Face ID", in: app)
     let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: row)

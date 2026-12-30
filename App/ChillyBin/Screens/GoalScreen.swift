@@ -72,13 +72,15 @@ private struct GoalSummary: View {
   var body: some View {
     // Details corrected since the goal was saved can leave it below what the app will set.
     let isBelow = plan.isBelowBMIRange(at: profile.height)
-    Form {
-      Section {
+    Page {
+      ScreenTitle(title: "Goal")
+      CardRows {
         if isBelow {
           Text(
             "\(GoalPlan.Refusal.belowBMIRange.words(in: model.unit)) Then choose a new goal weight."
           )
           .foregroundStyle(Theme.Pair.problem.text.color)
+          .cardRow()
         }
         DetailRow(label: "Goal weight", value: plan.goal.text)
         if !isBelow {
@@ -92,19 +94,11 @@ private struct GoalSummary: View {
         LinkRow(
           title: isBelow ? "Choose a new goal weight" : "Change goal or energy",
           action: changeGoal)
-      } header: {
-        ScreenTitle(title: "Goal").textCase(nil)
       }
-      SettingsSection(model: model)
-      Section {
-        DetailRow(label: "Age", value: "\(profile.age.years)")
-        DetailRow(label: "Height", value: profile.height.text)
-        DetailRow(label: "Gender", value: profile.gender.words)
-        DetailRow(label: "Weight now", value: profile.weight.text)
-        DetailRow(label: "Activity", value: profile.activity.words)
-        LinkRow(title: "Change your details", action: changeDetails)
+      SettingsCard(model: model)
+      CardRows {
+        LinkRow(title: "Your details", action: changeDetails)
       }
     }
-    .scrollContentBackground(.hidden)
   }
 }

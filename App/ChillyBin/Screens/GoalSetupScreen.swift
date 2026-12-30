@@ -35,23 +35,23 @@ struct GoalSetupScreen: View {
   private var unit: EnergyUnit { model.unit }
 
   var body: some View {
-    Form {
+    Page {
+      header
       weightSection
       targetSection
-      // Not in a sheet, as the Goal tab behind it has the switch.
-      if back != nil {
-        SettingsSection(model: model)
-      }
       // The first thing to go when larger text needs the room.
       if typeSize < .xxLarge {
         SprigView()
-          .frame(maxWidth: .infinity)
-          .frame(height: 130)
+          .frame(maxWidth: .infinity, minHeight: 100, maxHeight: .infinity, alignment: .bottom)
           .accessibilityHidden(true)
-          .listRowBackground(Color.clear)
+      }
+    } below: {
+      // Under Sprig, so that the goal and Sprig have the screen. Not in a sheet, as the Goal tab
+      // behind it has the switches.
+      if back != nil {
+        SettingsCard(model: model)
       }
     }
-    .scrollContentBackground(.hidden)
     .footer("Save goal", isEnabled: draft.plan != nil && !saving.isRunning, action: save)
     .disabled(saving.isRunning)
     .alert("Daily energy in \(typedUnit.symbol)", isPresented: $isTyping) {
@@ -62,32 +62,35 @@ struct GoalSetupScreen: View {
     }
   }
 
+  private var header: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      if let back {
+        Button("About you", systemImage: "chevron.left", action: back)
+          .font(.body)
+          .foregroundStyle(Theme.Pair.link.text.color)
+          .frame(minHeight: 44)
+      }
+      ScreenTitle(title: "Your goal")
+    }
+  }
+
   private var weightSection: some View {
-    Section {
-      // Said before a first goal is saved.
-      if draft.current == nil {
-        Text("Pregnant, breastfeeding or have a health condition? See your doctor first.")
-          .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      }
-      WheelRow(label: "Goal weight", value: draft.pick.weight?.text ?? "Choose") {
-        isPicking.toggle()
-      }
-      if isPicking {
-        WeightWheels(pick: $draft.pick, restingAt: Int(draft.profile.weight.kilograms))
-      }
-    } header: {
-      VStack(alignment: .leading, spacing: 8) {
-        if let back {
-          Button("About you", systemImage: "chevron.left", action: back)
-            .font(.body)
-            .foregroundStyle(Theme.Pair.link.text.color)
-            .frame(minHeight: 44)
+    VStack(alignment: .leading, spacing: 6) {
+      CardRows {
+        // Said before a first goal is saved.
+        if draft.current == nil {
+          Text("Pregnant, breastfeeding or have a health condition? See your doctor first.")
+            .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+            .cardRow()
         }
-        ScreenTitle(title: "Your goal")
+        WheelRow(label: "Goal weight", value: draft.pick.weight?.text ?? "Choose") {
+          isPicking.toggle()
+        }
+        if isPicking {
+          WeightWheels(pick: $draft.pick, restingAt: Int(draft.profile.weight.kilograms))
+        }
       }
-      .textCase(nil)
-    } footer: {
-      notes {
+      CardNotes {
         if let refusal = draft.refusal, refusal.isAboutWeight {
           Text(refusal.words(in: unit)).foregroundStyle(Theme.Pair.body.text.color)
         } else if let difference = draft.difference {
@@ -98,29 +101,41 @@ struct GoalSetupScreen: View {
   }
 
   private var targetSection: some View {
-    Section {
-      typeSize.rowLayout {
-        figure
-        HStack(spacing: 12) {
-          stepButton("Lower", "minus", -1, isEnabled: draft.canLower)
-          stepButton("Raise", "plus", 1, isEnabled: draft.canRaise)
-        }
+    VStack(alignment: .leading, spacing: 6) {
+      CardNotes {
+        Text(isSuggested ? "Suggested daily energy" : "Daily energy")
       }
-      // Without it a tap anywhere on the row would press every button in it.
-      .buttonStyle(.borderless)
-    } header: {
-      Text(isSuggested ? "Suggested daily energy" : "Daily energy")
-        .font(.subheadline)
-        .foregroundStyle(Theme.Pair.mute.text.color)
-        .textCase(nil)
-    } footer: {
-      notes {
+      CardRows {
+        typeSize.rowLayout {
+          figure
+          stepControl
+        }
+        .cardRow()
+      }
+      CardNotes {
         targetNotes
         if saving.failed {
           Text("That didn't save. Your choices are still here, so try Save goal again.")
             .foregroundStyle(Theme.Pair.body.text.color)
         }
       }
+    }
+  }
+
+  /// Minus and plus in one grey control, as in the mockup. `Stepper` is too short to tap.
+  private var stepControl: some View {
+    HStack(spacing: 0) {
+      stepButton("Lower", "minus", -1, isEnabled: draft.canLower)
+      stepButton("Raise", "plus", 1, isEnabled: draft.canRaise)
+    }
+    // Without it a tap anywhere on the row would press both.
+    .buttonStyle(.plain)
+    .foregroundStyle(Theme.Pair.body.text.color)
+    .background {
+      RoundedRectangle(cornerRadius: 8).fill(Theme.surface.color).padding(.vertical, 5)
+    }
+    .overlay {
+      Rectangle().fill(Theme.Pair.mute.text.color).frame(width: 1).padding(.vertical, 13)
     }
   }
 
@@ -157,7 +172,10 @@ struct GoalSetupScreen: View {
       isMistyped = false
       draft.step(steps, in: unit)
     } label: {
-      Image(systemName: image).frame(width: 44, height: 44).contentShape(.rect)
+      Image(systemName: image)
+        .frame(width: 47, height: 44)
+        .contentShape(.rect)
+        .opacity(isEnabled ? 1 : 0.35)
     }
     .accessibilityLabel(
       "\(verb) daily energy by \(Rules.targetStep(in: unit)) \(unit.name.lowercased())"
@@ -194,13 +212,6 @@ struct GoalSetupScreen: View {
     } else if draft.isGoalMet {
       Text("Nothing is suggested at or past your goal weight. Choose a new one, or set a figure.")
     }
-  }
-
-  /// The text under a card, at the smallest size the app uses, as a footer's own is smaller.
-  private func notes(@ViewBuilder _ content: () -> some View) -> some View {
-    VStack(alignment: .leading, spacing: 8, content: content)
-      .font(.subheadline)
-      .foregroundStyle(Theme.Pair.mute.text.color)
   }
 
   private func save() {

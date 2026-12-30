@@ -26,23 +26,12 @@ extension XCTestCase {
     tab.tap()
   }
 
-  /// Swipes until `element` can be tapped: on down the screen, then back up, a few times each. A
-  /// list builds only the rows near what is in view, so one out of reach may not exist yet.
-  @MainActor
-  func scroll(to element: XCUIElement, in app: XCUIApplication) {
-    _ = element.waitForExistence(timeout: 10)
-    for swipe in 0..<10 where !(element.exists && element.isHittable) {
-      if swipe < 5 { app.swipeUp() } else { app.swipeDown() }
-    }
-    XCTAssertTrue(element.exists && element.isHittable, "out of reach: \(element)")
-  }
-
   @MainActor
   func flip(_ name: String, in app: XCUIApplication) {
     let row = app.switches[name]
     XCTAssertTrue(row.waitForExistence(timeout: 30))
     // A tap on the middle of the row misses the switch at its end.
-    row.switches.firstMatch.tap()
+    row.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
   }
 
   /// Picks every choice on an empty "About you". `weight` turns its wheels to `weightRow`, and

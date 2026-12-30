@@ -33,32 +33,28 @@ struct AboutYouScreen: View {
   }
 
   var body: some View {
-    Form {
-      Section {
-        ageRows
-        heightRows
-        menuRow("Gender", $draft.gender, Gender.allCases, \.words)
-        weightRows
-        menuRow("Activity", $draft.activity, ActivityLevel.allCases, \.words)
-      } header: {
-        ScreenTitle(title: "About you").textCase(nil)
-      } footer: {
-        VStack(alignment: .leading, spacing: 8) {
+    Page {
+      ScreenTitle(title: "About you")
+      VStack(alignment: .leading, spacing: 6) {
+        CardRows {
+          ageRows
+          heightRows
+          menuRow("Gender", $draft.gender, Gender.allCases, \.words)
+          weightRows
+          menuRow("Activity", $draft.activity, ActivityLevel.allCases, \.words)
+        }
+        CardNotes {
           Text("Used to suggest your daily figure.")
-            .foregroundStyle(Theme.Pair.mute.text.color)
           if saving.failed {
             Text("That didn't save. Your choices are still here, so try \(saveTitle) again.")
               .foregroundStyle(Theme.Pair.body.text.color)
           }
         }
-        // The smallest size the app uses, as a footer's own is smaller.
-        .font(.subheadline)
       }
       if isInTab {
-        SettingsSection(model: model)
+        SettingsCard(model: model)
       }
     }
-    .scrollContentBackground(.hidden)
     .footer(saveTitle, isEnabled: draft.profile != nil && !saving.isRunning, action: save)
     .disabled(saving.isRunning)
   }

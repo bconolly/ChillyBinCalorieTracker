@@ -2,30 +2,31 @@ import SwiftUI
 import Tracking
 
 /// The app's two switches. They are on the Goal tab whatever that shows.
-struct SettingsSection: View {
+struct SettingsCard: View {
   let model: GoalModel
   @Environment(AppLockKeeper.self) private var keeper
   @State private var problem: String?
 
   var body: some View {
-    Section {
-      row(
-        "Show energy in kJ",
-        isOn: Binding(
-          get: { @MainActor in model.unit == .kilojoules },
-          set: { @MainActor isOn in save(isOn ? .kilojoules : .calories) }))
-      row(
-        "Require Face ID",
-        isOn: Binding(
-          get: { @MainActor in keeper.lock.isOn },
-          set: { @MainActor isOn in setRequired(isOn) })
-      )
-      .disabled(keeper.isChecking)
-    } footer: {
+    VStack(alignment: .leading, spacing: 6) {
+      CardRows {
+        row(
+          "Show energy in kJ",
+          isOn: Binding(
+            get: { @MainActor in model.unit == .kilojoules },
+            set: { @MainActor isOn in save(isOn ? .kilojoules : .calories) }))
+        row(
+          "Require Face ID",
+          isOn: Binding(
+            get: { @MainActor in keeper.lock.isOn },
+            set: { @MainActor isOn in setRequired(isOn) })
+        )
+        .disabled(keeper.isChecking)
+      }
       if let problem {
-        Text(problem)
-          .font(.subheadline)
-          .foregroundStyle(Theme.Pair.body.text.color)
+        CardNotes {
+          Text(problem).foregroundStyle(Theme.Pair.body.text.color)
+        }
       }
     }
   }
@@ -33,7 +34,7 @@ struct SettingsSection: View {
   private func row(_ title: String, isOn: Binding<Bool>) -> some View {
     Toggle(title, isOn: isOn)
       .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      .frame(minHeight: 44)
+      .cardRow()
   }
 
   private func save(_ unit: EnergyUnit) {
