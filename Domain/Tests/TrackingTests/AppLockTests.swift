@@ -12,12 +12,17 @@ private func after(_ events: [AppLock.Event], from lock: AppLock = AppLock()) ->
 private let locked = after([.read(.success(true))])
 private let unlocked = after([.checked(succeeded: true)], from: locked)
 
-private func left(_ seconds: TimeInterval = 0, toBackground: Bool = true) -> AppLock.Event {
-  .left(at: start + seconds, toBackground: toBackground)
+/// Both clocks run together unless `elapsed` says what really passed.
+private func moment(_ wall: TimeInterval, elapsed: TimeInterval? = nil) -> AppLock.Moment {
+  AppLock.Moment(wall: start + wall, elapsed: .seconds(elapsed ?? max(wall, 0)))
 }
 
-private func returned(_ seconds: TimeInterval) -> AppLock.Event {
-  .returned(at: start + seconds)
+private func left(_ seconds: TimeInterval = 0, toBackground: Bool = true) -> AppLock.Event {
+  .left(at: moment(seconds), toBackground: toBackground)
+}
+
+private func returned(_ seconds: TimeInterval, elapsed: TimeInterval? = nil) -> AppLock.Event {
+  .returned(at: moment(seconds, elapsed: elapsed))
 }
 
 private func randomEvent(_ random: inout SeededGenerator) -> AppLock.Event {
@@ -76,6 +81,30 @@ struct AppLockTests {
     #expect(back.shouldAsk == locks)
   }
 
+  @Test(arguments: [(1.0, 61.0), (0.0, 3600.0), (59.0, 60.001)])
+  func aClockSetBackToJustAfterLeavingStillLocks(wall: TimeInterval, elapsed: TimeInterval) {
+    let back = after([left(), returned(wall, elapsed: elapsed)], from: unlocked)
+    #expect(back.state == .locked)
+  }
+
+  @Test func showsContentsOnlyWithACoverOverThemWhileItCovers() {
+    #expect(!locked.showsContents(coverAttached: true))
+    let relocked = after([left(), returned(61)], from: unlocked)
+    #expect(relocked.showsContents(coverAttached: true))
+    #expect(!relocked.showsContents(coverAttached: false))
+    #expect(unlocked.showsContents(coverAttached: false))
+  }
+
+  @Test func saysWhatMayBeReadAndSwitched() {
+    #expect(AppLock().needsReading)
+    #expect(after([.read(.failure(.cannotRead))]).needsReading)
+    #expect(!locked.needsReading)
+    let off = after([.read(.success(false))])
+    #expect(off.canSwitch(to: true) && !off.canSwitch(to: false))
+    #expect(unlocked.canSwitch(to: false) && !unlocked.canSwitch(to: true))
+    #expect(!locked.canSwitch(to: true) && !locked.canSwitch(to: false))
+  }
+
   @Test func theCheckItselfNeverLocksAgain() {
     let prompt: [AppLock.Event] = [.asked, left(toBackground: false)]
     for end in [
@@ -131,20 +160,22 @@ struct AppLockTests {
   @Test func overAMinuteAwayOrAClockMovedBackwardsLocks() {
     #expect(
       checkProperty { random in
-        let edges = [-0.001, 0, 59.999, 60, 60.001]
-        let away =
-          Bool.random(using: &random)
-          ? edges.randomElement(using: &random)!
-          : Double.random(in: -100_000...100_000, using: &random)
-        let first = Bool.random(using: &random)
-        var events = [left(toBackground: first)]
+        func seconds(from lowest: Double) -> Double {
+          let edges = [lowest, 0, 59.999, 60, 60.001]
+          return Bool.random(using: &random)
+            ? edges.randomElement(using: &random)!
+            : Double.random(in: lowest...100_000, using: &random)
+        }
+        let wall = seconds(from: -100_000)
+        let elapsed = seconds(from: 0)
+        var events = [left(toBackground: .random(using: &random))]
         // Leaving further, which the app is told of after it first left, does not start the count
         // again.
         if Bool.random(using: &random) {
           events.append(left(.random(in: 0...50, using: &random)))
         }
-        events.append(returned(away))
-        let locks = away < 0 || away > 60
+        events.append(returned(wall, elapsed: elapsed))
+        let locks = wall < 0 || wall > 60 || elapsed > 60
         return after(events, from: unlocked).state == (locks ? .locked : .unlocked)
       })
   }

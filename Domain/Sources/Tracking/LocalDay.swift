@@ -4,6 +4,8 @@ import Foundation
 public protocol Clock {
   var now: Date { get }
   var timeZone: TimeZone { get }
+  /// Time since some fixed point, which nobody can set and which runs on while the phone sleeps.
+  var elapsed: Duration { get }
 }
 
 extension Clock {

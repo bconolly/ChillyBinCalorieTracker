@@ -32,10 +32,30 @@ private actor SwitchStore: TrackerStore {
   }
 }
 
-@MainActor private func keeper(_ store: SwitchStore, _ device: ScriptedUnlock) async
-  -> AppLockKeeper
-{
-  let keeper = AppLockKeeper(log: TodayLog(clock: noon) { store }, device: device)
+/// Its first `canCheck` does not answer until released, so that another call can arrive meanwhile.
+private actor SlowUnlock: DeviceUnlock {
+  private(set) var asked = 0
+  private(set) var checks = 0
+  private var held: CheckedContinuation<Void, Never>?
+
+  func canCheck() async -> Bool {
+    asked += 1
+    if asked == 1 { await withCheckedContinuation { held = $0 } }
+    return true
+  }
+
+  func release() { held?.resume() }
+
+  func check() -> Bool {
+    checks += 1
+    return true
+  }
+}
+
+@MainActor private func keeper(
+  _ store: SwitchStore, _ device: any DeviceUnlock, clock: any Clock = noon
+) async -> AppLockKeeper {
+  let keeper = AppLockKeeper(log: TodayLog(clock: clock) { store }, device: device)
   await keeper.read()
   return keeper
 }
@@ -113,6 +133,34 @@ private actor SwitchStore: TrackerStore {
     #expect(await lock.setRequired(false) == nil)
     #expect(lock.lock.state == .locked)
     #expect(await device.checks == 0)
+  }
+
+  @Test(arguments: [false, true])
+  func aSecondCallMadeWhileTheFirstWaitsDoesNotReachTheDevice(switching: Bool) async {
+    let device = SlowUnlock()
+    let lock = await keeper(SwitchStore(.success(!switching)), device)
+    let call = { @MainActor in
+      if switching { _ = await lock.setRequired(true) } else { await lock.unlock() }
+    }
+    let first = Task { await call() }
+    while await device.asked == 0 { await Task.yield() }
+    await call()
+    await device.release()
+    await first.value
+    #expect(await device.checks == 1)
+    #expect(!lock.isChecking)
+  }
+
+  @Test func aClockSetBackWhileAwayStillLocks() async {
+    let clock = MovingClock()
+    let lock = await keeper(SwitchStore(.success(true)), ScriptedUnlock([true]), clock: clock)
+    await lock.ask()
+    lock.left(toBackground: true)
+    // Ten minutes pass, and the clock is put back to a second after the app was left.
+    clock.now += 1
+    clock.elapsed += .seconds(600)
+    lock.returned()
+    #expect(lock.lock.state == .locked)
   }
 
   @Test func timesTimeAwayByTheClock() async {

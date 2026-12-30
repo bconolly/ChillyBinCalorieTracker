@@ -13,7 +13,10 @@ struct LockScreen: View {
         OpenFailure(what: "Your settings couldn't be opened.") { await keeper.read() }
       case .locked:
         face.footer("Unlock", isEnabled: !keeper.isChecking) { Task { await keeper.unlock() } }
-      case .unread, .off, .unlocked:
+      // Plain while the switch is read, so that nothing flashes by when it is off.
+      case .unread:
+        Color.clear
+      case .off, .unlocked:
         face
       }
     }

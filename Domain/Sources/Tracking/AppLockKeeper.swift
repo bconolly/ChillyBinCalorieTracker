@@ -25,7 +25,7 @@ import Observation
 
   /// Does nothing once the switch is known.
   public func read() async {
-    guard lock.state == .unread || lock.state == .unreadable else { return }
+    guard lock.needsReading else { return }
     do throws(StoreError) {
       lock.handle(.read(.success(try await log.requiresUnlock())))
     } catch {
@@ -40,6 +40,9 @@ import Observation
 
   public func unlock() async {
     guard lock.state == .locked, !isChecking else { return }
+    // Before the first wait, so that a second call finds it.
+    isChecking = true
+    defer { isChecking = false }
     // Marked first, so that nothing asks a second time while the phone is being looked at.
     lock.handle(.asked)
     hasNoPasscode = !(await device.canCheck())
@@ -47,7 +50,9 @@ import Observation
   }
 
   public func setRequired(_ isOn: Bool) async -> SwitchProblem? {
-    guard lock.state == (isOn ? .off : .unlocked), !isChecking else { return nil }
+    guard lock.canSwitch(to: isOn), !isChecking else { return nil }
+    isChecking = true
+    defer { isChecking = false }
     guard await device.canCheck() else { return .noPasscode }
     guard await check() else { return nil }
     do {
@@ -60,16 +65,14 @@ import Observation
   }
 
   public func left(toBackground: Bool) {
-    lock.handle(.left(at: log.clock.now, toBackground: toBackground))
+    lock.handle(.left(at: AppLock.Moment(log.clock), toBackground: toBackground))
   }
 
   public func returned() {
-    lock.handle(.returned(at: log.clock.now))
+    lock.handle(.returned(at: AppLock.Moment(log.clock)))
   }
 
   private func check() async -> Bool {
-    isChecking = true
-    defer { isChecking = false }
     lock.handle(.asked)
     let succeeded = await device.check()
     lock.handle(.checked(succeeded: succeeded))

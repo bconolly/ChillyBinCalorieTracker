@@ -185,8 +185,9 @@ struct TypedMealTests {
   }
 }
 
-private final class MovingClock: Clock {
+final class MovingClock: Clock {
   var now = noon.now
+  var elapsed = Duration.zero
   let timeZone = noon.timeZone
 }
 

@@ -7,15 +7,16 @@ struct LockGate<Content: View>: View {
   let keeper: AppLockKeeper
   let cover: LockCover
   @ViewBuilder let content: Content
+  @State private var isCoverAttached = false
 
   var body: some View {
     ZStack {
       Theme.surface.color.ignoresSafeArea()
-      if keeper.lock.hasBeenOpen {
+      if keeper.lock.showsContents(coverAttached: isCoverAttached) {
         content
       }
     }
-    .background(CoverAnchor(cover: cover))
+    .background(CoverAnchor(cover: cover) { isCoverAttached = true })
     // Read here and not at launch, as iOS may start the app while the phone is locked.
     .task { await keeper.read() }
   }
@@ -40,7 +41,10 @@ struct LockGate<Content: View>: View {
   }
 
   func attach(to scene: UIWindowScene) {
-    guard window == nil else { return }
+    guard window?.windowScene !== scene else { return }
+    // iOS can drop a scene and make another in the same run. The old window covers neither.
+    window?.isHidden = true
+    window?.rootViewController = nil
     let new = UIWindow(windowScene: scene)
     // Above alerts. The keyboard is higher still, so it is put away instead.
     new.windowLevel = .alert + 1
@@ -97,9 +101,10 @@ struct LockGate<Content: View>: View {
 /// Finds the scene for the cover, which SwiftUI does not hand out.
 private struct CoverAnchor: UIViewRepresentable {
   let cover: LockCover
+  let onAttach: @MainActor () -> Void
 
   func makeUIView(context: Context) -> AnchorView {
-    AnchorView(cover: cover)
+    AnchorView(cover: cover, onAttach: onAttach)
   }
 
   func updateUIView(_ view: AnchorView, context: Context) {}
@@ -107,9 +112,11 @@ private struct CoverAnchor: UIViewRepresentable {
 
 private final class AnchorView: UIView {
   private let cover: LockCover
+  private let onAttach: @MainActor () -> Void
 
-  init(cover: LockCover) {
+  init(cover: LockCover, onAttach: @escaping @MainActor () -> Void) {
     self.cover = cover
+    self.onAttach = onAttach
     super.init(frame: .zero)
   }
 
@@ -119,6 +126,9 @@ private final class AnchorView: UIView {
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
-    if let scene = window?.windowScene { cover.attach(to: scene) }
+    guard let scene = window?.windowScene else { return }
+    cover.attach(to: scene)
+    // Later, as this can run while a screen is being drawn, when its state may not be changed.
+    Task { onAttach() }
   }
 }
