@@ -1,0 +1,24 @@
+name: App tests
+# Started by hand. On this runner the tests can pass their time limit with no test failing, which
+# would leave the default branch red. They run on the owner's Mac instead.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build and test the app
+        run: bash scripts/app-test.sh
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: proof
+          path: dist/proof
+          if-no-files-found: ignore
