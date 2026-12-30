@@ -18,6 +18,9 @@ public struct TrackerData: Hashable, Sendable {
   /// How far Sprig has grown. A failure means it cannot be told, never that there is none.
   public let growth: Result<Growth, StoreError>
 
+  /// Every weigh-in, oldest first.
+  public let weighIns: Result<[WeighIn], StoreError>
+
   /// An entry for each saved meal that cannot be read: its date, or nil when that cannot be
   /// told. The rows are left where they are.
   public let unreadableMeals: [LocalDay?]
@@ -26,12 +29,20 @@ public struct TrackerData: Hashable, Sendable {
     meals: [Meal] = [], profile: Result<SavedProfile?, StoreError> = .success(nil),
     goal: Result<Goal, StoreError> = .success(.notSet),
     unit: Result<EnergyUnit, StoreError> = .success(.calories),
-    growth: Result<Growth, StoreError> = .success(Growth()), unreadableMeals: [LocalDay?] = []
+    growth: Result<Growth, StoreError> = .success(Growth()),
+    weighIns: Result<[WeighIn], StoreError> = .success([]), unreadableMeals: [LocalDay?] = []
   ) {
     self.profile = profile
     self.goal = goal
     self.unit = unit
     self.growth = growth
+    // The weight and day settle ones of the same instant, so that every store gives one order.
+    self.weighIns = weighIns.map {
+      $0.sorted {
+        ($0.at, $0.weight.kilograms, DayRecord.key(of: $0.day))
+          < ($1.at, $1.weight.kilograms, DayRecord.key(of: $1.day))
+      }
+    }
     self.unreadableMeals = unreadableMeals.sorted {
       ($0.map(DayRecord.key) ?? 0) < ($1.map(DayRecord.key) ?? 0)
     }
@@ -150,6 +161,11 @@ public enum TrackerChange: Hashable, Sendable {
   /// Writes a move of the open goal, closing it when another takes over. Refused as unreadable
   /// if the saved goals cannot be read, so that they are not written over.
   case saveGoal(Goal.Change)
+  /// Keeps the weigh-in, makes it the weight in the saved details, moves the open goal on and
+  /// earns its milestones. The move is worked out from what is held when it is saved, so that no
+  /// quarter counts twice. Refused as `notFound` with no details saved, and as unreadable if the
+  /// details or the goals cannot be read.
+  case recordWeight(WeighIn)
   /// Takes the place of the saved unit, even one that cannot be read, as a display preference
   /// holds nothing to keep.
   case saveUnit(EnergyUnit)
@@ -167,7 +183,7 @@ public enum TrackerChange: Hashable, Sendable {
   /// Whether `DayLedger.after` may move growth or a day for it.
   public var movesGrowth: Bool {
     switch self {
-    case .logDay, .noteTarget, .closeDays: true
+    case .recordWeight, .logDay, .noteTarget, .closeDays: true
     default: false
     }
   }

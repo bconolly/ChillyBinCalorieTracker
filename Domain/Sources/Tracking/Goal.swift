@@ -137,6 +137,15 @@ public enum Goal: Hashable, Sendable {
     return plan
   }
 
+  /// How many quarters of the way have counted, the fourth being the goal reached.
+  var quartersPassed: Int {
+    switch self {
+    case .active(_, let quarters): quarters
+    case .reached: 4
+    case .notSet, .replaced: 0
+    }
+  }
+
   /// The one way a goal changes. Nil when nothing changes: a move that is not listed, or a save
   /// with nothing new in it.
   public func after(_ event: Event) -> Change? {

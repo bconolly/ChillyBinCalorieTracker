@@ -9,13 +9,14 @@ public actor InMemoryTrackerStore: TrackerStore {
   private var unit = EnergyUnit.calories
   private var isLocking = false
   private var ledger = DayLedger()
+  private var weighIns: [WeighIn] = []
 
   public init() {}
 
   public func read() -> TrackerData {
     TrackerData(
       meals: meals, profile: .success(profile), goal: .success(goal), unit: .success(unit),
-      growth: .success(ledger.growth))
+      growth: .success(ledger.growth), weighIns: .success(weighIns))
   }
 
   public func requiresUnlock() -> Bool { isLocking }
@@ -26,6 +27,7 @@ public actor InMemoryTrackerStore: TrackerStore {
     var open = goal
     var shown = unit
     var locks = isLocking
+    var weighed = weighIns
     for change in changes {
       switch change {
       case .addMeal(let meal):
@@ -39,6 +41,11 @@ public actor InMemoryTrackerStore: TrackerStore {
         details = new
       case .saveGoal(let change):
         open = change.open
+      case .recordWeight(let weighIn):
+        guard let old = details else { throw .notFound }
+        details = old.weighed(weighIn)
+        open = open.after(.weighIn(weighIn.weight))?.open ?? open
+        weighed.append(weighIn)
       case .saveUnit(let new):
         shown = new
       case .saveRequiresUnlock(let new):
@@ -54,6 +61,7 @@ public actor InMemoryTrackerStore: TrackerStore {
     goal = open
     unit = shown
     isLocking = locks
+    weighIns = weighed
   }
 
   private static func index(of id: UUID, in meals: [Meal]) throws(StoreError) -> Int {

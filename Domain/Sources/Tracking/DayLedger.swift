@@ -82,6 +82,14 @@ public struct DayLedger: Hashable, Sendable {
       case .changeMeal(let meal): meals = meals.map { $0.id == meal.id ? meal : $0 }
       case .deleteMeal(let id): meals.removeAll { $0.id == id }
       case .saveGoal(let move): goal = .success(move.open)
+      case .recordWeight(let weighIn):
+        guard case .success(let open) = goal, let move = open.after(.weighIn(weighIn.weight))
+        else { break }
+        // Each is earned once, as a goal's count of quarters only goes up.
+        for _ in open.quartersPassed..<move.goal.quartersPassed {
+          ledger.growth = ledger.growth.after(.milestone)
+        }
+        goal = .success(move.open)
       case .logDay(let date):
         // Meals saved without a record of the date earn nothing in hindsight.
         let hasMeals =

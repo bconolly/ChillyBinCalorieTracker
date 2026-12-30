@@ -19,10 +19,11 @@ public func checkTrackerStoreContract(
   var unit = EnergyUnit.calories
   var requiresUnlock = false
   var ledger = DayLedger()
+  var weighIns: [WeighIn] = []
   func holding() -> TrackerData {
     TrackerData(
       meals: saved, profile: .success(details), goal: .success(goal), unit: .success(unit),
-      growth: .success(ledger.growth))
+      growth: .success(ledger.growth), weighIns: .success(weighIns))
   }
   for index in 0...sets {
     // The first pass saves nothing, to see that an empty store reads as empty.
@@ -41,6 +42,16 @@ public func checkTrackerStoreContract(
       guard let change = moved.after(randomGoalEvent(&random, on: moved)) else { continue }
       changes.append(.saveGoal(change))
       moved = change.open
+    }
+    // Once there are details, some sets record weights, now and then more than once.
+    var weighed: [WeighIn] = []
+    var latest = given ?? details
+    for _ in 0..<(latest == nil ? 0 : [0, 0, 1, 2].randomElement(using: &random) ?? 0) {
+      let new = randomWeighIn(&random, on: moved)
+      changes.append(.recordWeight(new))
+      weighed.append(new)
+      latest = latest?.weighed(new)
+      moved = moved.after(.weighIn(new.weight))?.open ?? moved
     }
     // Some sets change the unit, now and then more than once.
     var shown = unit
@@ -68,7 +79,8 @@ public func checkTrackerStoreContract(
     if expected == nil {
       ledger = ledger.after(changes, on: holding())
       saved = meals
-      details = given ?? details
+      details = latest
+      weighIns += weighed
       goal = moved
       unit = shown
       requiresUnlock = locks
@@ -97,6 +109,19 @@ private func addDayChanges(
       }
     changes.insert(change, at: Int.random(in: 0...changes.count, using: &random))
   }
+}
+
+/// Often the goal weight or part of the way there, so that quarters are passed.
+private func randomWeighIn(_ random: inout SeededGenerator, on goal: Goal) -> WeighIn {
+  var weight = randomPickedWeight(&random)
+  if let plan = goal.activePlan, Bool.random(using: &random) {
+    let way = Double.random(in: 0...1, using: &random)
+    let start = plan.start.kilograms
+    weight = Weight(kilograms: start + (plan.goal.kilograms - start) * way)!
+  }
+  // Few instants, so that some weigh-ins share one.
+  let at = Date(timeIntervalSince1970: Double(Int.random(in: 0...50, using: &random)) * 1000.1)
+  return WeighIn(weight: weight, at: at, day: randomDay(&random))
 }
 
 /// A new goal, a new target for the open one, or a weigh-in that may end it.

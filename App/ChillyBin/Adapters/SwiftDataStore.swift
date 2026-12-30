@@ -67,8 +67,14 @@ actor SwiftDataStore: TrackerStore {
     } catch {
       growth = .failure(error)
     }
+    let weighIns: Result<[WeighIn], StoreError>
+    do {
+      weighIns = .success(try Self.savedWeighIns(in: context))
+    } catch {
+      weighIns = .failure(error)
+    }
     return TrackerData(
-      meals: meals, profile: profile, goal: goal, unit: unit, growth: growth,
+      meals: meals, profile: profile, goal: goal, unit: unit, growth: growth, weighIns: weighIns,
       unreadableMeals: unreadable)
   }
 
@@ -120,6 +126,12 @@ actor SwiftDataStore: TrackerStore {
           isReplacingProfile = true
         case .saveGoal(let move):
           moves.append(move)
+        case .recordWeight(let weighIn):
+          let next = try Self.record(weighIn, after: profile, moves, in: context)
+          profile = next.profile
+          if let move = next.move {
+            moves.append(move)
+          }
         case .saveUnit(let new):
           unit = new
         case .saveRequiresUnlock(let new):
@@ -154,6 +166,25 @@ actor SwiftDataStore: TrackerStore {
     } catch {
       throw .cannotSave
     }
+  }
+
+  /// Puts in the weigh-in, and gives the details and the goal's move that follow it from what
+  /// the set has so far. The save that writes them writes the row too.
+  private static func record(
+    _ weighIn: WeighIn, after profile: SavedProfile?, _ moves: [Goal.Change],
+    in context: ModelContext
+  ) throws(StoreError) -> (profile: SavedProfile, move: Goal.Change?) {
+    var details = profile
+    if details == nil {
+      details = try savedProfile(in: context)?.value
+    }
+    guard let details else { throw .notFound }
+    var open = moves.last?.open
+    if open == nil {
+      open = try openGoal(in: context)?.value
+    }
+    context.insert(StoredWeighIn(WeighInRecord(weighIn)))
+    return (details.weighed(weighIn), open?.after(.weighIn(weighIn.weight)))
   }
 
   /// Saves what the changes earn, in the same save as them. Growth or a day that cannot be read
@@ -195,6 +226,15 @@ actor SwiftDataStore: TrackerStore {
     let points = try every(StoredGrowth.self, in: context).map(\.points)
     guard let growth = Growth(saved: points) else { throw .unreadableData }
     return growth
+  }
+
+  private static func savedWeighIns(in context: ModelContext) throws(StoreError) -> [WeighIn] {
+    var weighIns: [WeighIn] = []
+    for row in try every(StoredWeighIn.self, in: context) {
+      guard let record = row.record else { throw .unreadableData }
+      weighIns.append(try record.checked())
+    }
+    return weighIns
   }
 
   /// The saved rows of one kind, or those of it that are `wanted`, and how many there are. A row
@@ -450,8 +490,8 @@ extension SwiftDataStore {
     }
   }
 
-  /// Adds Sprig's growth and what each date has earned, and lets meals and the details be missing
-  /// values, so that such a row is still fetched and says what it can. It may be changed only until a build
+  /// Adds Sprig's growth, what each date has earned and the weigh-ins, and lets meals and the
+  /// details be missing values, so that such a row is still fetched and says what it can. It may be changed only until a build
   /// holds real meals, like the version before it. Every column it defines is optional, so that a
   /// row with one missing is still fetched.
   enum SchemaV3: VersionedSchema {
@@ -459,7 +499,7 @@ extension SwiftDataStore {
     static var models: [any PersistentModel.Type] {
       [
         StoredMeal.self, StoredProfile.self, StoredGoal.self, StoredUnit.self, StoredLock.self,
-        StoredDay.self, StoredGrowth.self,
+        StoredDay.self, StoredGrowth.self, StoredWeighIn.self,
       ]
     }
 
@@ -520,6 +560,23 @@ extension SwiftDataStore {
       }
     }
 
+    /// A row for each weigh-in. All are kept.
+    @Model final class StoredWeighIn {
+      var kilograms: Double?
+      var year: Int?
+      var month: Int?
+      var day: Int?
+      var loggedAt: Date?
+
+      init(_ record: WeighInRecord) {
+        kilograms = record.kilograms
+        year = record.year
+        month = record.month
+        day = record.day
+        loggedAt = record.at
+      }
+    }
+
     /// Sprig's growth points. Never more than one row.
     @Model final class StoredGrowth {
       var points: Int?
@@ -532,6 +589,7 @@ extension SwiftDataStore {
 
   typealias StoredDay = SchemaV3.StoredDay
   typealias StoredGrowth = SchemaV3.StoredGrowth
+  typealias StoredWeighIn = SchemaV3.StoredWeighIn
   typealias StoredMeal = SchemaV3.StoredMeal
   typealias StoredProfile = SchemaV3.StoredProfile
   typealias StoredGoal = SchemaV2.StoredGoal
@@ -562,6 +620,14 @@ extension SwiftDataStore.StoredLock: SettingRow {}
 extension SwiftDataStore.StoredDay {
   var record: DayRecord {
     DayRecord(date: date, state: state, targetKilojoules: targetKilojoules)
+  }
+}
+
+extension SwiftDataStore.StoredWeighIn {
+  /// Nil when a value is missing.
+  var record: WeighInRecord? {
+    guard let kilograms, let year, let month, let day, let loggedAt else { return nil }
+    return WeighInRecord(kilograms: kilograms, year: year, month: month, day: day, at: loggedAt)
   }
 }
 

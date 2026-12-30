@@ -114,6 +114,18 @@ extension TrackerData {
     try await opened().commit([.saveProfile(saved)])
   }
 
+  /// Keeps the weight as the weight now and moves the goal on. Refused like
+  /// `TrackerChange.recordWeight`.
+  public func record(_ weight: Weight) async throws(StoreError) -> WeighInResult {
+    let held = try await read()
+    let now = clock.now
+    let weighIn = WeighIn(weight: weight, at: now, day: LocalDay(now, in: clock.timeZone))
+    // A goal that is reached takes the target off the day.
+    let changes: [TrackerChange] = [.recordWeight(weighIn), .noteTarget(weighIn.day)]
+    try await opened().commit(changes)
+    return WeighInResult(of: weighIn, saved: changes, over: held)
+  }
+
   private func read() async throws(StoreError) -> TrackerData {
     try await opened().read()
   }
