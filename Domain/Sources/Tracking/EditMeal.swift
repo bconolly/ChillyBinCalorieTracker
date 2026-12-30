@@ -22,3 +22,11 @@ public struct EditMeal: Sendable {
     }
   }
 }
+
+extension Meal? {
+  /// For the open meal: closes it only if it is `meal`, so that one screen finishing late does
+  /// not close another's.
+  public mutating func close(_ meal: Meal) {
+    if self?.id == meal.id { self = nil }
+  }
+}

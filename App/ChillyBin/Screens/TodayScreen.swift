@@ -17,7 +17,7 @@ struct TodayScreen: View {
         .navigationTitle("Today")
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $editing) { meal in
-          EditMealScreen(model: model, meal: meal) { editing = nil }
+          EditMealScreen(model: model, meal: meal) { editing.close(meal) }
         }
     }
   }
@@ -129,7 +129,10 @@ struct TodayScreen: View {
       editing = meal
     } label: {
       HStack(spacing: 10) {
-        Text(meal.name).frame(maxWidth: .infinity, alignment: .leading)
+        // A button centres lines that wrap unless told otherwise.
+        Text(meal.name)
+          .multilineTextAlignment(.leading)
+          .frame(maxWidth: .infinity, alignment: .leading)
         Text(meal.energy.text(in: unit))
       }
       .foregroundStyle(Theme.Pair.bodyOnCard.text.color)

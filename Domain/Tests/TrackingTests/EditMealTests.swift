@@ -7,10 +7,12 @@ private let noon = FixedClock(
   now: instant("2026-12-29T01:00:00Z"), timeZone: zone("Australia/Sydney"))
 
 /// Shown as 239 Cal, which typed back in would be 1,000 kJ.
-private func soup(kilojoules: Int = 1002, on day: LocalDay = noon.today) throws -> Meal {
+private func soup(
+  kilojoules: Int = 1002, on day: LocalDay = noon.today, secondsAgo: Int = 0
+) throws -> Meal {
   try Meal(
     id: UUID(), name: "Soup", energy: #require(Energy(kilojoules: kilojoules)), day: day,
-    loggedAt: noon.now)
+    loggedAt: noon.now - Double(secondsAgo))
 }
 
 struct EditMealTests {
@@ -54,6 +56,17 @@ struct EditMealTests {
     #expect(throws: TypedMeal.Problems(name: .noName, energy: .notAllowed)) { try form.changed() }
   }
 
+  /// A save or delete can finish after its screen was left and another meal's opened.
+  @Test func closingAMealLeavesAnotherMealsScreenOpen() throws {
+    let (mine, other) = try (soup(), soup())
+    var open: Meal? = other
+    open.close(mine)
+    #expect(open == other)
+    open = mine
+    open.close(mine)
+    #expect(open == nil)
+  }
+
   /// Also that the total always equals what is left, whatever is changed or deleted, again and
   /// again.
   @Test @MainActor func onlyTheChosenMealChanges() async throws {
@@ -62,7 +75,8 @@ struct EditMealTests {
       let meals = try (0..<Int.random(in: 1...6, using: &random)).map { _ in
         try soup(
           kilojoules: .random(in: 0...5000, using: &random),
-          on: days.randomElement(using: &random)!)
+          on: days.randomElement(using: &random)!, secondsAgo: .random(in: 1...5000, using: &random)
+        )
       }
       let store = InMemoryTrackerStore()
       try await store.commit(meals.map(TrackerChange.addMeal))
@@ -78,10 +92,14 @@ struct EditMealTests {
         } else {
           var form = EditMeal(old, unit: EnergyUnit.allCases.randomElement(using: &random)!)
           if Bool.random(using: &random) { form.typed.name = "Stew" }
-          if Bool.random(using: &random) {
+          let isRetyped = Bool.random(using: &random)
+          if isRetyped {
             form.typed.energy = String(Int.random(in: 0...3000, using: &random))
           }
           let new = try form.changed()
+          guard new.day == old.day, new.loggedAt == old.loggedAt,
+            isRetyped || new.energy == old.energy
+          else { return false }
           try await log.change(old, to: new)
           if left[old.id] != nil { left[old.id] = new }
         }

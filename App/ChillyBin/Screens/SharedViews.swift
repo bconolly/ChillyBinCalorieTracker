@@ -89,6 +89,7 @@ struct LinkRow: View {
     Button(action: action) {
       Text(title)
         .foregroundStyle(Theme.Pair.linkOnCard.text.color)
+        .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
         .contentShape(.rect)
     }
