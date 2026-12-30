@@ -9,7 +9,7 @@ private let noon = FixedClock(
 private func typed(_ name: String, _ calories: String) -> TypedMeal {
   var typed = TypedMeal()
   typed.name = name
-  typed.calories = calories
+  typed.energy = calories
   return typed
 }
 
@@ -45,7 +45,7 @@ struct TypedMealTests {
     #expect(meal.loggedAt == noon.now)
   }
 
-  private typealias Case = (String, String, Meal.Refusal?, TypedMeal.CaloriesProblem?)
+  private typealias Case = (String, String, Meal.Refusal?, TypedMeal.EnergyProblem?)
 
   @Test(
     arguments: [
@@ -57,9 +57,9 @@ struct TypedMealTests {
       (String(repeating: "a", count: 41), "lots", .nameTooLong, .notAllowed),
     ] as [Case])
   func saysWhatIsWrongWithEachField(
-    name: String, calories: String, refusal: Meal.Refusal?, problem: TypedMeal.CaloriesProblem?
+    name: String, calories: String, refusal: Meal.Refusal?, problem: TypedMeal.EnergyProblem?
   ) {
-    #expect(throws: TypedMeal.Problems(name: refusal, calories: problem)) {
+    #expect(throws: TypedMeal.Problems(name: refusal, energy: problem)) {
       try typed(name, calories).meal(clock: noon)
     }
   }
@@ -100,7 +100,7 @@ struct TypedMealTests {
           let meal = try form.meal(clock: noon)
           return meal.id == form.id && meal.energy <= .mostPerMeal && !meal.name.isEmpty
         } catch {
-          return error.name != nil || error.calories != nil
+          return error.name != nil || error.energy != nil
         }
       })
   }

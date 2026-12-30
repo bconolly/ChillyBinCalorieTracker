@@ -50,7 +50,7 @@ struct GoalSetupScreen: View {
       TextField("Cal", text: $typed).keyboardType(.numberPad)
       Button("Cancel", role: .cancel) {}
       // Left empty, the target stays as it was.
-      Button("OK") { isMistyped = !typed.isEmpty && !draft.type(typed) }
+      Button("OK") { isMistyped = !typed.isEmpty && !draft.type(typed, in: .calories) }
     }
   }
 
@@ -117,7 +117,7 @@ struct GoalSetupScreen: View {
   }
 
   private var figure: some View {
-    let value = draft.target.map { "\($0.caloriesText) Cal" }
+    let value = draft.target.map { "\($0.figureText(in: .calories)) Cal" }
     return Button {
       typed = ""
       isTyping = true
@@ -144,18 +144,18 @@ struct GoalSetupScreen: View {
   {
     Button {
       isMistyped = false
-      draft.step(steps)
+      draft.step(steps, in: .calories)
     } label: {
       Image(systemName: image).frame(width: 44, height: 44).contentShape(.rect)
     }
-    .accessibilityLabel("\(verb) daily energy by \(GoalDraft.step) Cal")
+    .accessibilityLabel("\(verb) daily energy by \(Rules.targetStep(in: .calories)) Cal")
     .disabled(!isEnabled)
   }
 
   @ViewBuilder private var targetNotes: some View {
-    let lowest = Rules.lowestTarget.caloriesText
+    let lowest = Rules.lowestTarget.figureText(in: .calories)
     if isMistyped {
-      Text("Use a whole number from \(lowest) to \(Rules.highestTarget.caloriesText).")
+      Text("Use a whole number from \(lowest) to \(Rules.highestTarget.figureText(in: .calories)).")
         .foregroundStyle(Theme.Pair.body.text.color)
     }
     if let refusal = draft.refusal, !refusal.isAboutWeight {
@@ -173,7 +173,7 @@ struct GoalSetupScreen: View {
       Text("A suggestion from a published formula, not medical advice. Change it if you like.")
     } else if let suggestion = draft.suggestion {
       Text(
-        "The suggestion is \(suggestion.target.caloriesText) Cal, from a published formula. "
+        "The suggestion is \(suggestion.target.figureText(in: .calories)) Cal, from a published formula. "
           + "It is not medical advice.")
     } else if draft.profile.gender == .preferNotToSay {
       Text("No figure is suggested without a gender. Type one of at least \(lowest) Cal.")
@@ -214,8 +214,8 @@ extension GoalPlan.Refusal {
     case .belowBMIRange:
       "The app can't set this goal weight for your height. Please talk to a doctor."
     case .targetTooLow:
-      "The lowest daily energy the app can save is \(Rules.lowestTarget.caloriesText) Cal."
-    case .targetTooHigh: "Use \(Rules.highestTarget.caloriesText) Cal or less."
+      "The lowest daily energy the app can save is \(Rules.lowestTarget.figureText(in: .calories)) Cal."
+    case .targetTooHigh: "Use \(Rules.highestTarget.figureText(in: .calories)) Cal or less."
     }
   }
 }

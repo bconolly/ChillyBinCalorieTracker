@@ -38,7 +38,7 @@ struct TypeMealScreen: View {
         VStack(spacing: 0) {
           row("Name", $typed.name, .name, problems?.name.map(Self.words))
           Divider().overlay(Theme.line.color)
-          row("Calories", $typed.calories, .calories, problems?.calories.map(Self.words))
+          row("Calories", $typed.energy, .calories, problems?.energy.map(Self.words))
         }
         .padding(.leading, 16)
         .card()
@@ -95,7 +95,7 @@ struct TypeMealScreen: View {
       problems = nil
     } catch {
       problems = error
-      let said = [error.name.map(Self.words), error.calories.map(Self.words)]
+      let said = [error.name.map(Self.words), error.energy.map(Self.words)]
       AccessibilityNotification.Announcement(said.compactMap { $0 }.joined(separator: " ")).post()
       return
     }
@@ -115,10 +115,11 @@ struct TypeMealScreen: View {
     }
   }
 
-  nonisolated private static func words(_ problem: TypedMeal.CaloriesProblem) -> String {
+  nonisolated private static func words(_ problem: TypedMeal.EnergyProblem) -> String {
     switch problem {
     case .missing: "Enter the calories."
-    case .notAllowed: "Use a whole number from 0 to \(Energy.mostPerMeal.caloriesText)."
+    case .notAllowed:
+      "Use a whole number from 0 to \(Energy.mostPerMeal.figureText(in: .calories))."
     }
   }
 }

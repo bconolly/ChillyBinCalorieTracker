@@ -49,10 +49,10 @@ struct EnergyTests {
   }
 
   @Test func showsWholeCalGroupedByCommas() {
-    #expect(Energy.zero.caloriesText == "0")
-    #expect(Energy(calories: 999)?.caloriesText == "999")
-    #expect(Energy(calories: 1240)?.caloriesText == "1,240")
-    #expect(Energy(calories: 1_005_000)?.caloriesText == "1,005,000")
+    #expect(Energy.zero.figureText(in: .calories) == "0")
+    #expect(Energy(calories: 999)?.figureText(in: .calories) == "999")
+    #expect(Energy(calories: 1240)?.figureText(in: .calories) == "1,240")
+    #expect(Energy(calories: 1_005_000)?.figureText(in: .calories) == "1,005,000")
   }
 
   @Test func addingNeverOverflows() throws {
@@ -78,7 +78,7 @@ struct TypedEnergyTests {
     ("1\u{A0}250", 1250), ("1\u{202F}250", 1250), ("20,000", 20_000), ("250\n", 250),
   ])
   func reads(text: String, calories: Int) {
-    #expect(Energy(typedCalories: text)?.calories == calories)
+    #expect(Energy(typed: text, in: .calories)?.calories == calories)
   }
 
   @Test(arguments: [
@@ -89,7 +89,7 @@ struct TypedEnergyTests {
     "20001", "99999999999999999999999999", "1,000,000,000,000,000,000,000",
   ])
   func refuses(text: String) {
-    #expect(Energy(typedCalories: text) == nil)
+    #expect(Energy(typed: text, in: .calories) == nil)
   }
 
   @Test func neverCrashesOnAnyText() {
@@ -105,7 +105,7 @@ struct TypedEnergyTests {
             text.unicodeScalars.append(scalar)
           }
         }
-        guard let read = Energy(typedCalories: text) else { return true }
+        guard let read = Energy(typed: text, in: .calories) else { return true }
         return (0...Energy.mostPerMeal.kilojoules).contains(read.kilojoules)
       })
   }
@@ -114,9 +114,9 @@ struct TypedEnergyTests {
     #expect(
       checkProperty { random in
         let calories = Int.random(in: 0...Energy.mostPerMeal.calories, using: &random)
-        let shown = Energy(calories: calories)!.caloriesText
-        return Energy(typedCalories: shown)?.calories == calories
-          && Energy(typedCalories: String(calories))?.calories == calories
+        let shown = Energy(calories: calories)!.figureText(in: .calories)
+        return Energy(typed: shown, in: .calories)?.calories == calories
+          && Energy(typed: String(calories), in: .calories)?.calories == calories
       })
   }
 }

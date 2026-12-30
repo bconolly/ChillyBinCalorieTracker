@@ -60,13 +60,13 @@ struct TodayScreen: View {
   }
 
   private func total(_ total: Energy) -> some View {
-    let number = Text(total.caloriesText).font(.largeTitle.bold())
+    let number = Text(total.figureText(in: .calories)).font(.largeTitle.bold())
     return Text("\(number) Cal")
       .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
       .padding(.horizontal, 16)
       .padding(.vertical, 12)
       .card()
-      .accessibilityLabel("Total today, \(total.caloriesText) Cal")
+      .accessibilityLabel("Total today, \(total.figureText(in: .calories)) Cal")
       .accessibilityIdentifier("total")
   }
 
@@ -91,14 +91,14 @@ struct TodayScreen: View {
   private func row(_ meal: Meal) -> some View {
     HStack(spacing: 10) {
       Text(meal.name).frame(maxWidth: .infinity, alignment: .leading)
-      Text("\(meal.energy.caloriesText) Cal")
+      Text("\(meal.energy.figureText(in: .calories)) Cal")
     }
     .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
     .padding(.trailing, 16)
     .padding(.vertical, 4)
     .frame(minHeight: 52)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(meal.name), \(meal.energy.caloriesText) Cal")
+    .accessibilityLabel("\(meal.name), \(meal.energy.figureText(in: .calories)) Cal")
     .accessibilityIdentifier("meal")
   }
 }

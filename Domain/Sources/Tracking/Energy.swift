@@ -1,3 +1,20 @@
+/// The unit energy is shown and typed in. What is stored is the same in both.
+public enum EnergyUnit: String, CaseIterable, Sendable {
+  /// Saved by these names, so they stay as they are.
+  case calories = "Cal"
+  case kilojoules = "kJ"
+
+  public var symbol: String { rawValue }
+
+  /// In full, for a label or to be read out.
+  public var name: String {
+    switch self {
+    case .calories: "Calories"
+    case .kilojoules: "Kilojoules"
+    }
+  }
+}
+
 /// An amount of food energy, held as whole kJ and never negative.
 public struct Energy: Hashable, Comparable, Sendable {
   public let kilojoules: Int
@@ -26,22 +43,23 @@ public struct Energy: Hashable, Comparable, Sendable {
     self.init(whole: (joules + 500) / 1000)
   }
 
-  /// Reads Cal as typed. Only whole numbers, with a comma or space optionally before the last three
-  /// digits; anything that could mean two things is refused. No meal reaches a million, so one
-  /// such mark is enough.
-  public init?(typedCalories text: String) {
+  /// Reads a figure as typed in `unit`. Only whole numbers, with a comma or space optionally
+  /// before the last three digits; anything that could mean two things is refused. No meal
+  /// reaches a million in either unit, so one such mark is enough.
+  public init?(typed text: String, in unit: EnergyUnit) {
+    let most = Self.mostPerMeal.figure(in: unit)
     let trimmed = text.unicodeScalars.drop(while: \.properties.isWhitespace)
       .reversed().drop(while: \.properties.isWhitespace).reversed()
-    var calories = 0
+    var figure = 0
     var digits = 0
     var isGrouped = false
     for scalar in trimmed {
       switch scalar {
       case "0"..."9":
-        calories = calories * 10 + Int(scalar.value - 48)
+        figure = figure * 10 + Int(scalar.value - 48)
         digits += 1
         // Stopping here also means a long run of digits cannot overflow.
-        guard calories <= Self.mostCaloriesPerMeal else { return nil }
+        guard figure <= most else { return nil }
       case ",", " ", "\u{A0}", "\u{202F}":
         guard !isGrouped, digits > 0, trimmed.first != "0" else { return nil }
         isGrouped = true
@@ -51,7 +69,10 @@ public struct Energy: Hashable, Comparable, Sendable {
       }
     }
     guard digits > 0, !isGrouped || digits == 3 else { return nil }
-    self.init(calories: calories)
+    switch unit {
+    case .calories: self.init(calories: figure)
+    case .kilojoules: self.init(kilojoules: figure)
+    }
   }
 
   /// Whole Cal, halves rounded up. Split so that no amount overflows.
@@ -60,13 +81,31 @@ public struct Energy: Hashable, Comparable, Sendable {
     return whole * 1000 + (rest * 1000 + Self.joulesPerCalorie / 2) / Self.joulesPerCalorie
   }
 
-  /// Whole Cal with a comma between thousands, whatever the phone's region.
-  public var caloriesText: String {
-    var text = String(calories)
+  /// The whole number shown for this energy in `unit`.
+  public func figure(in unit: EnergyUnit) -> Int {
+    switch unit {
+    case .calories: calories
+    case .kilojoules: kilojoules
+    }
+  }
+
+  /// With a comma between thousands, whatever the phone's region.
+  public func figureText(in unit: EnergyUnit) -> String {
+    var text = String(figure(in: unit))
     for offset in stride(from: text.count - 3, to: 0, by: -3) {
       text.insert(",", at: text.index(text.startIndex, offsetBy: offset))
     }
     return text
+  }
+
+  /// For example "1,240 Cal".
+  public func text(in unit: EnergyUnit) -> String {
+    "\(figureText(in: unit)) \(unit.symbol)"
+  }
+
+  /// The same with the unit in words, for reading out.
+  public func spoken(in unit: EnergyUnit) -> String {
+    "\(figureText(in: unit)) \(unit.name.lowercased())"
   }
 
   /// Stops at the largest number rather than crashing.

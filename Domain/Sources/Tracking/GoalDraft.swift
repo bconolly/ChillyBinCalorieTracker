@@ -1,10 +1,6 @@
 /// The goal screen while it is being filled in: a goal weight, and a target that is suggested
 /// until the person gives their own.
 public struct GoalDraft: Hashable, Sendable {
-  /// What minus and plus change the target by. Suggestions are rounded to it, so a step away
-  /// from one and back lands on it again.
-  public static let step = Int(Rules.targetStepCalories)
-
   private struct Choice: Hashable {
     let target: Energy
     /// Nil when it was given before the direction was known.
@@ -73,18 +69,22 @@ public struct GoalDraft: Hashable, Sendable {
   public var canLower: Bool { target.map { $0 > Rules.lowestTarget } ?? false }
   public var canRaise: Bool { target.map { $0 < Rules.highestTarget } ?? false }
 
-  /// One step up or down, held within the limits.
-  public mutating func step(_ steps: Int) {
+  /// One step up or down in the unit shown, held within the limits.
+  public mutating func step(_ steps: Int, in unit: EnergyUnit) {
     guard let target else { return }
-    let asked = target.calories + steps * Self.step
-    let held = min(max(asked, Rules.lowestTarget.calories), Rules.highestTarget.calories)
-    choose(Energy(calories: held)!)
+    let asked = target.figure(in: unit) + steps * Rules.targetStep(in: unit)
+    let next =
+      switch unit {
+      case .calories: Energy(calories: max(asked, 0))!
+      case .kilojoules: Energy(kilojoules: max(asked, 0))!
+      }
+    choose(min(max(next, Rules.lowestTarget), Rules.highestTarget))
   }
 
-  /// False when the text is not a number of Cal, which leaves the target as it was. A number
+  /// False when the text is not a figure in `unit`, which leaves the target as it was. A figure
   /// below the lowest target is taken and then refused, so that the screen can say why.
-  public mutating func type(_ text: String) -> Bool {
-    guard let typed = Energy(typedCalories: text) else { return false }
+  public mutating func type(_ text: String, in unit: EnergyUnit) -> Bool {
+    guard let typed = Energy(typed: text, in: unit) else { return false }
     choose(typed)
     return true
   }

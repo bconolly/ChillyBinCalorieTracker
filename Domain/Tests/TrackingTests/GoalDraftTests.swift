@@ -18,7 +18,7 @@ private func expectType(
   _ text: String, into draft: inout GoalDraft, taken: Bool,
   sourceLocation: SourceLocation = #_sourceLocation
 ) {
-  let got = draft.type(text)
+  let got = draft.type(text, in: .calories)
   #expect(got == taken, sourceLocation: sourceLocation)
 }
 
@@ -78,14 +78,14 @@ struct GoalDraftTests {
   @Test func stepsStayWithinTheLimits() throws {
     var draft = picking(74, GoalDraft(profile: try person()))
     let start = try #require(calories(draft))
-    draft.step(1)
-    #expect(calories(draft) == start + GoalDraft.step)
+    draft.step(1, in: .calories)
+    #expect(calories(draft) == start + Rules.targetStep(in: .calories))
     expectType("1220", into: &draft, taken: true)
-    draft.step(-1)
+    draft.step(-1, in: .calories)
     #expect(calories(draft) == 1200)
     #expect(!draft.canLower)
     expectType("20000", into: &draft, taken: true)
-    draft.step(1)
+    draft.step(1, in: .calories)
     #expect(calories(draft) == 20_000)
     #expect(!draft.canRaise)
   }
@@ -138,7 +138,7 @@ struct GoalDraftTests {
     #expect(draft.suggestion == nil)
     // The saved figure stays, and can still be changed without moving the start.
     #expect(draft.plan == current)
-    draft.step(1)
+    draft.step(1, in: .calories)
     #expect(draft.plan?.start == current.start)
     #expect(draft.plan?.target.calories == 1750)
   }
@@ -177,8 +177,8 @@ struct GoalDraftTests {
           case 0:
             draft.pick.kilograms = .random(in: AboutYou.weights, using: &random)
           case 1: draft.pick.tenth = draft.pick.tenths.randomElement(using: &random)!
-          case 2: draft.step(Bool.random(using: &random) ? 1 : -1)
-          default: _ = draft.type(String(Int.random(in: 0...25_000, using: &random)))
+          case 2: draft.step(Bool.random(using: &random) ? 1 : -1, in: .calories)
+          default: _ = draft.type(String(Int.random(in: 0...25_000, using: &random)), in: .calories)
           }
           guard let plan = draft.plan else { continue }
           guard plan.target >= Rules.lowestTarget, plan.target <= Rules.highestTarget,

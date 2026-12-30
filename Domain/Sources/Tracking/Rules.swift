@@ -25,6 +25,16 @@ public enum Rules {
   static let caloriesExtraToGain = 300.0
   static let targetStepCalories = 50.0
 
+  /// What minus and plus change a daily energy figure by, in the unit shown. Suggestions are
+  /// rounded to the Cal one, so a step away from one and back lands on it again. The kJ one is a
+  /// round figure of about the same size.
+  public static func targetStep(in unit: EnergyUnit) -> Int {
+    switch unit {
+    case .calories: Int(targetStepCalories)
+    case .kilojoules: 200
+    }
+  }
+
   /// NHMRC's activity levels in tenths, so 14 means 1.4. Whole numbers keep a figure that is
   /// exactly halfway from being worked out as just under it.
   static func activityTenths(for activity: ActivityLevel) -> Double {

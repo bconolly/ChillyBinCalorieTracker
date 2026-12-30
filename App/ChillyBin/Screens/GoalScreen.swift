@@ -83,7 +83,7 @@ private struct GoalSummary: View {
             label: plan.isMet(at: profile.weight) ? "Now" : "To go",
             value: plan.direction.toGo(from: profile.weight, to: plan.goal))
         }
-        DetailRow(label: "Daily energy", value: "\(plan.target.caloriesText) Cal")
+        DetailRow(label: "Daily energy", value: "\(plan.target.figureText(in: .calories)) Cal")
         action(isBelow ? "Choose a new goal weight" : "Change goal or energy", changeGoal)
       } header: {
         ScreenTitle(title: "Goal").textCase(nil)
