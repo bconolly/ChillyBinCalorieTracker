@@ -4,6 +4,7 @@ import Tracking
 /// "Your goal": a goal weight and a daily energy target. What it shows is worked out by `GoalDraft`.
 struct GoalSetupScreen: View {
   private let model: GoalModel
+  private let growth: Growth
   /// Goes back to "About you", where there is no sheet to close instead.
   private let back: (@MainActor () -> Void)?
   private let onSaved: @MainActor () -> Void
@@ -22,6 +23,7 @@ struct GoalSetupScreen: View {
     onSaved: @escaping @MainActor () -> Void = {}
   ) {
     self.model = model
+    growth = details.growth
     self.back = back
     self.onSaved = onSaved
     _draft = State(initialValue: GoalDraft(profile: details.saved.profile, current: details.plan))
@@ -66,8 +68,7 @@ struct GoalSetupScreen: View {
   private var sprig: some View {
     GeometryReader { room in
       if room.size.height >= 90 {
-        // The seed in its shell, as Sprig is when a first goal is set.
-        SprigView(growth: Growth())
+        SprigView(growth: growth)
           .frame(maxHeight: 180)
           .padding(12)
           .frame(width: room.size.width, height: room.size.height)

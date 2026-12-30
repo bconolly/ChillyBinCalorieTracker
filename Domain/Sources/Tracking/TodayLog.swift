@@ -3,10 +3,13 @@ public struct GoalDetails: Hashable, Sendable {
   public let saved: SavedProfile
   /// Nil until a goal is saved.
   public let plan: GoalPlan?
+  /// What to draw Sprig as.
+  public let growth: Growth
 
-  public init(saved: SavedProfile, plan: GoalPlan?) {
+  public init(saved: SavedProfile, plan: GoalPlan?, growth: Growth) {
     self.saved = saved
     self.plan = plan
+    self.growth = growth
   }
 }
 
@@ -14,7 +17,7 @@ extension TrackerData {
   /// Nil until "About you" has been saved.
   fileprivate func details() throws(StoreError) -> GoalDetails? {
     guard let saved = try profile.get() else { return nil }
-    return GoalDetails(saved: saved, plan: try goal.get().activePlan)
+    return GoalDetails(saved: saved, plan: try goal.get().activePlan, growth: growth.drawn)
   }
 }
 

@@ -60,7 +60,7 @@ struct TodayScreen: View {
           .foregroundStyle(Theme.Pair.mute.text.color)
       }
       // Where growth cannot be read, the notes say so below.
-      SprigView(growth: (try? summary.growth.get()) ?? .standing)
+      SprigView(growth: summary.growth.drawn)
         .frame(maxWidth: .infinity, minHeight: 200, maxHeight: .infinity, alignment: .bottom)
         .padding(.bottom, 24)
       total(summary)

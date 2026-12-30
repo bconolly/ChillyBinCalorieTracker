@@ -39,3 +39,10 @@ extension Growth {
     return itemsAndPart / (itemsAndPart + 1)
   }
 }
+
+extension Result<Growth, StoreError> {
+  /// What to draw Sprig as, whether or not growth can be read.
+  public var drawn: Growth {
+    (try? get()) ?? .standing
+  }
+}
