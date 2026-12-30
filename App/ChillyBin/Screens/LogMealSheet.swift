@@ -20,8 +20,8 @@ struct LogMealSheet: View {
   @State private var isListed = false
   /// The way of adding another food that is open over "Your meal".
   @State private var adding: LogWay?
-  /// Of "Your meal", held here as it also holds the sheet open.
-  @State private var saving = Saving()
+  /// While a meal is being saved, the sheet cannot be closed.
+  @State private var isSaving = false
   @State private var isAsking = false
   @Environment(\.dismiss) private var dismiss
 
@@ -37,7 +37,7 @@ struct LogMealSheet: View {
       if isListed {
         yourMeal
       } else if let way {
-        CancellableSheet { screen(way, isFirst: true) }
+        CancellableSheet(canCancel: !isSaving) { screen(way, isFirst: true) }
       } else {
         LogMealPanel(
           library: library, height: $panelHeight,
@@ -50,10 +50,14 @@ struct LogMealSheet: View {
     .presentationBackground(Theme.surface.color)
   }
 
+  private var askBeforeClosing: (@MainActor () -> Void)? {
+    guard builder.losesOnCancel else { return nil }
+    return { isAsking = true }
+  }
+
   private var yourMeal: some View {
-    let ask: (@MainActor () -> Void)? = builder.losesOnCancel ? { isAsking = true } : nil
-    return CancellableSheet(canCancel: !saving.isRunning, ask: ask) {
-      YourMealScreen(taker: taker(isFirst: false), saving: saving, adding: $adding) {
+    CancellableSheet(canCancel: !isSaving, ask: askBeforeClosing) {
+      YourMealScreen(taker: taker(isFirst: false), adding: $adding) {
         screen($0, isFirst: false)
       }
     }
@@ -67,7 +71,8 @@ struct LogMealSheet: View {
 
   private func taker(isFirst: Bool) -> FoodTaker {
     FoodTaker(
-      model: model, builder: $builder, isFirst: isFirst, onSaved: { dismiss() },
+      model: model, builder: $builder, isSaving: $isSaving, isFirst: isFirst,
+      onSaved: { dismiss() },
       onListed: {
         isListed = true
         adding = nil

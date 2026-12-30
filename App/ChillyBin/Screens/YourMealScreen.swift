@@ -6,6 +6,8 @@ import Tracking
   let model: TodayModel
   /// The one meal of the sheet, so that its type is filled in once.
   let builder: Binding<MealBuilder>
+  /// Set while a meal is being saved, to hold the sheet open.
+  let isSaving: Binding<Bool>
   /// False for a food added from "Your meal".
   let isFirst: Bool
   let onSaved: @MainActor () -> Void
@@ -40,7 +42,9 @@ import Tracking
 
   private func save(_ builder: MealBuilder, with saving: Saving) throws(Meal.FoodsRefusal) {
     let meal = try builder.meal(clock: model.clock)
+    isSaving.wrappedValue = true
     saving.start {
+      defer { isSaving.wrappedValue = false }
       try await model.save(meal)
       onSaved()
     }
@@ -129,10 +133,10 @@ struct MealTypeRow: View {
 /// them as one meal.
 struct YourMealScreen<Adding: View>: View {
   let taker: FoodTaker
-  let saving: Saving
   /// The way of adding a food that is open.
   @Binding var adding: LogWay?
   @ViewBuilder let screen: (LogWay) -> Adding
+  @State private var saving = Saving()
   @State private var refusal: String?
 
   private var meal: MealBuilder { taker.builder.wrappedValue }

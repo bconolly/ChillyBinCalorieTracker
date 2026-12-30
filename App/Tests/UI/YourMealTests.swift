@@ -12,7 +12,7 @@ final class YourMealTests: XCTestCase {
     app.launchArguments = ["-temporaryStore", UUID().uuidString]
     app.launch()
 
-    searchThenType(app)
+    try searchThenType(app)
     assertClosingAsks(app)
     try changeTypeAndSave(app)
     discard(app)
@@ -21,10 +21,15 @@ final class YourMealTests: XCTestCase {
 
   /// Ends on "Your meal" with bread and jam, a third food added and taken off again.
   @MainActor
-  private func searchThenType(_ app: XCUIApplication) {
+  private func searchThenType(_ app: XCUIApplication) throws {
     openSearch(app)
-    addBread(app, by: "Add another food", serves: 2)
+    var chosen = ""
+    try addBread(app, by: "Add another food", serves: 2) {
+      chosen = try chooseAnotherType(app)
+    }
     XCTAssertTrue(app.navigationBars["Your meal"].waitForExistence(timeout: 10))
+    // The one chosen on the bread's screen, as the sheet has one meal.
+    XCTAssertEqual(app.buttons["meal-type"].firstMatch.label, chosen)
     assertShown(
       ["\(bread), 2 × 1 slice, regular, 27 g, 160 calories", "Total, 160 calories"], in: app)
 
@@ -39,8 +44,12 @@ final class YourMealTests: XCTestCase {
     assertShown(["Total, 210 calories"], in: app)
   }
 
+  /// `beforehand` is done on the bread's screen, before `button` is tapped.
   @MainActor
-  private func addBread(_ app: XCUIApplication, by button: String, serves: Int) {
+  private func addBread(
+    _ app: XCUIApplication, by button: String, serves: Int,
+    beforehand: @MainActor () throws -> Void = {}
+  ) throws {
     let search = app.textFields["Search foods"]
     XCTAssertTrue(search.waitForExistence(timeout: 10))
     search.typeText("white toasted")
@@ -49,6 +58,7 @@ final class YourMealTests: XCTestCase {
     row.tap()
     XCTAssertTrue(app.buttons[button].waitForExistence(timeout: 10))
     for _ in 1..<serves { app.buttons["More serves"].tap() }
+    try beforehand()
     app.buttons[button].tap()
   }
 
@@ -84,16 +94,22 @@ final class YourMealTests: XCTestCase {
 
   @MainActor
   private func changeTypeAndSave(_ app: XCUIApplication) throws {
-    // What is filled in depends on the time the test runs.
-    let type = app.buttons["meal-type"]
-    let filled = type.label
-    let other = filled == "Meal, Lunch" ? "Dinner" : "Lunch"
-    try choose(other, from: filled, to: "Meal, \(other)", in: app)
+    _ = try chooseAnotherType(app)
     try saveProof("s9-your-meal")
     // Tapped twice, which must still save one meal.
     app.buttons["Save meal"].doubleTap()
     assertShown(["\(bread) and Jam, 210 calories", "Total today, 210 calories"], in: app)
     XCTAssertEqual(app.buttons.matching(identifier: "meal").count, 1)
+  }
+
+  /// Chooses a type other than the one shown, as what is filled in depends on the time the test
+  /// runs. Gives what the row then reads.
+  @MainActor
+  private func chooseAnotherType(_ app: XCUIApplication) throws -> String {
+    let shown = app.buttons["meal-type"].firstMatch.label
+    let other = shown == "Meal, Lunch" ? "Dinner" : "Lunch"
+    try choose(other, from: shown, to: "Meal, \(other)", in: app)
+    return "Meal, \(other)"
   }
 
   @MainActor
@@ -120,7 +136,7 @@ final class YourMealTests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Your meal"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "listed-food").count, 2)
     app.buttons["searchFoods"].tap()
-    addBread(app, by: "Add to meal", serves: 1)
+    try addBread(app, by: "Add to meal", serves: 1)
     assertShown(["Total, 290 calories"], in: app)
     app.buttons["Save meal"].tap()
     assertShown(["Total today, 500 calories"], in: app)
