@@ -1,54 +1,122 @@
 import Foundation
 
-/// Something eaten. A meal that exists has passed the checks.
+/// Something eaten: one food or several. A meal that exists has passed the checks.
 public struct Meal: Identifiable, Hashable, Sendable {
   public enum Refusal: Error, Equatable {
     case noName, nameTooLong, nameNotPlain, tooMuchEnergy, noTime
   }
 
+  /// Why foods do not make a meal. Each food has been checked already.
+  public enum FoodsRefusal: Error, Equatable {
+    case noFoods, tooManyFoods, tooMuchEnergy, noTime
+  }
+
   /// Room for every name in the food table, so that a meal from it keeps its name.
   public static let longestName = 160
   /// One character can be built from any number of code points, so they are limited as well.
-  static let mostNameScalars = 4 * longestName
+  private static let mostScalarsPerCharacter = 4
+  static let mostNameScalars = mostScalarsPerCharacter * longestName
 
   public let id: UUID
-  public let name: String
-  public let energy: Energy
+  public let type: MealType
+  /// In the order they were added. Never empty.
+  public let foods: [MealFood]
   public let day: LocalDay
   public let loggedAt: Date
 
-  /// For a meal saved earlier, whose day is kept as it was.
-  public init(id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date)
-    throws(Refusal)
-  {
-    guard energy.fitsAMeal else { throw .tooMuchEnergy }
-    guard Self.isATime(loggedAt) else { throw .noTime }
-    self.id = id
-    self.name = try Self.checked(name)
-    self.energy = energy
-    self.day = day
-    self.loggedAt = loggedAt
+  /// Always the sum of the foods.
+  public var energy: Energy {
+    foods.reduce(.zero) { $0 + $1.energy }
   }
 
-  /// These only stop damaged data. Neither follows the limits for what may be entered, so that
+  /// The foods' names in one line, to be shown and read out. Food names have commas of their
+  /// own, so three or more are parted by semicolons: "A; B and C".
+  public var name: String {
+    let names = foods.map(\.name)
+    guard names.count > 1, let last = names.last else { return names.first ?? "" }
+    return "\(names.dropLast().joined(separator: "; ")) and \(last)"
+  }
+
+  /// For a meal of foods whose day is already known.
+  public init(id: UUID, type: MealType, foods: [MealFood], day: LocalDay, loggedAt: Date)
+    throws(FoodsRefusal)
+  {
+    guard !foods.isEmpty else { throw .noFoods }
+    guard foods.count <= Rules.foodsInAMeal.upperBound else { throw .tooManyFoods }
+    self.init(unchecked: id, type: type, foods: foods, day: day, loggedAt: loggedAt)
+    guard energy.fitsAMeal else { throw .tooMuchEnergy }
+    guard Self.isATime(loggedAt) else { throw .noTime }
+  }
+
+  /// For a meal of foods eaten now. With no type given, it is that of the time of day.
+  public init(id: UUID = UUID(), type: MealType? = nil, foods: [MealFood], clock: some Clock)
+    throws(FoodsRefusal)
+  {
+    // Read once, so that the time, day and type cannot fall either side of a change.
+    let now = clock.now
+    try self.init(
+      id: id, type: type ?? .usual(at: now, in: clock.timeZone), foods: foods,
+      day: LocalDay(now, in: clock.timeZone), loggedAt: now)
+  }
+
+  /// For a meal of one food saved earlier, whose day is kept as it was. With no type given, it
+  /// is that of the time it was logged, where the phone is now.
+  public init(
+    id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date, type: MealType? = nil,
+    timeZone: TimeZone = .current
+  ) throws(Refusal) {
+    guard energy.fitsAMeal else { throw .tooMuchEnergy }
+    guard Self.isATime(loggedAt) else { throw .noTime }
+    let food = MealFood(unchecked: try Self.checked(name), amount: "", energy: energy)
+    self.init(
+      unchecked: id, type: type ?? .usual(at: loggedAt, in: timeZone), foods: [food], day: day,
+      loggedAt: loggedAt)
+  }
+
+  /// For a meal of one food eaten now.
+  public init(
+    id: UUID = UUID(), name: String, energy: Energy, clock: some Clock, type: MealType? = nil
+  ) throws(Refusal) {
+    // Read once, so that the time and the day cannot fall either side of midnight.
+    let now = clock.now
+    try self.init(
+      id: id, name: name, energy: energy, day: LocalDay(now, in: clock.timeZone),
+      loggedAt: now, type: type, timeZone: clock.timeZone)
+  }
+
+  /// These only stop damaged data. None follows the limits for what may be entered, so that
   /// those can be tightened without making a meal already saved unreadable.
   static let mostSavedNameScalars = 4_000
   static let mostSavedKilojoules = 1_000_000
+  static let mostSavedFoods = 1_000
 
-  /// For a row read back from a store. Nil for one that is damaged.
-  public static func saved(id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date)
-    -> Meal?
-  {
-    guard !name.allSatisfy(\.isWhitespace), name.unicodeScalars.count <= mostSavedNameScalars,
-      energy.kilojoules <= mostSavedKilojoules, isATime(loggedAt)
-    else { return nil }
-    return Meal(unchecked: id, name: name, energy: energy, day: day, loggedAt: loggedAt)
+  /// For a row read back from a store that holds one name and energy. Nil for one that is
+  /// damaged.
+  public static func saved(
+    id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date, type: MealType? = nil,
+    timeZone: TimeZone = .current
+  ) -> Meal? {
+    guard let food = MealFood.saved(name: name, amount: "", energy: energy) else { return nil }
+    return saved(
+      id: id, type: type ?? .usual(at: loggedAt, in: timeZone), foods: [food], day: day,
+      loggedAt: loggedAt)
   }
 
-  private init(unchecked id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date) {
+  /// For a meal of foods read back from a store. Nil for one that is damaged.
+  public static func saved(
+    id: UUID, type: MealType, foods: [MealFood], day: LocalDay, loggedAt: Date
+  ) -> Meal? {
+    guard !foods.isEmpty, foods.count <= mostSavedFoods, isATime(loggedAt) else { return nil }
+    let meal = Meal(unchecked: id, type: type, foods: foods, day: day, loggedAt: loggedAt)
+    return meal.energy.kilojoules <= mostSavedKilojoules ? meal : nil
+  }
+
+  private init(
+    unchecked id: UUID, type: MealType, foods: [MealFood], day: LocalDay, loggedAt: Date
+  ) {
     self.id = id
-    self.name = name
-    self.energy = energy
+    self.type = type
+    self.foods = foods
     self.day = day
     self.loggedAt = loggedAt
   }
@@ -58,20 +126,11 @@ public struct Meal: Identifiable, Hashable, Sendable {
     instant.timeIntervalSince1970.isFinite
   }
 
-  /// For a meal eaten now.
-  public init(id: UUID = UUID(), name: String, energy: Energy, clock: some Clock) throws(Refusal) {
-    // Read once, so that the time and the day cannot fall either side of midnight.
-    let now = clock.now
-    try self.init(
-      id: id, name: name, energy: energy, day: LocalDay(now, in: clock.timeZone),
-      loggedAt: now)
-  }
-
   /// The name as a meal keeps it.
-  static func checked(_ name: String) throws(Refusal) -> String {
+  static func checked(_ name: String, longest: Int = longestName) throws(Refusal) -> String {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     let scalars = Array(trimmed.unicodeScalars)
-    guard scalars.count <= mostNameScalars, trimmed.count <= longestName else {
+    guard scalars.count <= mostScalarsPerCharacter * longest, trimmed.count <= longest else {
       throw .nameTooLong
     }
     var isVisible = false

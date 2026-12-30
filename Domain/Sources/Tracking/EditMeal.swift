@@ -1,5 +1,5 @@
 /// A saved meal being changed: the typing form, filled in with what is saved. The meal keeps its
-/// id, day and time logged.
+/// id, type, day and time logged.
 public struct EditMeal: Sendable {
   public let meal: Meal
   public var typed: TypedMeal
@@ -14,7 +14,7 @@ public struct EditMeal: Sendable {
     try typed.checked { (name, read) throws(Meal.Refusal) in
       try Meal(
         id: meal.id, name: name, energy: typed.energy(read, over: meal.energy), day: meal.day,
-        loggedAt: meal.loggedAt)
+        loggedAt: meal.loggedAt, type: meal.type)
     }
   }
 }

@@ -61,6 +61,11 @@ public enum Rules {
   /// pasted in.
   static let longestSearch = Meal.mostNameScalars
 
+  /// How many foods one meal can be made of.
+  public static let foodsInAMeal = 1...30
+  /// Room for a count, the longest serve name of the food table and its weight.
+  public static let longestAmount = 200
+
   /// The hours of the day, from 0 to 23, at which each meal is filled in. Any other hour is a
   /// snack.
   static let breakfastHours = 4..<11
