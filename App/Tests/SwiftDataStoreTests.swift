@@ -307,7 +307,7 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     #expect(try rowsOnDisk(in: folder, table: "ZSTOREDUNIT") == 1)
   }
 
-  @Test func withNoRowTheSwitchIsOffAndTheSavedOneStaysOneRow() async throws {
+  @Test @MainActor func withNoRowTheSwitchIsOffAndTheSavedOneStaysOneRow() async throws {
     let folder = newFolder()
     let store = try SwiftDataStore(folder: folder)
     #expect(try await store.requiresUnlock() == false)
@@ -319,12 +319,16 @@ private func refuseToInsert(into table: String, when condition: String, in folde
   }
 
   @Test(arguments: ["name = 'yes'", "name = NULL"])
-  func aBadSwitchIsReportedRatherThanTakenForOff(damage: String) async throws {
+  @MainActor func aBadSwitchLocksRatherThanBeingTakenForOff(damage: String) async throws {
     let folder = newFolder()
     try await SwiftDataStore(folder: folder).commit([.saveRequiresUnlock(false)])
     try damageRows(of: "ZSTOREDLOCK", damage, in: folder)
     let store = try SwiftDataStore(folder: folder)
     await #expect(throws: StoreError.unreadableData) { try await store.requiresUnlock() }
+    let log = TodayLog(clock: SystemClock()) { store }
+    let keeper = AppLockKeeper(log: log, device: FaceIDUnlock())
+    await keeper.read()
+    #expect(keeper.lock.state == .locked)
     // It takes a new one, for after a check.
     try await store.commit([.saveRequiresUnlock(false)])
     #expect(try await store.requiresUnlock() == false)
