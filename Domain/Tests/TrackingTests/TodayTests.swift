@@ -54,7 +54,7 @@ struct TypedMealTests {
       ("Toast", "2.5", nil, .notAllowed),
       ("Toast", "20001", nil, .notAllowed),
       ("", "250", .noName, nil),
-      (String(repeating: "a", count: 41), "lots", .nameTooLong, .notAllowed),
+      (String(repeating: "a", count: 161), "lots", .nameTooLong, .notAllowed),
     ] as [Case])
   func saysWhatIsWrongWithEachField(
     name: String, calories: String, refusal: Meal.Refusal?, problem: TypedMeal.EnergyProblem?
@@ -84,7 +84,7 @@ struct TypedMealTests {
       checkProperty { random in
         func text() -> String {
           let pieces = ["a", "1", "0", " ", ",", ".", "-", "\n", "\u{202E}", "\u{301}", "🍕"]
-          let length = Int.random(in: 0...60, using: &random)
+          let length = Int.random(in: 0...200, using: &random)
           return (0..<length).map { _ in pieces.randomElement(using: &random)! }.joined()
         }
         // Text made of anything is almost never a meal, so half the forms are filled in properly.

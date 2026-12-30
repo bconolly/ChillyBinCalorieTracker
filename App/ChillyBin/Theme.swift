@@ -41,12 +41,13 @@ enum Theme {
   /// Every colour of text with what it is drawn on. Views take their text colours from here only,
   /// so that the contrast test covers them all.
   enum Pair: CaseIterable {
-    case body, bodyOnCard, mute, muteOnCard, link, linkOnCard, button, buttonWaiting, problem
+    case body, bodyOnCard, mute, muteOnCard, link, linkOnCard, button, buttonWaiting, problem,
+      field, muteOnField
 
     var text: RGB {
       switch self {
-      case .body, .bodyOnCard: Theme.ink
-      case .mute, .muteOnCard, .buttonWaiting: Theme.inkMute
+      case .body, .bodyOnCard, .field: Theme.ink
+      case .mute, .muteOnCard, .buttonWaiting, .muteOnField: Theme.inkMute
       case .link, .linkOnCard: Theme.accentText
       case .button: Theme.card
       case .problem: RGB(0x7A4D06)
@@ -58,7 +59,7 @@ enum Theme {
       case .body, .mute, .link: Theme.surface
       case .bodyOnCard, .muteOnCard, .linkOnCard, .problem: Theme.card
       case .button: Theme.accent
-      case .buttonWaiting: Theme.line
+      case .buttonWaiting, .field, .muteOnField: Theme.line
       }
     }
   }
@@ -103,17 +104,34 @@ extension View {
   }
 
   /// The button at the foot of a screen, which stays in reach above the keyboard.
-  func footer(_ title: String, isEnabled: Bool = true, action: @escaping @MainActor () -> Void)
-    -> some View
-  {
+  func footer(
+    _ title: String, isEnabled: Bool = true, isShown: Bool = true,
+    action: @escaping @MainActor () -> Void
+  ) -> some View {
+    footer(title, isEnabled: isEnabled, isShown: isShown, action: action) {}
+  }
+
+  /// The same, with what stays in sight above the button.
+  func footer<Above: View>(
+    _ title: String, isEnabled: Bool = true, isShown: Bool = true,
+    action: @escaping @MainActor () -> Void, @ViewBuilder above: () -> Above
+  ) -> some View {
+    let above = above()
     // No gap, where what has scrolled past would show.
-    safeAreaInset(edge: .bottom, spacing: 0) {
-      Button(title, action: action)
-        .buttonStyle(PrimaryButtonStyle())
-        .disabled(!isEnabled)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(Theme.surface.color)
+    return safeAreaInset(edge: .bottom, spacing: 0) {
+      VStack(spacing: 0) {
+        above.padding(.horizontal, 16)
+        // Hidden without swapping the view, which would take the keyboard from a field above it.
+        if isShown {
+          Button(title, action: action)
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(!isEnabled)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+      }
+      .frame(maxWidth: .infinity)
+      .background(Theme.surface.color)
     }
   }
 

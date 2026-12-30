@@ -42,6 +42,31 @@ struct ScreenTitle: View {
   }
 }
 
+/// Side by side, or one above the other when that is too wide.
+struct SideBySide<Content: View>: View {
+  let spacing: CGFloat
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: spacing) { content }
+      VStack(spacing: 0) { content }
+    }
+  }
+}
+
+/// The name of a food or meal as a heading, wrapping so that all of it can be read.
+struct NameHeading: View {
+  let name: String
+
+  var body: some View {
+    Text(name)
+      .font(.title2.bold())
+      .keepsItsHeight()
+      .accessibilityAddTraits(.isHeader)
+  }
+}
+
 /// Above and below what a `Page` holds.
 private let pageInset: CGFloat = 8
 
@@ -120,10 +145,10 @@ struct CardNotes<Content: View>: View {
 
 extension View {
   /// The size of a row on a card. It goes on a button's label, so that all of the row is tapped.
-  func cardRow(minHeight: CGFloat = 52) -> some View {
+  func cardRow(minHeight: CGFloat = 52, verticalPadding: CGFloat = 10) -> some View {
     padding(.trailing, 12)
       // Only a row of more than one line is taller than its least height with this.
-      .padding(.vertical, 10)
+      .padding(.vertical, verticalPadding)
       .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
       .contentShape(.rect)
   }
@@ -185,6 +210,47 @@ struct LinkRow: View {
         .multilineTextAlignment(.leading)
         .cardRow(minHeight: minHeight)
     }
+  }
+}
+
+/// Minus and plus in one grey control, as in the mockups. `Stepper` is too short to tap.
+struct StepControl: View {
+  let lowerLabel: String
+  let raiseLabel: String
+  let canLower: Bool
+  let canRaise: Bool
+  /// Given -1 or 1.
+  let step: @MainActor (Int) -> Void
+
+  var body: some View {
+    HStack(spacing: 0) {
+      button(lowerLabel, "minus", -1, isEnabled: canLower)
+      button(raiseLabel, "plus", 1, isEnabled: canRaise)
+    }
+    // Without it a tap anywhere on the row would press both.
+    .buttonStyle(.plain)
+    .foregroundStyle(Theme.Pair.body.text.color)
+    .background {
+      RoundedRectangle(cornerRadius: 8).fill(Theme.surface.color).padding(.vertical, 5)
+    }
+    .overlay {
+      Rectangle().fill(Theme.Pair.mute.text.color).frame(width: 1).padding(.vertical, 13)
+    }
+  }
+
+  private func button(_ label: String, _ image: String, _ steps: Int, isEnabled: Bool)
+    -> some View
+  {
+    Button {
+      step(steps)
+    } label: {
+      Image(systemName: image)
+        .frame(width: 47, height: 44)
+        .contentShape(.rect)
+        .opacity(isEnabled ? 1 : 0.35)
+    }
+    .accessibilityLabel(label)
+    .disabled(!isEnabled)
   }
 }
 

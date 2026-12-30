@@ -8,6 +8,8 @@ struct ChillyBinApp: App {
   @State private var screen = Screen.today
   @State private var today: TodayModel
   @State private var goal: GoalModel
+  /// Held here so that the food table is read once.
+  @State private var library = FoodLibrary()
   @State private var keeper: AppLockKeeper
   @State private var cover: LockCover
 
@@ -28,7 +30,7 @@ struct ChillyBinApp: App {
       LockGate(keeper: keeper, cover: cover) {
         TabView(selection: $screen) {
           Tab("Today", systemImage: "sun.max", value: Screen.today) {
-            TodayScreen(model: today, setGoal: { screen = .goal })
+            TodayScreen(model: today, library: library, setGoal: { screen = .goal })
           }
           Tab("Goal", systemImage: "flag.fill", value: Screen.goal) {
             GoalScreen(model: goal)

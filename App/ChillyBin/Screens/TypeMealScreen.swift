@@ -1,22 +1,51 @@
 import SwiftUI
 import Tracking
 
-/// How to log a meal. Typing is the only way there is so far.
+/// How to log a meal: from the food list, or typed.
 struct LogMealSheet: View {
+  private enum Way: Equatable {
+    case choosing, finding
+    case typing(name: String)
+  }
+
   let model: TodayModel
-  @State private var isTyping = false
+  let library: FoodLibrary
+  @State private var way = Way.choosing
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     CancellableSheet {
-      if isTyping {
-        TypeMealScreen(model: model, onSaved: { dismiss() })
-      } else {
-        Color.clear
-          .footer("Type it in") { isTyping = true }
-          .navigationTitle("Log a meal")
+      switch way {
+      case .choosing:
+        choices
+      case .finding:
+        FindFoodScreen(
+          model: model, library: library, typeIt: { way = .typing(name: $0) },
+          onSaved: { dismiss() })
+      case .typing(let name):
+        TypeMealScreen(model: model, name: name, onSaved: { dismiss() })
       }
     }
+  }
+
+  private var choices: some View {
+    Color.clear
+      .footer("Find a food") { way = .finding }
+      // Put on after the main button, so that it sits below it.
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        Button {
+          way = .typing(name: "")
+        } label: {
+          Text("Type it in")
+            .font(.headline)
+            .foregroundStyle(Theme.Pair.link.text.color)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .contentShape(.rect)
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+      }
+      .navigationTitle("Log a meal")
   }
 }
 
@@ -26,10 +55,12 @@ struct TypeMealScreen: View {
   @State private var typed: TypedMeal
   @State private var saving = Saving()
 
-  init(model: TodayModel, onSaved: @escaping () -> Void) {
+  init(model: TodayModel, name: String = "", onSaved: @escaping () -> Void) {
     self.model = model
     self.onSaved = onSaved
-    _typed = State(initialValue: TypedMeal(unit: model.unit))
+    var typed = TypedMeal(unit: model.unit)
+    typed.name = name
+    _typed = State(initialValue: typed)
   }
 
   var body: some View {
@@ -53,6 +84,8 @@ struct MealForm<Extra: View>: View {
   let saveTitle: String
   let saving: Saving
   var focusesName = false
+  /// A name to show in full above the fields, which keep it on one line.
+  var heading: String?
   /// Said in place of the failed save, when what failed was something else.
   var otherFailure: String?
   /// The meal as the form has it, or what is wrong with it.
@@ -75,6 +108,7 @@ struct MealForm<Extra: View>: View {
 
   var body: some View {
     Page {
+      if let heading { NameHeading(name: heading) }
       CardRows {
         row("Name", $typed.name, .name, nameProblem)
         row(typed.unit.name, $typed.energy, .energy, energyProblem)
@@ -92,7 +126,8 @@ struct MealForm<Extra: View>: View {
     }
     .footer(saveTitle, action: submit)
     .disabled(saving.isRunning)
-    .onAppear { if focusesName { focus = .name } }
+    // A name filled in already leaves the energy to type.
+    .onAppear { if focusesName { focus = typed.name.isEmpty ? .name : .energy } }
   }
 
   private func row(

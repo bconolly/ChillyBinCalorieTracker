@@ -27,6 +27,9 @@ public struct Energy: Hashable, Comparable, Sendable {
   public static let zero = Energy(whole: 0)
   public static let mostPerMeal = Energy(calories: mostCaloriesPerMeal)!
 
+  /// Whether it is no more than one meal can have.
+  var fitsAMeal: Bool { self <= .mostPerMeal }
+
   private init(whole kilojoules: Int) {
     self.kilojoules = kilojoules
   }
@@ -51,32 +54,11 @@ public struct Energy: Hashable, Comparable, Sendable {
     }
   }
 
-  /// Reads a figure as typed in `unit`. Only whole numbers, with a comma or space optionally
-  /// before the last three digits; anything that could mean two things is refused. No meal
-  /// reaches a million in either unit, so one such mark is enough.
+  /// Reads a figure as typed in `unit`. No meal reaches a million in either unit.
   public init?(typed text: String, in unit: EnergyUnit) {
-    let most = Self.mostPerMeal.figure(in: unit)
-    let trimmed = text.unicodeScalars.drop(while: \.properties.isWhitespace)
-      .reversed().drop(while: \.properties.isWhitespace).reversed()
-    var figure = 0
-    var digits = 0
-    var isGrouped = false
-    for scalar in trimmed {
-      switch scalar {
-      case "0"..."9":
-        figure = figure * 10 + Int(scalar.value - 48)
-        digits += 1
-        // Stopping here also means a long run of digits cannot overflow.
-        guard figure <= most else { return nil }
-      case ",", " ", "\u{A0}", "\u{202F}":
-        guard !isGrouped, digits > 0, trimmed.first != "0" else { return nil }
-        isGrouped = true
-        digits = 0
-      default:
-        return nil
-      }
+    guard let figure = Int(typed: text, atMost: Self.mostPerMeal.figure(in: unit)) else {
+      return nil
     }
-    guard digits > 0, !isGrouped || digits == 3 else { return nil }
     self.init(figure: figure, in: unit)
   }
 
@@ -121,5 +103,35 @@ public struct Energy: Hashable, Comparable, Sendable {
 
   public static func < (left: Energy, right: Energy) -> Bool {
     left.kilojoules < right.kilojoules
+  }
+}
+
+extension Int {
+  /// A whole number as typed, from 0 to `most`, with a comma or space optionally before the last
+  /// three digits; anything that could mean two things is refused. One such mark is enough, as
+  /// nothing typed in the app reaches a million.
+  init?(typed text: String, atMost most: Int) {
+    let trimmed = text.unicodeScalars.drop(while: \.properties.isWhitespace)
+      .reversed().drop(while: \.properties.isWhitespace).reversed()
+    var figure = 0
+    var digits = 0
+    var isGrouped = false
+    for scalar in trimmed {
+      switch scalar {
+      case "0"..."9":
+        figure = figure * 10 + Int(scalar.value - 48)
+        digits += 1
+        // Stopping here also means a long run of digits cannot overflow.
+        guard figure <= most else { return nil }
+      case ",", " ", "\u{A0}", "\u{202F}":
+        guard !isGrouped, digits > 0, trimmed.first != "0" else { return nil }
+        isGrouped = true
+        digits = 0
+      default:
+        return nil
+      }
+    }
+    guard digits > 0, !isGrouped || digits == 3 else { return nil }
+    self = figure
   }
 }

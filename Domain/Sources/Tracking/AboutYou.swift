@@ -71,7 +71,14 @@ extension Weight {
   public var text: String { Self.text(tenths: tenths) }
 
   static func text(tenths: Int) -> String {
-    let (whole, tenth) = tenths.quotientAndRemainder(dividingBy: 10)
-    return tenth == 0 ? "\(whole) kg" : "\(whole).\(tenth) kg"
+    "\(tenths.tenthsText) kg"
+  }
+}
+
+extension Int {
+  /// A count of tenths as a figure, with no tenth shown when it is none: 1064 is "106.4".
+  var tenthsText: String {
+    let (whole, tenth) = quotientAndRemainder(dividingBy: 10)
+    return tenth == 0 ? "\(whole)" : "\(whole).\(tenth)"
   }
 }

@@ -6,9 +6,10 @@ public struct Meal: Identifiable, Hashable, Sendable {
     case noName, nameTooLong, nameNotPlain, tooMuchEnergy, noTime
   }
 
-  public static let longestName = 40
+  /// Room for every name in the food table, so that a meal from it keeps its name.
+  public static let longestName = 160
   /// One character can be built from any number of code points, so they are limited as well.
-  private static let mostNameScalars = 160
+  static let mostNameScalars = 4 * longestName
 
   public let id: UUID
   public let name: String
@@ -20,7 +21,7 @@ public struct Meal: Identifiable, Hashable, Sendable {
   public init(id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date)
     throws(Refusal)
   {
-    guard energy <= .mostPerMeal else { throw .tooMuchEnergy }
+    guard energy.fitsAMeal else { throw .tooMuchEnergy }
     // A store keeps a time that is not a number as no value at all.
     guard loggedAt.timeIntervalSince1970.isFinite else { throw .noTime }
     self.id = id
@@ -39,7 +40,8 @@ public struct Meal: Identifiable, Hashable, Sendable {
       loggedAt: now)
   }
 
-  private static func checked(_ name: String) throws(Refusal) -> String {
+  /// The name as a meal keeps it.
+  static func checked(_ name: String) throws(Refusal) -> String {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     let scalars = trimmed.unicodeScalars
     guard scalars.count <= mostNameScalars, trimmed.count <= longestName else {
@@ -47,10 +49,8 @@ public struct Meal: Identifiable, Hashable, Sendable {
     }
     var isVisible = false
     for scalar in scalars {
+      guard isPlain(scalar) else { throw .nameNotPlain }
       switch scalar.properties.generalCategory {
-      // The joiner builds many emoji. Other invisible marks can reorder or hide text.
-      case .format where scalar != "\u{200D}", .control, .lineSeparator, .paragraphSeparator:
-        throw .nameNotPlain
       case .format, .nonspacingMark, .spacingMark, .enclosingMark, .spaceSeparator:
         continue
       default:
@@ -59,6 +59,38 @@ public struct Meal: Identifiable, Hashable, Sendable {
     }
     guard isVisible else { throw .noName }
     return trimmed
+  }
+
+  /// The joiner builds many emoji. Other invisible marks can reorder or hide text.
+  private static func isPlain(_ scalar: Unicode.Scalar) -> Bool {
+    switch scalar.properties.generalCategory {
+    case .format: scalar == "\u{200D}"
+    case .control, .lineSeparator, .paragraphSeparator: false
+    default: true
+    }
+  }
+
+  /// As much of `text` as a meal can take as its name, or empty when none of it can be one. Line
+  /// breaks and tabs become spaces, and other marks a name cannot hold are left out.
+  public static func name(from text: String) -> String {
+    var plain = String.UnicodeScalarView()
+    for scalar in text.unicodeScalars {
+      if isPlain(scalar) {
+        plain.append(scalar)
+      } else if scalar.properties.isWhitespace {
+        plain.append(" ")
+      }
+    }
+    var name = ""
+    var scalars = 0
+    for character in String(plain).trimmingCharacters(in: .whitespacesAndNewlines)
+      .prefix(longestName)
+    {
+      scalars += character.unicodeScalars.count
+      guard scalars <= mostNameScalars else { break }
+      name.append(character)
+    }
+    return (try? checked(name)) ?? ""
   }
 }
 

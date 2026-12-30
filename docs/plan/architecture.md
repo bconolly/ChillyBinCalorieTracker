@@ -178,7 +178,7 @@ There is no end state. The app starts Locked. Its contents are covered whenever 
 
 - Portion size is likely to be the larger error either way, so correcting a portion must be quick.
 - The table also supplies the food list (S7), so it is built there, in T7.1.
-- Proposed source: FSANZ's AUSNUT 2011-13, whose licence appears to be Creative Commons Attribution 3.0 Australia. **Exact wording to verify** in T7.1. FSANZ's newer AFCD appears to need changes shared under the same terms, so it is not the first choice. Start with at least 500 common foods, with plain names, energy per 100 g and usual serves.
+- Source: FSANZ's AUSNUT 2023, under CC BY 4.0, which allows commercial use with credit (`research.md`, Food data). Every food is kept except two just over 3,700 kJ per 100 g, with energy per 100 g and its usual serves.
 - A food not in the table appears with its calories blank. The person types them or removes the item before saving.
 - T2.1 tests both ways on 20 weighed meals. The table stays unless the model's median error is at least 10 percentage points lower. If the better of the two is over 40%, work on photos stops and the owner decides. For scale, the best 2024 models were off by about 36%.
 
@@ -324,7 +324,7 @@ Proposed for the Project section of `CLAUDE.md`, which the owner updates.
 | CloudKit | No charge expected: up to 1 PB per app with membership | `research.md`, Cost |
 | PCC | No API cost for eligible developers | `research.md`, Photo analysis |
 | CI | Free while the repository is public. If private, macOS is 0.062 USD a minute beyond any allowance. | `research.md`, Cost |
-| Food table | unknown until the licence is checked in T7.1 | |
+| Food table | No charge: CC BY 4.0 | `research.md`, Food data |
 | Dietitian check before public release | unknown | |
 
 ## Only the owner can do these

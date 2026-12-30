@@ -21,6 +21,7 @@ struct EditMealScreen: View {
   var body: some View {
     MealForm(
       typed: $edit.typed, saveTitle: "Save changes", saving: saving,
+      heading: edit.meal.name,
       otherFailure: isDeleting
         ? "That didn't delete. The meal is still here, so try Delete meal again." : nil,
       check: { () throws(TypedMeal.Problems) in try edit.changed() },
@@ -34,7 +35,8 @@ struct EditMealScreen: View {
         LinkRow(title: "Delete meal") { isAsking = true }
       }
     }
-    .navigationTitle(edit.meal.name)
+    // Not the name, which can be far longer than a title shows.
+    .navigationTitle("Change meal")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.hidden, for: .tabBar)
     .themed()
