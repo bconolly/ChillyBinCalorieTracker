@@ -58,11 +58,33 @@ private func run(_ statement: String, in folder: URL) throws {
   }
 }
 
-private func rowsOnDisk(in folder: URL) throws -> Int {
+private func saved() throws -> SavedProfile {
+  let profile = try Profile(
+    age: #require(Age(years: 40)), height: #require(Height(centimetres: 172)), gender: .female,
+    weight: #require(Weight(kilograms: 82.4)), activity: .mostlyOnFoot)
+  return try SavedProfile(
+    profile: profile, weighedOn: #require(LocalDay(year: 2027, month: 1, day: 2)))
+}
+
+/// A store as the app made it before it kept the person's details.
+private func makeVersionOneStore(in folder: URL, holding meals: [Meal]) throws {
+  try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+  let schema = Schema(versionedSchema: SwiftDataStore.SchemaV1.self)
+  let file = folder.appending(path: SwiftDataStore.fileName)
+  let configuration = ModelConfiguration(schema: schema, url: file, cloudKitDatabase: .none)
+  let container = try ModelContainer(for: schema, configurations: [configuration])
+  let context = ModelContext(container)
+  for meal in meals {
+    context.insert(SwiftDataStore.SchemaV1.StoredMeal(meal))
+  }
+  try context.save()
+}
+
+private func rowsOnDisk(in folder: URL, table: String = "ZSTOREDMEAL") throws -> Int {
   try withDatabase(in: folder) { database in
     var query: OpaquePointer?
     defer { sqlite3_finalize(query) }
-    let count = "SELECT COUNT(*) FROM ZSTOREDMEAL"
+    let count = "SELECT COUNT(*) FROM \(table)"
     try #require(sqlite3_prepare_v2(database, count, -1, &query, nil) == SQLITE_OK)
     try #require(sqlite3_step(query) == SQLITE_ROW)
     return Int(sqlite3_column_int(query, 0))
@@ -89,6 +111,39 @@ private func refuseToInsert(named name: String, in folder: URL) throws {
     #expect(
       reopened.meals.map { Array($0.name.unicodeScalars) }
         == saved.meals.map { Array($0.name.unicodeScalars) })
+  }
+
+  @Test func anOlderStoreOpensWithEveryMealAndCanThenSaveDetails() async throws {
+    let folder = newFolder()
+    let meals = try [meal("Toast"), meal("Soup"), meal("Crème brûlée")]
+    try makeVersionOneStore(in: folder, holding: meals)
+    let store = try SwiftDataStore(folder: folder)
+    #expect(try await store.read() == TrackerData(meals: meals))
+    let details = try saved()
+    try await store.commit([.saveProfile(details)])
+    let reopened = try await SwiftDataStore(folder: folder).read()
+    #expect(reopened == TrackerData(meals: meals, profile: .success(details)))
+  }
+
+  @Test(arguments: [
+    "age = 17", "centimetres = 0", "gender = 'other'", "kilograms = -1", "activity = NULL",
+    "month = 13",
+  ])
+  func badDetailsAreReportedAndKeptAndTheMealsStillRead(damage: String) async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    let column = "Z" + damage.prefix { $0 != " " }.uppercased()
+    try await SwiftDataStore(folder: folder).commit([.addMeal(toast), .saveProfile(saved())])
+    let value = damage.drop { $0 != "=" }
+    try run("UPDATE ZSTOREDPROFILE SET \(column) \(value)", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let data = try await store.read()
+    #expect(data == TrackerData(meals: [toast], profile: .failure(.unreadableData)))
+    // Nothing may be written over what cannot be read.
+    let changes = try [TrackerChange.saveProfile(saved())]
+    await #expect(throws: StoreError.unreadableData) { try await store.commit(changes) }
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDPROFILE") == 1)
+    #expect(try await store.read() == data)
   }
 
   @Test func aSaveThatFailsPartWayChangesNothing() async throws {

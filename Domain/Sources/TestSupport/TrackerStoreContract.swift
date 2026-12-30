@@ -14,6 +14,7 @@ public func checkTrackerStoreContract(
   report("store contract: PROPERTY_SEED=\(seed)")
   var random = SeededGenerator(seed: seed)
   var saved: [Meal] = []
+  var details: SavedProfile?
   for index in 0...sets {
     // The first pass saves nothing, to see that an empty store reads as empty.
     var meals: [Meal] = []
@@ -21,6 +22,13 @@ public func checkTrackerStoreContract(
       meals.append(try randomMeal(&random))
     }
     var changes = meals.map(TrackerChange.addMeal)
+    // Some sets give new details, now and then twice, when the later ones are kept.
+    var given: SavedProfile?
+    for _ in 0..<(index == 0 ? 0 : [0, 0, 1, 2].randomElement(using: &random) ?? 0) {
+      let new = SavedProfile(profile: randomProfile(&random), weighedOn: randomDay(&random))
+      changes.append(.saveProfile(new))
+      given = new
+    }
     // Some sets have one bad change: a meal that is saved already, or twice in the set.
     let again =
       Int.random(in: 0..<4, using: &random) == 0
@@ -33,24 +41,25 @@ public func checkTrackerStoreContract(
     guard refusal == (again == nil ? nil : .alreadySaved) else {
       throw ContractBroken(what: "set \(index) gave \(String(describing: refusal))")
     }
-    if again == nil { saved += meals }
-    guard try await store.read() == TrackerData(meals: saved) else {
+    if again == nil {
+      saved += meals
+      details = given ?? details
+    }
+    guard try await store.read() == TrackerData(meals: saved, profile: .success(details)) else {
       throw ContractBroken(what: "after set \(index) the store does not hold what was saved")
     }
   }
-  return TrackerData(meals: saved)
+  return TrackerData(meals: saved, profile: .success(details))
 }
 
 private func randomMeal(_ random: inout SeededGenerator) throws -> Meal {
   let names = ["Toast", "Crème brûlée", "Cre\u{300}me", "寿司", "👩‍🍳 special", "O'Brien; --"]
-  let day = LocalDay(
-    year: .random(in: 1...9999, using: &random), month: .random(in: 1...12, using: &random),
-    day: .random(in: 1...28, using: &random))
+  let day = randomDay(&random)
   let energy = Energy(
     kilojoules: .random(in: 0...Energy.mostPerMeal.kilojoules, using: &random))
   return try Meal(
     id: randomID(&random), name: names.randomElement(using: &random) ?? "Toast",
-    energy: energy!, day: day!,
+    energy: energy!, day: day,
     // Few instants, so that some meals share one.
     loggedAt: Date(timeIntervalSince1970: Double(Int.random(in: 0...50, using: &random)) * 1000.1))
 }

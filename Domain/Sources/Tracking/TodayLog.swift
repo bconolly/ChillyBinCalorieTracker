@@ -1,4 +1,4 @@
-/// Opens the store when first asked, and reads and saves what Today shows.
+/// Opens the store when first asked, and reads and saves what the screens show.
 @MainActor public final class TodayLog {
   public let clock: any Clock
   private let open: @MainActor () throws(StoreError) -> any TrackerStore
@@ -19,6 +19,17 @@
 
   public func save(_ meal: Meal) async throws(StoreError) {
     try await opened().save(meal)
+  }
+
+  /// Nil until "About you" has been saved.
+  public func profile() async throws(StoreError) -> SavedProfile? {
+    try await opened().read().profile.get()
+  }
+
+  /// The weight given is the weight today.
+  public func save(_ profile: Profile) async throws(StoreError) {
+    let saved = SavedProfile(profile: profile, weighedOn: clock.today)
+    try await opened().commit([.saveProfile(saved)])
   }
 
   private func opened() throws(StoreError) -> any TrackerStore {

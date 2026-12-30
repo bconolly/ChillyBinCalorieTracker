@@ -2,8 +2,12 @@
 public struct TrackerData: Hashable, Sendable {
   /// Oldest first.
   public let meals: [Meal]
+  /// Nil until details are saved. Kept apart from the meals, so that details that cannot be read
+  /// do not hide them.
+  public let profile: Result<SavedProfile?, StoreError>
 
-  public init(meals: [Meal] = []) {
+  public init(meals: [Meal] = [], profile: Result<SavedProfile?, StoreError> = .success(nil)) {
+    self.profile = profile
     // The id settles meals logged in the same instant, so that every store gives the same order.
     self.meals = meals.sorted {
       ($0.loggedAt, $0.id.uuidString) < ($1.loggedAt, $1.id.uuidString)
@@ -29,6 +33,9 @@ extension TrackerData {
 public enum TrackerChange: Hashable, Sendable {
   /// Refused if a meal with its id is already saved, so that nothing is written over.
   case addMeal(Meal)
+  /// Takes the place of the saved details. Refused as unreadable if those there cannot be read,
+  /// so that they are not written over.
+  case saveProfile(SavedProfile)
 }
 
 /// Why the store failed. It carries nothing else, so that showing or logging it gives nothing away.
