@@ -41,6 +41,85 @@ struct ScreenTitle: View {
   }
 }
 
+/// A screen that scrolls, laid out as the mockups are: cards and titles in line with each other.
+/// The content is at least as tall as the screen, so that what can stretch in it takes the room
+/// left over. What is `below` follows it.
+struct Page<Content: View, Below: View>: View {
+  private let spacing: CGFloat
+  private let content: Content
+  private let below: Below
+
+  init(
+    spacing: CGFloat = 14, @ViewBuilder content: () -> Content, @ViewBuilder below: () -> Below
+  ) {
+    self.spacing = spacing
+    self.content = content()
+    self.below = below()
+  }
+
+  var body: some View {
+    GeometryReader { screen in
+      ScrollView {
+        VStack(alignment: .leading, spacing: spacing) {
+          VStack(alignment: .leading, spacing: spacing) { content }
+            .frame(
+              maxWidth: .infinity, minHeight: max(screen.size.height - 16, 0),
+              alignment: .topLeading)
+          below
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+      }
+    }
+  }
+}
+
+extension Page where Below == EmptyView {
+  init(spacing: CGFloat = 14, @ViewBuilder content: () -> Content) {
+    self.init(spacing: spacing, content: content) {}
+  }
+}
+
+/// A card of rows with a line between each. Each row sets its own size, with `cardRow`.
+struct CardRows<Content: View>: View {
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Group(subviews: content) { rows in
+        ForEach(rows) { row in
+          if row.id != rows.first?.id { Divider().overlay(Theme.line.color) }
+          row
+        }
+      }
+    }
+    .padding(.leading, 16)
+    .card()
+  }
+}
+
+/// The text above or under a card, in line with its rows, at the smallest size the app uses.
+struct CardNotes<Content: View>: View {
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) { content }
+      .font(.subheadline)
+      .foregroundStyle(Theme.Pair.mute.text.color)
+      .padding(.horizontal, 16)
+  }
+}
+
+extension View {
+  /// The size of a row on a card. It goes on a button's label, so that all of the row is tapped.
+  func cardRow(minHeight: CGFloat = 52) -> some View {
+    padding(.trailing, 12)
+      .padding(.vertical, 4)
+      .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
+      .contentShape(.rect)
+  }
+}
+
 /// A sheet with "Cancel" at the top.
 struct CancellableSheet<Content: View>: View {
   @ViewBuilder let content: Content
@@ -82,7 +161,7 @@ struct OpenFailure: View {
 /// A row of a card that does something when tapped.
 struct LinkRow: View {
   let title: String
-  var minHeight: CGFloat = 44
+  var minHeight: CGFloat = 52
   let action: @MainActor () -> Void
 
   var body: some View {
@@ -90,8 +169,7 @@ struct LinkRow: View {
       Text(title)
         .foregroundStyle(Theme.Pair.linkOnCard.text.color)
         .multilineTextAlignment(.leading)
-        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
-        .contentShape(.rect)
+        .cardRow(minHeight: minHeight)
     }
   }
 }
@@ -121,8 +199,7 @@ struct DetailRow: View {
       .foregroundStyle(pair.text.color)
       .frame(maxWidth: .infinity, alignment: typeSize.isAccessibilitySize ? .leading : .trailing)
     }
-    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-    .contentShape(.rect)
+    .cardRow()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Self.spoken(label, spokenValue ?? value))
   }

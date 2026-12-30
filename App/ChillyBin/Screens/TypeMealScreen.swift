@@ -74,28 +74,21 @@ struct MealForm<Extra: View>: View {
   }
 
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 14) {
-        VStack(spacing: 0) {
-          row("Name", $typed.name, .name, nameProblem)
-          Divider().overlay(Theme.line.color)
-          row(typed.unit.name, $typed.energy, .energy, energyProblem)
-        }
-        .padding(.leading, 16)
-        .card()
-        if saving.failed {
+    Page {
+      CardRows {
+        row("Name", $typed.name, .name, nameProblem)
+        row(typed.unit.name, $typed.energy, .energy, energyProblem)
+      }
+      if saving.failed {
+        CardNotes {
           Text(
             otherFailure
               ?? "That didn't save. What you typed is still here, so try \(saveTitle) again."
           )
-          .font(.subheadline)
           .foregroundStyle(Theme.Pair.body.text.color)
-          .padding(.horizontal, 16)
         }
-        extra
       }
-      .padding(.horizontal, 16)
-      .padding(.vertical, 8)
+      extra
     }
     .footer(saveTitle, action: submit)
     .disabled(saving.isRunning)

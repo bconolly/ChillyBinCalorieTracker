@@ -30,9 +30,9 @@ struct EditMealScreen: View {
         onDone()
       }
     ) {
-      LinkRow(title: "Delete meal", minHeight: 52) { isAsking = true }
-        .padding(.horizontal, 16)
-        .card()
+      CardRows {
+        LinkRow(title: "Delete meal") { isAsking = true }
+      }
     }
     .navigationTitle(edit.meal.name)
     .navigationBarTitleDisplayMode(.inline)

@@ -51,26 +51,18 @@ struct TodayScreen: View {
   }
 
   private func day(_ summary: DaySummary) -> some View {
-    GeometryReader { screen in
-      ScrollView {
-        VStack(alignment: .leading, spacing: 10) {
-          VStack(alignment: .leading, spacing: 0) {
-            ScreenTitle(title: "Today")
-            Text(summary.day.text)
-              .font(.subheadline)
-              .foregroundStyle(Theme.Pair.mute.text.color)
-          }
-          SprigView()
-            .frame(maxWidth: .infinity, minHeight: 200, maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, 24)
-          total(summary)
-          meals(summary)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        // Fills the screen so that Sprig has the room left over, and scrolls when there is none.
-        .frame(minHeight: screen.size.height)
+    Page(spacing: 10) {
+      VStack(alignment: .leading, spacing: 0) {
+        ScreenTitle(title: "Today")
+        Text(summary.day.text)
+          .font(.subheadline)
+          .foregroundStyle(Theme.Pair.mute.text.color)
       }
+      SprigView()
+        .frame(maxWidth: .infinity, minHeight: 200, maxHeight: .infinity, alignment: .bottom)
+        .padding(.bottom, 24)
+      total(summary)
+      meals(summary)
     }
     .footer("Log a meal") { isLogging = true }
   }
@@ -91,7 +83,7 @@ struct TodayScreen: View {
       .accessibilityLabel("Total today, \(day.spokenTotal)")
       .accessibilityIdentifier("total")
       if day.needsDailyEnergy {
-        LinkRow(title: "Set your daily energy", action: setGoal)
+        LinkRow(title: "Set your daily energy", minHeight: 44, action: setGoal)
       }
     }
     .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
@@ -102,26 +94,25 @@ struct TodayScreen: View {
 
   private func meals(_ day: DaySummary) -> some View {
     let shown = day.shownMeals(all: showsAll)
-    return VStack(alignment: .leading, spacing: 0) {
+    return CardRows {
       if day.meals.isEmpty {
-        Text("No meals yet").foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-        Text("Log a meal to see its \(day.unit.name.lowercased()) here.")
-          .font(.subheadline)
-          .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+        VStack(alignment: .leading, spacing: 0) {
+          Text("No meals yet").foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+          Text("Log a meal to see its \(day.unit.name.lowercased()) here.")
+            .font(.subheadline)
+            .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+        }
+        .padding(.vertical, 6)
+        .cardRow()
       }
       // Above the list, as what it brings back is older than what is shown.
       if day.hasMore && !showsAll {
-        LinkRow(title: "Show more", minHeight: 52) { showsAll = true }
-        Divider().overlay(Theme.line.color)
+        LinkRow(title: "Show more") { showsAll = true }
       }
       ForEach(shown) { meal in
-        if meal.id != shown.first?.id { Divider().overlay(Theme.line.color) }
         row(meal, in: day.unit)
       }
     }
-    .padding(.leading, 16)
-    .padding(.vertical, day.meals.isEmpty ? 10 : 0)
-    .card()
   }
 
   private func row(_ meal: Meal, in unit: EnergyUnit) -> some View {
@@ -136,10 +127,7 @@ struct TodayScreen: View {
         Text(meal.energy.text(in: unit))
       }
       .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      .padding(.trailing, 16)
-      .padding(.vertical, 4)
-      .frame(minHeight: 52)
-      .contentShape(.rect)
+      .cardRow()
     }
     .buttonStyle(.plain)
     .accessibilityHint("Change or delete this meal")
