@@ -7,7 +7,7 @@ public struct FoodServe: Hashable, Sendable {
   public let tenthsOfAGram: Int
 
   /// For example "27 g" or "106.4 g".
-  public var weightText: String { "\(tenthsOfAGram.tenthsText) g" }
+  public var weightText: String { tenthsOfAGram.tenthGramsText }
 
   /// The label with its weight, as some foods have two serves with one label. A label that is
   /// the weight is not said twice.

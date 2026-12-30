@@ -91,6 +91,9 @@ extension Weight {
 }
 
 extension Int {
+  /// A weight in tenths of a gram, for example "106.4 g".
+  var tenthGramsText: String { "\(tenthsText) g" }
+
   /// A count of tenths as a figure, with no tenth shown when it is none: 1064 is "106.4".
   var tenthsText: String {
     let (whole, tenth) = quotientAndRemainder(dividingBy: 10)

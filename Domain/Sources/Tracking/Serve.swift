@@ -12,6 +12,7 @@ public struct Portion: Hashable, Sendable {
   }
 
   public let food: Food
+  public let amount: Amount
   public let tenthsOfAGram: Int
   public let energy: Energy
 
@@ -31,7 +32,21 @@ public struct Portion: Hashable, Sendable {
       throw .tooMuchEnergy
     }
     self.food = food
+    self.amount = amount
     self.energy = energy
+  }
+
+  /// For example "2 × 1 slice, 30 g", or "150 g" for a weighed one.
+  public var amountText: String {
+    switch amount {
+    case .serves(let serve, let count): count == 1 ? serve.text : "\(count) × \(serve.text)"
+    case .grams: tenthsOfAGram.tenthGramsText
+    }
+  }
+
+  /// This portion as one food of a meal.
+  public func mealFood() throws(MealFood.Refusal) -> MealFood {
+    try MealFood(name: food.name, amount: amountText, energy: energy)
   }
 
   /// Reads a weight in grams as typed.
