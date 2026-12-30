@@ -23,6 +23,13 @@ public enum Rules {
   /// In kg per square metre. No goal weight below this is saved.
   static let lowestBMIForAGoal = 18.5
 
+  /// Per 100 g, that of pure fat, so that no food can have more.
+  public static let mostEnergyPer100g = Energy(kilojoules: 3700)!
+  /// The food table's longest name is 141 characters. These two only stop damaged data, and keep
+  /// the arithmetic of a serve far from overflowing.
+  static let longestFoodName = 160
+  static let heaviestServeTenths = 100_000
+
   /// With the lock on, being away for longer than this, in seconds, locks the app.
   static let longestAwayUnlocked: TimeInterval = 60
 

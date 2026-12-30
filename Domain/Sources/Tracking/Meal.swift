@@ -45,8 +45,14 @@ public struct Meal: Identifiable, Hashable, Sendable {
     guard scalars.count <= mostNameScalars, trimmed.count <= longestName else {
       throw .nameTooLong
     }
+    try checkCharacters(trimmed)
+    return trimmed
+  }
+
+  /// Refuses a name that shows nothing or could hide or reorder text, whatever its length.
+  static func checkCharacters(_ name: String) throws(Refusal) {
     var isVisible = false
-    for scalar in scalars {
+    for scalar in name.unicodeScalars {
       switch scalar.properties.generalCategory {
       // The joiner builds many emoji. Other invisible marks can reorder or hide text.
       case .format where scalar != "\u{200D}", .control, .lineSeparator, .paragraphSeparator:
@@ -58,7 +64,6 @@ public struct Meal: Identifiable, Hashable, Sendable {
       }
     }
     guard isVisible else { throw .noName }
-    return trimmed
   }
 }
 
