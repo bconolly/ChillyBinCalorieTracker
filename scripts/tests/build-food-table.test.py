@@ -1,0 +1,84 @@
+"""The rules of scripts/build-food-table.py, on made-up rows. No source file is needed."""
+
+import importlib.util
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.dont_write_bytecode = True
+SCRIPT = pathlib.Path(__file__).parents[1] / "build-food-table.py"
+spec = importlib.util.spec_from_file_location("table", SCRIPT)
+table = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(table)
+
+
+def measure(first="slice", second="", third="", grams="27", volume="0", brand=""):
+    return {"Descriptor 1": first, "Descriptor 2": second, "Descriptor 3": third,
+            "Descriptor 4": brand, "Gram amount": grams, "Volume": volume}
+
+
+class Names(unittest.TestCase):
+    def test_drops_what_says_nothing_and_brackets(self):
+        given = ["Cake, not further defined", "Oil, not further specified",
+                 "Bread, white, commercial, toasted", "Beer (5% v/v)", "Iced coffee, commercially packaged "]
+        self.assertEqual(table.names(given), [
+            "Cake", "Oil", "Bread, white, toasted", "Beer", "Iced coffee, commercially packaged"])
+
+    def test_keeps_the_full_name_where_two_would_be_the_same(self):
+        given = ["Milk (Milo)", "Milk (Nesquik)", "Pie", "pie, commercial", "Tea"]
+        self.assertEqual(table.names(given), given)
+
+    def test_a_short_name_never_takes_another_full_name(self):
+        given = ["Pie (a)", "Pie (b)", "Pie (a), commercial"]
+        self.assertEqual(len({name.lower() for name in table.names(given)}), 3)
+
+
+class Serves(unittest.TestCase):
+    def test_labels_and_tenths_of_a_gram(self):
+        rows = [measure("density ", grams="1.0089"), measure(second="regular"),
+                measure("can", grams="378.37499999999994", volume="375"),
+                measure("millilitres", "500", grams="525", volume="500"),
+                measure("cup", "medium\n", brand="Some brand", grams="0.25")]
+        self.assertEqual(table.serves(rows), [
+            ["1 slice, regular", 270], ["1 cup, medium", 3], ["1 can (375 mL)", 3784],
+            ["500 mL", 5250]])
+
+    def test_usual_serve_comes_first_and_pairs_are_not_repeated(self):
+        rows = [measure(second="thick", grams="38"), measure(second="regular/large", grams="40"),
+                measure(third="medium", grams="30"), measure(second="thick", grams="38.02"),
+                measure(grams="0.01")]
+        self.assertEqual(table.serves(rows), [
+            ["1 slice, medium", 300], ["1 slice, thick", 380], ["1 slice, regular/large", 400]])
+
+    def test_a_food_without_serves_gets_100_g(self):
+        self.assertEqual(table.serves([measure("density")]), [["100 g", 1000]])
+
+
+class Output(unittest.TestCase):
+    def test_one_line_for_each_major_group_in_id_order(self):
+        foods = [("22100001", "F2", "Cream", "10"), ("11200002", "F3", "Tea", "3700"),
+                 ("11100001", "F1", "Water", "0"), ("31100001", "F4", "Ghee", "3701")]
+        text, left_out = table.build(foods, {})
+        self.assertEqual(left_out, ["Ghee"])
+        self.assertEqual(text, '[\n[["F1","Water",0,[["100 g",1000]]],'
+                         '["F3","Tea",3700,[["100 g",1000]]]],\n'
+                         '[["F2","Cream",10,[["100 g",1000]]]]\n]\n')
+
+    def test_a_repeated_key_is_refused(self):
+        with self.assertRaises(SystemExit):
+            table.build([("11100001", "F1", "A", "1"), ("11100002", "F1", "B", "1")], {})
+
+
+class Command(unittest.TestCase):
+    def test_refuses_a_file_that_is_not_the_pinned_one(self):
+        with tempfile.NamedTemporaryFile(suffix=".xlsx") as other:
+            run = subprocess.run([sys.executable, "-I", SCRIPT, other.name, other.name, "--check"],
+                                 capture_output=True, text=True)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("SHA-256", run.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

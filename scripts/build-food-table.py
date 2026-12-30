@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Writes the app's food table from FSANZ's AUSNUT 2023 files (docs/plan/research.md, Food data).
+
+The files are named there with their addresses. They are not kept in this repository.
+"""
+
+import argparse
+import collections
+import decimal
+import hashlib
+import io
+import json
+import pathlib
+import re
+import sys
+import zipfile
+from xml.etree import ElementTree
+
+NUTRIENTS_SHA256 = "374650afc59951009d5ddf48fe35f712467458eb07eef513ea9f54c8f110f317"
+MEASURES_SHA256 = "58bee1204610efb72bb831dc7fb65acc23db540b51d056f83c6ac0ce84590475"
+TABLE = pathlib.Path(__file__).parents[1] / "Domain/Sources/Tracking/Resources/foods.json"
+# Pure fat. The same limit as Rules.mostEnergyPer100g, which the app checks every row against.
+MOST_KILOJOULES = 3700
+SPREADSHEET = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+
+
+def read_pinned(path, sha256):
+    # The bytes that were checked are the bytes that are read.
+    data = pathlib.Path(path).read_bytes()
+    if hashlib.sha256(data).hexdigest() != sha256:
+        sys.exit(f"{path}: not the expected file, its SHA-256 differs")
+    return data
+
+
+def sheet_rows(data):
+    """The second sheet's rows from the fourth on, each as {header in row 3: text}."""
+    with zipfile.ZipFile(io.BytesIO(data)) as book:
+        shared = ElementTree.fromstring(book.read("xl/sharedStrings.xml"))
+        strings = ["".join(t.text or "" for t in item.iter(f"{SPREADSHEET}t")) for item in shared]
+        sheet = ElementTree.fromstring(book.read("xl/worksheets/sheet2.xml"))
+    headers = {}
+    for row in sheet.iter(f"{SPREADSHEET}row"):
+        cells = {}
+        for cell in row.findall(f"{SPREADSHEET}c"):
+            value = cell.findtext(f"{SPREADSHEET}v", "")
+            if cell.get("t") == "s":
+                value = strings[int(value)]
+            cells[cell.get("r").rstrip("0123456789")] = value
+        if int(row.get("r")) == 3:
+            headers = {column: text.strip() for column, text in cells.items()}
+        elif int(row.get("r")) > 3:
+            yield {header: cells.get(column, "") for column, header in headers.items()}
+
+
+def shortened(name):
+    name = re.sub(r"\([^()]*\)", "", name)
+    name = re.sub(r",\s*(not further (defined|specified)|commercial)(?=\s*(,|$))", "", name)
+    return " ".join(name.split()).replace(" ,", ",").strip(" ,")
+
+
+def names(full_names):
+    """Each name shortened, except where that would give two foods the same one."""
+    full_names = [name.strip() for name in full_names]
+    chosen = [shortened(name) for name in full_names]
+    while True:
+        count = collections.Counter(name.lower() for name in chosen)
+        clashing = [i for i, name in enumerate(chosen)
+                    if count[name.lower()] > 1 and name != full_names[i]]
+        if not clashing:
+            return chosen
+        for i in clashing:
+            chosen[i] = full_names[i]
+
+
+def rounded(text, places):
+    """`text` in units of 10^-places, halves up."""
+    return int(decimal.Decimal(text).scaleb(places).to_integral_value(decimal.ROUND_HALF_UP))
+
+
+def label(measure):
+    words = [" ".join(measure[f"Descriptor {i}"].split()) for i in (1, 2, 3)]
+    volume = decimal.Decimal(measure["Volume"] or "0").normalize()
+    if words[0] == "millilitres":
+        return f"{volume:f} mL"
+    text = "1 " + ", ".join(word for word in words if word)
+    return f"{text} ({volume:f} mL)" if volume > 0 else text
+
+
+def is_usual(measure):
+    return any(re.fullmatch(r"(regular|medium)( sized?| \(.*\))?", measure[f"Descriptor {i}"].strip())
+               for i in (1, 2, 3))
+
+
+def serves(measures):
+    """[label, tenths of a gram] pairs, the usual serve first."""
+    real = [m for m in measures if m["Descriptor 1"].strip() != "density"]
+    pairs = []
+    # The sort keeps the source's order among the usual serves and among the others.
+    for measure in sorted(real, key=lambda m: not is_usual(m)):
+        pair = [label(measure), rounded(measure["Gram amount"], 1)]
+        if pair[1] > 0 and pair not in pairs:
+            pairs.append(pair)
+    return pairs or [["100 g", 1000]]
+
+
+def build(foods, measures):
+    """The table's text and the names left out, from (survey id, key, name, kJ) rows."""
+    foods = sorted(foods)
+    kept = [food for food in foods if decimal.Decimal(food[3]) <= MOST_KILOJOULES]
+    left_out = [food[2].strip() for food in foods if food not in kept]
+    final = names([food[2] for food in kept])
+    for what, values in (("food key", [food[1] for food in kept]),
+                         ("name", [name.lower() for name in final])):
+        if len(set(values)) != len(values):
+            sys.exit(f"two foods have the same {what}")
+    groups = collections.defaultdict(list)
+    for (survey_id, key, _, energy), name in zip(kept, final):
+        row = [key, name, rounded(energy, 0), serves(measures.get(survey_id, []))]
+        groups[survey_id[:2]].append(json.dumps(row, ensure_ascii=False, separators=(",", ":")))
+    lines = ",\n".join(f"[{','.join(rows)}]" for rows in groups.values())
+    return f"[\n{lines}\n]\n", left_out
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("nutrients", help="AUSNUT 2023 - Food nutrient profiles.xlsx")
+    parser.add_argument("measures", help="AUSNUT 2023 - Food measures.xlsx")
+    parser.add_argument("--check", action="store_true", help="fail if the committed table differs")
+    args = parser.parse_args()
+    nutrients = read_pinned(args.nutrients, NUTRIENTS_SHA256)
+    measure_data = read_pinned(args.measures, MEASURES_SHA256)
+    # Joined by survey id: a few measure rows carry another food's public key.
+    measures = collections.defaultdict(list)
+    for row in sheet_rows(measure_data):
+        measures[row["Survey ID"]].append(row)
+    foods = [(row["Survey ID"], row["Public food key"], row["Food name"],
+              row["Energy with dietary fibre (kJ)"]) for row in sheet_rows(nutrients)]
+    text, left_out = build(foods, measures)
+    for name in left_out:
+        print(f"Left out, above {MOST_KILOJOULES:,} kJ per 100 g: {name}")
+    if args.check:
+        if not TABLE.is_file() or TABLE.read_bytes() != text.encode():
+            sys.exit(f"{TABLE} differs from the source files")
+    else:
+        TABLE.parent.mkdir(parents=True, exist_ok=True)
+        TABLE.write_bytes(text.encode())
+
+
+if __name__ == "__main__":
+    main()
