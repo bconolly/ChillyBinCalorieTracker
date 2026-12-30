@@ -1,4 +1,5 @@
 import SwiftUI
+import Tracking
 
 /// Where a screen's save has got to.
 @MainActor @Observable final class Saving {
@@ -307,5 +308,38 @@ struct DetailRow: View {
   /// How a row is read out, also by a control that holds one.
   nonisolated static func spoken(_ label: String, _ value: String) -> String {
     "\(label), \(value)"
+  }
+}
+
+/// A logged meal as a row of a card: its name and its energy.
+struct MealRow: View {
+  let meal: Meal
+  let unit: EnergyUnit
+  let action: @MainActor () -> Void
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let layout = typeSize.rowLayout
+    Button(action: action) {
+      layout {
+        // A button centres lines that wrap unless told otherwise.
+        Text(meal.name)
+          .multilineTextAlignment(.leading)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        Text(meal.energy.text(in: unit))
+      }
+      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      .cardRow()
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("\(meal.name), \(meal.energy.spoken(in: unit))")
+  }
+}
+
+extension View {
+  /// For a screen pushed in a sheet, while it saves. Leaving then would have the save close
+  /// whatever was opened next.
+  func heldWhile(_ isSaving: Bool) -> some View {
+    navigationBarBackButtonHidden(isSaving).interactiveDismissDisabled(isSaving)
   }
 }

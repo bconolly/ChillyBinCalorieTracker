@@ -139,3 +139,67 @@ final class FindFoodFlowTests: XCTestCase {
     XCTAssertEqual(energy.label, text)
   }
 }
+
+/// Logging a meal again from the latest ones. Every value is made up.
+final class RecentMealsFlowTests: XCTestCase {
+  @MainActor
+  func testARecentMealIsCheckedAndLoggedAgain() throws {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-temporaryStore", UUID().uuidString]
+    app.launch()
+    for (name, calories) in [
+      ("Banana", "90"), ("Flat white", "120"), ("Toast", "160"), ("Banana", "90"),
+    ] {
+      logMeal(name, calories, in: "Calories", of: app)
+    }
+
+    openSearch(app)
+    try assertRecent(app)
+    openToast(app)
+    // Back and out again without saving, which stores nothing.
+    app.navigationBars.buttons.firstMatch.tap()
+    app.buttons["Cancel"].tap()
+    assertShown(["Total today, 460 calories"], in: app)
+
+    openSearch(app)
+    openToast(app)
+    app.buttons["Save meal"].tap()
+    assertShown(["Total today, 620 calories"], in: app)
+    XCTAssertEqual(
+      app.buttons.matching(NSPredicate(format: "label == %@", "Toast, 160 calories")).count, 2)
+  }
+
+  /// Three different meals, newest first, which typing takes away and clearing brings back.
+  @MainActor
+  private func assertRecent(_ app: XCUIApplication) throws {
+    let rows = app.buttons.matching(identifier: "recent-meal")
+    XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 30))
+    XCTAssertTrue(app.staticTexts["Recent"].exists)
+    XCTAssertEqual(
+      rows.allElementsBoundByIndex.map { $0.label },
+      ["Banana, 90 calories", "Toast, 160 calories", "Flat white, 120 calories"])
+    try saveProof("s3-recent-meals")
+    app.textFields["Search foods"].typeText("bread")
+    XCTAssertTrue(app.buttons.matching(identifier: "food").firstMatch.waitForExistence(timeout: 30))
+    XCTAssertEqual(rows.count, 0)
+    app.buttons["Clear search"].tap()
+    XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
+    XCTAssertEqual(rows.count, 3)
+  }
+
+  /// Ends on the meal filled in, to be checked.
+  @MainActor
+  private func openToast(_ app: XCUIApplication) {
+    // By identifier too, as Today behind the sheet has a row that reads the same.
+    let wanted = NSPredicate(
+      format: "identifier == %@ AND label == %@", "recent-meal", "Toast, 160 calories")
+    let row = app.buttons.matching(wanted).firstMatch
+    XCTAssertTrue(row.waitForExistence(timeout: 30))
+    row.tap()
+    let name = app.textFields["Name"]
+    XCTAssertTrue(name.waitForExistence(timeout: 10))
+    XCTAssertEqual(name.value as? String, "Toast")
+    XCTAssertEqual(app.textFields["Calories"].value as? String, "160")
+  }
+}

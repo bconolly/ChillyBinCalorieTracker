@@ -75,7 +75,11 @@ private struct LogMealPanel: View {
       // Below the grabber.
       .padding(.top, 24)
       .padding([.horizontal, .bottom], 16)
-      .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
+      .onGeometryChange(for: CGFloat.self) { proxy in
+        proxy.size.height
+      } action: { measured in
+        height = measured
+      }
     }
     .scrollBounceBehavior(.basedOnSize)
     .themed()

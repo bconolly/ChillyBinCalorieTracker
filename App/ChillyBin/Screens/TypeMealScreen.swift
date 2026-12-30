@@ -28,6 +28,37 @@ struct TypeMealScreen: View {
   }
 }
 
+/// A meal logged before, filled in to be checked and logged again. Nothing is stored until it is
+/// saved.
+struct LogAgainScreen: View {
+  let model: TodayModel
+  let onSaved: () -> Void
+  private let name: String
+  @State private var again: MealAgain
+  @State private var saving = Saving()
+
+  init(model: TodayModel, meal: Meal, onSaved: @escaping () -> Void) {
+    self.model = model
+    self.onSaved = onSaved
+    name = meal.name
+    _again = State(initialValue: MealAgain(meal, unit: model.unit))
+  }
+
+  var body: some View {
+    MealForm(
+      typed: $again.typed, saveTitle: "Save meal", saving: saving, heading: name,
+      check: { () throws(TypedMeal.Problems) in try again.meal(clock: model.clock) },
+      save: { meal in
+        try await model.save(meal)
+        onSaved()
+      }
+    ) {}
+    .navigationTitle("Log again")
+    .heldWhile(saving.isRunning)
+    .themed()
+  }
+}
+
 /// The fields of a meal and the button that saves them, for a new meal and a saved one.
 struct MealForm<Extra: View>: View {
   private enum Field { case name, energy }

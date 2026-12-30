@@ -1,12 +1,17 @@
 import SwiftUI
 import Tracking
 
-/// Searches the food table as the person types.
+/// Searches the food table as the person types, and until then offers the latest meals again.
 struct FindFoodScreen: View {
   private struct Found {
     let text: String
     /// Nil when the table cannot be read.
     let foods: [Food]?
+  }
+
+  private struct Recent {
+    /// Nil when they cannot be read.
+    let meals: [Meal]?
   }
 
   let model: TodayModel
@@ -18,6 +23,8 @@ struct FindFoodScreen: View {
   @State private var found: Found?
   @State private var shown = Rules.foodsShownAtOnce
   @State private var chosen: Food?
+  @State private var recent: Recent?
+  @State private var chosenMeal: Meal?
   @FocusState private var isSearching: Bool
 
   private var isUnreadable: Bool { found.map { $0.foods == nil } ?? false }
@@ -40,6 +47,7 @@ struct FindFoodScreen: View {
       if isUnreadable {
         Text("The food list couldn't be opened. You can still type your meal in.")
           .keepsItsHeight()
+        recentMeals
       } else {
         searchField
         results
@@ -58,6 +66,10 @@ struct FindFoodScreen: View {
     .navigationDestination(item: $chosen) { food in
       FoodServeScreen(model: model, food: food, onSaved: onSaved)
     }
+    .navigationDestination(item: $chosenMeal) { meal in
+      LogAgainScreen(model: model, meal: meal, onSaved: onSaved)
+    }
+    .task { recent = Recent(meals: await model.recentMeals()) }
     .onAppear { isSearching = true }
     .onChange(of: text) { shown = Rules.foodsShownAtOnce }
     .onChange(of: unmatched != nil) { _, isUnmatched in
@@ -101,13 +113,38 @@ struct FindFoodScreen: View {
   }
 
   @ViewBuilder private var results: some View {
-    if let unmatched {
+    if isBlank {
+      recentMeals
+    } else if let unmatched {
       noMatch(unmatched)
-    } else if !isBlank {
-      if let foods = found?.foods {
-        if !foods.isEmpty { list(foods) }
+    } else if let foods = found?.foods {
+      if !foods.isEmpty { list(foods) }
+    } else {
+      ProgressView().frame(maxWidth: .infinity)
+    }
+  }
+
+  /// Nothing is shown where no meal has been logged.
+  @ViewBuilder private var recentMeals: some View {
+    if let recent {
+      if let meals = recent.meals {
+        if !meals.isEmpty {
+          VStack(alignment: .leading, spacing: 6) {
+            CardNotes { Text("Recent").accessibilityAddTraits(.isHeader) }
+            CardRows {
+              ForEach(meals) { meal in
+                MealRow(meal: meal, unit: model.unit) { chosenMeal = meal }
+                  .accessibilityHint("Fills in this meal to check")
+                  .accessibilityIdentifier("recent-meal")
+              }
+            }
+          }
+        }
       } else {
-        ProgressView().frame(maxWidth: .infinity)
+        Text("Your recent meals can't be read. Nothing has been deleted.")
+          .font(.subheadline)
+          .foregroundStyle(Theme.Pair.mute.text.color)
+          .keepsItsHeight()
       }
     }
   }

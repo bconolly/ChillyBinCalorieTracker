@@ -122,28 +122,10 @@ struct TodayScreen: View {
         LinkRow(title: "Show more") { showsAll = true }
       }
       ForEach(shown) { meal in
-        row(meal, in: day.unit)
+        MealRow(meal: meal, unit: day.unit) { editing = meal }
+          .accessibilityHint("Change or delete this meal")
+          .accessibilityIdentifier("meal")
       }
     }
-  }
-
-  private func row(_ meal: Meal, in unit: EnergyUnit) -> some View {
-    Button {
-      editing = meal
-    } label: {
-      HStack(spacing: 10) {
-        // A button centres lines that wrap unless told otherwise.
-        Text(meal.name)
-          .multilineTextAlignment(.leading)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        Text(meal.energy.text(in: unit))
-      }
-      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      .cardRow()
-    }
-    .buttonStyle(.plain)
-    .accessibilityHint("Change or delete this meal")
-    .accessibilityLabel("\(meal.name), \(meal.energy.spoken(in: unit))")
-    .accessibilityIdentifier("meal")
   }
 }
