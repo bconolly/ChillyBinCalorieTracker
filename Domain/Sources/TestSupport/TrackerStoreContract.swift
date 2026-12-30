@@ -49,8 +49,13 @@ private func randomMeal(_ random: inout SeededGenerator) throws -> Meal {
   let energy = Energy(
     kilojoules: .random(in: 0...Energy.mostPerMeal.kilojoules, using: &random))
   return try Meal(
-    id: UUID(), name: names.randomElement(using: &random) ?? "Toast",
+    id: randomID(&random), name: names.randomElement(using: &random) ?? "Toast",
     energy: energy!, day: day!,
     // Few instants, so that some meals share one.
     loggedAt: Date(timeIntervalSince1970: Double(Int.random(in: 0...50, using: &random)) * 1000.1))
+}
+
+private func randomID(_ random: inout SeededGenerator) -> UUID {
+  let (first, second) = (random.next(), random.next())
+  return withUnsafeBytes(of: (first, second)) { UUID(uuid: $0.load(as: uuid_t.self)) }
 }
