@@ -198,7 +198,7 @@ struct FullStore: TrackerStore {
   func commit(_ changes: [TrackerChange]) throws(StoreError) { throw .cannotSave }
 }
 
-private struct FixedStore: TrackerStore {
+struct FixedStore: TrackerStore {
   let data: TrackerData
   func read() -> TrackerData { data }
   func requiresUnlock() -> Bool { false }

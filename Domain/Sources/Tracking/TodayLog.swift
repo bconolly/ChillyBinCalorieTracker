@@ -90,7 +90,7 @@ extension TrackerData {
 
   /// Throws only when nothing can be read.
   public func unit() async throws(StoreError) -> EnergyUnit {
-    try await read().shownUnit
+    try await read().unit.get()
   }
 
   public func save(_ unit: EnergyUnit) async throws(StoreError) {
