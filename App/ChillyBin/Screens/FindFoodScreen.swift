@@ -27,9 +27,13 @@ struct FindFoodScreen: View {
   /// What was searched for, when nothing matched it.
   private var unmatched: String? {
     guard !isBlank, let found, found.foods?.isEmpty == true else { return nil }
-    let searched = found.text.trimmingCharacters(in: .whitespacesAndNewlines)
+    // As it would be filled in, so that what is shown is plain and no longer than a name.
+    let searched = Meal.name(from: found.text)
     return searched.isEmpty ? nil : searched
   }
+
+  /// Whether typing it in is the main thing left to do.
+  private var offersTyping: Bool { isUnreadable || unmatched != nil }
 
   var body: some View {
     Page {
@@ -42,9 +46,14 @@ struct FindFoodScreen: View {
       }
     }
     .scrollDismissesKeyboard(.immediately)
-    .footer("Type it in", isShown: isUnreadable || unmatched != nil) {
-      typeIt(Meal.name(from: text))
-    }
+    .footer(
+      "Type it in", isShown: offersTyping,
+      action: { typeIt(Meal.name(from: text)) },
+      above: {
+        // Below the list it would be out of sight after many matches.
+        if !offersTyping { cannotFind }
+      }
+    )
     .navigationTitle("Find a food")
     .navigationDestination(item: $chosen) { food in
       FoodServeScreen(model: model, food: food, onSaved: onSaved)
@@ -64,7 +73,7 @@ struct FindFoodScreen: View {
   private var searchField: some View {
     HStack(spacing: 8) {
       Image(systemName: "magnifyingglass")
-        .foregroundStyle(Theme.Pair.mute.text.color)
+        .foregroundStyle(Theme.Pair.muteOnField.text.color)
         .accessibilityHidden(true)
       TextField("", text: $text)
         .accessibilityLabel("Search foods")
@@ -79,7 +88,7 @@ struct FindFoodScreen: View {
           isSearching = true
         } label: {
           Image(systemName: "xmark.circle.fill")
-            .foregroundStyle(Theme.Pair.mute.text.color)
+            .foregroundStyle(Theme.Pair.muteOnField.text.color)
             .frame(width: 44, height: 44)
             .contentShape(.rect)
         }
@@ -94,15 +103,12 @@ struct FindFoodScreen: View {
   @ViewBuilder private var results: some View {
     if let unmatched {
       noMatch(unmatched)
-    } else {
-      if !isBlank {
-        if let foods = found?.foods {
-          if !foods.isEmpty { list(foods) }
-        } else {
-          ProgressView().frame(maxWidth: .infinity)
-        }
+    } else if !isBlank {
+      if let foods = found?.foods {
+        if !foods.isEmpty { list(foods) }
+      } else {
+        ProgressView().frame(maxWidth: .infinity)
       }
-      cannotFind
     }
   }
 
@@ -133,10 +139,7 @@ struct FindFoodScreen: View {
   }
 
   private var cannotFind: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: 4) { cannotFindParts }
-      VStack(spacing: 0) { cannotFindParts }
-    }
+    SideBySide(spacing: 4) { cannotFindParts }
     .font(.subheadline)
     .frame(maxWidth: .infinity)
   }

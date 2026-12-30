@@ -19,27 +19,49 @@ struct FoodServeScreen: View {
 
   var body: some View {
     let portion = try? draft.portion()
-    Page {
-      NameHeading(name: draft.food.name)
-      serves
-      amount
-      Spacer(minLength: 0)
-      VStack(spacing: 4) {
-        if let portion { figure(portion.energy) }
-        credit
+    ScrollViewReader { scroller in
+      Page {
+        NameHeading(name: draft.food.name)
+        serves
+        amount.id("amount")
+        Spacer(minLength: 0)
+        credit.frame(maxWidth: .infinity)
       }
-      .frame(maxWidth: .infinity)
-      Spacer(minLength: 0)
-      if saving.failed {
-        CardNotes {
-          Text("That didn't save. Your choices are still here, so try Save meal again.")
-            .foregroundStyle(Theme.Pair.body.text.color)
-        }
+      // The keyboard and what is pinned above it leave little room, so the field is brought up.
+      .onReceive(
+        NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)
+      ) { _ in
+        if isWeighing { scroller.scrollTo("amount", anchor: .bottom) }
       }
     }
-    .footer("Save meal", isEnabled: portion != nil) { save() }
+    .footer(
+      "Save meal", isEnabled: portion != nil, action: save,
+      above: { pinned(portion?.energy) }
+    )
     .disabled(saving.isRunning)
+    // Leaving now would have the save close whatever was opened next.
+    .navigationBarBackButtonHidden(saving.isRunning)
+    .interactiveDismissDisabled(saving.isRunning)
     .themed()
+  }
+
+  /// Always in sight above "Save meal".
+  private func pinned(_ energy: Energy?) -> some View {
+    VStack(spacing: 4) {
+      if saving.failed {
+        Text("That didn't save. Your choices are still here, so try Save meal again.")
+          .font(.subheadline)
+          .multilineTextAlignment(.center)
+          .keepsItsHeight()
+      }
+      // Its room is kept with no portion, so that the field above does not move as one is typed.
+      if let energy {
+        figure(energy)
+      } else {
+        figure(.zero).hidden()
+      }
+    }
+    .padding(.top, 8)
   }
 
   private var serves: some View {
@@ -59,7 +81,6 @@ struct FoodServeScreen: View {
     let isChosen = draft.choice == choice
     return Button {
       draft.choice = choice
-      isWeighing = choice == .grams
     } label: {
       HStack(spacing: 10) {
         Text(title)
@@ -90,7 +111,10 @@ struct FoodServeScreen: View {
               .accessibilityHint(problem ?? "")
               .keyboardType(.numberPad)
               .focused($isWeighing)
-              .frame(minHeight: 44)
+              // Asked here, as the field is not there yet when "Grams" is tapped.
+              .onAppear { isWeighing = true }
+              .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+              .frame(maxWidth: .infinity, minHeight: 44)
           }
           .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
           .cardRow()
@@ -136,11 +160,13 @@ struct FoodServeScreen: View {
   }
 
   private func figure(_ energy: Energy) -> some View {
+    // Capped, as it is pinned and must leave room for the rest.
     let number = Text(energy.figureText(in: model.unit))
-      .font(.system(size: figureSize, weight: .bold))
+      .font(.system(size: min(figureSize, 80), weight: .bold))
     return Text("\(number) \(model.unit.symbol)")
       .lineLimit(1)
       .minimumScaleFactor(0.5)
+      .keepsItsHeight()
       .accessibilityLabel(energy.spoken(in: model.unit))
       .accessibilityIdentifier("energy")
   }
@@ -152,8 +178,10 @@ struct FoodServeScreen: View {
         .foregroundStyle(Theme.Pair.mute.text.color)
         .multilineTextAlignment(.center)
         .keepsItsHeight()
-      link("CC BY 4.0 licence", FoodTable.licence)
-      link("AUSNUT 2023 data", FoodTable.source)
+      SideBySide(spacing: 16) {
+        link("CC BY 4.0 licence", FoodTable.licence)
+        link("AUSNUT 2023 data", FoodTable.source)
+      }
     }
     .font(.subheadline)
   }

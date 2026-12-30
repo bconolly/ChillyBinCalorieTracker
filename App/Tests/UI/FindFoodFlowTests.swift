@@ -58,11 +58,28 @@ final class FindFoodFlowTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Enter the weight in grams."].waitForExistence(timeout: 10))
     XCTAssertFalse(app.buttons["Save meal"].isEnabled)
     XCTAssertFalse(app.descendants(matching: .any)["energy"].exists)
-    type("100", into: "Weight in grams", of: app)
+    // Typed with no tap first, as the field takes the keys when it appears.
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+    let grams = app.textFields["Weight in grams"]
+    grams.typeText("100")
     // 1,241 kJ
     assertEnergy("297 calories", in: app)
     XCTAssertTrue(app.buttons["Save meal"].isEnabled)
+    assertWhole(under: grams, in: app)
     try saveProof("s7-food-grams")
+  }
+
+  /// With the number pad up, the figure and its unit are all there between the field and the
+  /// button.
+  @MainActor
+  private func assertWhole(under grams: XCUIElement, in app: XCUIApplication) {
+    let energy = app.descendants(matching: .any)["energy"].firstMatch.frame
+    let save = app.buttons["Save meal"].frame
+    XCTAssertGreaterThan(energy.height, 40)
+    XCTAssertLessThanOrEqual(energy.maxY, save.minY)
+    XCTAssertLessThanOrEqual(save.maxY, app.keyboards.firstMatch.frame.minY)
+    XCTAssertTrue(grams.isHittable)
+    XCTAssertLessThanOrEqual(grams.frame.maxY, energy.minY)
   }
 
   /// "bread" matches far more foods than are first listed.
@@ -75,6 +92,8 @@ final class FindFoodFlowTests: XCTestCase {
     let more = app.buttons["Show more"]
     XCTAssertTrue(more.waitForExistence(timeout: 30))
     XCTAssertEqual(foods.count, 20)
+    // In reach without scrolling, however long the list.
+    XCTAssertTrue(app.buttons["Type it in"].isHittable)
     for _ in 0..<15 where !more.isHittable {
       app.swipeUp()
     }

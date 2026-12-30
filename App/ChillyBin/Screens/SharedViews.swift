@@ -42,6 +42,19 @@ struct ScreenTitle: View {
   }
 }
 
+/// Side by side, or one above the other when that is too wide.
+struct SideBySide<Content: View>: View {
+  let spacing: CGFloat
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: spacing) { content }
+      VStack(spacing: 0) { content }
+    }
+  }
+}
+
 /// The name of a food or meal as a heading, wrapping so that all of it can be read.
 struct NameHeading: View {
   let name: String
