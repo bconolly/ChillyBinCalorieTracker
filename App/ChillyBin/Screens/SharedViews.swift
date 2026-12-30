@@ -10,12 +10,15 @@ import SwiftUI
     failed = false
   }
 
-  /// `isRunning` stays on after a save that works, as the screen is then left.
-  func start(_ save: @escaping @MainActor () async throws -> Void) {
+  /// Does nothing, and gives nil, while a save is running. `isRunning` stays on after a save
+  /// that works, as the screen is then left.
+  @discardableResult
+  func start(_ save: @escaping @MainActor () async throws -> Void) -> Task<Void, Never>? {
+    guard !isRunning else { return nil }
     clear()
     // Set before the task starts, so that a second tap finds the button off.
     isRunning = true
-    Task {
+    return Task {
       do {
         try await save()
       } catch {
