@@ -81,10 +81,9 @@ public struct FoodTable: Sendable {
     return Food(id: row.id, name: row.name, energyPer100g: energy, serves: row.serves)
   }
 
+  /// Held to the rules for a meal's name, and already as a meal would keep it.
   private static func isGoodText(_ text: String) -> Bool {
-    text.count <= Rules.longestFoodName
-      && text == text.trimmingCharacters(in: .whitespacesAndNewlines)
-      && (try? Meal.checkCharacters(text)) != nil
+    (try? Meal.checked(text)) == text
   }
 
   private struct Row: Decodable {

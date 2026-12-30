@@ -15,7 +15,7 @@ spec.loader.exec_module(table)
 
 
 def measure(first="slice", second="", third="", grams="27", volume="0", brand=""):
-    return {"Descriptor 1": first, "Descriptor 2": second, "Descriptor 3": third,
+    return {"Quantity": "1", "Descriptor 1": first, "Descriptor 2": second, "Descriptor 3": third,
             "Descriptor 4": brand, "Gram amount": grams, "Volume": volume}
 
 
@@ -51,6 +51,37 @@ class Serves(unittest.TestCase):
                 measure(grams="0.01")]
         self.assertEqual(table.serves(rows), [
             ["1 slice, medium", 300], ["1 slice, thick", 380], ["1 slice, regular/large", 400]])
+
+    def test_drops_words_that_say_nothing_about_a_serve(self):
+        rows = [measure(second="Not further defined", grams="117"),
+                measure(second="woolworths", grams="154"),
+                measure(second="round", third="9 cm diametre, 1 cm thickness", grams="56")]
+        self.assertEqual(table.serves(rows), [
+            ["1 slice", 1170], ["1 slice", 1540],
+            ["1 slice, round, 9 cm diameter, 1 cm thickness", 560]])
+
+    def test_a_drink_without_serves_gets_a_cup_from_its_density(self):
+        per_ml = measure("density ", grams="1.03", volume="1")
+        self.assertEqual(table.serves([per_ml], drink=True),
+                         [["1 cup (250 mL)", 2575], ["100 g", 1000]])
+        described = measure("density", "sliced", grams="0.5", volume="1")
+        self.assertEqual(table.serves([described, per_ml], drink=True)[0][1], 2575)
+
+    def test_no_cup_where_it_cannot_be_trusted(self):
+        per_ml = measure("density", grams="1.03", volume="1")
+        for rows in ([measure("density", grams="0.62", volume="0")], [per_ml, per_ml],
+                     [measure("density", "sliced", grams="0.5", volume="1")]):
+            self.assertEqual(table.serves(rows, drink=True), [["100 g", 1000]])
+        self.assertEqual(table.serves([per_ml]), [["100 g", 1000]])
+        self.assertEqual(table.serves([per_ml, measure("can")], drink=True), [["1 can", 270]])
+
+    def test_only_the_drinks_group_gets_a_cup(self):
+        measures = {key: [measure("density", grams="1", volume="1")]
+                    for key in ("11100001", "12100001")}
+        text, _ = table.build([("11100001", "F1", "Tea", "4"), ("12100001", "F2", "Oats", "4")],
+                              measures)
+        self.assertEqual(text.count("1 cup (250 mL)"), 1)
+        self.assertLess(text.index("1 cup (250 mL)"), text.index("Oats"))
 
     def test_a_food_without_serves_gets_100_g(self):
         self.assertEqual(table.serves([measure("density")]), [["100 g", 1000]])

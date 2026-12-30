@@ -21,6 +21,8 @@ MEASURES_SHA256 = "58bee1204610efb72bb831dc7fb65acc23db540b51d056f83c6ac0ce84590
 TABLE = pathlib.Path(__file__).parents[1] / "Domain/Sources/Tracking/Resources/foods.json"
 # Pure fat. The same limit as Rules.mostEnergyPer100g, which the app checks every row against.
 MOST_KILOJOULES = 3700
+# Retailers and filler that the source puts among a serve's descriptors.
+DROPPED_WORDS = {"not further defined", "woolworths"}
 SPREADSHEET = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 
 
@@ -78,11 +80,12 @@ def rounded(text, places):
 
 
 def label(measure):
-    words = [" ".join(measure[f"Descriptor {i}"].split()) for i in (1, 2, 3)]
+    words = [" ".join(measure[f"Descriptor {i}"].split()).replace("diametre", "diameter")
+             for i in (1, 2, 3)]
     volume = decimal.Decimal(measure["Volume"] or "0").normalize()
     if words[0] == "millilitres":
         return f"{volume:f} mL"
-    text = "1 " + ", ".join(word for word in words if word)
+    text = "1 " + ", ".join(w for w in words if w and w.lower() not in DROPPED_WORDS)
     return f"{text} ({volume:f} mL)" if volume > 0 else text
 
 
@@ -91,7 +94,17 @@ def is_usual(measure):
                for i in (1, 2, 3))
 
 
-def serves(measures):
+def cup(measures):
+    """A 250 mL cup weighed by the source's density per mL, or nothing if it gives none."""
+    per_ml = [m for m in measures
+              if m["Descriptor 1"].strip() == "density" and m["Quantity"] == m["Volume"] == "1"
+              and not any(m[f"Descriptor {i}"].strip() for i in (2, 3, 4))]
+    if len(per_ml) != 1:
+        return []
+    return [["1 cup (250 mL)", rounded(decimal.Decimal(per_ml[0]["Gram amount"]) * 250, 1)]]
+
+
+def serves(measures, drink=False):
     """[label, tenths of a gram] pairs, the usual serve first."""
     real = [m for m in measures if m["Descriptor 1"].strip() != "density"]
     pairs = []
@@ -100,7 +113,7 @@ def serves(measures):
         pair = [label(measure), rounded(measure["Gram amount"], 1)]
         if pair[1] > 0 and pair not in pairs:
             pairs.append(pair)
-    return pairs or [["100 g", 1000]]
+    return pairs or (cup(measures) if drink else []) + [["100 g", 1000]]
 
 
 def build(foods, measures):
@@ -115,7 +128,9 @@ def build(foods, measures):
             sys.exit(f"two foods have the same {what}")
     groups = collections.defaultdict(list)
     for (survey_id, key, _, energy), name in zip(kept, final):
-        row = [key, name, rounded(energy, 0), serves(measures.get(survey_id, []))]
+        # Major group 11 is the non-alcoholic drinks.
+        drink = survey_id.startswith("11")
+        row = [key, name, rounded(energy, 0), serves(measures.get(survey_id, []), drink)]
         groups[survey_id[:2]].append(json.dumps(row, ensure_ascii=False, separators=(",", ":")))
     lines = ",\n".join(f"[{','.join(rows)}]" for rows in groups.values())
     return f"[\n{lines}\n]\n", left_out

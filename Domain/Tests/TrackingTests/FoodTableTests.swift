@@ -49,7 +49,7 @@ private let spoilings: [(FoodTable.Fault, @Sendable (inout Row) -> Void)] = [
   (.name, { $0.name = "" }),
   (.name, { $0.name = " Jam" }),
   (.name, { $0.name = "Jam\u{202E}" }),
-  (.name, { $0.name = String(repeating: "a", count: Rules.longestFoodName + 1) }),
+  (.name, { $0.name = String(repeating: "a", count: Meal.longestName + 1) }),
   (.energy, { $0.kilojoules = -1 }),
   (.energy, { $0.kilojoules = Rules.mostEnergyPer100g.kilojoules + 1 }),
   (.noServes, { $0.serves = [] }),
@@ -163,17 +163,21 @@ struct BundledFoodTableTests {
     #expect(holdsTheRowRule(Array(foods.values)))
   }
 
-  /// Names over `Meal.longestName` cannot be saved as a meal yet; only their length stands in the way.
-  @Test func everyNameIsPlainAndEveryShortOneMakesAMeal() throws {
+  @Test func everyNameMakesAMeal() throws {
+    let clock = FixedClock(
+      now: instant("2026-12-30T00:00:00Z"), timeZone: zone("Australia/Sydney"))
     for food in foods.values {
-      try Meal.checkCharacters(food.name)
-      if food.name.count <= Meal.longestName {
-        _ = try Meal(
-          name: food.name, energy: .zero,
-          clock: FixedClock(
-            now: instant("2026-12-30T00:00:00Z"), timeZone: zone("Australia/Sydney")))
-      }
+      #expect(try Meal(name: food.name, energy: .zero, clock: clock).name == food.name)
     }
+  }
+
+  @Test func offersACupOfADrinkWithNoOtherServe() throws {
+    let tea = try #require(foods.values.first { $0.name == "Tea, black" })
+    #expect(
+      tea.serves == [
+        FoodServe(label: "1 cup (250 mL)", tenthsOfAGram: 2500),
+        FoodServe(label: "100 g", tenthsOfAGram: 1000),
+      ])
   }
 
   @Test func matchesTheSource() throws {

@@ -25,7 +25,7 @@ struct MealTests {
 
   @Test(arguments: [
     "Toast", "Fish & chips", "Crème brûlée", "Pho (large)", "寿司", "🍕", "👩‍🍳 special",
-    String(repeating: "a", count: 40),
+    String(repeating: "a", count: 160), String(repeating: "e\u{301}", count: 160),
   ])
   func takesOrdinaryNames(name: String) throws {
     #expect(try meal(name).name == name)
@@ -33,8 +33,9 @@ struct MealTests {
 
   @Test(arguments: [
     ("", Meal.Refusal.noName), ("   ", .noName), ("\u{200D}", .noName), ("\u{301}", .noName),
-    (String(repeating: "a", count: 41), .nameTooLong),
-    ("a" + String(repeating: "\u{301}", count: 200), .nameTooLong),
+    (String(repeating: "a", count: 161), .nameTooLong),
+    // One character of more code points than any name needs.
+    ("a" + String(repeating: "\u{301}", count: 640), .nameTooLong),
     ("Toast\nJam", .nameNotPlain), ("Toast\u{0}", .nameNotPlain),
     ("Toast\u{202E}", .nameNotPlain), ("To\u{200B}ast", .nameNotPlain),
     ("Toast\u{2028}Jam", .nameNotPlain),

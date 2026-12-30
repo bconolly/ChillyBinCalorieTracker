@@ -6,9 +6,10 @@ public struct Meal: Identifiable, Hashable, Sendable {
     case noName, nameTooLong, nameNotPlain, tooMuchEnergy, noTime
   }
 
-  public static let longestName = 40
+  /// Room for every name in the food table, so that a meal from it keeps its name.
+  public static let longestName = 160
   /// One character can be built from any number of code points, so they are limited as well.
-  private static let mostNameScalars = 160
+  private static let mostNameScalars = 4 * longestName
 
   public let id: UUID
   public let name: String
@@ -39,20 +40,15 @@ public struct Meal: Identifiable, Hashable, Sendable {
       loggedAt: now)
   }
 
-  private static func checked(_ name: String) throws(Refusal) -> String {
+  /// The name as a meal keeps it.
+  static func checked(_ name: String) throws(Refusal) -> String {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     let scalars = trimmed.unicodeScalars
     guard scalars.count <= mostNameScalars, trimmed.count <= longestName else {
       throw .nameTooLong
     }
-    try checkCharacters(trimmed)
-    return trimmed
-  }
-
-  /// Refuses a name that shows nothing or could hide or reorder text, whatever its length.
-  static func checkCharacters(_ name: String) throws(Refusal) {
     var isVisible = false
-    for scalar in name.unicodeScalars {
+    for scalar in scalars {
       switch scalar.properties.generalCategory {
       // The joiner builds many emoji. Other invisible marks can reorder or hide text.
       case .format where scalar != "\u{200D}", .control, .lineSeparator, .paragraphSeparator:
@@ -64,6 +60,7 @@ public struct Meal: Identifiable, Hashable, Sendable {
       }
     }
     guard isVisible else { throw .noName }
+    return trimmed
   }
 }
 
