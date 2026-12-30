@@ -49,24 +49,15 @@ struct GoalScreen: View {
   }
 
   private func sheet(_ editing: Editing) -> some View {
-    NavigationStack {
-      Group {
-        switch editing {
-        case .details(let details):
-          AboutYouScreen(
-            model: model, saved: details.saved.profile, leadsToGoal: details.plan == nil,
-            onSaved: { self.editing = nil })
-        case .goal(let details):
-          GoalSetupScreen(model: model, details: details, onSaved: { self.editing = nil })
-        }
+    CancellableSheet {
+      switch editing {
+      case .details(let details):
+        AboutYouScreen(
+          model: model, saved: details.saved.profile, leadsToGoal: details.plan == nil,
+          onSaved: { self.editing = nil })
+      case .goal(let details):
+        GoalSetupScreen(model: model, details: details, onSaved: { self.editing = nil })
       }
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel") { self.editing = nil }
-        }
-      }
-      .themed()
     }
   }
 }

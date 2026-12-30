@@ -41,6 +41,25 @@ struct ScreenTitle: View {
   }
 }
 
+/// A sheet with "Cancel" at the top.
+struct CancellableSheet<Content: View>: View {
+  @ViewBuilder let content: Content
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    NavigationStack {
+      content
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel") { dismiss() }
+          }
+        }
+        .themed()
+    }
+  }
+}
+
 /// For when what is saved cannot be read.
 struct OpenFailure: View {
   let what: String

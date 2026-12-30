@@ -8,23 +8,14 @@ struct LogMealSheet: View {
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    NavigationStack {
-      Group {
-        if isTyping {
-          TypeMealScreen(model: model, onSaved: { dismiss() })
-        } else {
-          Color.clear
-            .footer("Type it in") { isTyping = true }
-            .navigationTitle("Log a meal")
-        }
+    CancellableSheet {
+      if isTyping {
+        TypeMealScreen(model: model, onSaved: { dismiss() })
+      } else {
+        Color.clear
+          .footer("Type it in") { isTyping = true }
+          .navigationTitle("Log a meal")
       }
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel") { dismiss() }
-        }
-      }
-      .themed()
     }
   }
 }
