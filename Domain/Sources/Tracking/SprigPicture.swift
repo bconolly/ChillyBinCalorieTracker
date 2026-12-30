@@ -1,3 +1,29 @@
+/// A rectangle in the units of the drawings, from its top left. Plain numbers, so that nothing here
+/// depends on what draws them.
+public struct DrawnBox: Equatable, Sendable {
+  public let x, y, width, height: Double
+}
+
+/// Where the drawings go. The ground line is at zero.
+public enum SprigLayout {
+  /// What every stage's drawing covers.
+  public static let box = DrawnBox(x: -140, y: -192, width: 280, height: 220)
+
+  /// One for each of the garden's places, in the order the garden gains them.
+  public static let places = [
+    square(-136, -34, 34), square(59, -28, 34), square(81, -38, 38), square(110, -27, 30),
+    square(62, -182, 34), square(38, 0, 26), square(-88, -10, 34), square(-138, -20, 50),
+    square(-60, -178, 30), square(72, -5, 32), square(-50, 1, 26), square(-136, -188, 44),
+  ]
+
+  /// Where the count of the items without a place is shown.
+  public static let morePlace = square(109, -182, 28)
+
+  private static func square(_ x: Double, _ y: Double, _ size: Double) -> DrawnBox {
+    DrawnBox(x: x, y: y, width: size, height: size)
+  }
+}
+
 /// What Sprig's picture shows for how far it has grown. The drawings themselves are the app's.
 extension Growth {
   /// What Sprig is drawn as where growth is not read: behind the lock, and when it cannot be.

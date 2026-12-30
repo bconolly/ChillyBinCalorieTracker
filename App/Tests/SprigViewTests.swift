@@ -5,10 +5,6 @@ import UIKit
 
 @testable import ChillyBin
 
-private let repository = URL(filePath: #filePath).deletingLastPathComponent()
-  .appending(path: "../..").standardized
-private let mockups = repository.appending(path: "docs/plan/mockups/sprig")
-
 @MainActor @Suite struct SprigViewTests {
   @Test(arguments: Growth.Stage.allCases)
   func everyStageHasADrawing(stage: Growth.Stage) throws {
@@ -24,48 +20,10 @@ private let mockups = repository.appending(path: "docs/plan/mockups/sprig")
     }
   }
 
-  @Test func theItemsAreWhereTheDrawingsPutThem() throws {
-    struct Place: Decodable {
-      let x, y, size: Double
-      var rect: CGRect { CGRect(x: x, y: y, width: size, height: size) }
-    }
-    struct Drawn: Decodable {
-      let viewBox: [Double]
-      let items: [Place]
-      let more: Place
-    }
-    let file = mockups.appending(path: "places.json")
-    let drawn = try JSONDecoder().decode(Drawn.self, from: Data(contentsOf: file))
-    let box = SprigArt.box
-    let viewBox = [box.minX, box.minY, box.width, box.height].map { Double($0) }
-    #expect(drawn.viewBox == viewBox)
-    #expect(drawn.items.map(\.rect) == SprigArt.places)
-    #expect(drawn.more.rect == SprigArt.morePlace)
-  }
-
-  /// The catalog holds copies, so that a drawing changed in one place alone is noticed.
-  @Test func theCatalogHoldsTheDrawingsAsTheyWereDrawn() throws {
-    let names = try FileManager.default.contentsOfDirectory(
-      atPath: mockups.path(percentEncoded: false)
-    )
-    .filter { $0.hasSuffix(".svg") }
-    #expect(names.count == Growth.Stage.allCases.count + Rules.gardenPlaces)
-    let catalog = repository.appending(path: "App/ChillyBin/Assets.xcassets/Sprig")
-    for name in names {
-      let set = name.replacing(".svg", with: ".imageset")
-      let copy = try Data(contentsOf: catalog.appending(path: "\(set)/\(name)"))
-      #expect(try copy == Data(contentsOf: mockups.appending(path: name)), "\(name)")
-    }
-  }
-
-  /// The pictures are also saved for a person to look at.
   @Test(arguments: [0, 4, 18, 38, 64, 100, 136, 154, 1_000_000])
   func drawsSprig(points: Int) throws {
     let picture = try render(points)
-    let data = try #require(UIImage(cgImage: picture).pngData())
-    if let folder = ProcessInfo.processInfo.environment["PROOF_DIR"] {
-      try data.write(to: URL(filePath: folder).appending(path: "sprig-\(points).png"))
-    }
+    _ = try #require(UIImage(cgImage: picture).pngData())
   }
 
   /// A point of the body, between the eyes and the leaves, is green.

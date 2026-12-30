@@ -62,8 +62,7 @@ struct SprigView: View {
 
 /// The names of the drawings and where they go, in the units of the drawings.
 enum SprigArt {
-  /// What every stage's drawing covers. The ground line is at zero.
-  static let box = CGRect(x: -140, y: -192, width: 280, height: 220)
+  static let box = CGRect(SprigLayout.box)
 
   static let ground = UnitPoint(x: 0.5, y: -box.minY / box.height)
 
@@ -78,15 +77,9 @@ enum SprigArt {
     }
   }
 
-  /// In the order the garden gains them.
-  static let places = [
-    place(-136, -34, 34), place(59, -28, 34), place(81, -38, 38), place(110, -27, 30),
-    place(62, -182, 34), place(38, 0, 26), place(-88, -10, 34), place(-138, -20, 50),
-    place(-60, -178, 30), place(72, -5, 32), place(-50, 1, 26), place(-136, -188, 44),
-  ]
+  static let places = SprigLayout.places.map { CGRect($0) }
 
-  /// Where the count of the items without a place is shown.
-  static let morePlace = place(109, -182, 28)
+  static let morePlace = CGRect(SprigLayout.morePlace)
 
   static func drawing(of stage: Growth.Stage) -> String {
     "Sprig/\(stage)"
@@ -96,9 +89,11 @@ enum SprigArt {
   static func item(at index: Int) -> String {
     String(format: "Sprig/item-%02d", index + 1)
   }
+}
 
-  private static func place(_ x: Double, _ y: Double, _ size: Double) -> CGRect {
-    CGRect(x: x, y: y, width: size, height: size)
+extension CGRect {
+  fileprivate init(_ drawn: DrawnBox) {
+    self.init(x: drawn.x, y: drawn.y, width: drawn.width, height: drawn.height)
   }
 }
 

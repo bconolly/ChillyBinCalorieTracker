@@ -73,17 +73,12 @@ struct CelebrationTests {
 
   /// The names are those the drawings were made under, in the same order, one to each place.
   @Test func namesTheGardensItemsAsTheDrawingsDo() throws {
-    struct Drawn: Decodable {
-      struct Item: Decodable { let name: String }
-      let items: [Item]
-    }
-    let file = URL(filePath: #filePath).deletingLastPathComponent()
-      .appending(path: "../../../docs/plan/mockups/sprig/places.json").standardized
-    let drawn = try JSONDecoder().decode(Drawn.self, from: Data(contentsOf: file))
+    let drawn = try DrawnPlaces.read()
     #expect(drawn.items.count == Rules.gardenPlaces)
     #expect(Growth.gardenItemNames.count == Rules.gardenPlaces)
     for (said, item) in zip(Growth.gardenItemNames, drawn.items) {
-      #expect(said.hasSuffix(" \(item.name)"), "\(said)")
+      let name = try #require(item.name)
+      #expect(said.hasSuffix(" \(name)"), "\(said)")
     }
   }
 
