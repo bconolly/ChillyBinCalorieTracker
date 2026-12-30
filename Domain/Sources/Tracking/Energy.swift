@@ -103,6 +103,11 @@ public struct Energy: Hashable, Comparable, Sendable {
 }
 
 extension Int {
+  /// Within that share of `expected`, either side.
+  func isWithin(percent: Int, of expected: Int) -> Bool {
+    abs(self - expected) <= expected * percent / 100
+  }
+
   /// With a comma between thousands, whatever the phone's region. Not for a negative number.
   public var groupedText: String {
     var text = String(self)

@@ -61,9 +61,8 @@ public struct LabelReading: Equatable, Sendable {
         doColumnsAgree =
           size.unit == panel.per100Unit
           // Both sides in thousandths of a kJ.
-          && Self.isWithin(
-            Rules.serveAgreementPercent, portion.kilojoules * 1000,
-            of: figure.kilojoules * size.tenths)
+          && (portion.kilojoules * 1000).isWithin(
+            percent: Rules.serveAgreementPercent, of: figure.kilojoules * size.tenths)
         isFailed = isFailed || !doColumnsAgree
       }
     }
@@ -76,10 +75,6 @@ public struct LabelReading: Equatable, Sendable {
     }
   }
 
-  private static func isWithin(_ percent: Int, _ figure: Int, of expected: Int) -> Bool {
-    abs(figure - expected) * 100 <= expected * percent
-  }
-
   /// One column's energy, as printed in each unit.
   private struct Column {
     let kilojoules: Energy?
@@ -89,8 +84,8 @@ public struct LabelReading: Equatable, Sendable {
     var hasBothUnits: Bool { kilojoules != nil && calories != nil }
     var unitsAgree: Bool {
       guard let kilojoules, let calories else { return true }
-      return isWithin(
-        Rules.unitAgreementPercent, calories.kilojoules, of: kilojoules.kilojoules)
+      return calories.kilojoules.isWithin(
+        percent: Rules.unitAgreementPercent, of: kilojoules.kilojoules)
     }
   }
 
@@ -221,7 +216,7 @@ public struct LabelReading: Equatable, Sendable {
       }
     }
     guard found.count == 1, let size = found.first,
-      (1...Rules.heaviestServeTenths).contains(size.tenths)
+      Rules.serveTenths.contains(size.tenths)
     else { return nil }
     return size
   }

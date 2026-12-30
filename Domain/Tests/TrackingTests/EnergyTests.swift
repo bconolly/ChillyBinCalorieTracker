@@ -31,6 +31,13 @@ struct SeededGeneratorTests {
 }
 
 struct EnergyTests {
+  @Test(arguments: [(90, true), (110, true), (89, false), (111, false)])
+  func isWithinAPercentEitherSide(figure: Int, expected: Bool) {
+    #expect(figure.isWithin(percent: 10, of: 100) == expected)
+    // A total that stopped at the largest number must not crash.
+    #expect(!Int.max.isWithin(percent: 10, of: figure))
+  }
+
   @Test func convertsWithTheAustralianFactor() {
     #expect(Energy(calories: 250)?.kilojoules == 1046)
     #expect(Energy(kilojoules: 1046)?.calories == 250)

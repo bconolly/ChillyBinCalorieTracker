@@ -29,6 +29,8 @@ public enum Rules {
   public static let mostEnergyPer100g = Energy(kilojoules: 3700)!
   /// Only stops damaged data, and keeps the arithmetic of a serve far from overflowing.
   static let heaviestServeTenths = 100_000
+  /// What a serve of a food or of a label can weigh, in tenths.
+  static let serveTenths = 1...heaviestServeTenths
 
   /// How far a label's energy per serve may be from what its per 100 g figure and serving size
   /// give, and its Cal figure from its kJ one, before the number has to be checked.
