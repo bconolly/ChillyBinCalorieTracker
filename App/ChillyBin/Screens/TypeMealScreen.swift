@@ -18,7 +18,9 @@ struct TypeMealScreen: View {
   var body: some View {
     MealForm(
       typed: $typed, saveTitle: "Save meal", saving: saving, focusesName: true,
-      check: { () throws(TypedMeal.Problems) in try typed.meal(clock: model.clock) },
+      check: { () throws(TypedMeal.Problems) in
+        try typed.meal(clock: model.clock, logged: model.loggedTypes)
+      },
       save: { meal in
         try await model.save(meal)
         onSaved()
@@ -47,7 +49,9 @@ struct LogAgainScreen: View {
   var body: some View {
     MealForm(
       typed: $again.typed, saveTitle: "Save meal", saving: saving, heading: name,
-      check: { () throws(TypedMeal.Problems) in try again.meal(clock: model.clock) },
+      check: { () throws(TypedMeal.Problems) in
+        try again.meal(clock: model.clock, logged: model.loggedTypes)
+      },
       save: { meal in
         try await model.save(meal)
         onSaved()
@@ -164,6 +168,7 @@ struct MealForm<Extra: View>: View {
     case .nameNotPlain: "Use plain text in the name."
     case .tooMuchEnergy: words(.notAllowed, in: unit)
     case .noTime: "Check the date and time on your iPhone."
+    case .tooManyFoods: "A meal can have \(Rules.foodsInAMeal.upperBound) foods or fewer."
     }
   }
 

@@ -193,7 +193,8 @@ struct FoodServeScreen: View {
     guard let portion = try? draft.portion() else { return }
     let id = draft.id
     saving.start {
-      try await model.save(portion.meal(id: id, clock: model.clock))
+      try await model.save(
+        portion.meal(id: id, clock: model.clock, logged: model.loggedTypes))
       onSaved()
     }
   }

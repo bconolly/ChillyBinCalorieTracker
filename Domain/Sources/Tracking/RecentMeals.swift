@@ -3,8 +3,9 @@ import Foundation
 extension TrackerData {
   /// The latest of the different meals logged, newest first, to be logged again. Two meals are
   /// the same when their foods' names match one for one, ignoring letter case and outer space,
-  /// and their energies read the same in the unit shown, as those are what a row shows, so that
-  /// no two rows of a list look alike. The one listed
+  /// and their energies read the same in the unit shown. A row shows their names in one line, so
+  /// two meals that join alike, such as "Toast and Jam" and Toast with Jam, can look the same and
+  /// are both listed, as logging them again gives different foods. The one listed
   /// is the one logged last. All that is saved is looked through, and a meal that cannot be read
   /// is not among it.
   public var recentMeals: [Meal] {
@@ -38,20 +39,13 @@ public struct MealAgain: Sendable {
   }
 
   /// Left as it was filled in, the meal keeps every food as it was. Typed over, it is one food of
-  /// what was typed.
-  public func meal(clock: some Clock) throws(TypedMeal.Problems) -> Meal {
-    if typed.isLeft(as: meal.name, meal.energy) {
-      do {
-        return try Meal(id: typed.id, type: .usual(on: clock), foods: meal.foods, clock: clock)
-      } catch {
-        let refusal: Meal.Refusal = error == .noTime ? .noTime : .tooMuchEnergy
-        throw TypedMeal.Problems(name: refusal, energy: nil)
-      }
-    }
-    return try typed.checked { (name, read) throws(Meal.Refusal) in
+  /// what was typed. Foods kept are the person's own saved ones, so they are not checked as new
+  /// ones are, and one that could not be entered now can still be logged again.
+  public func meal(clock: some Clock, logged: Set<MealType>) throws(TypedMeal.Problems) -> Meal {
+    let foods = try typed.foods(over: meal)
+    return try TypedMeal.made { () throws(Meal.FoodsRefusal) in
       try Meal(
-        id: typed.id, name: name, energy: typed.energy(read, over: meal.energy), clock: clock,
-        type: .usual(on: clock))
+        id: typed.id, type: .usual(on: clock, logged: logged), foods: foods, clock: clock)
     }
   }
 }

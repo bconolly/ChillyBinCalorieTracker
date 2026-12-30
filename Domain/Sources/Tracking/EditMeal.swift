@@ -13,10 +13,9 @@ public struct EditMeal: Sendable {
   /// the meal as it was, with all its foods. Typed over, it is one food of what was typed.
   public func changed() throws(TypedMeal.Problems) -> Meal {
     if typed.isLeft(as: meal.name, meal.energy) { return meal }
-    return try typed.checked { (name, read) throws(Meal.Refusal) in
-      try Meal(
-        id: meal.id, name: name, energy: typed.energy(read, over: meal.energy), day: meal.day,
-        loggedAt: meal.loggedAt, type: meal.type)
+    let foods = try typed.foods(over: meal)
+    return try TypedMeal.made { () throws(Meal.FoodsRefusal) in
+      try Meal(id: meal.id, type: meal.type, foods: foods, day: meal.day, loggedAt: meal.loggedAt)
     }
   }
 }

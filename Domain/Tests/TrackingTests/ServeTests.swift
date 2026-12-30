@@ -22,7 +22,7 @@ struct ServeTests {
     // 670.14 kJ
     #expect(portion.energy.kilojoules == 670)
     let id = UUID()
-    let meal = try portion.meal(id: id, clock: noon)
+    let meal = try portion.meal(id: id, clock: noon, logged: [])
     #expect(meal.id == id)
     #expect(meal.name == "Bread, white, toasted")
     #expect(meal.energy == portion.energy)
@@ -76,7 +76,7 @@ struct ServeTests {
   @Test func aPortionWithNoEnergyCanBeSaved() throws {
     let water = try #require(table.first { $0.name == "Water, tap" })
     let portion = try Portion(of: water, .serves(water.usualServe, count: 1))
-    #expect(try portion.meal(clock: noon).energy == .zero)
+    #expect(try portion.meal(clock: noon, logged: []).energy == .zero)
   }
 
   @Test(arguments: [

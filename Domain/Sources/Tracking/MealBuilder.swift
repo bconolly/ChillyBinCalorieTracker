@@ -54,8 +54,7 @@ public struct MealBuilder: Sendable {
 
   /// All of them, such as those of a meal logged again, or none.
   public mutating func add(_ new: [MealFood]) throws(Meal.FoodsRefusal) {
-    guard items.count + new.count <= Rules.foodsInAMeal.upperBound else { throw .tooManyFoods }
-    guard (energy + new.energy).fitsAMeal else { throw .tooMuchEnergy }
+    try Meal.checkLimits(count: items.count + new.count, energy: energy + new.energy)
     items += new.map { Item(food: $0) }
   }
 

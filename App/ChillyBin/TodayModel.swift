@@ -15,6 +15,11 @@ import Tracking
     if case .ready(let day) = state { day.unit } else { .calories }
   }
 
+  /// What a new meal's type is filled in around. None when what is shown is not today's.
+  var loggedTypes: Set<MealType> {
+    if case .ready(let day) = state, day.day == clock.today { day.loggedTypes } else { [] }
+  }
+
   init(log: TodayLog) {
     self.log = log
   }

@@ -54,9 +54,12 @@ public struct TypedMeal: Sendable {
     read.figure(in: unit) == old.figure(in: unit) ? old : read
   }
 
-  public func meal(clock: some Clock) throws(Problems) -> Meal {
+  /// `logged` is the types already logged today.
+  public func meal(clock: some Clock, logged: Set<MealType>) throws(Problems) -> Meal {
     try checked { (name, energy) throws(Meal.Refusal) in
-      try Meal(id: id, name: name, energy: energy, clock: clock, type: .usual(on: clock))
+      try Meal(
+        id: id, name: name, energy: energy, clock: clock,
+        type: .usual(on: clock, logged: logged))
     }
   }
 
@@ -70,6 +73,29 @@ public struct TypedMeal: Sendable {
       // The words for an amount no longer go with another figure.
       guard let old, kept == old.energy else { return food }
       return MealFood(unchecked: food.name, amount: old.amount, energy: kept)
+    }
+  }
+
+  /// The foods the form gives when it was filled in from `meal`: all of them if it was left as it
+  /// was, or else one food of what was typed, over the meal's own if it had just one.
+  func foods(over meal: Meal) throws(Problems) -> [MealFood] {
+    if isLeft(as: meal.name, meal.energy) { return meal.foods }
+    return [try food(over: meal.foods.count == 1 ? meal.foods[0] : nil)]
+  }
+
+  /// The meal `make` puts together from foods, with a refusal told as the form tells its own.
+  static func made(_ make: () throws(Meal.FoodsRefusal) -> Meal) throws(Problems) -> Meal {
+    do {
+      return try make()
+    } catch {
+      let refusal: Meal.Refusal =
+        switch error {
+        case .noFoods: .noName
+        case .tooManyFoods: .tooManyFoods
+        case .tooMuchEnergy: .tooMuchEnergy
+        case .noTime: .noTime
+        }
+      throw Problems(name: refusal, energy: nil)
     }
   }
 

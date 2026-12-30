@@ -18,7 +18,7 @@ public enum MealType: String, CaseIterable, Sendable {
   }
 
   /// `usual(at:in:logged:)` for now.
-  public static func usual(on clock: some Clock, logged: Set<MealType> = []) -> MealType {
+  public static func usual(on clock: some Clock, logged: Set<MealType>) -> MealType {
     usual(at: clock.now, in: clock.timeZone, logged: logged)
   }
 

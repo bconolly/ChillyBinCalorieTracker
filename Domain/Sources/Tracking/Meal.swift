@@ -4,6 +4,8 @@ import Foundation
 public struct Meal: Identifiable, Hashable, Sendable {
   public enum Refusal: Error, Equatable {
     case noName, nameTooLong, nameNotPlain, tooMuchEnergy, noTime
+    /// Only for a saved meal being logged again, which can hold more than a new one may.
+    case tooManyFoods
   }
 
   /// Why foods do not make a meal. Each food has been checked already.
@@ -42,10 +44,15 @@ public struct Meal: Identifiable, Hashable, Sendable {
     throws(FoodsRefusal)
   {
     guard !foods.isEmpty else { throw .noFoods }
-    guard foods.count <= Rules.foodsInAMeal.upperBound else { throw .tooManyFoods }
+    try Self.checkLimits(count: foods.count, energy: foods.energy)
     self.init(unchecked: id, type: type, foods: foods, day: day, loggedAt: loggedAt)
-    guard energy.fitsAMeal else { throw .tooMuchEnergy }
     guard Self.isATime(loggedAt) else { throw .noTime }
+  }
+
+  /// The most one meal can hold.
+  static func checkLimits(count: Int, energy: Energy) throws(FoodsRefusal) {
+    guard count <= Rules.foodsInAMeal.upperBound else { throw .tooManyFoods }
+    guard energy.fitsAMeal else { throw .tooMuchEnergy }
   }
 
   /// For a meal of foods eaten now.
