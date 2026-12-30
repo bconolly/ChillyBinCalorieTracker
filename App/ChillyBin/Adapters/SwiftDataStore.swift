@@ -31,7 +31,14 @@ actor SwiftDataStore: TrackerStore {
     // The rows are only good while their context lasts.
     let context = ModelContext(container)
     let rows: [StoredMeal]
-    do { rows = try context.fetch(FetchDescriptor<StoredMeal>()) } catch { throw .cannotRead }
+    let saved: Int
+    do {
+      let all = FetchDescriptor<StoredMeal>()
+      rows = try context.fetch(all)
+      saved = try context.fetchCount(all)
+    } catch { throw .cannotRead }
+    // A row with a required value missing is left out of a fetch without an error.
+    guard rows.count == saved else { throw .unreadableData }
     var meals: [Meal] = []
     for row in rows {
       meals.append(try row.meal())

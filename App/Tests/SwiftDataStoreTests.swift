@@ -43,18 +43,40 @@ private final class RecordingFiles: FileManager {
   }
 }
 
-/// Something SwiftData has no way to do: a save that fails part way through. It is an arithmetic
-/// error, as Core Data stops the app on a broken constraint, which this store has none of.
-private func refuseToInsert(named name: String, in folder: URL) throws {
+/// Opens the file itself, for what SwiftData has no way to do.
+private func withDatabase<T>(in folder: URL, _ work: (OpaquePointer?) throws -> T) throws -> T {
   var database: OpaquePointer?
   defer { sqlite3_close(database) }
   let file = folder.appending(path: SwiftDataStore.fileName)
   try #require(sqlite3_open(path(file), &database) == SQLITE_OK)
+  return try work(database)
+}
+
+private func run(_ statement: String, in folder: URL) throws {
+  try withDatabase(in: folder) { database in
+    try #require(sqlite3_exec(database, statement, nil, nil, nil) == SQLITE_OK)
+  }
+}
+
+private func rowsOnDisk(in folder: URL) throws -> Int {
+  try withDatabase(in: folder) { database in
+    var query: OpaquePointer?
+    defer { sqlite3_finalize(query) }
+    let count = "SELECT COUNT(*) FROM ZSTOREDMEAL"
+    try #require(sqlite3_prepare_v2(database, count, -1, &query, nil) == SQLITE_OK)
+    try #require(sqlite3_step(query) == SQLITE_ROW)
+    return Int(sqlite3_column_int(query, 0))
+  }
+}
+
+/// A save that fails part way through. It is an arithmetic error, as Core Data stops the app on a
+/// broken constraint, which this store has none of.
+private func refuseToInsert(named name: String, in folder: URL) throws {
   let trigger = """
     CREATE TRIGGER refuse BEFORE INSERT ON ZSTOREDMEAL WHEN NEW.ZNAME = '\(name)'
     BEGIN SELECT abs(-9223372036854775808); END
     """
-  try #require(sqlite3_exec(database, trigger, nil, nil, nil) == SQLITE_OK)
+  try run(trigger, in: folder)
 }
 
 @Suite struct SwiftDataStoreTests {
@@ -146,5 +168,14 @@ private func refuseToInsert(named name: String, in folder: URL) throws {
     try context.save()
     await #expect(throws: StoreError.unreadableData) { try await store.read() }
     #expect(try context.fetchCount(FetchDescriptor<SwiftDataStore.StoredMeal>()) == 2)
+  }
+
+  @Test func aSavedRowWithNoNameIsReportedAndKept() async throws {
+    let folder = newFolder()
+    try await SwiftDataStore(folder: folder).commit([.addMeal(meal("Toast"))])
+    try run("UPDATE ZSTOREDMEAL SET ZNAME = NULL", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    await #expect(throws: StoreError.unreadableData) { try await store.read() }
+    #expect(try rowsOnDisk(in: folder) == 1)
   }
 }
