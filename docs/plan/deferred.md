@@ -77,4 +77,7 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T3.5-code-3 | T3.5 | App/Tests/UI/WeighInTests.swift:13 repeats the set-a-goal steps of TodayTests, and WeighInFormTests.swift:31 repeats newFolder() | commissar | fixed in T3.6 |
 | T3.5-sec-1 | T3.5 | App/ChillyBin/Screens/GoalScreen.swift:82 a slow save from a cancelled sheet can close the weigh-in sheet opened since | inquisitor | fixed in T3.6 |
 | T3.5-sec-2 | T3.5 | App/ChillyBin/Screens/GoalScreen.swift:54 when saved details turn out unreadable the sheet closes without saying whether the weight was recorded | inquisitor | fixed in T3.6 |
-| T3.6-code-5 | T3.6 | App/ChillyBin/GoalModel.swift:115 a celebration could be asked for over the Log a meal sheet if that is opened while the weigh-in sheet is still closing | commissar | planned in T3.7 |
+| T3.6-code-5 | T3.6 | App/ChillyBin/GoalModel.swift:115 a celebration could be asked for over the Log a meal sheet if that is opened while the weigh-in sheet is still closing | commissar | fixed in T3.7 |
+| T3.7-code-1 | T3.7 | App/ChillyBin/GoalModel.swift:114 if iOS drops the Log a meal panel while the weigh-in sheet is closing, the button and celebrations stay blocked until the app restarts; not seen, needs a check on a phone | commissar | open |
+| T3.7-code-2 | T3.7 | Domain/Tests/TrackingTests/LocalDayTests.swift:14 the same fixed noon is declared in nine test files | commissar | open |
+| T3.7-code-3 | T3.7 | App/ChillyBin/Screens/TypeMealScreen.swift:50 the Log again and Type it in screens repeat the same form wiring | commissar | open |
