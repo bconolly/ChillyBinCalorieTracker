@@ -13,6 +13,7 @@ public func checkTrackerStoreContract(
 ) async throws -> TrackerData {
   report("store contract: PROPERTY_SEED=\(seed)")
   var random = SeededGenerator(seed: seed)
+  try await checkRefusesAWeighInWithNoDetails(store, &random)
   var saved: [Meal] = []
   var details: SavedProfile?
   var goal = Goal.notSet
@@ -91,6 +92,20 @@ public func checkTrackerStoreContract(
     }
   }
   return holding()
+}
+
+/// `store` starts empty and is left so.
+private func checkRefusesAWeighInWithNoDetails(
+  _ store: some TrackerStore, _ random: inout SeededGenerator
+) async throws {
+  var refusal: StoreError?
+  do {
+    try await store.commit([.recordWeight(randomWeighIn(&random, on: .notSet))])
+  } catch { refusal = error }
+  let held = try await store.read()
+  guard refusal == .notFound, held == TrackerData() else {
+    throw ContractBroken(what: "a weigh-in with no details was not refused, or left something")
+  }
 }
 
 /// Puts in changes that move growth, mostly on the dates of the set's own meals.
