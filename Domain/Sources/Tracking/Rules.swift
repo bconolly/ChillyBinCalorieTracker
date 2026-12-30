@@ -46,6 +46,8 @@ public enum Rules {
 
   static let pointsForFirstMealOfDay = 2
   static let pointsForDayNearTarget = 1
+  /// A day that is over is near its target when its total is within this much of it, either side.
+  static let nearTargetPercent = 10
   static let pointsPerGardenItem = 6
   static let gardenItemsPerMilestone = 3
 

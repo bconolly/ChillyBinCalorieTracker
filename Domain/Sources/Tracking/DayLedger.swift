@@ -1,0 +1,72 @@
+/// What one date has earned towards Sprig's growth.
+public enum Day: Hashable, Sendable {
+  case empty
+  /// A meal has been saved on it. `target` is the daily energy in force while it was the current
+  /// day, or nil when there was none.
+  case logged(target: Energy?)
+  /// It is over and has earned all that it can.
+  case closed
+
+  public enum Event: Sendable {
+    case mealSaved
+    case targetSet(Energy?)
+    /// A later date has been seen. `total` is of the meals that can be read.
+    case over(total: Energy, isMissingMeals: Bool)
+  }
+
+  public struct Move: Hashable, Sendable {
+    public let day: Day
+    public let earns: Growth.Event?
+
+    public init(_ day: Day, earns: Growth.Event? = nil) {
+      self.day = day
+      self.earns = earns
+    }
+  }
+
+  /// The one way a day changes. Nil when nothing changes. Nothing leads out of `closed`, or back
+  /// to `empty`, so that each award is earned once whatever the order of events.
+  public func after(_ event: Event) -> Move? {
+    switch (self, event) {
+    case (.empty, .mealSaved):
+      return Move(.logged(target: nil), earns: .firstMealOfDay)
+    case (.logged(let old), .targetSet(let new)):
+      return old == new ? nil : Move(.logged(target: new))
+    case (.logged(let target), .over(let total, let isMissingMeals)):
+      let isNear = !isMissingMeals && target.map(total.isNear) == true
+      return Move(.closed, earns: isNear ? .dayNearTarget : nil)
+    default:
+      return nil
+    }
+  }
+}
+
+extension Energy {
+  /// Within the share of `target` that counts as near it, either side.
+  func isNear(_ target: Energy) -> Bool {
+    abs(kilojoules - target.kilojoules) <= target.kilojoules * Rules.nearTargetPercent / 100
+  }
+}
+
+/// Sprig's growth and the dates it has been earned on.
+public struct DayLedger: Hashable, Sendable {
+  public private(set) var growth: Growth
+  /// A date that is not here is empty.
+  public private(set) var days: [LocalDay: Day]
+
+  public init(growth: Growth = Growth(), days: [LocalDay: Day] = [:]) {
+    self.growth = growth
+    self.days = days
+  }
+
+  /// Gives what the date earns by this, if anything.
+  @discardableResult
+  public mutating func record(_ event: Day.Event, on date: LocalDay) -> Growth.Event? {
+    guard let move = (days[date] ?? .empty).after(event) else { return nil }
+    days[date] = move.day
+    if let earned = move.earns {
+      growth = growth.after(earned)
+    }
+    return move.earns
+  }
+}
