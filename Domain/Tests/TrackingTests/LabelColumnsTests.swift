@@ -47,6 +47,32 @@ struct LabelColumnsTests {
     #expect(reading.offered == nil)
   }
 
+  @Test func aHeadingGivenTwiceSideBySideIsNoAnswer() {
+    let reading = LabelReading(
+      table([[nil, "Per serve", "Per serve"], ["Energy", "1050 kJ (251 Cal)"]]))
+    #expect(reading.offered == nil)
+  }
+
+  @Test func twoFiguresUnderOneHeadingAreNoAnswer() {
+    let reading = LabelReading(
+      table([[nil, "Per serve"], ["Energy", "1050 kJ"], [nil, "1400 kJ"]]))
+    #expect(reading.offered == nil)
+  }
+
+  @Test func aFigureAcrossTwoHeadingsIsNoAnswer() {
+    let wide = LabelPiece("1400 kJ", left: 0.4, top: 0.1, width: 0.4, height: 0.03)
+    let reading = LabelReading(table([[nil, "Per serve", "Per 100 g"], ["Energy"]]) + [wide])
+    #expect(reading.offered == nil)
+  }
+
+  @Test func aFigureSharingAPieceWithItsNameIsPlacedByWhereItSitsInTheText() {
+    let joined = LabelPiece(
+      "Energy              1750 kJ", left: 0.05, top: 0.05, width: 0.75, height: 0.03)
+    let reading = LabelReading(table([[nil, "Per serve", "Per 100 g"]]) + [joined])
+    #expect(reading.perServing == nil)
+    #expect(reading.per100 == kilojoules(1750))
+  }
+
   @Test func readsAWholeRowUnderSeparateHeadings() {
     let reading = LabelReading(
       table([[nil, "Per serve", "Per 100 g"], ["Energy 1050 kJ 1750 kJ"]]))
@@ -70,6 +96,7 @@ struct LabelColumnsTests {
 
   @Test(arguments: [
     "Energy kJ 850 Cal 203", "Energy kJ 850 kJ 1400", "Energy (kJ/kcal) 850 203",
+    "Energy (kJ/kcal) 850",
     "Energy (kJ) 1 050", "Energy (kJ) 6.0 g",
   ])
   func withholdsWhereTheUnitsAreUnclear(row: String) {

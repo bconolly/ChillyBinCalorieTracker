@@ -11,15 +11,24 @@ private struct Panel {
   var isHundredFirst = false
   var isJoined = false
   var hasCaloriesBelow = false
+  var note: String?
+  /// Cells of the table that the camera missed, by row and column. Nothing is missed from a row
+  /// that arrives whole, where there is no telling which column was lost.
+  var missed: Set<[Int]> = []
+  var usesFullStops = false
 
   func pieces() -> [LabelPiece] {
     func ordered(_ cells: [String]) -> [String] {
       isHundredFirst ? cells.reversed() : cells
     }
-    var energy = kilojoules.map { "\($0.groupedText) kJ" }
+    func written(_ figure: Int) -> String {
+      usesFullStops
+        ? figure.groupedText.replacingOccurrences(of: ",", with: ".") : figure.groupedText
+    }
+    var energy = kilojoules.map { "\(written($0)) kJ" }
     var below: [String] = []
     if let calories {
-      let cells = calories.map { "(\($0.groupedText) Cal)" }
+      let cells = calories.map { "(\(written($0)) Cal)" }
       if hasCaloriesBelow {
         below = ordered(cells)
       } else {
@@ -30,12 +39,17 @@ private struct Panel {
       ["", ""] + ordered(["Per serve", "Per 100 g"]), ["Energy", ""] + ordered(energy),
       ["", ""] + below, ["Protein", "", "6.0 g", "10.0 g"],
     ]
+    if let note {
+      rows.insert([note], at: 0)
+    }
     if let serveTenths {
       rows.insert(["Serving size: \(serveTenths / 10).\(serveTenths % 10) g"], at: 0)
     }
     return rows.enumerated().flatMap { row, cells in
       let cells = isJoined ? [cells.joined(separator: " ")] : cells
-      return cells.enumerated().filter { !$0.element.isEmpty }.map { column, text in
+      return cells.enumerated().filter {
+        !$0.element.isEmpty && (isJoined || !missed.contains([row, $0.offset]))
+      }.map { column, text in
         LabelPiece(
           text, left: 0.2 * Double(column), top: 0.05 * Double(row), width: 0.18, height: 0.03)
       }
@@ -71,22 +85,49 @@ private func doubtfulPanel(_ random: inout SeededGenerator) -> Panel {
   panel.kilojoules = panel.kilojoules.map { moved($0, &random) }
   panel.calories = panel.calories?.map { moved($0, &random) }
   if Int.random(in: 0..<4, using: &random) == 0 { panel.serveTenths = nil }
+  if Bool.random(using: &random) {
+    panel.note = [
+      "Less than 5 g sugar per 100 g", "Contains 5 g protein per serve", "Serve with milk",
+    ].randomElement(using: &random)!
+  }
+  // Headings, the Energy label and figures alike.
+  for row in 0..<6 {
+    for column in 0..<4 where Int.random(in: 0..<8, using: &random) == 0 {
+      panel.missed.insert([row, column])
+    }
+  }
+  // A whole column, heading and all, as when the edge of a packet is out of the picture.
+  if Int.random(in: 0..<4, using: &random) == 0 {
+    let column = Int.random(in: 2...3, using: &random)
+    panel.missed.formUnion((0..<6).map { [$0, column] })
+  }
+  panel.usesFullStops = Int.random(in: 0..<4, using: &random) == 0
   return panel
 }
 
-/// The three checks, worked out apart from the parser.
-private func mayBeConfirmed(_ panel: Panel) -> Bool {
-  let (serve, hundred) = (Double(panel.kilojoules[0]), Double(panel.kilojoules[1]))
-  guard hundred > 0, hundred <= 3700 else { return false }
-  if let tenths = panel.serveTenths {
-    let expected = hundred * Double(tenths) / 1000
-    guard abs(serve - expected) <= expected / 10 + 1e-9 else { return false }
+/// Whether `reading` may offer its number as read: it is the figure printed for its own column,
+/// and the checks, worked out apart from the parser, pass.
+private func mayBeConfirmed(_ reading: LabelReading, of panel: Panel) -> Bool {
+  guard let offered = reading.offered else { return false }
+  let column = offered.basis == .serving ? 0 : 1
+  let figure = Energy(kilojoules: panel.kilojoules[column])!
+  let fromCalories = panel.calories.flatMap { Energy(calories: $0[column]) }
+  guard offered.energy == figure || offered.energy == fromCalories else { return false }
+  func isNear(_ read: Energy, _ kilojoules: Double, within share: Double) -> Bool {
+    abs(Double(read.kilojoules) - kilojoules) <= kilojoules * share + 1e-9
   }
-  for (calories, kilojoules) in zip(panel.calories ?? [], [serve, hundred]) {
-    let inKilojoules = (Double(calories) * 4.184).rounded()
-    guard abs(inKilojoules - kilojoules) <= kilojoules / 20 + 1e-9 else { return false }
+  if let hundred = reading.per100 {
+    guard hundred.kilojoules > 0, hundred.kilojoules <= 3700 else { return false }
   }
-  return panel.serveTenths != nil || panel.calories != nil
+  let isBoth = reading.perServing != nil && reading.per100 != nil
+  if let serve = reading.perServing, let hundred = reading.per100, let size = reading.servingSize {
+    let expected = Double(hundred.kilojoules) * Double(size.tenths) / 1000
+    guard isNear(serve, expected, within: 0.1) else { return false }
+  }
+  // Two columns vouch only for each other, and one only by its two units.
+  if isBoth { return reading.servingSize != nil }
+  guard let fromCalories else { return false }
+  return isNear(fromCalories, Double(figure.kilojoules), within: 0.05)
 }
 
 private let alphabet: [String] = [
@@ -134,14 +175,18 @@ struct LabelParserPropertyTests {
 
   @Test func aNumberThatFailsACheckIsNeverOfferedAsConfirmed() {
     var confirmed = 0
+    var confirmedAlone = 0
     #expect(
       checkProperty(cases: 2000) { random in
         let panel = doubtfulPanel(&random)
-        guard LabelReading(panel.pieces()).offered?.needsChecking == false else { return true }
+        let reading = LabelReading(panel.pieces())
+        guard reading.offered?.needsChecking == false else { return true }
         confirmed += 1
-        return mayBeConfirmed(panel)
+        if reading.perServing == nil || reading.per100 == nil { confirmedAlone += 1 }
+        return mayBeConfirmed(reading, of: panel)
       })
     // Otherwise the property above would hold of nothing.
     #expect(confirmed > 100)
+    #expect(confirmedAlone > 10)
   }
 }
