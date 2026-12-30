@@ -179,6 +179,7 @@ final class RecentMealsFlowTests: XCTestCase {
     XCTAssertEqual(
       rows.allElementsBoundByIndex.map { $0.label },
       ["Banana, 90 calories", "Toast, 160 calories", "Flat white, 120 calories"])
+    XCTAssertEqual(app.textFields["Search foods"].placeholderValue, "Search foods")
     try saveProof("s3-recent-meals")
     app.textFields["Search foods"].typeText("bread")
     XCTAssertTrue(app.buttons.matching(identifier: "food").firstMatch.waitForExistence(timeout: 30))

@@ -63,6 +63,11 @@ extension XCTestCase {
     let wheel = app.pickerWheels.firstMatch
     XCTAssertTrue(wheel.waitForExistence(timeout: 10))
     XCTAssertEqual(wheel.value as? String, last)
+    // A tap on the row above turns the wheel to it, which is the kilogram below, as a held weight
+    // leaves no empty row between them.
+    wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      .withOffset(CGVector(dx: 0, dy: -32)).tap()
+    XCTAssertEqual(wheel.value as? String, Int(last).map { "\($0 - 1)" })
     for (index, value) in values.enumerated() {
       app.pickerWheels.element(boundBy: index).adjust(toPickerWheelValue: value)
     }

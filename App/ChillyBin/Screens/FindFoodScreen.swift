@@ -3,6 +3,8 @@ import Tracking
 
 /// Searches the food table as the person types, and until then offers the latest meals again.
 struct FindFoodScreen: View {
+  private static let title = "Search foods"
+
   private struct Found {
     let text: String
     /// Nil when the table cannot be read.
@@ -62,7 +64,7 @@ struct FindFoodScreen: View {
         if !offersTyping { cannotFind }
       }
     )
-    .navigationTitle("Search foods")
+    .navigationTitle(Self.title)
     .navigationDestination(item: $chosen) { food in
       FoodServeScreen(model: model, food: food, onSaved: onSaved)
     }
@@ -87,13 +89,16 @@ struct FindFoodScreen: View {
       Image(systemName: "magnifyingglass")
         .foregroundStyle(Theme.Pair.muteOnField.text.color)
         .accessibilityHidden(true)
-      TextField("", text: $text)
-        .accessibilityLabel("Search foods")
-        .focused($isSearching)
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
-        .submitLabel(.search)
-        .frame(minHeight: 48)
+      TextField(
+        "", text: $text,
+        prompt: Text(Self.title).foregroundStyle(Theme.Pair.muteOnField.text.color)
+      )
+      .accessibilityLabel(Self.title)
+      .focused($isSearching)
+      .textInputAutocapitalization(.never)
+      .autocorrectionDisabled()
+      .submitLabel(.search)
+      .frame(minHeight: 48)
       if !text.isEmpty {
         Button {
           text = ""
