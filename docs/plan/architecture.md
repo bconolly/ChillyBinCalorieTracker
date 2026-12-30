@@ -128,6 +128,7 @@ End state: Closed. Changing the phone's clock cannot earn a date's points twice.
 | None | save goal | Active (0 quarters) |
 | Active (q) | weigh-in passes a higher quarter, below 4 | Active (higher q) |
 | Active (q) | weigh-in reaches the goal weight | Reached |
+| Active (q) | save the same goal weight with a different target | Active (q) with the new target. Progress is kept (AC-4). |
 | Active (q) | save a different goal weight | Replaced, and a new Active starts from the weight now |
 
 End states: Reached (outcome met) and Replaced (closed early). After Reached, Today shows calories with no target and asks for a new goal, and logging still grows Sprig.
