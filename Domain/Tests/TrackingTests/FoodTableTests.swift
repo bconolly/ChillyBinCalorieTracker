@@ -46,6 +46,10 @@ private let spoilings: [(FoodTable.Fault, @Sendable (inout Row) -> Void)] = [
   (.duplicateName, { $0.name = "TOAST" }),
   (.duplicateID, { $0.id = "F1" }),
   (.id, { $0.id = "" }),
+  (.id, { $0.id = "F" }),
+  (.id, { $0.id = "x2" }),
+  (.id, { $0.id = "F2\u{202E}" }),
+  (.id, { $0.id = "F2 " }),
   (.name, { $0.name = "" }),
   (.name, { $0.name = " Jam" }),
   (.name, { $0.name = "Jam\u{202E}" }),
@@ -187,7 +191,7 @@ struct BundledFoodTableTests {
     #expect(toast.usualServe == FoodServe(label: "1 slice, regular", tenthsOfAGram: 270))
     #expect(toast.serves.last == FoodServe(label: "1 slice, thick", tenthsOfAGram: 380))
     let beer = try #require(foods["F000996"])
-    #expect(beer.name == "Beer, high alcohol")
+    #expect(beer.name == "Beer, high alcohol (5% v/v & above)")
     #expect(beer.energyPer100g.kilojoules == 174)
     #expect(beer.serves.contains(FoodServe(label: "1 can (375 mL)", tenthsOfAGram: 3784)))
     let unmeasured = try #require(foods["F000997"])

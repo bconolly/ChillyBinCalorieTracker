@@ -1,11 +1,15 @@
 """The rules of scripts/build-food-table.py, on made-up rows. No source file is needed."""
 
 import importlib.util
+import io
+import os
 import pathlib
+import random
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 
 sys.dont_write_bytecode = True
 SCRIPT = pathlib.Path(__file__).parents[1] / "build-food-table.py"
@@ -20,11 +24,16 @@ def measure(first="slice", second="", third="", grams="27", volume="0", brand=""
 
 
 class Names(unittest.TestCase):
-    def test_drops_what_says_nothing_and_brackets(self):
+    def test_drops_only_what_says_nothing(self):
         given = ["Cake, not further defined", "Oil, not further specified",
                  "Bread, white, commercial, toasted", "Beer (5% v/v)", "Iced coffee, commercially packaged "]
         self.assertEqual(table.names(given), [
-            "Cake", "Oil", "Bread, white, toasted", "Beer", "Iced coffee, commercially packaged"])
+            "Cake", "Oil", "Bread, white, toasted", "Beer (5% v/v)",
+            "Iced coffee, commercially packaged"])
+
+    def test_keeps_the_other_names_people_search_for(self):
+        self.assertEqual(table.names(["Pawpaw (papaya), peeled, raw", "Dip, commercial (hommus)"]),
+                         ["Pawpaw (papaya), peeled, raw", "Dip (hommus)"])
 
     def test_keeps_the_full_name_where_two_would_be_the_same(self):
         given = ["Milk (Milo)", "Milk (Nesquik)", "Pie", "pie, commercial", "Tea"]
@@ -33,6 +42,38 @@ class Names(unittest.TestCase):
     def test_a_short_name_never_takes_another_full_name(self):
         given = ["Pie (a)", "Pie (b)", "Pie (a), commercial"]
         self.assertEqual(len({name.lower() for name in table.names(given)}), 3)
+
+
+class NamesProperty(unittest.TestCase):
+    def test_unique_names_never_come_out_repeated(self):
+        seed = int(os.environ.get("PROPERTY_SEED", random.randrange(2**32)))
+        chance = random.Random(seed)
+        pieces = ["Pie", "pie", ", commercial", ", not further defined", " (a)", ", raw", " ", ","]
+        for case in range(500):
+            given = {}
+            for _ in range(chance.randint(1, 12)):
+                name = "Pie" + "".join(chance.choices(pieces, k=chance.randint(0, 4)))
+                given.setdefault(name.strip().lower(), name)
+            chosen = [name.lower() for name in table.names(list(given.values()))]
+            self.assertEqual(len(set(chosen)), len(given), f"PROPERTY_SEED={seed}, case {case}")
+
+
+class Sheet(unittest.TestCase):
+    def test_reads_shared_strings_blank_cells_and_the_header_row(self):
+        main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+        shared = "".join(f"<si><t>{text}</t></si>" for text in ["Title", "Food name ", "Volume"])
+        rich = "<si><r><t>Tea, </t></r><r><t>black</t></r></si>"
+        rows = ('<row r="1"><c r="A1" t="s"><v>0</v></c></row>'
+                '<row r="3"><c r="A3" t="s"><v>1</v></c><c r="B3" t="s"><v>2</v></c></row>'
+                '<row r="4"><c r="A4" t="s"><v>3</v></c><c r="B4"><v>250</v></c></row>'
+                '<row r="5"><c r="B5"/></row>')
+        book = io.BytesIO()
+        with zipfile.ZipFile(book, "w") as parts:
+            parts.writestr("xl/sharedStrings.xml", f'<sst xmlns="{main}">{shared}{rich}</sst>')
+            parts.writestr("xl/worksheets/sheet2.xml",
+                           f'<worksheet xmlns="{main}"><sheetData>{rows}</sheetData></worksheet>')
+        self.assertEqual(list(table.sheet_rows(book.getvalue())), [
+            {"Food name": "Tea, black", "Volume": "250"}, {"Food name": "", "Volume": ""}])
 
 
 class Serves(unittest.TestCase):
@@ -51,6 +92,27 @@ class Serves(unittest.TestCase):
                 measure(grams="0.01")]
         self.assertEqual(table.serves(rows), [
             ["1 slice, medium", 300], ["1 slice, thick", 380], ["1 slice, regular/large", 400]])
+
+    def test_leaves_out_a_placeholder_volume(self):
+        self.assertEqual(table.serves([measure("cup", volume="1"), measure("can", volume="1.0")]),
+                         [["1 cup", 270], ["1 can", 270]])
+
+    def test_a_cooked_food_offers_a_cup_before_a_tablespoon(self):
+        rows = [measure("tablespoon", grams="12"), measure("cup", grams="170")]
+        self.assertEqual(table.serves(rows, cooked=True), [["1 cup", 1700], ["1 tablespoon", 120]])
+        self.assertEqual(table.serves(rows)[0], ["1 tablespoon", 120])
+        first = measure("fillet", grams="90")
+        self.assertEqual([p[0] for p in table.serves([first, *rows], cooked=True)],
+                         ["1 fillet", "1 cup", "1 tablespoon"])
+        usual = measure("tablespoon", "regular", grams="20")
+        self.assertEqual(table.serves([*rows, usual], cooked=True)[0], ["1 tablespoon, regular", 200])
+
+    def test_knows_a_cooked_food_from_its_name(self):
+        rows = [measure("tablespoon", grams="12"), measure("cup", grams="170")]
+        foods = [("12100001", "F1", "Rice, cooked", "4"), ("12100002", "F2", "Rice, uncooked", "4")]
+        text, _ = table.build(foods, {"12100001": rows, "12100002": rows})
+        self.assertIn('"Rice, cooked",4,[["1 cup",1700]', text)
+        self.assertIn('"Rice, uncooked",4,[["1 tablespoon",120]', text)
 
     def test_drops_words_that_say_nothing_about_a_serve(self):
         rows = [measure(second="Not further defined", grams="117"),
@@ -113,9 +175,13 @@ class Output(unittest.TestCase):
                          '["F3","Tea",3700,[["100 g",1000]]]],\n'
                          '[["F2","Cream",10,[["100 g",1000]]]]\n]\n')
 
-    def test_a_repeated_key_is_refused(self):
-        with self.assertRaises(SystemExit):
-            table.build([("11100001", "F1", "A", "1"), ("11100002", "F1", "B", "1")], {})
+    def test_takes_the_energy_limit_from_the_app(self):
+        self.assertEqual(table.most_kilojoules(), 3700)
+        with tempfile.NamedTemporaryFile("w", suffix=".swift") as rules:
+            rules.write("public enum Rules {}")
+            rules.flush()
+            with self.assertRaises(SystemExit):
+                table.most_kilojoules(pathlib.Path(rules.name))
 
 
 class Command(unittest.TestCase):

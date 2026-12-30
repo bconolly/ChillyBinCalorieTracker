@@ -69,7 +69,8 @@ public struct FoodTable: Sendable {
   }
 
   private static func checked(_ row: Row) throws(Failure) -> Food {
-    guard !row.id.isEmpty else { throw .refused(id: row.id, .id) }
+    // The source's public food key.
+    guard row.id.wholeMatch(of: /F[0-9]+/) != nil else { throw .refused(id: row.id, .id) }
     guard isGoodText(row.name) else { throw .refused(id: row.id, .name) }
     guard let energy = Energy(kilojoules: row.kilojoules), energy <= Rules.mostEnergyPer100g else {
       throw .refused(id: row.id, .energy)
