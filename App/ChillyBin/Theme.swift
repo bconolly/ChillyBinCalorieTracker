@@ -41,11 +41,11 @@ enum Theme {
   /// Every colour of text with what it is drawn on. Views take their text colours from here only,
   /// so that the contrast test covers them all.
   enum Pair: CaseIterable {
-    case body, bodyOnCard, mute, muteOnCard, link, linkOnCard, button, buttonWaiting, problem
+    case body, bodyOnCard, mute, muteOnCard, link, linkOnCard, button, buttonWaiting, problem, field
 
     var text: RGB {
       switch self {
-      case .body, .bodyOnCard: Theme.ink
+      case .body, .bodyOnCard, .field: Theme.ink
       case .mute, .muteOnCard, .buttonWaiting: Theme.inkMute
       case .link, .linkOnCard: Theme.accentText
       case .button: Theme.card
@@ -58,7 +58,7 @@ enum Theme {
       case .body, .mute, .link: Theme.surface
       case .bodyOnCard, .muteOnCard, .linkOnCard, .problem: Theme.card
       case .button: Theme.accent
-      case .buttonWaiting: Theme.line
+      case .buttonWaiting, .field: Theme.line
       }
     }
   }
@@ -103,17 +103,20 @@ extension View {
   }
 
   /// The button at the foot of a screen, which stays in reach above the keyboard.
-  func footer(_ title: String, isEnabled: Bool = true, action: @escaping @MainActor () -> Void)
-    -> some View
-  {
+  func footer(
+    _ title: String, isEnabled: Bool = true, isShown: Bool = true,
+    action: @escaping @MainActor () -> Void
+  ) -> some View {
     // No gap, where what has scrolled past would show.
     safeAreaInset(edge: .bottom, spacing: 0) {
-      Button(title, action: action)
-        .buttonStyle(PrimaryButtonStyle())
-        .disabled(!isEnabled)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(Theme.surface.color)
+      if isShown {
+        Button(title, action: action)
+          .buttonStyle(PrimaryButtonStyle())
+          .disabled(!isEnabled)
+          .padding(.horizontal, 16)
+          .padding(.vertical, 8)
+          .background(Theme.surface.color)
+      }
     }
   }
 

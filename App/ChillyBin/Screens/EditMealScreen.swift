@@ -34,7 +34,8 @@ struct EditMealScreen: View {
         LinkRow(title: "Delete meal") { isAsking = true }
       }
     }
-    .navigationTitle(edit.meal.name)
+    // Not the name, which can be far longer than a title shows.
+    .navigationTitle("Change meal")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.hidden, for: .tabBar)
     .themed()
