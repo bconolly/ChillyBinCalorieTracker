@@ -70,7 +70,7 @@ public struct Meal: Identifiable, Hashable, Sendable {
   /// The name as a meal keeps it.
   static func checked(_ name: String) throws(Refusal) -> String {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    let scalars = trimmed.unicodeScalars
+    let scalars = Array(trimmed.unicodeScalars)
     guard scalars.count <= mostNameScalars, trimmed.count <= longestName else {
       throw .nameTooLong
     }
@@ -81,20 +81,86 @@ public struct Meal: Identifiable, Hashable, Sendable {
       case .format, .nonspacingMark, .spacingMark, .enclosingMark, .spaceSeparator:
         continue
       default:
-        isVisible = true
+        isVisible = isVisible || !looksBlank(scalar)
       }
     }
     guard isVisible else { throw .noName }
+    guard fitting(scalars).count == scalars.count else { throw .nameNotPlain }
     return trimmed
   }
 
-  /// The joiner builds many emoji. Other invisible marks can reorder or hide text.
+  /// Joiners and flag tags are invisible but needed in places, which `fitting` settles. Other
+  /// invisible marks can reorder or hide text.
   private static func isPlain(_ scalar: Unicode.Scalar) -> Bool {
     switch scalar.properties.generalCategory {
-    case .format: scalar == "\u{200D}"
+    case .format: isJoiner(scalar) || tags.contains(scalar.value)
     case .control, .lineSeparator, .paragraphSeparator: false
     default: true
     }
+  }
+
+  /// Nothing is drawn for it, or only space.
+  private static func looksBlank(_ scalar: Unicode.Scalar) -> Bool {
+    scalar.properties.isDefaultIgnorableCodePoint || scalar == "\u{2800}"
+  }
+
+  private static func isJoiner(_ scalar: Unicode.Scalar) -> Bool {
+    scalar == "\u{200C}" || scalar == "\u{200D}"
+  }
+
+  private static let tags: ClosedRange<UInt32> = 0xE0000...0xE007F
+  /// England, Scotland and Wales. Other tags after a black flag are not drawn.
+  private static let flags = ["gbeng", "gbsct", "gbwls"].map { region in
+    [0x1F3F4] + region.unicodeScalars.map { 0xE0000 + $0.value } + [0xE007F]
+  }
+  /// Arabic, the Indic scripts, Myanmar and Khmer, which spell words with joiners.
+  private static let joiningScripts: [ClosedRange<UInt32>] = [
+    0x0600...0x08FF, 0x0900...0x0DFF, 0x1000...0x109F, 0x1780...0x17FF, 0xFB50...0xFDFF,
+    0xFE70...0xFEFC,
+  ]
+
+  /// `scalars` without the invisible ones that change nothing seen, which would let two names
+  /// look the same.
+  private static func fitting(_ scalars: [Unicode.Scalar]) -> [Unicode.Scalar] {
+    var kept: [Unicode.Scalar] = []
+    var index = 0
+    while index < scalars.count {
+      let scalar = scalars[index]
+      if let flag = flags.first(where: { flag in
+        scalars[index...].prefix(flag.count).map(\.value) == flag
+      }) {
+        kept += scalars[index..<index + flag.count]
+        index += flag.count
+        continue
+      }
+      let next = index + 1 < scalars.count ? scalars[index + 1] : nil
+      let fits =
+        if isJoiner(scalar) {
+          joins(scalar, after: kept.last, before: next)
+        } else if scalar.properties.isVariationSelector {
+          kept.last.map { !looksBlank($0) && !$0.properties.isWhitespace } ?? false
+        } else {
+          scalar == "\u{2800}" ? false : !looksBlank(scalar)
+        }
+      if fits { kept.append(scalar) }
+      index += 1
+    }
+    return kept
+  }
+
+  private static func joins(
+    _ joiner: Unicode.Scalar, after: Unicode.Scalar?, before: Unicode.Scalar?
+  ) -> Bool {
+    guard let after, let before else { return false }
+    func spells(_ scalar: Unicode.Scalar) -> Bool {
+      !looksBlank(scalar) && joiningScripts.contains { $0.contains(scalar.value) }
+    }
+    // Digits and "#" count as emoji too, so only higher ones do here.
+    func isPicture(_ scalar: Unicode.Scalar) -> Bool {
+      scalar.value > 0x2000 && scalar.properties.isEmoji
+    }
+    if spells(after), spells(before) { return true }
+    return joiner == "\u{200D}" && (isPicture(after) || after == "\u{FE0F}") && isPicture(before)
   }
 
   /// As much of `text` as a meal can take as its name, or empty when none of it can be one. Line
@@ -108,16 +174,17 @@ public struct Meal: Identifiable, Hashable, Sendable {
         plain.append(" ")
       }
     }
-    var name = ""
-    var scalars = 0
+    var name: [Unicode.Scalar] = []
     for character in String(plain).trimmingCharacters(in: .whitespacesAndNewlines)
       .prefix(longestName)
     {
-      scalars += character.unicodeScalars.count
-      guard scalars <= mostNameScalars else { break }
-      name.append(character)
+      guard name.count + character.unicodeScalars.count <= mostNameScalars else { break }
+      name += character.unicodeScalars
     }
-    return (try? checked(name)) ?? ""
+    // After the cut, which can leave a joiner with nothing to join.
+    var fitted = String.UnicodeScalarView()
+    fitted.append(contentsOf: fitting(name))
+    return (try? checked(String(fitted))) ?? ""
   }
 }
 
