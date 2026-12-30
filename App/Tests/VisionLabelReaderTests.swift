@@ -115,7 +115,8 @@ private let australian = [
   private func jpeg(_ image: UIImage, orientation: CGImagePropertyOrientation) throws -> Data {
     let data = NSMutableData()
     let destination = try #require(
-      CGImageDestinationCreateWithData(data as CFMutableData, UTType.jpeg.identifier as CFString, 1, nil))
+      CGImageDestinationCreateWithData(
+        data as CFMutableData, UTType.jpeg.identifier as CFString, 1, nil))
     let properties = [kCGImagePropertyOrientation: orientation.rawValue] as CFDictionary
     CGImageDestinationAddImage(destination, try #require(image.cgImage), properties)
     #expect(CGImageDestinationFinalize(destination))
