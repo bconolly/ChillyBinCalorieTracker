@@ -2,28 +2,31 @@ import SwiftUI
 
 /// Sprig as a seed with its sprout, drawn with the shapes and measurements of the Today mockup.
 struct SprigView: View {
-  private static let box = CGRect(x: -108, y: -140, width: 216, height: 156)
-
   var body: some View {
     Canvas { context, size in
-      let scale = min(size.width / Self.box.width, size.height / Self.box.height)
+      let scale = min(size.width / SprigDrawing.box.width, size.height / SprigDrawing.box.height)
       context.translateBy(x: size.width / 2, y: size.height)
       context.scaleBy(x: scale, y: scale)
-      context.translateBy(x: -Self.box.midX, y: -Self.box.maxY)
-      Self.draw(in: context)
+      context.translateBy(x: -SprigDrawing.box.midX, y: -SprigDrawing.box.maxY)
+      SprigDrawing.draw(in: context)
     }
-    .aspectRatio(Self.box.size, contentMode: .fit)
+    .aspectRatio(SprigDrawing.box.size, contentMode: .fit)
     .accessibilityElement()
     .accessibilityLabel("Sprig, a seed with a sprout")
     .accessibilityAddTraits(.isImage)
     .accessibilityIdentifier("sprig")
   }
+}
+
+/// Kept out of the view, so that the canvas may draw it from anywhere.
+private enum SprigDrawing {
+  static let box = CGRect(x: -108, y: -140, width: 216, height: 156)
 
   private static let outline = RGB(0x17324A).color
   private static let skin = RGB(0x8FD267).color
   private static let pale = RGB(0xD4F0A8).color
 
-  private static func draw(in context: GraphicsContext) {
+  static func draw(in context: GraphicsContext) {
     context.fill(oval(0, 0, 104, 13), with: .color(RGB(0xCFE3B4).color))
     var sprig = context
     sprig.scaleBy(x: 0.86, y: 0.86)

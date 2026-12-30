@@ -39,7 +39,7 @@ struct TypeMealScreen: View {
   @State private var saveFailed = false
   @State private var isSaving = false
   @FocusState private var focus: Field?
-  @ScaledMetric private var labelWidth = 84.0
+  @ScaledMetric private var labelWidth: CGFloat = 84
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
@@ -126,7 +126,7 @@ struct TypeMealScreen: View {
     }
   }
 
-  private static func words(_ refusal: Meal.Refusal) -> String {
+  nonisolated private static func words(_ refusal: Meal.Refusal) -> String {
     switch refusal {
     case .noName: "Enter a name."
     case .nameTooLong: "Use \(Meal.longestName) characters or fewer."
@@ -136,7 +136,7 @@ struct TypeMealScreen: View {
     }
   }
 
-  private static func words(_ problem: TypedMeal.CaloriesProblem) -> String {
+  nonisolated private static func words(_ problem: TypedMeal.CaloriesProblem) -> String {
     switch problem {
     case .missing: "Enter the calories."
     case .notAllowed: "Use a whole number from 0 to \(Energy.mostPerMeal.caloriesText)."

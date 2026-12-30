@@ -87,7 +87,7 @@ extension View {
   }
 
   /// The button at the foot of a screen, which stays in reach above the keyboard.
-  func footer(_ title: String, action: @escaping () -> Void) -> some View {
+  func footer(_ title: String, action: @escaping @MainActor () -> Void) -> some View {
     safeAreaInset(edge: .bottom) {
       Button(title, action: action)
         .buttonStyle(PrimaryButtonStyle())
