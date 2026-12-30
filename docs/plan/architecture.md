@@ -291,9 +291,9 @@ Three smaller gaps are filled with standard controls:
 - A form with a name and calories behind "Type it in".
 
 ## How to run it
-- **Boot:** `bash scripts/app-test.sh` builds the app and runs it in an iPhone simulator. It needs a Mac with Xcode 27 or the CI macOS runner.
+- **Boot:** `bash scripts/app-test.sh` builds the app and runs it in an iPhone simulator. It needs a Mac with Xcode 27, or the App tests workflow, which is started by hand.
 - **Flow:** open the app, tap Log a meal, tap Type it in, enter "Toast" and 250 Cal, tap Save meal. Today shows 250 Cal, Toast and Sprig.
-- **Proof:** `dist/proof/s1-today.png`, uploaded by CI as the artifact `proof`.
+- **Proof:** `dist/proof/s1-today.png`, uploaded by the App tests workflow as the artifact `proof`.
 
 ## Commands
 Proposed for the Project section of `CLAUDE.md`, which the owner updates.
@@ -310,7 +310,7 @@ Proposed for the Project section of `CLAUDE.md`, which the owner updates.
 - Property tests use a small seeded random generator (about 10 lines) inside Swift Testing. Each runs 500 cases and prints the seed on failure. This avoids an unverified dependency, at the cost of no automatic shrinking of failing cases.
 
 ## CI and deployment
-- New `.github/workflows/ci.yml` with three jobs: **domain** (Linux: lint, tests), **app** (macOS: build, tests, screenshots), **security** (gitleaks, hidden characters, Semgrep). `docs/security-checks.md` describes a `ci.yml`, but the repository does not have one yet.
+- New `.github/workflows/ci.yml` with two jobs: **domain** (Linux: lint, tests), **security** (gitleaks, hidden characters, Semgrep). `docs/security-checks.md` describes a `ci.yml`, but the repository does not have one yet.
 - The existing dependency check does not read Swift packages. CI therefore fails on any remote package in a `Package.swift` or the Xcode project.
 - Pull request jobs get a read-only token and no secrets, because the repository is public.
 - To the phone: from Xcode on the owner's Mac at first, then TestFlight once enrolled. No signing key goes into GitHub.
@@ -403,6 +403,7 @@ Try it: log for two days and watch Sprig sprout. Record a weight and celebrate a
 | T3.4 | Weigh-ins and milestones | S3 | AC-21, AC-23, AC-37 | `Domain/Sources/Tracking/WeighIn.swift`, `Domain/Sources/Tracking/Goal.swift`, `App/ChillyBin/Adapters/SwiftDataStore.swift`, `Domain/Tests/TrackingTests/WeighInTests.swift` | 320 | Each quarter counts once per goal whatever the weight does; losing and gaining mirror each other; weigh-in and growth save together or not at all |
 | T3.5 | Record weight | S3 | AC-33, AC-37 | `App/ChillyBin/Screens/GoalScreen.swift`, `App/ChillyBin/Screens/WeighInSheet.swift`, `App/Tests/UI/WeighInTests.swift` | 240 | n/a: screen only, rules tested in T3.4 |
 | T3.6 | Celebrations | S3 | AC-21, AC-22, AC-23, AC-33 | `App/ChillyBin/Screens/CelebrationScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/UI/CelebrationTests.swift` | 300 | n/a: screen only. The flow test writes a screenshot. |
+| T3.7 | Log a meal options | S3 | AC-33, AC-44, AC-51 | `Domain/Sources/Tracking/RecentMeals.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `App/ChillyBin/Screens/FindFoodScreen.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `Domain/Tests/TrackingTests/RecentMealsTests.swift`, `App/Tests/UI/FindFoodFlowTests.swift` | 340 | Never more than five, no two alike, newest first, and each is a meal that was logged. The flow test writes a screenshot. |
 
 Review: S3 once per slice, the tasks share one set of growth rules and none touches access, CI, deletion or outside accounts
 
@@ -414,7 +415,7 @@ Try it: photograph a food label and save the meal, with no network.
 | T4.1 | Label parser and checks | S4 | AC-17 | `Domain/Sources/Tracking/LabelParser.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/LabelParserTests.swift` | 380 | Never crashes on any text; a generated label reads back to its own numbers; a number that fails a check is never offered as confirmed |
 | T4.2 | Draft states | S4 | AC-14, AC-16 | `Domain/Sources/Tracking/MealDraft.swift`, `Domain/Tests/TrackingTests/MealDraftTests.swift` | 260 | Only Saved produces a meal; late answers to a discarded draft change nothing; only listed moves are possible |
 | T4.3 | Label text reader | S4 | AC-17, AC-18, AC-39 | `App/ChillyBin/Adapters/VisionLabelReader.swift`, `Domain/Sources/FamilySharing/TimeLimit.swift`, `App/Tests/VisionLabelReaderTests.swift` | 220 | Every call ends by its time limit |
-| T4.4 | Camera and capture screen | S4 | AC-10, AC-33 | `App/ChillyBin/Adapters/CameraPhotoSource.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/CaptureTests.swift` | 360 | n/a: camera and screen only. With camera access refused, Type it in still works. |
+| T4.4 | Camera and capture screen | S4 | AC-10, AC-33, AC-44 | `App/ChillyBin/Adapters/CameraPhotoSource.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/CaptureTests.swift` | 360 | n/a: camera and screen only. With camera access refused, Type it in still works. |
 | T4.5 | Label result screen | S4 | AC-14, AC-16, AC-17, AC-33 | `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/Tests/UI/LabelFlowTests.swift` | 340 | n/a: screen only. The flow test writes a screenshot. |
 
 The Food side of the capture switch appears in S5, which completes AC-10.
@@ -428,7 +429,7 @@ Try it: photograph dinner, fix a portion and save it.
 | T5.1 | Spike: photos on PCC | S5 | AC-18 | `Spikes/PhotoAccuracy`, `docs/plan/research.md` | 120 | n/a: throwaway. Does PCC accept images, and is it better on the T2.1 meals? |
 | T5.3 | Match foods and portions | S5 | AC-12, AC-13 | `Domain/Sources/Tracking/FoodMatcher.swift`, `Domain/Sources/Tracking/Portion.swift`, `Domain/Tests/TrackingTests/FoodMatcherTests.swift` | 320 | Total equals the sum of items after any edits; a bigger portion never has less energy; any model answer is cut to the limits without crashing |
 | T5.4 | On-device recogniser | S5 | AC-18, AC-31, AC-39 | `App/ChillyBin/Adapters/OnDeviceFoodRecogniser.swift`, `App/Tests/FoodRecogniserTests.swift` | 260 | Every call ends by its time limit |
-| T5.5 | Photo result screen | S5 | AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-33 | `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 390 | n/a: screen only. The flow test checks three taps and writes a screenshot. |
+| T5.5 | Photo result screen | S5 | AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-33, AC-44 | `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 390 | n/a: screen only. The flow test checks four taps and writes a screenshot. |
 | T5.6 | PCC and daily limit | S5 | AC-16, AC-18, AC-39, AC-40 | `App/ChillyBin/Adapters/PCCFoodRecogniser.swift`, `Domain/Sources/Tracking/RecogniserPolicy.swift`, `Domain/Tests/TrackingTests/RecogniserPolicyTests.swift` | 320 | PCC is never called before the on-device model, more than once per photo, or again on a day its limit was reported |
 
 The food table comes from T7.1. If T2.1 favours the model's own estimate, T5.3 is replanned, and the food list keeps the table.

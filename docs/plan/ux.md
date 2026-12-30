@@ -43,8 +43,8 @@ Goal
 Logging
 - AC-8: Today shows Sprig as the largest element, calories logged against the target, the day's meals and one primary button, "Log a meal". A long meal list is capped with "Show more".
 - AC-9: With no meals logged, Today shows 0 and says what will appear after logging.
-- AC-10: Capture switches between Food and Label, and offers "Type it in".
-- AC-11: A recognised food photo is saved in three taps from Today, and logging a meal takes under 30 seconds.
+- AC-10: "Take a photo" opens the camera set to Food and "Scan a label" opens it set to Label. It can be switched there, and it offers "Type it in".
+- AC-11: A recognised food photo is saved in four taps from Today, and logging a meal takes under 30 seconds.
 - AC-12: Photo results list each item with its portion and calories, and mark the total as an estimate with "About".
 - AC-13: Changing a portion updates that item and the total. Items can be added.
 - AC-14: Nothing from a photo is stored as a meal until "Save meal" is tapped.
@@ -86,13 +86,14 @@ Added with the architecture, agreed 29/12/2026
 - AC-43: The Goal tab has a "Require Face ID" switch, off by default. When it is on, opening the app, or returning after more than one minute away, needs Face ID or the iPhone passcode before any health data shows. The app switcher never shows health data while it is on. The switch cannot be turned on if the iPhone has no passcode.
 
 Food list, asked for by the owner on 30/12/2026
-- AC-44: "Log a meal" offers "Find a food" as the main button and "Type it in" below it. Once photos and labels exist, both sit under "Take photo".
+- AC-44: "Log a meal" slides a short panel up over Today with one option a row: "Search foods" and "Type it in". Once they exist, "Scan a label" and "Take a photo" are listed above them.
 - AC-45: Food search works with no network connection and updates as the person types, ignoring letter case and accents.
 - AC-46: Each match shows the food's name, its usual serve and that serve's energy. A long list is capped with "Show more".
 - AC-47: A chosen food offers its serve sizes with a number of serves, or a weight in grams. The energy updates with every change.
 - AC-48: "Save meal" stores the food's name and exactly the energy shown. Nothing is stored before it is tapped.
 - AC-49: A search always offers "Type it in". With no match, the screen says so and the typed text is filled in as the name.
 - AC-50: The app credits the food data's source with the wording its licence requires.
+- AC-51: Until something is typed, "Search foods" lists the five most recent different meals, newest first. Tapping one opens it filled in, and nothing is stored before "Save meal" is tapped.
 
 Deferred
 - AC-36: The tracker can choose, per adult, to share Calories, Meals and photos, or Weight and goal. Every option starts off. Deferred by the owner on 29/12/2026 until Apple says whether this data may be shared through iCloud.

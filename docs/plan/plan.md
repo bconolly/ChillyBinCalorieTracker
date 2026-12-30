@@ -19,8 +19,8 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - AC-7: A first-time user completes both goal screens in under two minutes.
 - AC-8: Today shows Sprig as the largest element, calories logged against the target, the day's meals and one primary button, "Log a meal". A long meal list is capped with "Show more".
 - AC-9: With no meals logged, Today shows 0 and says what will appear after logging.
-- AC-10: Capture switches between Food and Label, and offers "Type it in".
-- AC-11: A recognised food photo is saved in three taps from Today, and logging a meal takes under 30 seconds.
+- AC-10: "Take a photo" opens the camera set to Food and "Scan a label" opens it set to Label. It can be switched there, and it offers "Type it in".
+- AC-11: A recognised food photo is saved in four taps from Today, and logging a meal takes under 30 seconds.
 - AC-12: Photo results list each item with its portion and calories, and mark the total as an estimate with "About".
 - AC-13: Changing a portion updates that item and the total. Items can be added.
 - AC-14: Nothing from a photo is stored as a meal until "Save meal" is tapped.
@@ -52,13 +52,14 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - AC-41: A goal weight below the healthy range for the person's height cannot be saved, and the app suggests seeing a doctor.
 - AC-42: What the family sees never says whether growth came from logging, a target or weight, and carries no date.
 - AC-43: The Goal tab has a "Require Face ID" switch, off by default. When it is on, opening the app, or returning after more than one minute away, needs Face ID or the iPhone passcode before any health data shows. The app switcher never shows health data while it is on. The switch cannot be turned on if the iPhone has no passcode.
-- AC-44: "Log a meal" offers "Find a food" as the main button and "Type it in" below it. Once photos and labels exist, both sit under "Take photo".
+- AC-44: "Log a meal" slides a short panel up over Today with one option a row: "Search foods" and "Type it in". Once they exist, "Scan a label" and "Take a photo" are listed above them.
 - AC-45: Food search works with no network connection and updates as the person types, ignoring letter case and accents.
 - AC-46: Each match shows the food's name, its usual serve and that serve's energy. A long list is capped with "Show more".
 - AC-47: A chosen food offers its serve sizes with a number of serves, or a weight in grams. The energy updates with every change.
 - AC-48: "Save meal" stores the food's name and exactly the energy shown. Nothing is stored before it is tapped.
 - AC-49: A search always offers "Type it in". With no match, the screen says so and the typed text is filled in as the name.
 - AC-50: The app credits the food data's source with the wording its licence requires.
+- AC-51: Until something is typed, "Search foods" lists the five most recent different meals, newest first. Tapping one opens it filled in, and nothing is stored before "Save meal" is tapped.
 
 ## Architecture
 
@@ -87,8 +88,8 @@ No accounts of our own. Family sharing uses each person's Apple Account, and Clo
 
 ## CI and deployment
 
-- CI runs on GitHub: domain tests and lint on Linux, app build and tests on macOS, and security checks. T1.2 creates it.
-- By the owner's choice on 30/12/2026, app tests run on the owner's Mac at the end of each slice, so GitHub's macOS job is not waited for.
+- CI runs on GitHub: domain tests, script tests, lint and security checks on Linux. The app build and tests on macOS start only by hand, by the owner's choice on 30/12/2026.
+- By the owner's choice on 30/12/2026, app tests run on the owner's Mac at the end of each slice, and that run is the check for app code.
 - The owner installs test versions from Xcode on their Mac. Family members get them through TestFlight in S6.
 - Test: `swift test --package-path Domain`. App tests: `bash scripts/app-test.sh`. Lint: `swift format lint --strict --recursive Domain App FamilyCloud`.
 
@@ -129,15 +130,16 @@ S1 is approved by the owner before S2 starts. Notes on stop conditions and spike
 | T3.4 | Weigh-ins and milestones | S3 | AC-21, AC-23, AC-37 | `Domain/Sources/Tracking/WeighIn.swift`, `Domain/Sources/Tracking/Goal.swift`, `App/ChillyBin/Adapters/SwiftDataStore.swift`, `Domain/Tests/TrackingTests/WeighInTests.swift` | 320 | Each quarter counts once per goal whatever the weight does; losing and gaining mirror each other; weigh-in and growth save together or not at all |
 | T3.5 | Record weight | S3 | AC-33, AC-37 | `App/ChillyBin/Screens/GoalScreen.swift`, `App/ChillyBin/Screens/WeighInSheet.swift`, `App/Tests/UI/WeighInTests.swift` | 240 | n/a: screen only, rules tested in T3.4 |
 | T3.6 | Celebrations | S3 | AC-21, AC-22, AC-23, AC-33 | `App/ChillyBin/Screens/CelebrationScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/UI/CelebrationTests.swift` | 300 | n/a: screen only. The flow test writes a screenshot. |
+| T3.7 | Log a meal options | S3 | AC-33, AC-44, AC-51 | `Domain/Sources/Tracking/RecentMeals.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `App/ChillyBin/Screens/FindFoodScreen.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `Domain/Tests/TrackingTests/RecentMealsTests.swift`, `App/Tests/UI/FindFoodFlowTests.swift` | 340 | Never more than five, no two alike, newest first, and each is a meal that was logged. The flow test writes a screenshot. |
 | T4.1 | Label parser and checks | S4 | AC-17 | `Domain/Sources/Tracking/LabelParser.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/LabelParserTests.swift` | 380 | Never crashes on any text; a generated label reads back to its own numbers; a number that fails a check is never offered as confirmed |
 | T4.2 | Draft states | S4 | AC-14, AC-16 | `Domain/Sources/Tracking/MealDraft.swift`, `Domain/Tests/TrackingTests/MealDraftTests.swift` | 260 | Only Saved produces a meal; late answers to a discarded draft change nothing; only listed moves are possible |
 | T4.3 | Label text reader | S4 | AC-17, AC-18, AC-39 | `App/ChillyBin/Adapters/VisionLabelReader.swift`, `Domain/Sources/FamilySharing/TimeLimit.swift`, `App/Tests/VisionLabelReaderTests.swift` | 220 | Every call ends by its time limit |
-| T4.4 | Camera and capture screen | S4 | AC-10, AC-33 | `App/ChillyBin/Adapters/CameraPhotoSource.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/CaptureTests.swift` | 360 | n/a: camera and screen only. With camera access refused, Type it in still works. |
+| T4.4 | Camera and capture screen | S4 | AC-10, AC-33, AC-44 | `App/ChillyBin/Adapters/CameraPhotoSource.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/CaptureTests.swift` | 360 | n/a: camera and screen only. With camera access refused, Type it in still works. |
 | T4.5 | Label result screen | S4 | AC-14, AC-16, AC-17, AC-33 | `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/Tests/UI/LabelFlowTests.swift` | 340 | n/a: screen only. The flow test writes a screenshot. |
 | T5.1 | Spike: photos on PCC | S5 | AC-18 | `Spikes/PhotoAccuracy`, `docs/plan/research.md` | 120 | n/a: throwaway. Does PCC accept images, and is it better on the T2.1 meals? |
 | T5.3 | Match foods and portions | S5 | AC-12, AC-13 | `Domain/Sources/Tracking/FoodMatcher.swift`, `Domain/Sources/Tracking/Portion.swift`, `Domain/Tests/TrackingTests/FoodMatcherTests.swift` | 320 | Total equals the sum of items after any edits; a bigger portion never has less energy; any model answer is cut to the limits without crashing |
 | T5.4 | On-device recogniser | S5 | AC-18, AC-31, AC-39 | `App/ChillyBin/Adapters/OnDeviceFoodRecogniser.swift`, `App/Tests/FoodRecogniserTests.swift` | 260 | Every call ends by its time limit |
-| T5.5 | Photo result screen | S5 | AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-33 | `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 390 | n/a: screen only. The flow test checks three taps and writes a screenshot. |
+| T5.5 | Photo result screen | S5 | AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-33, AC-44 | `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 390 | n/a: screen only. The flow test checks four taps and writes a screenshot. |
 | T5.6 | PCC and daily limit | S5 | AC-16, AC-18, AC-39, AC-40 | `App/ChillyBin/Adapters/PCCFoodRecogniser.swift`, `Domain/Sources/Tracking/RecogniserPolicy.swift`, `Domain/Tests/TrackingTests/RecogniserPolicyTests.swift` | 320 | PCC is never called before the on-device model, more than once per photo, or again on a day its limit was reported |
 | T6.1 | Spike: child accepts a share | S6 | AC-24, AC-29 | `Spikes/FamilyShare`, `docs/plan/research.md` | 250 | n/a: throwaway, on real phones. Can a child's Apple Account accept? Can a single-use link carry the role? Can a member raise their own permission? |
 | T6.2 | What the family receives | S6 | AC-25, AC-27, AC-42 | `Domain/Sources/FamilySharing/FamilySnapshot.swift`, `Domain/Sources/Tracking/FamilySnapshot+Growth.swift`, `Domain/Tests/FamilySharingTests/FamilySnapshotTests.swift` | 240 | Encodes and decodes unchanged; only version, name and level are ever present; level never goes down as Sprig grows; any two trackers at the same level and name send identical data |
@@ -156,8 +158,8 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 ## Planning gate checklist
 
 - [x] Intent framed through the interview: docs/plan/intent.md, confirmed 29/12/2026
-- [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026, food list screens added 30/12/2026
-- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-50
+- [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026, food list screens and the "Log a meal" options added 30/12/2026
+- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-51
 - [x] Architecture uses DDD and vertical slices: architecture.md, Domains and Slices
 - [x] SOLID principles applied: architecture.md, Ports and Tiers
 - [x] ACID transactions wherever there is a data store: architecture.md, Data stores and transactions
@@ -171,4 +173,4 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 - [ ] CI security checks in place before PR acceptance
 - [x] Costs considered: Cost section, two items unknown
 - [x] CI planned and deployment assessed: CI and deployment section
-- [x] Plan approved: by the owner, 30/12/2026, "Approve the updated plan"
+- [x] Plan approved: by the owner, 30/12/2026, "Approve, with recent meals"
