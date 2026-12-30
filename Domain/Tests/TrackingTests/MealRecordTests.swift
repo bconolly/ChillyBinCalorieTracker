@@ -55,7 +55,7 @@ struct MealRecordTests {
       })
   }
 
-  @Test func damagedBytesNeverGiveAnotherMeal() throws {
+  @Test func damagedBytesNeverCrashOrChangeTheTotal() throws {
     #expect(
       try checkProperty(cases: 2000) { random in
         let saved = try meal(randomFoods(&random))
@@ -66,8 +66,16 @@ struct MealRecordTests {
         case 1: bytes = bytes.prefix(at)
         default: bytes.insert(.random(in: .min ... .max, using: &random), at: at)
         }
-        return read(record(like: saved, foods: bytes)) == nil
+        let back = read(record(like: saved, foods: bytes))
+        return back.map { $0.energy == saved.energy } ?? true
       })
+  }
+
+  @Test func theFoodsArePlainJSONAndWinOverTheName() throws {
+    let toast = try meal([MealFood(name: "Toast", energy: .zero)])
+    let json = #"[{"name":"Jam","amount":"1 spoon","kilojoules":0}]"#
+    let back = read(record(like: toast, foods: Data(json.utf8)))
+    #expect(back?.foods == [try MealFood(name: "Jam", amount: "1 spoon", energy: .zero)])
   }
 
   @Test func anyBytesAreADamagedMeal() throws {
@@ -87,9 +95,9 @@ struct MealRecordTests {
     #"[{"name":"A","amount":"","kilojoules":-1}]"#, String(repeating: "[", count: 100_000),
     #"[{"name":"A","amount":"","kilojoules":0}]"# + String(repeating: " ", count: 1_000_000),
   ])
-  func wellSummedBytesThatAreNoFoodsAreADamagedMeal(json: String) throws {
+  func bytesThatAreNoFoodsAreADamagedMeal(json: String) throws {
     let toast = try meal([MealFood(name: "Toast", energy: .zero)])
-    #expect(read(record(like: toast, foods: MealRecord.sealed(Data(json.utf8)))) == nil)
+    #expect(read(record(like: toast, foods: Data(json.utf8))) == nil)
   }
 
   @Test func aRowWhoseColumnsDisagreeWithItsFoodsIsDamaged() throws {
@@ -126,14 +134,7 @@ struct MealRecordTests {
     #expect(Meal.mostNameScalars <= Meal.mostSavedNameScalars)
     #expect(Meal.mostScalarsPerCharacter * Rules.longestAmount <= Meal.mostSavedNameScalars)
     #expect(Energy.mostPerMeal.kilojoules <= Meal.mostSavedKilojoules)
-    let character = "𝐞\u{1D165}\u{1D166}\u{1D167}"
-    let name = String(repeating: character, count: Meal.longestName)
-    let amount = String(repeating: character, count: Rules.longestAmount)
-    let food = try MealFood(
-      name: name, amount: amount,
-      energy: Energy(
-        kilojoules: Energy.mostPerMeal.kilojoules / Rules.foodsInAMeal.upperBound)!)
-    let largest = try meal(Array(repeating: food, count: Rules.foodsInAMeal.upperBound))
+    let largest = try meal(longestFoods())
     #expect(try #require(MealRecord(largest).foods).count <= MealRecord.mostFoodsBytes)
     #expect(read(MealRecord(largest)) == largest)
   }

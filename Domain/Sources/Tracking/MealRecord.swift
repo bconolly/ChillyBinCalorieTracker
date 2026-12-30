@@ -20,7 +20,6 @@ public struct MealRecord: Hashable, Sendable {
 
   /// Only stops damaged data from being decoded. Several times what can be entered.
   static let mostFoodsBytes = 1_000_000
-  private static let checksumBytes = 8
 
   public init(name: String?, kilojoules: Int?, type: String?, foods: Data?) {
     self.name = name
@@ -35,7 +34,7 @@ public struct MealRecord: Hashable, Sendable {
     }
     // Text and whole numbers always encode. Were that to fail, empty bytes read as damaged,
     // where no bytes would read as a meal of one food.
-    let bytes = (try? JSONEncoder().encode(foods)).map(Self.sealed) ?? Data()
+    let bytes = (try? JSONEncoder().encode(foods)) ?? Data()
     self.init(
       name: meal.name, kilojoules: meal.energy.kilojoules, type: meal.type.rawValue, foods: bytes)
   }
@@ -51,32 +50,16 @@ public struct MealRecord: Hashable, Sendable {
         timeZone: timeZone)
     }
     // The joined name has no limit of its own here, as many long names make a long one.
-    guard !name.allSatisfy(\.isWhitespace), let read = Self.decoded(foods), read.energy == energy
+    guard !Meal.isBlank(name), let read = Self.decoded(foods), read.energy == energy
     else { return nil }
     return Meal.saved(
       id: id, type: known ?? .usual(at: loggedAt, in: timeZone), foods: read, day: day,
       loggedAt: loggedAt)
   }
 
-  /// `payload` behind a checksum, as a changed letter would otherwise read as another food.
-  static func sealed(_ payload: Data) -> Data {
-    checksum(payload) + payload
-  }
-
-  /// FNV-1a, which changes whenever any one byte does. It guards against damage, not tampering.
-  private static func checksum(_ payload: Data) -> Data {
-    let sum = payload.reduce(0xcbf2_9ce4_8422_2325 as UInt64) {
-      ($0 ^ UInt64($1)) &* 0x100_0000_01b3
-    }
-    return withUnsafeBytes(of: sum.bigEndian) { Data($0) }
-  }
-
   private static func decoded(_ bytes: Data) -> [MealFood]? {
-    guard bytes.count <= mostFoodsBytes else { return nil }
-    let payload = Data(bytes.dropFirst(checksumBytes))
-    guard bytes.prefix(checksumBytes) == checksum(payload),
-      let kept = try? JSONDecoder().decode([Food].self, from: payload),
-      kept.count <= Meal.mostSavedFoods
+    guard bytes.count <= mostFoodsBytes,
+      let kept = try? JSONDecoder().decode([Food].self, from: bytes)
     else { return nil }
     let foods = kept.compactMap { food in
       Energy(kilojoules: food.kilojoules).flatMap {

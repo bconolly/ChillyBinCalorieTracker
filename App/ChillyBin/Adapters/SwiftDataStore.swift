@@ -120,9 +120,9 @@ actor SwiftDataStore: TrackerStore {
           context.insert(row)
           meals[meal.id] = row
         case .changeMeal(let meal):
-          let row = StoredMeal(meal)
-          Self.put(row, over: try row(of: meal.id, after: meals, in: context), in: context)
-          meals[meal.id] = row
+          let new = StoredMeal(meal)
+          Self.put(new, over: try row(of: meal.id, after: meals, in: context), in: context)
+          meals[meal.id] = new
         case .deleteMeal(let id):
           context.delete(try row(of: id, after: meals, in: context))
           meals.updateValue(nil, forKey: id)

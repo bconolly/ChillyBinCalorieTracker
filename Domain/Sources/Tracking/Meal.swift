@@ -127,6 +127,11 @@ public struct Meal: Identifiable, Hashable, Sendable {
     instant.timeIntervalSince1970.isFinite
   }
 
+  /// Nothing but space, or nothing at all.
+  static func isBlank(_ text: String) -> Bool {
+    text.allSatisfy(\.isWhitespace)
+  }
+
   /// The name as a meal keeps it.
   static func checked(_ name: String, longest: Int = longestName) throws(Refusal) -> String {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -888,14 +888,14 @@ private func refuseToInsert(into table: String, when condition: String, in folde
 
   /// The limits for entering may tighten, and a meal saved before still reads.
   @Test func foodsSavedUnderLooserRulesStillRead() async throws {
-    let food = try #require(
-      MealFood.saved(
-        name: String(repeating: "a", count: 300), amount: "",
-        energy: #require(Energy(kilojoules: 10_000))))
+    let energy = try #require(Energy(kilojoules: 10_000))
+    let day = try #require(LocalDay(year: 2027, month: 1, day: 2))
+    let name = String(repeating: "a", count: 300)
+    let food = try #require(MealFood.saved(name: name, amount: "", energy: energy))
     let loose = try #require(
       Meal.saved(
         id: UUID(), type: .lunch, foods: Array(repeating: food, count: 31),
-        day: #require(LocalDay(year: 2027, month: 1, day: 2)), loggedAt: Date()))
+        day: day, loggedAt: Date()))
     let folder = newFolder()
     try await SwiftDataStore(folder: folder).commit([.addMeal(loose)])
     let data = try await SwiftDataStore(folder: folder).read()

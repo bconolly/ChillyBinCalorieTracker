@@ -133,15 +133,17 @@ private func checkKeepsFoodsAndType(
 }
 
 /// As many foods as a meal takes, each with a name and amount as long as one can be.
-private func longestFoods() throws -> [MealFood] {
-  // Four code points to a character, the most there can be.
-  let character = "e\u{301}\u{302}\u{303}"
+public func longestFoods() throws -> [MealFood] {
+  // Four code points of four bytes to a character, the most there can be of each.
+  let marks = "\u{1D165}\u{1D166}\u{1D167}"
+  let character = "\u{1D41E}" + marks
   let energy = Energy(
     kilojoules: Energy.mostPerMeal.kilojoules / Rules.foodsInAMeal.upperBound)!
   return try (1...Rules.foodsInAMeal.upperBound).map { number in
-    let mark = String(number)
+    // Tells the foods apart, so that their order shows.
+    let mark = String(number).map { "\($0)" + marks }.joined()
     return try MealFood(
-      name: mark + String(repeating: character, count: Meal.longestName - mark.count),
+      name: mark + String(repeating: character, count: Meal.longestName - String(number).count),
       amount: String(repeating: character, count: Rules.longestAmount), energy: energy)
   }
 }

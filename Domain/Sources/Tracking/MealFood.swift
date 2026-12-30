@@ -29,7 +29,7 @@ public struct MealFood: Hashable, Sendable {
   /// For a food read back from a store, held to outer limits only, like `Meal.saved`. Nil for
   /// one that is damaged.
   public static func saved(name: String, amount: String, energy: Energy) -> MealFood? {
-    guard !name.allSatisfy(\.isWhitespace),
+    guard !Meal.isBlank(name),
       name.unicodeScalars.count <= Meal.mostSavedNameScalars,
       amount.unicodeScalars.count <= Meal.mostSavedNameScalars,
       energy.kilojoules <= Meal.mostSavedKilojoules
@@ -45,7 +45,7 @@ public struct MealFood: Hashable, Sendable {
 
   /// Held to the rule for names, as it is shown beside one, but it may be empty.
   private static func checked(amount: String) throws(Refusal) -> String {
-    if amount.allSatisfy(\.isWhitespace) { return "" }
+    if Meal.isBlank(amount) { return "" }
     do {
       return try Meal.checked(amount, longest: Rules.longestAmount)
     } catch {
