@@ -4,10 +4,13 @@ import Tracking
 /// "Your goal": a goal weight and a daily energy target. What it shows is worked out by `GoalDraft`.
 struct GoalSetupScreen: View {
   private let model: GoalModel
+  private let saved: SavedProfile
   private let growth: Growth
   /// Goes back to "About you", where there is no sheet to close instead.
   private let back: (@MainActor () -> Void)?
   private let onSaved: @MainActor () -> Void
+  /// Offered on the tab, not in a sheet.
+  private let recordWeight: (@MainActor () -> Void)?
   @State private var draft: GoalDraft
   @State private var isPicking = false
   @State private var saving = Saving()
@@ -20,9 +23,12 @@ struct GoalSetupScreen: View {
 
   init(
     model: GoalModel, details: GoalDetails, back: (@MainActor () -> Void)? = nil,
-    onSaved: @escaping @MainActor () -> Void = {}
+    onSaved: @escaping @MainActor () -> Void = {},
+    recordWeight: (@MainActor () -> Void)? = nil
   ) {
     self.model = model
+    saved = details.saved
+    self.recordWeight = recordWeight
     growth = details.growth
     self.back = back
     self.onSaved = onSaved
@@ -39,6 +45,9 @@ struct GoalSetupScreen: View {
   var body: some View {
     Page {
       header
+      if let recordWeight {
+        WeightCard(saved: saved, record: recordWeight)
+      }
       weightSection
       targetSection
       // Left out whole while a wheel is open, as an empty reader would still take room.

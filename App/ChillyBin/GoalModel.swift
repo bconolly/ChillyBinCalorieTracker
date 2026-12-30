@@ -11,6 +11,8 @@ import Tracking
 
   private(set) var state = State.loading
   private(set) var unit = EnergyUnit.calories
+  /// What the latest weigh-in came to, for whatever celebrates it.
+  private(set) var lastWeighIn: WeighInResult?
   private let log: TodayLog
 
   init(log: TodayLog) {
@@ -38,6 +40,18 @@ import Tracking
       try await log.replaceDetails(profile)
     } else {
       try await log.save(profile)
+    }
+    await refresh()
+  }
+
+  /// Every weigh-in goes through here, so this is where its result is handed on.
+  func record(_ weight: Weight) async throws(StoreError) {
+    do {
+      lastWeighIn = try await log.record(weight)
+    } catch {
+      // So that the tab says what can't be read. After any other failure it stays as it was.
+      if error == .unreadableData { await refresh() }
+      throw error
     }
     await refresh()
   }

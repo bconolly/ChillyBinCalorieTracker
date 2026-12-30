@@ -161,6 +161,8 @@ extension View {
 
 /// A sheet with "Cancel" at the top.
 struct CancellableSheet<Content: View>: View {
+  /// False holds the sheet open, against a swipe too.
+  var canCancel = true
   @ViewBuilder let content: Content
   @Environment(\.dismiss) private var dismiss
 
@@ -171,10 +173,12 @@ struct CancellableSheet<Content: View>: View {
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
             Button("Cancel") { dismiss() }
+              .disabled(!canCancel)
           }
         }
         .themed()
     }
+    .interactiveDismissDisabled(!canCancel)
   }
 }
 
@@ -260,6 +264,8 @@ struct StepControl: View {
 struct DetailRow: View {
   let label: String
   let value: String
+  /// A smaller line under the name.
+  var note: String?
   /// Shown in the link colour with a mark, to say that it can be changed by tapping.
   var canPick = false
   /// What is read out for the value, where that differs from what is shown.
@@ -270,8 +276,15 @@ struct DetailRow: View {
     let layout = typeSize.rowLayout
     let pair: Theme.Pair = canPick ? .linkOnCard : .bodyOnCard
     layout {
-      Text(label)
-        .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      VStack(alignment: .leading, spacing: 0) {
+        Text(label)
+          .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+        if let note {
+          Text(note)
+            .font(.subheadline)
+            .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+        }
+      }
       HStack(spacing: 6) {
         Text(value)
         if canPick {
@@ -283,7 +296,12 @@ struct DetailRow: View {
     }
     .cardRow()
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Self.spoken(label, spokenValue ?? value))
+    .accessibilityLabel(spokenRow)
+  }
+
+  private var spokenRow: String {
+    let row = Self.spoken(label, spokenValue ?? value)
+    return note.map { Self.spoken(row, $0) } ?? row
   }
 
   /// How a row is read out, also by a control that holds one.

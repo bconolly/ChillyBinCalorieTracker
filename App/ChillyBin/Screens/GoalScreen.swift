@@ -8,9 +8,14 @@ struct GoalScreen: View {
   private enum Editing: Identifiable {
     case details(GoalDetails)
     case goal(GoalDetails)
+    case weight(GoalDetails)
 
-    var id: Bool {
-      if case .goal = self { true } else { false }
+    var id: Int {
+      switch self {
+      case .details: 0
+      case .goal: 1
+      case .weight: 2
+      }
     }
   }
 
@@ -43,48 +48,66 @@ struct GoalScreen: View {
     }
     .themed()
     .task { await model.refresh() }
+    // A sheet would hide what the tab now has to say, such as that something can't be read.
+    .onChange(of: model.state) {
+      if case .ready(.some) = model.state { return }
+      editing = nil
+    }
     .sheet(item: $editing) { sheet($0) }
   }
 
   @ViewBuilder private func saved(_ details: GoalDetails) -> some View {
     if let plan = details.plan {
       GoalSummary(
-        model: model, profile: details.saved.profile, plan: plan,
+        model: model, saved: details.saved, plan: plan,
+        recordWeight: { editing = .weight(details) },
         changeGoal: { editing = .goal(details) },
         changeDetails: { editing = .details(details) })
     } else {
-      GoalSetupScreen(model: model, details: details, back: { editing = .details(details) })
-        // Started again when the details change, as the suggestion comes from them.
-        .id(details.saved.profile)
+      GoalSetupScreen(
+        model: model, details: details, back: { editing = .details(details) },
+        recordWeight: { editing = .weight(details) }
+      )
+      // Started again when the details change, as the suggestion comes from them.
+      .id(details.saved.profile)
     }
   }
 
-  private func sheet(_ editing: Editing) -> some View {
-    CancellableSheet {
-      switch editing {
-      case .details(let details):
+  @ViewBuilder private func sheet(_ editing: Editing) -> some View {
+    switch editing {
+    case .details(let details):
+      CancellableSheet {
         AboutYouScreen(
           model: model, saved: details.saved.profile, leadsToGoal: details.plan == nil,
           onSaved: { self.editing = nil })
-      case .goal(let details):
+      }
+    case .goal(let details):
+      CancellableSheet {
         GoalSetupScreen(model: model, details: details, onSaved: { self.editing = nil })
       }
+    case .weight(let details):
+      WeighInSheet(
+        model: model, last: details.saved.profile.weight, onSaved: { self.editing = nil })
     }
   }
 }
 
 private struct GoalSummary: View {
   let model: GoalModel
-  let profile: Profile
+  let saved: SavedProfile
   let plan: GoalPlan
+  let recordWeight: @MainActor () -> Void
   let changeGoal: @MainActor () -> Void
   let changeDetails: @MainActor () -> Void
+
+  private var profile: Profile { saved.profile }
 
   var body: some View {
     // Details corrected since the goal was saved can leave it below what the app will set.
     let isBelow = plan.isBelowBMIRange(at: profile.height)
     Page {
       ScreenTitle(title: "Goal")
+      WeightCard(saved: saved, record: recordWeight)
       CardRows {
         if isBelow {
           Text(
