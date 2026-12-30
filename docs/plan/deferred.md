@@ -105,13 +105,16 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T4.3-sec-5 | T4.3 | Domain/Sources/Tracking/LabelPanel.swift:240 a whole line starting with "Calories" passes as a cell, so a lone column may be confirmed (rest of T4.1-code-8) | inquisitor | planned in T4.5 |
 | T4.3-sec-6 | T4.3 | a read that timed out can hold its picture for a while, so the capture screen must allow one read at a time | inquisitor | planned in T4.4 |
 | T4.3-sec-7 | T4.3 | no test shows that a real read ends within the 5 seconds allowed: check on a real iPhone | inquisitor | planned in T2.1 |
-| T9.1-code-1 | T9.1 | Domain/Sources/Tracking/Meal.swift:66 leaving out a meal's type is silent and falls back to the time of day in the phone's zone: make the type required | commissar | planned in T9.2 |
-| T9.1-code-2 | T9.1 | Domain/Sources/Tracking/EditMeal.swift:17 an untouched edit of a meal of several foods turns it into one food, and so does logging it again | commissar | planned in T9.2 |
-| T9.1-code-3 | T9.1 | Domain/Sources/Tracking/MealFood.swift:2 a food has no identity, so a list of two alike could draw or remove the wrong one: give each an id in the builder | commissar | planned in T9.2 |
-| T9.1-code-4 | T9.1 | Domain/Sources/Tracking/Meal.swift:70 the meal of one food repeats the food's own checks | commissar | planned in T9.2 |
+| T9.1-code-1 | T9.1 | Domain/Sources/Tracking/Meal.swift:66 leaving out a meal's type is silent and falls back to the time of day in the phone's zone: make the type required | commissar | fixed in T9.2 |
+| T9.1-code-2 | T9.1 | Domain/Sources/Tracking/EditMeal.swift:17 an untouched edit of a meal of several foods turns it into one food, and so does logging it again | commissar | fixed in T9.2 |
+| T9.1-code-3 | T9.1 | Domain/Sources/Tracking/MealFood.swift:2 a food has no identity, so a list of two alike could draw or remove the wrong one: give each an id in the builder | commissar | fixed in T9.2 |
+| T9.1-code-4 | T9.1 | Domain/Sources/Tracking/Meal.swift:70 the meal of one food repeats the food's own checks | commissar | fixed in T9.2 |
 | T9.1-code-5 | T9.1 | foods are rounded one by one for display, so six foods of 100 Cal show a total of 599 Cal; it follows the rule in architecture.md | commissar | open |
 | T9.1-sec-1 | T9.1 | App/ChillyBin/Adapters/SwiftDataStore.swift:518 stores the joined name, which can be too long to read back: store the foods, and test 30 with the longest names | inquisitor | planned in T9.3 |
-| T9.1-sec-2 | T9.1 | same as T9.1-code-2, and the joined name can be refused as too long | inquisitor | planned in T9.2 |
+| T9.1-sec-2 | T9.1 | same as T9.1-code-2, and the joined name can be refused as too long | inquisitor | fixed in T9.2 |
 | T9.1-sec-3 | T9.1 | an earlier meal's type is worked out at each read and can change with the phone's time zone: work it out once when the store is brought up to date | inquisitor | planned in T9.3 |
 | T9.1-sec-4 | T9.1 | no test ties the limits for entering a food to those for reading it back | inquisitor | planned in T9.3 |
 | T9.1-sec-5 | T9.1 | a food's name can hold " and ", so screens should list the foods, not the joined name | inquisitor | planned in T9.5 |
+| T9.2-code-5 | T9.2 | Domain/Sources/Tracking/TypedMeal.swift:83 renaming a meal of several foods in the old forms rounds its energy; those forms go when the new screens replace them | commissar | planned in T9.5 |
+| T9.2-sec-4 | T9.2 | Domain/Sources/Tracking/EditMeal.swift:16 the old change form still turns a meal of several foods into one: use the builder before such a meal can be saved | inquisitor | planned in T9.5 |
+| T9.2-sec-5 | T9.2 | the store keeps only the joined name and total, so it must keep foods before any screen can save several | inquisitor | planned in T9.3 |
