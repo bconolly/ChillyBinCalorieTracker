@@ -1,0 +1,100 @@
+{
+  "viewBox": [
+    -140,
+    -192,
+    280,
+    220
+  ],
+  "groundY": 0,
+  "items": [
+    {
+      "file": "item-01.svg",
+      "name": "orange flower",
+      "x": -136,
+      "y": -34,
+      "size": 34
+    },
+    {
+      "file": "item-02.svg",
+      "name": "purple flower",
+      "x": 59,
+      "y": -28,
+      "size": 34
+    },
+    {
+      "file": "item-03.svg",
+      "name": "red flower",
+      "x": 81,
+      "y": -38,
+      "size": 38
+    },
+    {
+      "file": "item-04.svg",
+      "name": "mushroom",
+      "x": 110,
+      "y": -27,
+      "size": 30
+    },
+    {
+      "file": "item-05.svg",
+      "name": "bird",
+      "x": 62,
+      "y": -182,
+      "size": 34
+    },
+    {
+      "file": "item-06.svg",
+      "name": "ladybird",
+      "x": 38,
+      "y": 0,
+      "size": 26
+    },
+    {
+      "file": "item-07.svg",
+      "name": "snail",
+      "x": -88,
+      "y": -10,
+      "size": 34
+    },
+    {
+      "file": "item-08.svg",
+      "name": "pond",
+      "x": -138,
+      "y": -20,
+      "size": 50
+    },
+    {
+      "file": "item-09.svg",
+      "name": "bee",
+      "x": -60,
+      "y": -178,
+      "size": 30
+    },
+    {
+      "file": "item-10.svg",
+      "name": "frog",
+      "x": 72,
+      "y": -5,
+      "size": 32
+    },
+    {
+      "file": "item-11.svg",
+      "name": "strawberry",
+      "x": -50,
+      "y": 1,
+      "size": 26
+    },
+    {
+      "file": "item-12.svg",
+      "name": "sun",
+      "x": -136,
+      "y": -188,
+      "size": 44
+    }
+  ],
+  "more": {
+    "x": 109,
+    "y": -182,
+    "size": 28
+  }
+}
