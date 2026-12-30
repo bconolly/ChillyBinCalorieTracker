@@ -34,7 +34,7 @@ struct AboutYouScreen: View {
 
   var body: some View {
     Page {
-      ScreenTitle(title: "About you")
+      TitleRow(title: "About you", hasGear: isInTab)
       VStack(alignment: .leading, spacing: 6) {
         CardRows {
           ageRows
@@ -50,9 +50,6 @@ struct AboutYouScreen: View {
               .foregroundStyle(Theme.Pair.body.text.color)
           }
         }
-      }
-      if isInTab {
-        SettingsCard(model: model)
       }
     }
     .footer(saveTitle, isEnabled: draft.profile != nil && !saving.isRunning, action: save)

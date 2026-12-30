@@ -145,6 +145,20 @@ private func newStore() throws -> SwiftDataStore {
     #expect(model.celebration?.milestone == .quarter(1))
   }
 
+  @Test func nothingGoesUpOverSettings() async throws {
+    let (model, _) = try await savedGoal(on: newStore())
+    try openSheet(on: model)
+    try await picked(80).save(to: model) {}?.value
+    model.sheet = nil
+    model.openSettings()
+    #expect(model.isInSettings)
+    model.sheetClosed()
+    #expect(model.celebration == nil)
+    model.isInSettings = false
+    model.settingsClosed()
+    #expect(model.celebration?.milestone == .quarter(1))
+  }
+
   @Test func aWeighInAfterACancelledSheetIsCelebrated() async throws {
     let (model, _) = try await savedGoal(on: newStore())
     try openSheet(on: model)

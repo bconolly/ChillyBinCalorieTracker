@@ -87,6 +87,12 @@ struct TodayTargetTests {
     #expect(try await log.today().unit == .kilojoules)
   }
 
+  @Test func aUnitThatCannotBeReadIsNotPassedOffAsCalories() async {
+    let data = TrackerData(unit: .failure(.unreadableData))
+    let log = TodayLog(clock: noon) { FixedStore(data: data) }
+    await #expect(throws: StoreError.unreadableData) { try await log.unit() }
+  }
+
   @Test func changingTheUnitNeverChangesStoredEnergy() async throws {
     var random = SeededGenerator(seed: propertySeed())
     for _ in 0..<500 {

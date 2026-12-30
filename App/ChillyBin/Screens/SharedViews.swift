@@ -43,6 +43,43 @@ struct ScreenTitle: View {
   }
 }
 
+/// What is at the top of a screen, with the gear to Settings at its right where the screen is a
+/// tab.
+struct GearRow<Content: View>: View {
+  var hasGear = true
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    HStack(alignment: .top, spacing: 10) {
+      content.frame(maxWidth: .infinity, alignment: .leading)
+      if hasGear {
+        SettingsGear()
+      }
+    }
+  }
+}
+
+/// A screen's title, with the gear level with it.
+struct TitleRow: View {
+  let title: String
+  /// A smaller line under the title.
+  var note: String?
+  var hasGear = true
+
+  var body: some View {
+    GearRow(hasGear: hasGear) {
+      VStack(alignment: .leading, spacing: 0) {
+        ScreenTitle(title: title)
+        if let note {
+          Text(note)
+            .font(.subheadline)
+            .foregroundStyle(Theme.Pair.mute.text.color)
+        }
+      }
+    }
+  }
+}
+
 /// Side by side, or one above the other when that is too wide.
 struct SideBySide<Content: View>: View {
   let spacing: CGFloat
@@ -70,6 +107,19 @@ struct NameHeading: View {
 
 /// Above and below what a `Page` holds.
 private let pageInset: CGFloat = 8
+/// At the sides of what a `Page` holds.
+private let pageMargin: CGFloat = 16
+
+extension View {
+  /// The gear for a tab with no title to set it beside, where a `Page`'s title would have it.
+  func cornerGear() -> some View {
+    overlay(alignment: .topTrailing) {
+      SettingsGear()
+        .padding(.horizontal, pageMargin)
+        .padding(.vertical, pageInset)
+    }
+  }
+}
 
 /// A screen that scrolls, laid out as the mockups are: cards and titles in line with each other.
 /// The content is at least as tall as the screen, so that what can stretch in it takes the room
@@ -97,7 +147,7 @@ struct Page<Content: View, Below: View>: View {
               alignment: .topLeading)
           below
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, pageMargin)
         .padding(.vertical, pageInset)
       }
     }
@@ -165,6 +215,18 @@ struct CancellableSheet<Content: View>: View {
   /// False holds the sheet open, against a swipe too.
   var canCancel = true
   @ViewBuilder let content: Content
+
+  var body: some View {
+    BarSheet(button: "Cancel", placement: .cancellationAction, isEnabled: canCancel) { content }
+  }
+}
+
+/// A sheet with a button at the top that closes it. Turned off, a swipe does not close it either.
+struct BarSheet<Content: View>: View {
+  let button: String
+  let placement: ToolbarItemPlacement
+  var isEnabled = true
+  @ViewBuilder let content: Content
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -172,14 +234,14 @@ struct CancellableSheet<Content: View>: View {
       content
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-          ToolbarItem(placement: .cancellationAction) {
-            Button("Cancel") { dismiss() }
-              .disabled(!canCancel)
+          ToolbarItem(placement: placement) {
+            Button(button) { dismiss() }
+              .disabled(!isEnabled)
           }
         }
         .themed()
     }
-    .interactiveDismissDisabled(!canCancel)
+    .interactiveDismissDisabled(!isEnabled)
   }
 }
 

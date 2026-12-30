@@ -29,7 +29,11 @@
 | T3.7 | done | 1 | base: 32a5f6c53b1741b3ccb4325532dd6daf24c789c8, head: d380050044d3d7266478f5ea55d73c39004ce03b, code: PASS, sec: PASS, 3 deferred, closed: code-1@1d, code-2@1d, code-3@1d |
 | S3-fix1 | done | 1 | base: 2b304294190f3d015aa7a29e83c82457723016d5, head: 1f47be1faea172248c77addc0d4543054951167b, code: PASS, sec: PASS, 3 deferred, closed: code-1@1d, code-2@1d, code-3@1d |
 | S3-fix2 | done | 2 | base: 771a70eaa2b80ced2d2f7dc581156817d99ee96f, head: cfd51c30ae153810fd15c51a963ba2e63b74ee8c, code: PASS, sec: PASS, 0 deferred, closed: code-1@2f, code-2@2f |
+| T8.1 | done | 1 | base: 930f2146b171d782e0bc1985215801f19f6f6a18, head: 9d0b3ecdea24dc840a137983124d81933b207e45, code: PASS, sec: PASS, 9 deferred, closed: code-1@1d, code-2@1d, code-3@1d, code-4@1d, code-5@1d, sec-1@1d, sec-2@1d, sec-3@1d, sec-4@1d |
+| S8-fix1 | done | 2 | base: ffdcf428ab33f1587e700cab5e091952d1bb8da4, head: f34010df12d0ebd6602fa9a71f6659bc613b0212, code: PASS, sec: PASS, 1 deferred, closed: code-1@2f, code-2@2f, code-3@2d |
 
 S3 per task from here
 
 S3 app tests, on a Mac with the iPhone 17 simulator (iOS 27.3), 30/12/2026: 83 of 84 passed at 1f47be1. The one failure was a mistake in the test. After that fix and two small screen fixes, the affected tests were run again: 79 of 79 at 4596b55, and the corrected Sprig test at f46a79a.
+
+S8 app tests, on the same Mac and simulator, 30/12/2026: 93 of 93 passed at db3280c.

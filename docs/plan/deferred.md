@@ -84,3 +84,13 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | S3-fix1-code-1 | S3-fix1 | Domain/Tests/TrackingTests/DrawingsTests.swift:31 the comment says UI tests may save proof into the checkout, which only the Mac run shows | commissar | fixed in S3-fix2 |
 | S3-fix1-code-2 | S3-fix1 | Domain/Tests/TrackingTests/DrawingsTests.swift:33 the guard does not look at Domain/Sources/TestSupport, which is compiled into the app's tests too | commissar | fixed in S3-fix2 |
 | S3-fix1-code-3 | S3-fix1 | App/Tests/SprigViewTests.swift:26 still encodes a PNG that nothing uses | commissar | fixed in S3-fix2 |
+| T8.1-code-1 | T8.1 | App/ChillyBin/Screens/SettingsScreen.swift:82 the no-passcode message says to go to Settings on a page called Settings | commissar | fixed in S8-fix1 |
+| T8.1-code-2 | T8.1 | App/ChillyBin/Screens/GoalSetupScreen.swift:99 the gear on Your goal sits a row lower than on every other screen | commissar | fixed in S8-fix1 |
+| T8.1-code-3 | T8.1 | App/Tests/UI/SettingsTests.swift:42 no screen test reaches the gear while loading or after a failure, or a failure message inside Settings | commissar | open |
+| T8.1-code-4 | T8.1 | App/ChillyBin/GoalModel.swift:30 the Goal tab's sheet repeats by hand the rule HeldSheet holds | commissar | fixed in S8-fix1 |
+| T8.1-code-5 | T8.1 | App/ChillyBin/Screens/SettingsScreen.swift:43 opening Settings re-reads the goal too, so a failed read could drop a half-filled form | commissar | fixed in S8-fix1 |
+| T8.1-sec-1 | T8.1 | App/ChillyBin/Screens/SettingsScreen.swift:31 the page can be closed during a check or save, so a failure message can go unseen | inquisitor | fixed in S8-fix1 |
+| T8.1-sec-2 | T8.1 | App/ChillyBin/GoalModel.swift:53 a unit that can't be read shows as calories with no message | inquisitor | fixed in S8-fix1 |
+| T8.1-sec-3 | T8.1 | Domain/Sources/Tracking/AppLockKeeper.swift:59 if the app is away for over a minute while turning the lock off is being saved, the switch shows on until the next launch though off is saved | inquisitor | open |
+| T8.1-sec-4 | T8.1 | App/Tests/UI/LockTests.swift no screen test checks the lock cover over an open Settings page | inquisitor | open |
+| S8-fix1-code-3 | S8-fix1 | App/ChillyBin/SettingsForm.swift:46 "Try the switch again" also shows under the two unit choices, where there is no switch | commissar | open |

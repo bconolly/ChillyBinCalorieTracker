@@ -21,18 +21,15 @@ import Tracking
   }
 
   private(set) var state = State.loading
-  private(set) var unit = EnergyUnit.calories
+  /// Nil until it is read, and when it can't be.
+  private(set) var savedUnit: EnergyUnit?
   /// The one on screen, until it is left.
   var celebration: Celebration?
-  /// Set through `open`. Cleared as its sheet starts to leave.
-  var sheet: OpenSheet?
-  /// Until the last sheet has gone from the screen, which is after `sheet` is cleared.
-  private var isSheetUp = false
-  /// Today's "Log a meal" sheet, held here as nothing may be celebrated over it either. Set
-  /// through `openLog`, and cleared as the sheet starts to leave.
-  var isLogging = false
-  /// Until that sheet has gone from the screen.
-  private var isLogUp = false
+  /// The tab's sheet, Today's "Log a meal" and Settings, held here as nothing may be
+  /// celebrated over any of them.
+  private var tabSheet = HeldSheet<OpenSheet>()
+  private var logSheet = HeldSheet<Void>()
+  private var settingsSheet = HeldSheet<Void>()
   /// What has yet to be celebrated.
   private var waiting: Celebration?
   /// Whether a weigh-in was kept, when the tab could not show the details after it.
@@ -48,10 +45,17 @@ import Tracking
     wasWeightKept.map { $0 ? "Your weight was recorded." : "Your weight wasn't recorded." }
   }
 
+  /// The unit to show energy in. One that cannot be read does not stop anything being shown.
+  var unit: EnergyUnit { savedUnit ?? .calories }
+
+  /// Reads the unit alone, leaving what the tab shows as it is.
+  func readUnit() async {
+    savedUnit = try? await log.unit()
+  }
+
   /// A failure leaves everything saved where it is.
   func refresh() async {
-    // A unit that cannot be read does not stop the details being shown.
-    unit = (try? await log.unit()) ?? .calories
+    await readUnit()
     do {
       state = .ready(try await log.details())
       wasWeightKept = nil
@@ -97,27 +101,51 @@ import Tracking
     celebrate()
   }
 
-  func open(_ kind: OpenSheet.Kind, _ details: GoalDetails) {
-    isSheetUp = true
-    sheet = OpenSheet(kind: kind, saved: details)
+  /// Set through `open`. Cleared as its sheet starts to leave.
+  var sheet: OpenSheet? {
+    get { tabSheet.item }
+    set { tabSheet.item = newValue }
   }
 
-  /// Said once a sheet has gone, which can be after the next one was opened.
+  func open(_ kind: OpenSheet.Kind, _ details: GoalDetails) {
+    tabSheet.open(OpenSheet(kind: kind, saved: details))
+  }
+
+  /// Said once a sheet has gone.
   func sheetClosed() {
-    guard sheet == nil else { return }
-    isSheetUp = false
+    tabSheet.gone()
     celebrate()
   }
 
-  func openLog() {
-    isLogUp = true
-    isLogging = true
+  /// Set through `openLog`, and cleared as the sheet starts to leave.
+  var isLogging: Bool {
+    get { logSheet.isAsked }
+    set { logSheet.isAsked = newValue }
   }
 
-  /// Said once Today's sheet has gone, which can be after it was asked for again.
+  func openLog() {
+    logSheet.open()
+  }
+
+  /// Said once Today's sheet has gone.
   func logClosed() {
-    guard !isLogging else { return }
-    isLogUp = false
+    logSheet.gone()
+    celebrate()
+  }
+
+  /// Set through `openSettings`, and cleared as the sheet starts to leave.
+  var isInSettings: Bool {
+    get { settingsSheet.isAsked }
+    set { settingsSheet.isAsked = newValue }
+  }
+
+  func openSettings() {
+    settingsSheet.open()
+  }
+
+  /// Said once Settings has gone.
+  func settingsClosed() {
+    settingsSheet.gone()
     celebrate()
   }
 
@@ -129,14 +157,15 @@ import Tracking
 
   /// Nothing goes up over a sheet, and what waits is kept until it can.
   private func celebrate() {
-    guard !isSheetUp, !isLogUp, let new = waiting else { return }
+    guard !tabSheet.isUp, !logSheet.isUp, !settingsSheet.isUp, let new = waiting else { return }
     waiting = nil
     celebration = celebration.map { $0.followed(by: new) } ?? new
   }
 
   func save(_ unit: EnergyUnit) async throws(StoreError) {
     try await log.save(unit)
-    await refresh()
+    // Nothing else the tab shows is saved in a unit.
+    await readUnit()
   }
 
   func save(_ plan: GoalPlan) async throws(StoreError) {

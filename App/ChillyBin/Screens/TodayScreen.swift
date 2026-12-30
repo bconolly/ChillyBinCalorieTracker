@@ -28,9 +28,10 @@ struct TodayScreen: View {
     Group {
       switch model.state {
       case .loading:
-        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).cornerGear()
       case .failed:
         OpenFailure(what: "Your meals couldn't be opened.") { await model.refresh() }
+          .cornerGear()
       case .ready(let summary):
         day(summary)
       }
@@ -54,12 +55,7 @@ struct TodayScreen: View {
 
   private func day(_ summary: DaySummary) -> some View {
     Page(spacing: 10) {
-      VStack(alignment: .leading, spacing: 0) {
-        ScreenTitle(title: "Today")
-        Text(summary.day.text)
-          .font(.subheadline)
-          .foregroundStyle(Theme.Pair.mute.text.color)
-      }
+      TitleRow(title: "Today", note: summary.day.text)
       // Where growth cannot be read, the notes say so below.
       // Sized by the width alone, so that nothing logged draws Sprig smaller. The page scrolls.
       SprigView(growth: summary.growth.drawn, trimsSky: true)

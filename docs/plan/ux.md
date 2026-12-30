@@ -11,7 +11,7 @@ Screens, rules and criteria agreed by the owner on 29/12/2026.
 ## Mockups
 All are in `docs/plan/mockups/`, each with a `.png` beside the `.html`. Numbers are samples. Colours come from `armature.css` and are placeholders.
 - `overview.png` (contact sheet), `characters`
-- `goal-setup-about`, `goal-setup`, `goal-tab`, `type-meal`, `edit-meal`, `today`, `capture`, `photo-result`, `label-result`, `celebration`
+- `goal-setup-about`, `goal-setup`, `goal-tab`, `type-meal`, `edit-meal`, `today`, `capture`, `photo-result`, `label-result`, `celebration`, `settings`, `today-settings`, `goal-tab-settings` (these three replace the switches on `goal-tab`)
 - `family-child`, `family-adult`, `family-sharing`
 - Food list, added 30/12/2026: `log-a-meal`, `food-search`, `food-serve`, `food-search-none`
 - States: `today-empty`, `photo-result-loading`, `photo-result-error`, `family-sharing-empty`, `family-sharing-invite`
@@ -83,7 +83,7 @@ Added with the architecture, agreed 29/12/2026
 - AC-40: Only calls that are safe to repeat are retried, at most three tries with jitter. PCC is not called again on a day its limit was reported.
 - AC-41: A goal weight below the healthy range for the person's height cannot be saved, and the app suggests seeing a doctor.
 - AC-42: What the family sees never says whether growth came from logging, a target or weight, and carries no date.
-- AC-43: The Goal tab has a "Require Face ID" switch, off by default. When it is on, opening the app, or returning after more than one minute away, needs Face ID or the iPhone passcode before any health data shows. The app switcher never shows health data while it is on. The switch cannot be turned on if the iPhone has no passcode.
+- AC-43: Settings has a "Require Face ID" switch, off by default. When it is on, opening the app, or returning after more than one minute away, needs Face ID or the iPhone passcode before any health data shows. The app switcher never shows health data while it is on. The switch cannot be turned on if the iPhone has no passcode.
 
 Food list, asked for by the owner on 30/12/2026
 - AC-44: "Log a meal" slides a short panel up over Today with one option a row: "Search foods" and "Type it in". Once they exist, "Scan a label" and "Take a photo" are listed above them.
@@ -94,6 +94,7 @@ Food list, asked for by the owner on 30/12/2026
 - AC-49: A search always offers "Type it in". With no match, the screen says so and the typed text is filled in as the name.
 - AC-50: The app credits the food data's source with the wording its licence requires.
 - AC-51: Until something is typed, "Search foods" lists the five most recent different meals, newest first. Tapping one opens it filled in, and nothing is stored before "Save meal" is tapped.
+- AC-52: Today and the Goal tab have a gear button, "Settings", at the top right whatever the tab shows. It opens a Settings page with the "Show energy in kJ" and "Require Face ID" switches, and "Done" returns to the same tab. The switches are nowhere else.
 
 Deferred
 - AC-36: The tracker can choose, per adult, to share Calories, Meals and photos, or Weight and goal. Every option starts off. Deferred by the owner on 29/12/2026 until Apple says whether this data may be shared through iCloud.

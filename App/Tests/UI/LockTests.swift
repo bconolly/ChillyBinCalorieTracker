@@ -12,13 +12,17 @@ final class LockTests: XCTestCase {
     app.launch()
     openGoal(app)
     assertOnAboutYou(app)
+    openSettings(app)
     let row = app.switches["Require Face ID"]
     XCTAssertTrue(row.waitForExistence(timeout: 30))
     XCTAssertEqual(row.value as? String, "0")
     flip("Require Face ID", in: app)
     let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: row)
     XCTAssertEqual(XCTWaiter.wait(for: [on], timeout: 30), .completed)
+    // The check is made over the sheet, which stays.
+    XCTAssertTrue(app.buttons["Done"].exists)
     try saveProof("s2-face-id-switch")
+    closeSettings(app)
     assertTypingSurvivesAShortTimeAway(app)
 
     app.terminate()
@@ -39,8 +43,7 @@ final class LockTests: XCTestCase {
   /// Under a minute away, so nothing locks, and the cover must give the keys back.
   @MainActor
   private func assertTypingSurvivesAShortTimeAway(_ app: XCUIApplication) {
-    app.tabBars.buttons["Today"].tap()
-    XCTAssertTrue(app.buttons["Log a meal"].waitForExistence(timeout: 30))
+    openToday(app)
     openForm(app)
     type("Toast", into: "Name", of: app)
     XCUIDevice.shared.press(.home)

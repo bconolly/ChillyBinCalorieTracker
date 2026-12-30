@@ -57,14 +57,10 @@ final class TodayTests: XCTestCase {
   }
 
   @MainActor
-  private func openToday(_ app: XCUIApplication) {
-    app.tabBars.buttons["Today"].tap()
-    XCTAssertTrue(app.buttons["Log a meal"].waitForExistence(timeout: 30))
-  }
-
-  @MainActor
   private func switchUnit(_ app: XCUIApplication) {
     openGoal(app)
+    openSettings(app)
     flip("Show energy in kJ", in: app)
+    closeSettings(app)
   }
 }

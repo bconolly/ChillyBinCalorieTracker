@@ -11,11 +11,12 @@ struct GoalScreen: View {
     Group {
       switch model.state {
       case .loading:
-        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).cornerGear()
       case .failed:
         OpenFailure(
           what: "Your details couldn't be opened.", note: note("Nothing has been deleted.")
         ) { await model.refresh() }
+        .cornerGear()
       case .unreadableDetails(let hasGoal):
         if isEnteringAgain {
           AboutYouScreen(model: model, leadsToGoal: !hasGoal, onSaved: { isEnteringAgain = false })
@@ -25,6 +26,7 @@ struct GoalScreen: View {
             note: note("You can enter them again. Saving replaces the old ones."),
             button: "Enter details again"
           ) { isEnteringAgain = true }
+          .cornerGear()
         }
       case .ready(.none):
         AboutYouScreen(model: model)
@@ -94,7 +96,7 @@ private struct GoalSummary: View {
     // Details corrected since the goal was saved can leave it below what the app will set.
     let isBelow = plan.isBelowBMIRange(at: profile.height)
     Page {
-      ScreenTitle(title: "Goal")
+      TitleRow(title: "Goal")
       WeightCard(saved: saved, record: recordWeight)
       CardRows {
         if isBelow {
@@ -117,7 +119,6 @@ private struct GoalSummary: View {
           title: isBelow ? "Choose a new goal weight" : "Change goal or energy",
           action: changeGoal)
       }
-      SettingsCard(model: model)
       CardRows {
         LinkRow(title: "Your details", action: changeDetails)
       }
