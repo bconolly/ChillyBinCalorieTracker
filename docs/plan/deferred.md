@@ -29,20 +29,22 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T1.5-code-4 | T1.5 | App/Tests/SwiftDataStoreTests.swift:179 tests a missing name only, not other missing or wrong-typed columns (rest of T1.4-code-3) | commissar | open |
 | T1.5-sec-2 | T1.5 | Pushes marked skip ci run no checks, so the last commit before a merge needs a full run, and the merge message must not hold that marker | inquisitor | open |
 | T1.5-sec-5 | T1.5 | docs/plan/security.md still says open, planned for the T1.4 storage and sync rows whose tests now exist | inquisitor | open |
-| T2.2-code-1 | T2.2 | docs/plan/research.md:53 omits that healthdirect says athletes, pregnant people, older people and some ethnic groups should not rely on BMI for underweight, so the refusal should say to ask a doctor, not that the weight is unhealthy | commissar | planned in T2.6 |
-| T2.2-code-2 | T2.2 | docs/plan/research.md:52 for small or older people the 1,200 floor can leave little or no deficit, so a lose suggestion of 1,200 may not cause weight loss | commissar | planned in T2.6 |
+| T2.2-code-1 | T2.2 | docs/plan/research.md:53 omits that healthdirect says athletes, pregnant people, older people and some ethnic groups should not rely on BMI for underweight, so the refusal should say to ask a doctor, not that the weight is unhealthy | commissar | fixed in T2.6 |
+| T2.2-code-2 | T2.2 | docs/plan/research.md:52 for small or older people the 1,200 floor can leave little or no deficit, so a lose suggestion of 1,200 may not cause weight loss | commissar | fixed in T2.6 |
 | T2.2-code-3 | T2.2 | docs/plan/research.md:38 does not say the US guide dates from October 2000, and line 52 is firmer for women than the source | commissar | open |
 | T2.2-code-4 | T2.2 | docs/plan/research.md:26 repeats figures now in Health numbers and calls an expert group's algorithm Australian guidance | commissar | open |
 | T2.3-code-1 | T2.3 | Domain/Sources/Tracking/TargetCalculator.swift:80 a figure exactly halfway between two 50s can round down, because 1.4, 1.6 and 1.8 are not exact: hold the levels as whole tenths | commissar | fixed in T2.4 |
 | T2.3-code-2 | T2.3 | Domain/Sources/Tracking/TargetCalculator.swift:97 no test either side of the edge where a target is raised to 1,200 | commissar | fixed in T2.4 |
 | T2.3-sec-1 | T2.3 | A typed or stepped target never passes through the calculator, so saving must check Rules.lowestTarget again | inquisitor | fixed in T2.4 |
-| T2.3-sec-2 | T2.3 | The goal screen must not suggest a losing target before the healthy weight check passes | inquisitor | planned in T2.6 |
+| T2.3-sec-2 | T2.3 | The goal screen must not suggest a losing target before the healthy weight check passes | inquisitor | fixed in T2.6 |
 | T2.3-sec-3 | T2.3 | Loading a saved profile must go through the checked initialisers and handle a refusal, not force it | inquisitor | fixed in T2.5 |
-| T2.4-code-1 | T2.4 | Domain/Sources/Tracking/Goal.swift:23 the direction and the weight refusals need a target first, so the goal screen could not show kg to lose before one is set | commissar | planned in T2.6 |
+| T2.4-code-1 | T2.4 | Domain/Sources/Tracking/Goal.swift:23 the direction and the weight refusals need a target first, so the goal screen could not show kg to lose before one is set | commissar | fixed in T2.6 |
 | T2.4-code-2 | T2.4 | Domain/Tests/TrackingTests/GoalTests.swift:202 second random person generator, with its own copy of the height and weight ranges | commissar | fixed in T2.5 |
-| T2.4-sec-1 | T2.4 | Domain/Sources/Tracking/Goal.swift:41 the healthy weight check uses the goal to 0.1 kg but the unrounded weight is stored: take goal weights in 0.1 kg steps | inquisitor | planned in T2.6 |
-| T2.4-sec-2 | T2.4 | Loading a saved goal must check that quarters is 0 to 3 | inquisitor | planned in T2.6 |
-| T2.4-sec-3 | T2.4 | Loading a saved goal needs a checked route that keeps the original starting weight | inquisitor | planned in T2.6 |
-| T2.4-sec-4 | T2.4 | Correcting the height later can put an active goal below the healthy range with nothing said | inquisitor | planned in T2.6 |
-| T2.5-sec-2 | T2.5 | App/ChillyBin/Screens/SharedViews.swift Saving.start relies on the button being off to stop a second save: refuse to start while one is running | inquisitor | planned in T2.6 |
+| T2.4-sec-1 | T2.4 | Domain/Sources/Tracking/Goal.swift:41 the healthy weight check uses the goal to 0.1 kg but the unrounded weight is stored: take goal weights in 0.1 kg steps | inquisitor | fixed in T2.6 |
+| T2.4-sec-2 | T2.4 | Loading a saved goal must check that quarters is 0 to 3 | inquisitor | fixed in T2.6 |
+| T2.4-sec-3 | T2.4 | Loading a saved goal needs a checked route that keeps the original starting weight | inquisitor | fixed in T2.6 |
+| T2.4-sec-4 | T2.4 | Correcting the height later can put an active goal below the healthy range with nothing said | inquisitor | fixed in T2.6 |
+| T2.5-sec-2 | T2.5 | App/ChillyBin/Screens/SharedViews.swift Saving.start relies on the button being off to stop a second save: refuse to start while one is running | inquisitor | fixed in T2.6 |
 | T2.5-sec-3 | T2.5 | Saved details that cannot be read leave the person at Try again with no way forward | inquisitor | open |
+| T2.6-code-7 | T2.6 | App/ChillyBin/Screens/GoalSetupScreen.swift:39 shows the Today Sprig, not the seed in its shell that the mock-up shows | commissar | planned in T3.3 |
+| T2.6-sec-2 | T2.6 | Domain/Sources/Tracking/TodayLog.swift:61 repeats the body of profile(): call it instead | inquisitor | planned in T2.7 |
