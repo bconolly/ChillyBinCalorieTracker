@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="docs/readme/logo.png" alt="ChillyBin logo: Sprig up close on dark green" width="128">
+</p>
+
+<p align="center">
   <img src="docs/readme/hero.svg" alt="ChillyBin: track your calories, watch Sprig grow. Sprig is shown as a seed, a sprout and a full garden." width="100%">
 </p>
 
