@@ -87,13 +87,29 @@ private func newStore() throws -> SwiftDataStore {
     let (model, _) = try await savedGoal(on: DamagedOnSaveStore())
     try await picked(80).save(to: model) {}?.value
     #expect(model.state == .unreadableDetails(hasGoal: true))
+    #expect(model.weighInNote == "Your weight wasn't recorded.")
+  }
+
+  @Test func detailsFoundToBeUnreadableOnceRecordedSayTheWeightWasKept() async throws {
+    let (model, _) = try await savedGoal(on: DamagedOnSaveStore(keeps: true))
+    try await picked(80).save(to: model) {}?.value
+    #expect(model.state == .unreadableDetails(hasGoal: true))
+    #expect(model.weighInNote == "Your weight was recorded.")
+    try await model.save(person(80))
+    #expect(model.weighInNote == nil)
   }
 }
 
-/// Reads well until a weigh-in is tried, as if the details were damaged in between.
+/// Reads well until a weigh-in is tried, as if the details were damaged in between. With
+/// `keeps`, the weigh-in is saved first.
 private actor DamagedOnSaveStore: TrackerStore {
+  private let keeps: Bool
   private var profile: Result<SavedProfile?, StoreError> = .success(nil)
   private var goal = Goal.notSet
+
+  init(keeps: Bool = false) {
+    self.keeps = keeps
+  }
 
   func read() -> TrackerData { TrackerData(profile: profile, goal: .success(goal)) }
 
@@ -102,11 +118,11 @@ private actor DamagedOnSaveStore: TrackerStore {
   func commit(_ changes: [TrackerChange]) throws(StoreError) {
     for change in changes {
       switch change {
-      case .saveProfile(let new): profile = .success(new)
+      case .saveProfile(let new), .replaceProfile(let new): profile = .success(new)
       case .saveGoal(let change): goal = change.open
       case .recordWeight:
         profile = .failure(.unreadableData)
-        throw .unreadableData
+        if !keeps { throw .unreadableData }
       default: break
       }
     }

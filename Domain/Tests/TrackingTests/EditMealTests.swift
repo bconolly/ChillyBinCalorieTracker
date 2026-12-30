@@ -67,6 +67,18 @@ struct EditMealTests {
     #expect(open == nil)
   }
 
+  /// Two openings of one screen show the same, and are told apart by their ids alone.
+  @Test func closingAnEarlierOpeningLeavesTheLaterOneOpen() {
+    struct Opening: Identifiable, Equatable {
+      let id: Int
+    }
+    var open: Opening? = Opening(id: 2)
+    open.close(Opening(id: 1))
+    #expect(open == Opening(id: 2))
+    open.close(Opening(id: 2))
+    #expect(open == nil)
+  }
+
   /// Also that the total always equals what is left, whatever is changed or deleted, again and
   /// again.
   @Test @MainActor func onlyTheChosenMealChanges() async throws {

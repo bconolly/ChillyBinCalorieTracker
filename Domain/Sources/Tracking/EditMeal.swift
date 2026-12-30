@@ -23,10 +23,10 @@ public struct EditMeal: Sendable {
   }
 }
 
-extension Meal? {
-  /// For the open meal: closes it only if it is `meal`, so that one screen finishing late does
-  /// not close another's.
-  public mutating func close(_ meal: Meal) {
-    if self?.id == meal.id { self = nil }
+extension Optional where Wrapped: Identifiable {
+  /// For what a screen or sheet is open on: closes it only if it is still `opened`, so that one
+  /// finishing late does not close another.
+  public mutating func close(_ opened: Wrapped) {
+    if self?.id == opened.id { self = nil }
   }
 }

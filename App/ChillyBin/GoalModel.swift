@@ -13,10 +13,17 @@ import Tracking
   private(set) var unit = EnergyUnit.calories
   /// What the latest weigh-in came to, for whatever celebrates it.
   private(set) var lastWeighIn: WeighInResult?
+  /// Whether a weigh-in was kept, when the tab could not show the details after it.
+  private var wasWeightKept: Bool?
   private let log: TodayLog
 
   init(log: TodayLog) {
     self.log = log
+  }
+
+  /// What to say of a weigh-in whose sheet gave way to what can't be read.
+  var weighInNote: String? {
+    wasWeightKept.map { $0 ? "Your weight was recorded." : "Your weight wasn't recorded." }
   }
 
   /// A failure leaves everything saved where it is.
@@ -25,6 +32,7 @@ import Tracking
     unit = (try? await log.unit()) ?? .calories
     do {
       state = .ready(try await log.details())
+      wasWeightKept = nil
     } catch {
       if let hasGoal = await log.goalBesideUnreadableDetails() {
         state = .unreadableDetails(hasGoal: hasGoal)
@@ -46,14 +54,25 @@ import Tracking
 
   /// Every weigh-in goes through here, so this is where its result is handed on.
   func record(_ weight: Weight) async throws(StoreError) {
+    wasWeightKept = nil
     do {
       lastWeighIn = try await log.record(weight)
     } catch {
       // So that the tab says what can't be read. After any other failure it stays as it was.
-      if error == .unreadableData { await refresh() }
+      if error == .unreadableData {
+        await refresh()
+        note(weightKept: false)
+      }
       throw error
     }
     await refresh()
+    note(weightKept: true)
+  }
+
+  /// Only where the tab has stopped showing the details, as the sheet closes with it.
+  private func note(weightKept: Bool) {
+    if case .ready = state { return }
+    wasWeightKept = weightKept
   }
 
   func save(_ unit: EnergyUnit) async throws(StoreError) {

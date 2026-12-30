@@ -4,19 +4,14 @@ import Tracking
 /// The Goal tab: "About you" until details are saved, then the goal screen until a goal is, then
 /// the goal.
 struct GoalScreen: View {
-  /// A sheet over the tab, with what was saved when it was opened.
-  private enum Editing: Identifiable {
-    case details(GoalDetails)
-    case goal(GoalDetails)
-    case weight(GoalDetails)
+  /// A sheet over the tab, with what was saved when it was opened. Each opening has an id of its
+  /// own, so that a save that finishes late closes no later sheet.
+  private struct Editing: Identifiable {
+    enum Sheet { case details, goal, weight }
 
-    var id: Int {
-      switch self {
-      case .details: 0
-      case .goal: 1
-      case .weight: 2
-      }
-    }
+    let id = UUID()
+    let sheet: Sheet
+    let saved: GoalDetails
   }
 
   let model: GoalModel
@@ -29,14 +24,16 @@ struct GoalScreen: View {
       case .loading:
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       case .failed:
-        OpenFailure(what: "Your details couldn't be opened.") { await model.refresh() }
+        OpenFailure(
+          what: "Your details couldn't be opened.", note: note("Nothing has been deleted.")
+        ) { await model.refresh() }
       case .unreadableDetails(let hasGoal):
         if isEnteringAgain {
           AboutYouScreen(model: model, leadsToGoal: !hasGoal, onSaved: { isEnteringAgain = false })
         } else {
           OpenFailure(
             what: "Your saved details can't be read.",
-            note: "You can enter them again. Saving replaces the old ones.",
+            note: note("You can enter them again. Saving replaces the old ones."),
             button: "Enter details again"
           ) { isEnteringAgain = true }
         }
@@ -56,35 +53,44 @@ struct GoalScreen: View {
     .sheet(item: $editing) { sheet($0) }
   }
 
+  private func note(_ advice: String) -> String {
+    [model.weighInNote, advice].compactMap(\.self).joined(separator: " ")
+  }
+
+  private func open(_ sheet: Editing.Sheet, _ details: GoalDetails) {
+    editing = Editing(sheet: sheet, saved: details)
+  }
+
   @ViewBuilder private func saved(_ details: GoalDetails) -> some View {
     if let plan = details.plan {
       GoalSummary(
         model: model, saved: details.saved, plan: plan,
-        recordWeight: { editing = .weight(details) },
-        changeGoal: { editing = .goal(details) },
-        changeDetails: { editing = .details(details) })
+        recordWeight: { open(.weight, details) },
+        changeGoal: { open(.goal, details) },
+        changeDetails: { open(.details, details) })
     } else {
       GoalSetupScreen(
-        model: model, details: details, back: { editing = .details(details) },
-        recordWeight: { editing = .weight(details) })
+        model: model, details: details, back: { open(.details, details) },
+        recordWeight: { open(.weight, details) })
     }
   }
 
-  @ViewBuilder private func sheet(_ editing: Editing) -> some View {
-    switch editing {
-    case .details(let details):
+  @ViewBuilder private func sheet(_ opened: Editing) -> some View {
+    let details = opened.saved
+    let close = { @MainActor in editing.close(opened) }
+    switch opened.sheet {
+    case .details:
       CancellableSheet {
         AboutYouScreen(
           model: model, saved: details.saved.profile, leadsToGoal: details.plan == nil,
-          onSaved: { self.editing = nil })
+          onSaved: close)
       }
-    case .goal(let details):
+    case .goal:
       CancellableSheet {
-        GoalSetupScreen(model: model, details: details, onSaved: { self.editing = nil })
+        GoalSetupScreen(model: model, details: details, onSaved: close)
       }
-    case .weight(let details):
-      WeighInSheet(
-        model: model, last: details.saved.profile.weight, onSaved: { self.editing = nil })
+    case .weight:
+      WeighInSheet(model: model, last: details.saved.profile.weight, onSaved: close)
     }
   }
 }
