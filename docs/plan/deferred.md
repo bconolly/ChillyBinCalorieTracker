@@ -81,3 +81,6 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T3.7-code-1 | T3.7 | App/ChillyBin/GoalModel.swift:114 if iOS drops the Log a meal panel while the weigh-in sheet is closing, the button and celebrations stay blocked until the app restarts; not seen, needs a check on a phone | commissar | open |
 | T3.7-code-2 | T3.7 | Domain/Tests/TrackingTests/LocalDayTests.swift:14 the same fixed noon is declared in nine test files | commissar | open |
 | T3.7-code-3 | T3.7 | App/ChillyBin/Screens/TypeMealScreen.swift:50 the Log again and Type it in screens repeat the same form wiring | commissar | open |
+| S3-fix1-code-1 | S3-fix1 | Domain/Tests/TrackingTests/DrawingsTests.swift:31 the comment says UI tests may save proof into the checkout, which only the Mac run shows | commissar | open |
+| S3-fix1-code-2 | S3-fix1 | Domain/Tests/TrackingTests/DrawingsTests.swift:33 the guard does not look at Domain/Sources/TestSupport, which is compiled into the app's tests too | commissar | open |
+| S3-fix1-code-3 | S3-fix1 | App/Tests/SprigViewTests.swift:26 still encodes a PNG that nothing uses | commissar | open |
