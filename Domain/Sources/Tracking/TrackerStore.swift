@@ -18,16 +18,23 @@ public struct TrackerData: Hashable, Sendable {
   /// How far Sprig has grown. A failure means it cannot be told, never that there is none.
   public let growth: Result<Growth, StoreError>
 
+  /// An entry for each saved meal that cannot be read: its date, or nil when that cannot be
+  /// told. The rows are left where they are.
+  public let unreadableMeals: [LocalDay?]
+
   public init(
     meals: [Meal] = [], profile: Result<SavedProfile?, StoreError> = .success(nil),
     goal: Result<Goal, StoreError> = .success(.notSet),
     unit: Result<EnergyUnit, StoreError> = .success(.calories),
-    growth: Result<Growth, StoreError> = .success(Growth())
+    growth: Result<Growth, StoreError> = .success(Growth()), unreadableMeals: [LocalDay?] = []
   ) {
     self.profile = profile
     self.goal = goal
     self.unit = unit
     self.growth = growth
+    self.unreadableMeals = unreadableMeals.sorted {
+      ($0.map(DayRecord.key) ?? 0) < ($1.map(DayRecord.key) ?? 0)
+    }
     // The id settles meals logged in the same instant, so that every store gives the same order.
     self.meals = meals.sorted {
       ($0.loggedAt, $0.id.uuidString) < ($1.loggedAt, $1.id.uuidString)
@@ -43,6 +50,10 @@ public struct DaySummary: Hashable, Sendable {
   public let total: Energy
   public let unit: EnergyUnit
   public let growth: Result<Growth, StoreError>
+  /// Saved meals that cannot be read, on any day.
+  public let unreadableMeals: Int
+  /// Whether one of those may be of this day, so that its total may be short.
+  public let isMissingMeals: Bool
   /// Nil when no goal is being worked on, which includes one that has been reached.
   public let dailyEnergy: Result<Energy?, StoreError>
 
@@ -60,16 +71,36 @@ public struct DaySummary: Hashable, Sendable {
     target.map { "of \($0.text(in: unit))" } ?? unit.symbol
   }
 
+  /// What goes before the total, so that one missing meals does not look complete.
+  public var totalLead: String {
+    isMissingMeals ? "At least " : ""
+  }
+
   /// The total and what it is against, with the unit in words.
   public var spokenTotal: String {
-    guard let target else { return total.spoken(in: unit) }
-    return "\(total.figureText(in: unit)) of \(target.spoken(in: unit))"
+    let lead = totalLead.lowercased()
+    guard let target else { return lead + total.spoken(in: unit) }
+    return "\(lead)\(total.figureText(in: unit)) of \(target.spoken(in: unit))"
+  }
+
+  /// What could not be read, to be said on the screen.
+  public var notes: [String] {
+    var notes: [String] = []
+    if unreadableMeals > 0 {
+      let meals = unreadableMeals == 1 ? "meal" : "meals"
+      notes.append("\(unreadableMeals) saved \(meals) can't be read. Nothing has been deleted.")
+    }
+    if case .failure = growth {
+      notes.append("Sprig's growth can't be read just now. Nothing has been deleted.")
+    }
+    return notes
   }
 
   /// How full the bar is, from 0 to 1. It stops at full, as going over is not marked. Nil when
-  /// there is nothing to measure against.
+  /// there is nothing to measure against, or the total may be short.
   public var progress: Double? {
-    target.map { min(Double(total.kilojoules) / Double($0.kilojoules), 1) }
+    if isMissingMeals { return nil }
+    return target.map { min(Double(total.kilojoules) / Double($0.kilojoules), 1) }
   }
 
   public var hasMore: Bool {
@@ -88,10 +119,15 @@ extension TrackerData {
     (try? unit.get()) ?? .calories
   }
 
+  func isMissingMeals(on day: LocalDay) -> Bool {
+    unreadableMeals.contains { $0 == nil || $0 == day }
+  }
+
   public func summary(on day: LocalDay) -> DaySummary {
     DaySummary(
       day: day, meals: meals.filter { $0.day == day }, total: meals.total(on: day),
-      unit: shownUnit, growth: growth,
+      unit: shownUnit, growth: growth, unreadableMeals: unreadableMeals.count,
+      isMissingMeals: isMissingMeals(on: day),
       dailyEnergy: goal.map { $0.activePlan?.target })
   }
 }

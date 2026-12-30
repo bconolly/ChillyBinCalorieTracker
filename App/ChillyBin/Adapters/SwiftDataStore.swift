@@ -30,9 +30,17 @@ actor SwiftDataStore: TrackerStore {
   func read() throws(StoreError) -> TrackerData {
     // The rows are only good while their context lasts.
     let context = ModelContext(container)
+    // One meal that cannot be read must not hide the others. One left out of the fetch cannot
+    // say its date.
+    let found = try Self.fetched(StoredMeal.self, in: context)
     var meals: [Meal] = []
-    for row in try Self.every(StoredMeal.self, in: context) {
-      meals.append(try row.meal())
+    var unreadable: [LocalDay?] = Array(repeating: nil, count: found.saved - found.rows.count)
+    for row in found.rows {
+      if let meal = row.meal {
+        meals.append(meal)
+      } else {
+        unreadable.append(row.localDay)
+      }
     }
     let profile: Result<SavedProfile?, StoreError>
     do {
@@ -58,7 +66,9 @@ actor SwiftDataStore: TrackerStore {
     } catch {
       growth = .failure(error)
     }
-    return TrackerData(meals: meals, profile: profile, goal: goal, unit: unit, growth: growth)
+    return TrackerData(
+      meals: meals, profile: profile, goal: goal, unit: unit, growth: growth,
+      unreadableMeals: unreadable)
   }
 
   func requiresUnlock() throws(StoreError) -> Bool {
@@ -171,20 +181,24 @@ actor SwiftDataStore: TrackerStore {
     return growth
   }
 
-  /// Every saved row of one kind, or those of it that are `wanted`. A row with a required value missing is left out of a fetch
-  /// without an error, so the rows are counted too.
+  /// The saved rows of one kind, or those of it that are `wanted`, and how many there are. A row
+  /// with a required value missing is left out of a fetch without an error, so they are counted.
+  private static func fetched<Row: PersistentModel>(
+    _: Row.Type, where wanted: Predicate<Row>? = nil, in context: ModelContext
+  ) throws(StoreError) -> (rows: [Row], saved: Int) {
+    do {
+      let all = FetchDescriptor<Row>(predicate: wanted)
+      return (try context.fetch(all), try context.fetchCount(all))
+    } catch { throw .cannotRead }
+  }
+
+  /// All of those rows, or unreadable when any is left out.
   private static func every<Row: PersistentModel>(
     _: Row.Type, where wanted: Predicate<Row>? = nil, in context: ModelContext
   ) throws(StoreError) -> [Row] {
-    let rows: [Row]
-    let saved: Int
-    do {
-      let all = FetchDescriptor<Row>(predicate: wanted)
-      rows = try context.fetch(all)
-      saved = try context.fetchCount(all)
-    } catch { throw .cannotRead }
-    guard rows.count == saved else { throw .unreadableData }
-    return rows
+    let found = try fetched(Row.self, where: wanted, in: context)
+    guard found.rows.count == found.saved else { throw .unreadableData }
+    return found.rows
   }
 
   /// The only current row of a kind and what it says, or nil when there is none. More than one,
@@ -211,7 +225,10 @@ actor SwiftDataStore: TrackerStore {
       found = known
     } else {
       let rows = try every(StoredMeal.self, where: meal(with: id), in: context)
-      found = try only(rows) { (row) throws(StoreError) in try row.meal() }?.row
+      found = try only(rows) { (row) throws(StoreError) -> Meal in
+        guard let meal = row.meal else { throw .unreadableData }
+        return meal
+      }?.row
     }
     guard let found else { throw .notFound }
     return found
@@ -493,12 +510,13 @@ extension SwiftDataStore.StoredGoal {
 }
 
 extension SwiftDataStore.StoredMeal {
-  /// Saved rows pass the same checks as new meals.
-  fileprivate func meal() throws(StoreError) -> Meal {
-    guard let day = LocalDay(year: year, month: month, day: self.day),
-      let energy = Energy(kilojoules: kilojoules),
-      let meal = try? Meal(id: mealID, name: name, energy: energy, day: day, loggedAt: loggedAt)
-    else { throw .unreadableData }
-    return meal
+  fileprivate var localDay: LocalDay? {
+    LocalDay(year: year, month: month, day: day)
+  }
+
+  /// Nil when the row is damaged.
+  fileprivate var meal: Meal? {
+    guard let localDay, let energy = Energy(kilojoules: kilojoules) else { return nil }
+    return Meal.saved(id: mealID, name: name, energy: energy, day: localDay, loggedAt: loggedAt)
   }
 }

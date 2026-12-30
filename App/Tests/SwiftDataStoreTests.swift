@@ -541,6 +541,53 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     #expect(try Data(contentsOf: file) == contents)
   }
 
+  /// Rows that could not be entered now are still read, as the limits for entry may tighten.
+  @Test func aMealSavedUnderLooserRulesStillReads() async throws {
+    let folder = newFolder()
+    let store = try SwiftDataStore(folder: folder)
+    let context = ModelContext(store.container)
+    let row = try SwiftDataStore.StoredMeal(meal("Soup"))
+    row.name = String(repeating: "a", count: 300)
+    row.kilojoules = 100_000
+    context.insert(row)
+    try context.save()
+    let data = try await store.read()
+    #expect(data.meals.map(\.name.count) == [300])
+    #expect(data.unreadableMeals.isEmpty)
+  }
+
+  /// One of each kind of column, missing or of another type. Core Data may read a value of the
+  /// wrong type as some other value, so only what holds either way is asked of those.
+  @Test(arguments: [
+    "ZNAME = NULL", "ZKILOJOULES = NULL", "ZMONTH = NULL", "ZLOGGEDAT = NULL", "ZMEALID = NULL",
+  ])
+  func aMealWithAColumnMissingIsCountedAndTheOthersRead(damage: String) async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    try await SwiftDataStore(folder: folder).commit([.addMeal(toast), .addMeal(meal("Soup"))])
+    try run("UPDATE ZSTOREDMEAL SET \(damage) WHERE ZNAME = 'Soup'", in: folder)
+    let data = try await SwiftDataStore(folder: folder).read()
+    #expect(data.meals == [toast])
+    #expect(data.unreadableMeals.count == 1)
+    #expect(try rowsOnDisk(in: folder) == 2)
+  }
+
+  @Test(arguments: [
+    "ZNAME = 12", "ZKILOJOULES = 'x'", "ZMONTH = 'x'", "ZLOGGEDAT = 'x'", "ZMEALID = 'x'",
+  ])
+  func aMealWithAColumnOfAnotherTypeHidesNoOther(damage: String) async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    try await SwiftDataStore(folder: folder).commit([.addMeal(toast), .addMeal(meal("Soup"))])
+    try run("UPDATE ZSTOREDMEAL SET \(damage) WHERE ZNAME = 'Soup'", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let data = try await store.read()
+    #expect(data.meals.contains(toast))
+    #expect(data.meals.count + data.unreadableMeals.count == 2)
+    try await store.save(meal("Jam"))
+    #expect(try rowsOnDisk(in: folder) == 3)
+  }
+
   @Test(arguments: ["no name", "negative energy", "too much energy", "no such month"])
   func aSavedRowThatFailsTheChecksIsReportedAndKept(damage: String) async throws {
     let store = try SwiftDataStore(folder: newFolder())
@@ -555,7 +602,9 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     }
     context.insert(row)
     try context.save()
-    await #expect(throws: StoreError.unreadableData) { try await store.read() }
+    let data = try await store.read()
+    #expect(data.meals.map(\.name) == ["Toast"])
+    #expect(data.unreadableMeals.count == 1)
     #expect(try context.fetchCount(FetchDescriptor<SwiftDataStore.StoredMeal>()) == 2)
   }
 
@@ -563,8 +612,8 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     let folder = newFolder()
     try await SwiftDataStore(folder: folder).commit([.addMeal(meal("Toast"))])
     try run("UPDATE ZSTOREDMEAL SET ZNAME = NULL", in: folder)
-    let store = try SwiftDataStore(folder: folder)
-    await #expect(throws: StoreError.unreadableData) { try await store.read() }
+    let data = try await SwiftDataStore(folder: folder).read()
+    #expect(data == TrackerData(unreadableMeals: [nil]))
     #expect(try rowsOnDisk(in: folder) == 1)
   }
 }

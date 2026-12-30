@@ -63,7 +63,15 @@ struct TodayScreen: View {
         .frame(maxWidth: .infinity, minHeight: 200, maxHeight: .infinity, alignment: .bottom)
         .padding(.bottom, 24)
       total(summary)
-      meals(summary)
+      if !summary.notes.isEmpty {
+        CardNotes {
+          ForEach(summary.notes, id: \.self) { Text($0) }
+        }
+      }
+      // Not "No meals yet" where there may be one that cannot be read.
+      if !summary.meals.isEmpty || !summary.isMissingMeals {
+        meals(summary)
+      }
     }
     .footer("Log a meal") { isLogging = true }
   }
@@ -72,7 +80,7 @@ struct TodayScreen: View {
     VStack(alignment: .leading, spacing: 4) {
       VStack(alignment: .leading, spacing: 8) {
         let number = Text(day.total.figureText(in: day.unit)).font(.largeTitle.bold())
-        Text("\(number) \(day.totalTail)")
+        Text("\(day.totalLead)\(number) \(day.totalTail)")
           .frame(maxWidth: .infinity, alignment: .leading)
         // The figures beside it say the same, so nothing depends on seeing the bar.
         if let progress = day.progress {

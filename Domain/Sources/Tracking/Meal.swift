@@ -31,6 +31,29 @@ public struct Meal: Identifiable, Hashable, Sendable {
     self.loggedAt = loggedAt
   }
 
+  /// These only stop damaged data. Neither follows the limits for what may be entered, so that
+  /// those can be tightened without making a meal already saved unreadable.
+  static let mostSavedNameScalars = 4_000
+  static let mostSavedKilojoules = 1_000_000
+
+  /// For a row read back from a store. Nil for one that is damaged.
+  public static func saved(id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date)
+    -> Meal?
+  {
+    guard !name.allSatisfy(\.isWhitespace), name.unicodeScalars.count <= mostSavedNameScalars,
+      energy.kilojoules <= mostSavedKilojoules, loggedAt.timeIntervalSince1970.isFinite
+    else { return nil }
+    return Meal(unchecked: id, name: name, energy: energy, day: day, loggedAt: loggedAt)
+  }
+
+  private init(unchecked id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date) {
+    self.id = id
+    self.name = name
+    self.energy = energy
+    self.day = day
+    self.loggedAt = loggedAt
+  }
+
   /// For a meal eaten now.
   public init(id: UUID = UUID(), name: String, energy: Energy, clock: some Clock) throws(Refusal) {
     // Read once, so that the time and the day cannot fall either side of midnight.

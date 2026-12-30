@@ -84,7 +84,9 @@ public struct DayLedger: Hashable, Sendable {
       case .saveGoal(let move): goal = .success(move.open)
       case .logDay(let date):
         // Meals saved without a record of the date earn nothing in hindsight.
-        if ledger.days[date] == nil, meals.contains(where: { $0.day == date }) {
+        let hasMeals =
+          meals.contains { $0.day == date } || held.unreadableMeals.contains(date)
+        if ledger.days[date] == nil, hasMeals {
           ledger.days[date] = .logged(target: nil)
         }
         ledger.record(.mealSaved, on: date)
@@ -92,7 +94,9 @@ public struct DayLedger: Hashable, Sendable {
       case .noteTarget(let date): ledger.noteTarget(of: goal, on: date)
       case .closeDays(let today):
         for date in ledger.days.keys where date < today {
-          ledger.record(.over(total: meals.total(on: date), isMissingMeals: false), on: date)
+          let over = Day.Event.over(
+            total: meals.total(on: date), isMissingMeals: held.isMissingMeals(on: date))
+          ledger.record(over, on: date)
         }
       case .saveProfile, .saveUnit, .saveRequiresUnlock: break
       }
