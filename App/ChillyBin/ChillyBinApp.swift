@@ -17,8 +17,12 @@ struct ChillyBinApp: App {
   private static var storeFolder: URL {
     #if DEBUG
       // For tests of the screens. It can only name a new folder among the temporary files.
-      let asked = UserDefaults.standard.string(forKey: "temporaryStore")
-      if let name = asked.flatMap(UUID.init(uuidString:)) {
+      if ProcessInfo.processInfo.arguments.contains("-temporaryStore") {
+        let asked = UserDefaults.standard.string(forKey: "temporaryStore")
+        // Going on would open the real store, which whoever asked for this did not want.
+        guard let name = asked.flatMap(UUID.init(uuidString:)) else {
+          fatalError("-temporaryStore needs a UUID after it")
+        }
         return URL.temporaryDirectory.appending(path: name.uuidString, directoryHint: .isDirectory)
       }
     #endif
