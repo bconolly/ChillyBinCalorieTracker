@@ -10,7 +10,8 @@ private let noon = FixedClock(
 private func meal(_ name: String = "Toast", calories: Int = 250, at clock: FixedClock = noon)
   throws -> Meal
 {
-  try Meal(name: name, energy: #require(Energy(calories: calories)), clock: clock)
+  try Meal(
+    name: name, energy: #require(Energy(calories: calories)), clock: clock, type: .snack)
 }
 
 struct MealTests {
@@ -82,7 +83,7 @@ struct MealTests {
             timeZone: zone(zones.randomElement(using: &random)!))
           let kilojoules = Int.random(in: 0...Energy.mostPerMeal.kilojoules, using: &random)
           let energy = Energy(kilojoules: kilojoules)!
-          meals.append(try! Meal(name: "Sample", energy: energy, clock: clock))
+          meals.append(try! Meal(name: "Sample", energy: energy, clock: clock, type: .snack))
           if LocalDay(clock.now, in: clock.timeZone) == noon.today { expected += kilojoules }
         }
         return meals.total(on: noon.today).kilojoules == expected

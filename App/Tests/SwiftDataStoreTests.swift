@@ -13,7 +13,10 @@ func newFolder() -> URL {
 private func meal(_ name: String, kilojoules: Int = 1000, day: Int = 2) throws -> Meal {
   let day = try #require(LocalDay(year: 2027, month: 1, day: day))
   let energy = try #require(Energy(kilojoules: kilojoules))
-  return try Meal(id: UUID(), name: name, energy: energy, day: day, loggedAt: Date())
+  let now = Date()
+  return try Meal(
+    id: UUID(), name: name, energy: energy, day: day, loggedAt: now,
+    type: .usual(at: now, in: .current))
 }
 
 private func path(_ url: URL) -> String {
@@ -457,7 +460,8 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     try refuseToInsert(into: "ZSTOREDMEAL", when: "1", in: folder)
     let store = try SwiftDataStore(folder: folder)
     let new = try Meal(
-      id: old.id, name: "Jam", energy: old.energy, day: old.day, loggedAt: old.loggedAt)
+      id: old.id, name: "Jam", energy: old.energy, day: old.day, loggedAt: old.loggedAt,
+      type: old.type)
     await #expect(throws: StoreError.cannotSave) { try await store.change(new) }
     let reopened = try await SwiftDataStore(folder: folder).read()
     #expect(reopened == TrackerData(meals: [old]))

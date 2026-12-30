@@ -9,7 +9,7 @@ private let noon = FixedClock(
 private func meal(_ calories: Int, at second: Double = 0) throws -> Meal {
   try Meal(
     id: UUID(), name: "Toast", energy: #require(Energy(calories: calories)), day: noon.today,
-    loggedAt: noon.now + second)
+    loggedAt: noon.now + second, type: .snack)
 }
 
 private func goal(_ calories: Int) throws -> Goal {
@@ -102,7 +102,7 @@ struct TodayTargetTests {
       var eaten = try meal(1)
       eaten = try Meal(
         id: eaten.id, name: eaten.name, energy: #require(Energy(kilojoules: kilojoules)),
-        day: eaten.day, loggedAt: eaten.loggedAt)
+        day: eaten.day, loggedAt: eaten.loggedAt, type: eaten.type)
       try await log.save(eaten)
       let profile = try #require(AboutYouTests.complete().profile)
       try await log.save(profile)

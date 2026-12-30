@@ -7,7 +7,7 @@ private let noon = FixedClock(
   now: Date(timeIntervalSince1970: 1_800_000_000), timeZone: TimeZone(identifier: "UTC")!)
 
 private func entered(_ name: String) throws -> Meal {
-  try Meal(name: name, energy: .zero, clock: noon)
+  try Meal(name: name, energy: .zero, clock: noon, type: .lunch)
 }
 
 private let flags = ["eng", "sct", "wls"].map { region in
@@ -65,7 +65,7 @@ struct MealNameTests {
 
   @Test(arguments: ["Toast\u{3164}", "\u{2800}", "To\u{200C}ast"])
   func aMealSavedEarlierIsStillRead(name: String) throws {
-    let meal = Meal.saved(
+    let meal = Meal.savedWithoutType(
       id: UUID(), name: name, energy: .zero, day: noon.today, loggedAt: noon.now)
     #expect(meal?.name == name)
   }
@@ -89,7 +89,7 @@ struct MealNameTests {
         }.joined()
         let name = Meal.name(from: text)
         if name.isEmpty { return true }
-        return try! Meal(name: name, energy: .zero, clock: noon).name == name
+        return try! Meal(name: name, energy: .zero, clock: noon, type: .lunch).name == name
           && Meal.name(from: name) == name
       })
   }

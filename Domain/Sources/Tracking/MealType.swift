@@ -17,6 +17,11 @@ public enum MealType: String, CaseIterable, Sendable {
     }
   }
 
+  /// `usual(at:in:logged:)` for now.
+  public static func usual(on clock: some Clock, logged: Set<MealType> = []) -> MealType {
+    usual(at: clock.now, in: clock.timeZone, logged: logged)
+  }
+
   /// What a meal is filled in as: the meal of that time of day where the phone is, or a snack
   /// when there is none or one is in `logged`, the types already logged that day.
   public static func usual(at instant: Date, in timeZone: TimeZone, logged: Set<MealType> = [])

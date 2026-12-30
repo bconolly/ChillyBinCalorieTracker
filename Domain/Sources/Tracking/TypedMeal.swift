@@ -42,7 +42,7 @@ public struct TypedMeal: Sendable {
 
   public func meal(clock: some Clock) throws(Problems) -> Meal {
     try checked { (name, energy) throws(Meal.Refusal) in
-      try Meal(id: id, name: name, energy: energy, clock: clock)
+      try Meal(id: id, name: name, energy: energy, clock: clock, type: .usual(on: clock))
     }
   }
 

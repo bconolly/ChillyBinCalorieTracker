@@ -664,6 +664,7 @@ extension SwiftDataStore.StoredMeal {
     guard let mealID, let name, let kilojoules, let loggedAt, let localDay,
       let energy = Energy(kilojoules: kilojoules)
     else { return nil }
-    return Meal.saved(id: mealID, name: name, energy: energy, day: localDay, loggedAt: loggedAt)
+    return Meal.savedWithoutType(
+      id: mealID, name: name, energy: energy, day: localDay, loggedAt: loggedAt)
   }
 }

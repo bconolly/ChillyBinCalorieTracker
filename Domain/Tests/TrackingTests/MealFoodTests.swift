@@ -15,7 +15,7 @@ private func food(_ name: String = "Toast", amount: String = "", calories: Int =
 }
 
 private func meal(of foods: [MealFood], type: MealType? = nil) throws -> Meal {
-  try Meal(type: type, foods: foods, clock: morning)
+  try Meal(type: type ?? .breakfast, foods: foods, clock: morning)
 }
 
 /// A meal of up to the most foods, as large as a meal may be.
@@ -102,26 +102,30 @@ struct MealOfFoodsTests {
     #expect(try meal(of: [half, half]).energy == .mostPerMeal)
     #expect(throws: Meal.FoodsRefusal.tooMuchEnergy) { try meal(of: [half, half, food()]) }
     let noTime = FixedClock(now: Date(timeIntervalSince1970: .nan), timeZone: morning.timeZone)
-    #expect(throws: Meal.FoodsRefusal.noTime) { try Meal(foods: [half], clock: noTime) }
+    #expect(throws: Meal.FoodsRefusal.noTime) {
+      try Meal(type: .lunch, foods: [half], clock: noTime)
+    }
   }
 
-  @Test func aMealOfOneNameIsOneFoodWithTheTypeOfItsTime() throws {
-    let toast = try Meal(name: "Toast", energy: .mostPerMeal, clock: morning)
+  @Test func aMealOfOneNameIsOneFoodWithTheTypeGiven() throws {
+    let toast = try Meal(
+      name: "Toast", energy: .mostPerMeal, clock: morning, type: .breakfast)
     #expect(toast.foods == [try MealFood(name: "Toast", energy: .mostPerMeal)])
     #expect(toast.type == .breakfast)
     let lunch = try Meal(name: "Toast", energy: .zero, clock: morning, type: .lunch)
     #expect(lunch.type == .lunch)
   }
 
-  @Test func aMealSavedWithoutATypeTakesThatOfTheTimeItWasLogged() throws {
+  @Test func aRowSavedWithoutATypeTakesThatOfTheTimeItWasLogged() throws {
     let at = morning.now
     let day = morning.today
     let zone = morning.timeZone
     let saved = try #require(
-      Meal.saved(id: UUID(), name: "Toast", energy: .zero, day: day, loggedAt: at, timeZone: zone))
+      Meal.savedWithoutType(
+        id: UUID(), name: "Toast", energy: .zero, day: day, loggedAt: at, timeZone: zone))
     #expect(saved.type == .breakfast)
     let made = try Meal(
-      id: saved.id, name: "Toast", energy: .zero, day: day, loggedAt: at, timeZone: zone)
+      id: saved.id, name: "Toast", energy: .zero, day: day, loggedAt: at, type: .breakfast)
     #expect(made == saved)
   }
 

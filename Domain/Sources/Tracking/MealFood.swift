@@ -11,14 +11,19 @@ public struct MealFood: Hashable, Sendable {
   public let energy: Energy
 
   public init(name: String, amount: String = "", energy: Energy) throws(Refusal) {
-    guard energy.fitsAMeal else { throw .tooMuchEnergy }
+    let named: MealFood
     do {
-      self.name = try Meal.checked(name)
+      named = try MealFood(named: name, energy: energy)
     } catch {
-      throw .name(error)
+      throw error == .tooMuchEnergy ? .tooMuchEnergy : .name(error)
     }
-    self.amount = try Self.checked(amount: amount)
-    self.energy = energy
+    self.init(unchecked: named.name, amount: try Self.checked(amount: amount), energy: energy)
+  }
+
+  /// A food with no amount, refused for the reasons a meal of that one food is.
+  init(named name: String, energy: Energy) throws(Meal.Refusal) {
+    guard energy.fitsAMeal else { throw .tooMuchEnergy }
+    self.init(unchecked: try Meal.checked(name), amount: "", energy: energy)
   }
 
   /// For a food read back from a store, held to outer limits only, like `Meal.saved`. Nil for
@@ -46,5 +51,12 @@ public struct MealFood: Hashable, Sendable {
     } catch {
       throw error == .nameTooLong ? .amountTooLong : .amountNotPlain
     }
+  }
+}
+
+extension Sequence<MealFood> {
+  /// The sum of the foods' energies.
+  var energy: Energy {
+    reduce(.zero) { $0 + $1.energy }
   }
 }

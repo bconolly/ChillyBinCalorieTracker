@@ -9,7 +9,7 @@ private func meal(
 ) throws -> Meal {
   try Meal(
     id: id, name: name, energy: #require(Energy(kilojoules: kilojoules)), day: sydneyNoon.today,
-    loggedAt: sydneyNoon.now + seconds)
+    loggedAt: sydneyNoon.now + seconds, type: .lunch)
 }
 
 private func names(_ meals: [Meal], in unit: EnergyUnit = .calories) -> [String] {
@@ -27,7 +27,7 @@ private func logged(_ random: inout SeededGenerator) -> Meal {
   let name = ["Toast", "toast", " TOAST ", "Jam", "Crème", "Cre\u{300}me", "Soup", "Egg", "Pie"]
     .randomElement(using: &random)!
   let energy = Energy(kilojoules: [0, 334, 335, 336, 800, 801].randomElement(using: &random)!)!
-  return Meal.saved(
+  return Meal.savedWithoutType(
     id: UUID(), name: name, energy: energy, day: sydneyNoon.today,
     loggedAt: sydneyNoon.now + Double(Int.random(in: 0...6, using: &random)))!
 }
@@ -60,7 +60,7 @@ struct RecentMealsTests {
   /// A store may hold a name with space round it, which a meal typed now cannot have.
   @Test func spaceRoundASavedNameMakesNoDifference() throws {
     let old = try #require(
-      Meal.saved(
+      Meal.savedWithoutType(
         id: UUID(), name: " Toast\n", energy: .zero, day: sydneyNoon.today, loggedAt: sydneyNoon.now
       ))
     let new = try meal("Toast", 0, at: 1)

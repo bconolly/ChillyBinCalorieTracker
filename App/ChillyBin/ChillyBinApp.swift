@@ -103,7 +103,8 @@ struct ChillyBinApp: App {
       guard testFolder != nil else { fatalError("-damagedMeal needs -temporaryStore") }
       do {
         let context = ModelContext(store.container)
-        let meal = try Meal(name: "Damaged", energy: .zero, clock: SystemClock())
+        let meal = try Meal(
+          name: "Damaged", energy: .zero, clock: SystemClock(), type: .snack)
         let row = SwiftDataStore.StoredMeal(meal)
         row.kilojoules = nil
         context.insert(row)

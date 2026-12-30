@@ -12,7 +12,7 @@ private func soup(
 ) throws -> Meal {
   try Meal(
     id: UUID(), name: "Soup", energy: #require(Energy(kilojoules: kilojoules)), day: day,
-    loggedAt: noon.now - Double(secondsAgo))
+    loggedAt: noon.now - Double(secondsAgo), type: .snack)
 }
 
 struct EditMealTests {

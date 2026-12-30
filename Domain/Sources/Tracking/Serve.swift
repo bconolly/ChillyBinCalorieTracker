@@ -43,6 +43,6 @@ public struct Portion: Hashable, Sendable {
 
   /// The id is fixed by the screen when it opens, so that saving twice saves one meal.
   public func meal(id: UUID = UUID(), clock: some Clock) throws(Meal.Refusal) -> Meal {
-    try Meal(id: id, name: food.name, energy: energy, clock: clock)
+    try Meal(id: id, name: food.name, energy: energy, clock: clock, type: .usual(on: clock))
   }
 }

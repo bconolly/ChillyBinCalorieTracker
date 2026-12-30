@@ -26,7 +26,7 @@ public struct Meal: Identifiable, Hashable, Sendable {
 
   /// Always the sum of the foods.
   public var energy: Energy {
-    foods.reduce(.zero) { $0 + $1.energy }
+    foods.energy
   }
 
   /// The foods' names in one line, to be shown and read out. Food names have commas of their
@@ -48,40 +48,34 @@ public struct Meal: Identifiable, Hashable, Sendable {
     guard Self.isATime(loggedAt) else { throw .noTime }
   }
 
-  /// For a meal of foods eaten now. With no type given, it is that of the time of day.
-  public init(id: UUID = UUID(), type: MealType? = nil, foods: [MealFood], clock: some Clock)
+  /// For a meal of foods eaten now.
+  public init(id: UUID = UUID(), type: MealType, foods: [MealFood], clock: some Clock)
     throws(FoodsRefusal)
   {
-    // Read once, so that the time, day and type cannot fall either side of a change.
+    // Read once, so that the time and the day cannot fall either side of midnight.
     let now = clock.now
     try self.init(
-      id: id, type: type ?? .usual(at: now, in: clock.timeZone), foods: foods,
-      day: LocalDay(now, in: clock.timeZone), loggedAt: now)
+      id: id, type: type, foods: foods, day: LocalDay(now, in: clock.timeZone), loggedAt: now)
   }
 
-  /// For a meal of one food saved earlier, whose day is kept as it was. With no type given, it
-  /// is that of the time it was logged, where the phone is now.
+  /// For a meal of one food whose day is already known.
   public init(
-    id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date, type: MealType? = nil,
-    timeZone: TimeZone = .current
+    id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date, type: MealType
   ) throws(Refusal) {
-    guard energy.fitsAMeal else { throw .tooMuchEnergy }
+    let food = try MealFood(named: name, energy: energy)
     guard Self.isATime(loggedAt) else { throw .noTime }
-    let food = MealFood(unchecked: try Self.checked(name), amount: "", energy: energy)
-    self.init(
-      unchecked: id, type: type ?? .usual(at: loggedAt, in: timeZone), foods: [food], day: day,
-      loggedAt: loggedAt)
+    self.init(unchecked: id, type: type, foods: [food], day: day, loggedAt: loggedAt)
   }
 
   /// For a meal of one food eaten now.
   public init(
-    id: UUID = UUID(), name: String, energy: Energy, clock: some Clock, type: MealType? = nil
+    id: UUID = UUID(), name: String, energy: Energy, clock: some Clock, type: MealType
   ) throws(Refusal) {
     // Read once, so that the time and the day cannot fall either side of midnight.
     let now = clock.now
     try self.init(
       id: id, name: name, energy: energy, day: LocalDay(now, in: clock.timeZone),
-      loggedAt: now, type: type, timeZone: clock.timeZone)
+      loggedAt: now, type: type)
   }
 
   /// These only stop damaged data. None follows the limits for what may be entered, so that
@@ -90,15 +84,15 @@ public struct Meal: Identifiable, Hashable, Sendable {
   static let mostSavedKilojoules = 1_000_000
   static let mostSavedFoods = 1_000
 
-  /// For a row read back from a store that holds one name and energy. Nil for one that is
-  /// damaged.
-  public static func saved(
-    id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date, type: MealType? = nil,
+  /// Only for a store that holds one name and energy and no type: the type is that of the time
+  /// of day the meal was logged, where the phone is now. Nil for a row that is damaged.
+  public static func savedWithoutType(
+    id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date,
     timeZone: TimeZone = .current
   ) -> Meal? {
     guard let food = MealFood.saved(name: name, amount: "", energy: energy) else { return nil }
     return saved(
-      id: id, type: type ?? .usual(at: loggedAt, in: timeZone), foods: [food], day: day,
+      id: id, type: .usual(at: loggedAt, in: timeZone), foods: [food], day: day,
       loggedAt: loggedAt)
   }
 

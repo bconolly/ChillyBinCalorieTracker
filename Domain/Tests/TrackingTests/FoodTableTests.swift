@@ -171,7 +171,8 @@ struct BundledFoodTableTests {
     let clock = FixedClock(
       now: instant("2026-12-30T00:00:00Z"), timeZone: zone("Australia/Sydney"))
     for food in foods.values {
-      #expect(try Meal(name: food.name, energy: .zero, clock: clock).name == food.name)
+      #expect(
+        try Meal(name: food.name, energy: .zero, clock: clock, type: .snack).name == food.name)
     }
   }
 
