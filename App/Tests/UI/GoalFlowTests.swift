@@ -8,11 +8,7 @@ final class GoalFlowTests: XCTestCase {
   @MainActor
   func testAGoalIsSetKeptAndCheckedAgainWhenDetailsChange() throws {
     continueAfterFailure = false
-    let app = XCUIApplication()
-    app.launchArguments = ["-temporaryStore", UUID().uuidString]
-    app.launch()
-    openGoal(app)
-    XCTAssertTrue(app.staticTexts["About you"].waitForExistence(timeout: 30))
+    let app = launchOnAboutYou()
     try fillAboutYou(app, weight: ["82"], weightRow: "Weight now, 82 kg")
     app.buttons["See suggestion"].tap()
 

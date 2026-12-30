@@ -13,11 +13,7 @@ final class AboutYouTests: XCTestCase {
   @MainActor
   func testDetailsArePickedSavedAndStillThereAfterRelaunch() throws {
     continueAfterFailure = false
-    let app = XCUIApplication()
-    app.launchArguments = ["-temporaryStore", UUID().uuidString]
-    app.launch()
-    openGoal(app)
-    XCTAssertTrue(app.staticTexts["About you"].waitForExistence(timeout: 30))
+    let app = launchOnAboutYou()
     for row in empty {
       XCTAssertTrue(app.buttons[row].firstMatch.exists, row)
     }

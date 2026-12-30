@@ -126,7 +126,8 @@ actor SwiftDataStore: TrackerStore {
     return (row, try row.record.checked())
   }
 
-  /// Writes the moves in turn over the open goal's row, adding a row for each goal that starts.
+  /// Writes the moves in turn: the open goal's row is replaced, and each goal that starts or ends
+  /// has a row. All in the one save, so a failed save keeps the old.
   private static func write(_ moves: [Goal.Change], in context: ModelContext) throws(StoreError) {
     guard !moves.isEmpty else { return }
     var open = try openGoal(in: context)?.row
@@ -134,14 +135,12 @@ actor SwiftDataStore: TrackerStore {
       for goal in [move.goal, move.next].compactMap({ $0 }) {
         // Only no goal has no record, and no move leads there.
         guard let record = GoalRecord(goal) else { continue }
-        if let row = open {
-          row.take(record)
-        } else {
-          let row = StoredGoal(record)
-          context.insert(row)
-          open = row
+        if let old = open {
+          context.delete(old)
         }
-        if !GoalRecord.isOpen(record.state) { open = nil }
+        let row = StoredGoal(record)
+        context.insert(row)
+        open = GoalRecord.isOpen(record.state) ? row : nil
       }
     }
   }
@@ -259,14 +258,6 @@ extension SwiftDataStore.StoredGoal {
     GoalRecord(
       startKilograms: startKilograms, goalKilograms: goalKilograms,
       targetKilojoules: targetKilojoules, quarters: quarters, state: state)
-  }
-
-  fileprivate func take(_ record: GoalRecord) {
-    startKilograms = record.startKilograms
-    goalKilograms = record.goalKilograms
-    targetKilojoules = record.targetKilojoules
-    quarters = record.quarters
-    state = record.state
   }
 }
 

@@ -2,6 +2,17 @@ import XCTest
 
 /// Steps on the Goal tab that more than one test takes. Every value is made up.
 extension XCTestCase {
+  /// Starts the app on an empty store of its own and stops at "About you".
+  @MainActor
+  func launchOnAboutYou() -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = ["-temporaryStore", UUID().uuidString]
+    app.launch()
+    openGoal(app)
+    XCTAssertTrue(app.staticTexts["About you"].waitForExistence(timeout: 30))
+    return app
+  }
+
   @MainActor
   func openGoal(_ app: XCUIApplication) {
     let tab = app.tabBars.buttons["Goal"]
