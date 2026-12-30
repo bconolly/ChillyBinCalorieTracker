@@ -60,7 +60,7 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T2.8-code-2 | T2.8 | Domain/Tests/TrackingTests/EditMealTests.swift:86 the property cannot notice a form that shifts the stored energy, day or time | commissar | fixed in T2.9 |
 | T2.8-sec-1 | T2.8 | App/ChillyBin/Adapters/SwiftDataStore.swift:201 no test of an unreadable unit row with a save that fails | inquisitor | fixed in T2.9 |
 | T2.8-sec-3 | T2.8 | App/ChillyBin/Screens/TodayScreen.swift:24 a slow delete that finishes can close another meal opened since | inquisitor | fixed in T2.9 |
-| T2.9-sec-4 | T2.9 | On a real iPhone, check the app switcher picture with a sheet, an alert and the keyboard open, a real Face ID and passcode, and VoiceOver while locked | inquisitor | planned in T2.1 |
+| T2.9-sec-4 | T2.9 | On a real iPhone, check the app switcher picture with a sheet, an alert and the keyboard open, a real Face ID and passcode, and VoiceOver while locked, also with a celebration showing or arriving | inquisitor | planned in T2.1 |
 | S2-fix1-code-5 | S2-fix1 | minor: the activity menu test reads the label the app sets, so it would not notice the description missing on screen; the screenshot shows it (AboutYouScreen.swift:115) | commissar | open |
 | T7.1-code-5 | T7.1 | scripts/build-food-table.py:128 no test covers a cooked food whose cup is already ahead of its tablespoon | commissar | fixed in T7.2 |
 | T7.1-code-6 | T7.1 | .github/workflows/ci.yml does not run scripts/tests/build-food-table.test.py; changing that file needs the owner's yes | commissar | open |
@@ -72,8 +72,9 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T3.2-sec-6 | T3.2 | Domain/Sources/Tracking/TrackerStore.swift growth that cannot be read never starts again, and the note says only that Sprig is not growing for now; milestones passed meanwhile are lost | inquisitor | open |
 | T3.4-code-1 | T3.4 | Domain/Sources/Tracking/TodayLog.swift:126 two overlapping weigh-ins both return the same milestone and both are kept, so the Record weight screen must allow one save at a time | commissar | fixed in T3.5 |
 | T3.4-code-2 | T3.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:181 a weigh-in with no details saved is refused, but only the in-memory store is tested for it; add it to the shared store contract | commissar | fixed in T3.5 |
-| T3.5-code-1 | T3.5 | App/ChillyBin/Screens/GoalScreen.swift:72 recording a weight on "Your goal" drops a goal weight and target picked but not yet saved | commissar | planned in T3.6 |
-| T3.5-code-2 | T3.5 | App/ChillyBin/Screens/GoalSetupScreen.swift:49 the weight card may leave Sprig no room on "Your goal" | commissar | planned in T3.6 |
-| T3.5-code-3 | T3.5 | App/Tests/UI/WeighInTests.swift:13 repeats the set-a-goal steps of TodayTests, and WeighInFormTests.swift:31 repeats newFolder() | commissar | planned in T3.6 |
-| T3.5-sec-1 | T3.5 | App/ChillyBin/Screens/GoalScreen.swift:82 a slow save from a cancelled sheet can close the weigh-in sheet opened since | inquisitor | planned in T3.6 |
-| T3.5-sec-2 | T3.5 | App/ChillyBin/Screens/GoalScreen.swift:54 when saved details turn out unreadable the sheet closes without saying whether the weight was recorded | inquisitor | planned in T3.6 |
+| T3.5-code-1 | T3.5 | App/ChillyBin/Screens/GoalScreen.swift:72 recording a weight on "Your goal" drops a goal weight and target picked but not yet saved | commissar | fixed in T3.6 |
+| T3.5-code-2 | T3.5 | App/ChillyBin/Screens/GoalSetupScreen.swift:49 the weight card may leave Sprig no room on "Your goal" | commissar | fixed in T3.6 |
+| T3.5-code-3 | T3.5 | App/Tests/UI/WeighInTests.swift:13 repeats the set-a-goal steps of TodayTests, and WeighInFormTests.swift:31 repeats newFolder() | commissar | fixed in T3.6 |
+| T3.5-sec-1 | T3.5 | App/ChillyBin/Screens/GoalScreen.swift:82 a slow save from a cancelled sheet can close the weigh-in sheet opened since | inquisitor | fixed in T3.6 |
+| T3.5-sec-2 | T3.5 | App/ChillyBin/Screens/GoalScreen.swift:54 when saved details turn out unreadable the sheet closes without saying whether the weight was recorded | inquisitor | fixed in T3.6 |
+| T3.6-code-5 | T3.6 | App/ChillyBin/GoalModel.swift:115 a celebration could be asked for over the Log a meal sheet if that is opened while the weigh-in sheet is still closing | commissar | planned in T3.7 |
