@@ -380,10 +380,12 @@ struct DetailRow: View {
   }
 }
 
-/// A logged meal as a row of a card: its name and its energy.
+/// A logged meal as a row of a card. On Today it is headed by its type with its foods below.
+/// Where one is picked to log again it is its foods alone, as the new meal gets a type of its own.
 struct MealRow: View {
   let meal: Meal
   let unit: EnergyUnit
+  var showsType = false
   let action: @MainActor () -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -391,17 +393,32 @@ struct MealRow: View {
     let layout = typeSize.rowLayout
     Button(action: action) {
       layout {
+        VStack(alignment: .leading, spacing: 0) {
+          if showsType { Text(meal.type.name) }
+          // By place, as a meal can hold two foods alike.
+          ForEach(Array(meal.foods.enumerated()), id: \.offset) { _, food in line(food) }
+        }
         // A button centres lines that wrap unless told otherwise.
-        Text(meal.name)
-          .multilineTextAlignment(.leading)
-          .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         Text(meal.energy.text(in: unit))
       }
       .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
       .cardRow()
     }
     .buttonStyle(.plain)
-    .accessibilityLabel("\(meal.name), \(meal.energy.spoken(in: unit))")
+    .accessibilityLabel(showsType ? meal.spoken(in: unit) : meal.spokenAgain(in: unit))
+  }
+
+  @ViewBuilder private func line(_ food: MealFood) -> some View {
+    if showsType {
+      // One food's energy is the meal's, which is shown beside it.
+      Text(meal.foods.count > 1 ? "\(food.name) · \(food.energy.text(in: unit))" : food.name)
+        .font(.subheadline)
+        .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+    } else {
+      Text(food.name)
+    }
   }
 }
 

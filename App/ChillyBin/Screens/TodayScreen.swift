@@ -118,7 +118,7 @@ struct TodayScreen: View {
         LinkRow(title: "Show more") { showsAll = true }
       }
       ForEach(shown) { meal in
-        MealRow(meal: meal, unit: day.unit) { editing = meal }
+        MealRow(meal: meal, unit: day.unit, showsType: true) { editing = meal }
           .accessibilityHint("Change or delete this meal")
           .accessibilityIdentifier("meal")
       }
