@@ -9,8 +9,14 @@ extension XCTestCase {
     app.launchArguments = ["-temporaryStore", UUID().uuidString]
     app.launch()
     openGoal(app)
-    XCTAssertTrue(app.staticTexts["About you"].waitForExistence(timeout: 30))
+    assertOnAboutYou(app)
     return app
+  }
+
+  /// By the button only the form has, as the way back to it has the same name as its title.
+  @MainActor
+  func assertOnAboutYou(_ app: XCUIApplication) {
+    XCTAssertTrue(app.buttons["See suggestion"].waitForExistence(timeout: 30))
   }
 
   @MainActor

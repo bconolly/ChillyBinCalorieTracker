@@ -79,10 +79,12 @@ private struct GoalSummary: View {
         }
         DetailRow(label: "Goal weight", value: plan.goal.text)
         if !isBelow {
-          DetailRow(label: "To go", value: plan.direction.toGo(from: profile.weight, to: plan.goal))
+          DetailRow(
+            label: plan.isMet(at: profile.weight) ? "Now" : "To go",
+            value: plan.direction.toGo(from: profile.weight, to: plan.goal))
         }
-        DetailRow(label: "Daily target", value: "\(plan.target.caloriesText) Cal")
-        action(isBelow ? "Choose a new goal weight" : "Change goal or target", changeGoal)
+        DetailRow(label: "Daily energy", value: "\(plan.target.caloriesText) Cal")
+        action(isBelow ? "Choose a new goal weight" : "Change goal or energy", changeGoal)
       } header: {
         ScreenTitle(title: "Goal").textCase(nil)
       }

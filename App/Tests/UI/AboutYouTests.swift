@@ -37,9 +37,9 @@ final class AboutYouTests: XCTestCase {
   @MainActor
   private func assertSaved(_ app: XCUIApplication) {
     XCTAssertTrue(app.staticTexts["Your goal"].waitForExistence(timeout: 30))
-    XCTAssertFalse(app.staticTexts["About you"].exists)
+    XCTAssertFalse(app.buttons["See suggestion"].exists)
     app.buttons["About you"].tap()
-    XCTAssertTrue(app.staticTexts["About you"].waitForExistence(timeout: 10))
+    assertOnAboutYou(app)
     assertShown(saved, in: app)
   }
 }

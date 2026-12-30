@@ -1,7 +1,7 @@
 import SwiftUI
 import Tracking
 
-/// "Your goal": a goal weight and a daily target. What it shows is worked out by `GoalDraft`.
+/// "Your goal": a goal weight and a daily energy target. What it shows is worked out by `GoalDraft`.
 struct GoalSetupScreen: View {
   private let model: GoalModel
   /// Goes back to "About you", where there is no sheet to close instead.
@@ -34,11 +34,19 @@ struct GoalSetupScreen: View {
     Form {
       weightSection
       targetSection
+      // The first thing to go when larger text needs the room.
+      if typeSize < .xxLarge {
+        SprigView()
+          .frame(maxWidth: .infinity)
+          .frame(height: 130)
+          .accessibilityHidden(true)
+          .listRowBackground(Color.clear)
+      }
     }
     .scrollContentBackground(.hidden)
     .footer("Save goal", isEnabled: draft.plan != nil && !saving.isRunning, action: save)
     .disabled(saving.isRunning)
-    .alert("Daily target in Cal", isPresented: $isTyping) {
+    .alert("Daily energy in Cal", isPresented: $isTyping) {
       TextField("Cal", text: $typed).keyboardType(.numberPad)
       Button("Cancel", role: .cancel) {}
       // Left empty, the target stays as it was.
@@ -93,7 +101,7 @@ struct GoalSetupScreen: View {
       // Without it a tap anywhere on the row would press every button in it.
       .buttonStyle(.borderless)
     } header: {
-      Text(isSuggested ? "Suggested daily target" : "Daily target")
+      Text(isSuggested ? "Suggested daily energy" : "Daily energy")
         .font(.subheadline)
         .foregroundStyle(Theme.Pair.mute.text.color)
         .textCase(nil)
@@ -114,13 +122,20 @@ struct GoalSetupScreen: View {
       typed = ""
       isTyping = true
     } label: {
-      Text(value ?? "Type your target")
-        .font(value == nil ? .body : .largeTitle.bold())
-        .foregroundStyle(Theme.Pair.linkOnCard.text.color)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .contentShape(.rect)
+      VStack(alignment: .leading, spacing: 0) {
+        if let value {
+          Text(value)
+            .font(.largeTitle.bold())
+            .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+        }
+        Text("Type a figure")
+          .font(.subheadline)
+          .foregroundStyle(Theme.Pair.linkOnCard.text.color)
+      }
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .contentShape(.rect)
     }
-    .accessibilityLabel(DetailRow.spoken("Daily target", value ?? "not set"))
+    .accessibilityLabel(DetailRow.spoken("Daily energy", value ?? "not set"))
     .accessibilityHint("Type a figure")
   }
 
@@ -133,7 +148,7 @@ struct GoalSetupScreen: View {
     } label: {
       Image(systemName: image).frame(width: 44, height: 44).contentShape(.rect)
     }
-    .accessibilityLabel("\(verb) target by \(GoalDraft.step) Cal")
+    .accessibilityLabel("\(verb) daily energy by \(GoalDraft.step) Cal")
     .disabled(!isEnabled)
   }
 
@@ -149,8 +164,8 @@ struct GoalSetupScreen: View {
     if draft.isAtRaisedMinimum {
       Text(
         draft.direction == .lose
-          ? "This is the app's lowest target. It may not lead to weight loss, so ask a doctor."
-          : "This is the app's lowest target. Ask a doctor what suits you."
+          ? "This is the lowest the app allows. It may not lead to weight loss, so ask a doctor."
+          : "This is the lowest the app allows. Ask a doctor what suits you."
       )
       .foregroundStyle(Theme.Pair.body.text.color)
     }
@@ -161,7 +176,9 @@ struct GoalSetupScreen: View {
         "The suggestion is \(suggestion.target.caloriesText) Cal, from a published formula. "
           + "It is not medical advice.")
     } else if draft.profile.gender == .preferNotToSay {
-      Text("No target is suggested without a gender. Type one of at least \(lowest) Cal.")
+      Text("No figure is suggested without a gender. Type one of at least \(lowest) Cal.")
+    } else if draft.isGoalMet {
+      Text("Nothing is suggested at or past your goal weight. Choose a new one, or set a figure.")
     }
   }
 
@@ -197,7 +214,7 @@ extension GoalPlan.Refusal {
     case .belowBMIRange:
       "The app can't set this goal weight for your height. Please talk to a doctor."
     case .targetTooLow:
-      "The lowest target the app can save is \(Rules.lowestTarget.caloriesText) Cal."
+      "The lowest daily energy the app can save is \(Rules.lowestTarget.caloriesText) Cal."
     case .targetTooHigh: "Use \(Rules.highestTarget.caloriesText) Cal or less."
     }
   }
