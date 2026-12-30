@@ -12,7 +12,7 @@ private func saved(
 ) -> Meal? {
   Meal.savedWithoutType(
     id: UUID(), name: name, energy: Energy(kilojoules: kilojoules)!, day: day,
-    loggedAt: Date(timeIntervalSince1970: loggedAt))
+    loggedAt: Date(timeIntervalSince1970: loggedAt), timeZone: .gmt)
 }
 
 /// Meals already saved are read by limits of their own, so that the rules for what may be entered
@@ -48,7 +48,7 @@ struct SavedMealTests {
         else { return true }
         return Meal.savedWithoutType(
           id: entered.id, name: entered.name, energy: entered.energy, day: day,
-          loggedAt: entered.loggedAt) == entered
+          loggedAt: entered.loggedAt, timeZone: .current) == entered
       })
   }
 }

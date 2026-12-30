@@ -16,7 +16,7 @@ public struct Meal: Identifiable, Hashable, Sendable {
   /// Room for every name in the food table, so that a meal from it keeps its name.
   public static let longestName = 160
   /// One character can be built from any number of code points, so they are limited as well.
-  private static let mostScalarsPerCharacter = 4
+  static let mostScalarsPerCharacter = 4
   static let mostNameScalars = mostScalarsPerCharacter * longestName
 
   public let id: UUID
@@ -91,15 +91,15 @@ public struct Meal: Identifiable, Hashable, Sendable {
   static let mostSavedKilojoules = 1_000_000
   static let mostSavedFoods = 1_000
 
-  /// Only for a store that holds one name and energy and no type: the type is that of the time
-  /// of day the meal was logged, where the phone is now. Nil for a row that is damaged.
+  /// For a meal kept as one name and energy. With no `type` it is that of the time of day the
+  /// meal was logged, in `timeZone`. Nil for one that is damaged.
   public static func savedWithoutType(
     id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date,
-    timeZone: TimeZone = .current
+    type: MealType? = nil, timeZone: TimeZone = .current
   ) -> Meal? {
     guard let food = MealFood.saved(name: name, amount: "", energy: energy) else { return nil }
     return saved(
-      id: id, type: .usual(at: loggedAt, in: timeZone), foods: [food], day: day,
+      id: id, type: type ?? .usual(at: loggedAt, in: timeZone), foods: [food], day: day,
       loggedAt: loggedAt)
   }
 

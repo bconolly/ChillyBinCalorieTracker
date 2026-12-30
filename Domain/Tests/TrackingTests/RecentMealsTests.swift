@@ -29,7 +29,8 @@ private func logged(_ random: inout SeededGenerator) -> Meal {
   let energy = Energy(kilojoules: [0, 334, 335, 336, 800, 801].randomElement(using: &random)!)!
   return Meal.savedWithoutType(
     id: UUID(), name: name, energy: energy, day: sydneyNoon.today,
-    loggedAt: sydneyNoon.now + Double(Int.random(in: 0...6, using: &random)))!
+    loggedAt: sydneyNoon.now + Double(Int.random(in: 0...6, using: &random)),
+    timeZone: sydneyNoon.timeZone)!
 }
 
 struct RecentMealsTests {
@@ -61,8 +62,9 @@ struct RecentMealsTests {
   @Test func spaceRoundASavedNameMakesNoDifference() throws {
     let old = try #require(
       Meal.savedWithoutType(
-        id: UUID(), name: " Toast\n", energy: .zero, day: sydneyNoon.today, loggedAt: sydneyNoon.now
-      ))
+        id: UUID(), name: " Toast\n", energy: .zero, day: sydneyNoon.today,
+        loggedAt: sydneyNoon.now,
+        timeZone: sydneyNoon.timeZone))
     let new = try meal("Toast", 0, at: 1)
     #expect(TrackerData(meals: [old, new]).recentMeals == [new])
   }

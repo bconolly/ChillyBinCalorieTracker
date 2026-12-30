@@ -1,7 +1,7 @@
 import Foundation
 import TestSupport
 import Testing
-import Tracking
+@testable import Tracking
 
 private let noon = FixedClock(
   now: Date(timeIntervalSince1970: 1_800_000_000), timeZone: TimeZone(identifier: "UTC")!)
@@ -66,7 +66,8 @@ struct MealNameTests {
   @Test(arguments: ["Toast\u{3164}", "\u{2800}", "To\u{200C}ast"])
   func aMealSavedEarlierIsStillRead(name: String) throws {
     let meal = Meal.savedWithoutType(
-      id: UUID(), name: name, energy: .zero, day: noon.today, loggedAt: noon.now)
+      id: UUID(), name: name, energy: .zero, day: noon.today, loggedAt: noon.now,
+      timeZone: noon.timeZone)
     #expect(meal?.name == name)
   }
 
