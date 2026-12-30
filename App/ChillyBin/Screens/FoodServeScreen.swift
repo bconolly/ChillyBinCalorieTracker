@@ -20,10 +20,7 @@ struct FoodServeScreen: View {
   var body: some View {
     let portion = try? draft.portion()
     Page {
-      Text(draft.food.name)
-        .font(.title2.bold())
-        .keepsItsHeight()
-        .accessibilityAddTraits(.isHeader)
+      NameHeading(name: draft.food.name)
       serves
       amount
       Spacer(minLength: 0)

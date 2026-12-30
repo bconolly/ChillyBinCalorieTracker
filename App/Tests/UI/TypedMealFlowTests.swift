@@ -74,7 +74,7 @@ final class TypedMealFlowTests: XCTestCase {
     try saveProof("s2-delete-meal")
     question.buttons["Cancel"].tap()
     XCTAssertTrue(question.waitForNonExistence(timeout: 10))
-    XCTAssertEqual(field("Name", of: app).value as? String, "Jam toast")
+    XCTAssertEqual(app.textFields["Name"].value as? String, "Jam toast")
 
     delete.tap()
     XCTAssertTrue(question.waitForExistence(timeout: 10))

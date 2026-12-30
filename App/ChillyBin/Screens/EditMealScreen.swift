@@ -21,6 +21,7 @@ struct EditMealScreen: View {
   var body: some View {
     MealForm(
       typed: $edit.typed, saveTitle: "Save changes", saving: saving,
+      heading: edit.meal.name,
       otherFailure: isDeleting
         ? "That didn't delete. The meal is still here, so try Delete meal again." : nil,
       check: { () throws(TypedMeal.Problems) in try edit.changed() },

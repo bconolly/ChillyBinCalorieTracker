@@ -84,6 +84,8 @@ struct MealForm<Extra: View>: View {
   let saveTitle: String
   let saving: Saving
   var focusesName = false
+  /// A name to show in full above the fields, which keep it on one line.
+  var heading: String?
   /// Said in place of the failed save, when what failed was something else.
   var otherFailure: String?
   /// The meal as the form has it, or what is wrong with it.
@@ -106,6 +108,7 @@ struct MealForm<Extra: View>: View {
 
   var body: some View {
     Page {
+      if let heading { NameHeading(name: heading) }
       CardRows {
         row("Name", $typed.name, .name, nameProblem)
         row(typed.unit.name, $typed.energy, .energy, energyProblem)
@@ -136,15 +139,7 @@ struct MealForm<Extra: View>: View {
         Text(label)
           .frame(minWidth: labelWidth, alignment: .leading)
           .accessibilityHidden(true)
-        // A long name wraps, so that all of it can be read.
-        TextField("", text: text, axis: field == .name ? .vertical : .horizontal)
-          .onChange(of: text.wrappedValue) { _, new in
-            // Return in a field of several lines starts a new one, which no name can hold.
-            guard field == .name, new.contains(where: \.isNewline) else { return }
-            text.wrappedValue = new.split(whereSeparator: \.isNewline).joined(separator: " ")
-            focus = .energy
-          }
-          .submitLabel(.next)
+        TextField("", text: text)
           .accessibilityLabel(label)
           .accessibilityHint(problem ?? "")
           .keyboardType(field == .energy ? .numberPad : .default)

@@ -44,7 +44,7 @@ final class LockTests: XCTestCase {
     XCUIDevice.shared.press(.home)
     XCTAssertTrue(app.wait(for: .runningBackground, timeout: 30))
     app.activate()
-    let name = field("Name", of: app)
+    let name = app.textFields["Name"]
     XCTAssertTrue(name.waitForExistence(timeout: 30))
     XCTAssertEqual(name.value as? String, "Toast")
     type("s", into: "Name", of: app)

@@ -42,6 +42,18 @@ struct ScreenTitle: View {
   }
 }
 
+/// The name of a food or meal as a heading, wrapping so that all of it can be read.
+struct NameHeading: View {
+  let name: String
+
+  var body: some View {
+    Text(name)
+      .font(.title2.bold())
+      .keepsItsHeight()
+      .accessibilityAddTraits(.isHeader)
+  }
+}
+
 /// Above and below what a `Page` holds.
 private let pageInset: CGFloat = 8
 

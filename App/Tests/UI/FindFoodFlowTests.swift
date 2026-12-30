@@ -93,7 +93,7 @@ final class FindFoodFlowTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["The name will be filled in for you."].exists)
     try saveProof("s7-no-match")
     app.buttons["Type it in"].tap()
-    let name = field("Name", of: app)
+    let name = app.textFields["Name"]
     XCTAssertTrue(name.waitForExistence(timeout: 10))
     XCTAssertEqual(name.value as? String, "kumquat lamington")
   }
