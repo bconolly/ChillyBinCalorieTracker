@@ -15,13 +15,14 @@ public enum Rules {
   static let caloriesExtraToGain = 300.0
   static let targetStepCalories = 50.0
 
-  /// NHMRC's activity levels.
-  static func multiplier(for activity: ActivityLevel) -> Double {
+  /// NHMRC's activity levels in tenths, so 14 means 1.4. Whole numbers keep a figure that is
+  /// exactly halfway from being worked out as just under it.
+  static func activityTenths(for activity: ActivityLevel) -> Double {
     switch activity {
-    case .mostlySitting: 1.4
-    case .someWalkingAndStanding: 1.6
-    case .mostlyOnFoot: 1.8
-    case .heavyWorkOrVeryActive: 2.0
+    case .mostlySitting: 14
+    case .someWalkingAndStanding: 16
+    case .mostlyOnFoot: 18
+    case .heavyWorkOrVeryActive: 20
     }
   }
 }

@@ -17,6 +17,8 @@ struct TargetCalculatorTests {
     (.male, 50, 100, 175, .heavyWorkOrVeryActive, 3200, 4000, 3698),
     // 1,612.5 x 2.0 = 3,225, so both targets are exactly halfway and go up.
     (.male, 30, 69.5, 170, .heavyWorkOrVeryActive, 2750, 3550, 3225),
+    // 1,375 x 1.4 = 1,925, halfway again, at a level that is not a whole number.
+    (.male, 18, 46, 160, .mostlySitting, 1450, 2250, 1925),
   ])
   func matchesTheWorkedExample(
     gender: Gender, age: Int, kilograms: Double, centimetres: Double, activity: ActivityLevel,
@@ -39,6 +41,16 @@ struct TargetCalculatorTests {
     #expect(suggestion.target.calories == 1200)
     #expect(suggestion.raisedToMinimum)
     #expect(suggestion.maintenance.calories == 1192)
+  }
+
+  /// 50 kg: 1,170.25 x 1.4 - 500 = 1,138.35, to 1,150. 54 kg: 1,210.25 x 1.4 - 500 = 1,194.35,
+  /// which is 1,200 once rounded, so nothing is raised.
+  @Test(arguments: [(50.0, true), (54, false)])
+  func saysRaisedOnlyWhenTheRoundedFigureWasLower(kilograms: Double, raised: Bool) throws {
+    let profile = try profile(.female, 40, kilograms, 165, .mostlySitting)
+    let suggestion = try #require(TargetCalculator.suggestion(for: profile, to: .lose))
+    #expect(suggestion.target == Rules.lowestTarget)
+    #expect(suggestion.raisedToMinimum == raised)
   }
 
   @Test(arguments: [GoalDirection.lose, .gain])

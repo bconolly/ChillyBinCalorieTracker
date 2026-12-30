@@ -81,7 +81,7 @@ public enum TargetCalculator {
     let resting =
       10 * profile.weight.kilograms + 6.25 * profile.height.centimetres
       - 5 * Double(profile.age.years) + genderTerm
-    let maintenance = resting * Rules.multiplier(for: profile.activity)
+    let maintenance = resting * Rules.activityTenths(for: profile.activity) / 10
     let change =
       switch direction {
       case .lose: -Rules.caloriesOffToLose
