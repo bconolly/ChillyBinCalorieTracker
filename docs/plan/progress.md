@@ -31,3 +31,5 @@
 | S3-fix2 | done | 2 | base: 771a70eaa2b80ced2d2f7dc581156817d99ee96f, head: cfd51c30ae153810fd15c51a963ba2e63b74ee8c, code: PASS, sec: PASS, 0 deferred, closed: code-1@2f, code-2@2f |
 
 S3 per task from here
+
+S3 app tests, on a Mac with the iPhone 17 simulator (iOS 27.3), 30/12/2026: 83 of 84 passed at 1f47be1. The one failure was a mistake in the test. After that fix and two small screen fixes, the affected tests were run again: 79 of 79 at 4596b55, and the corrected Sprig test at f46a79a.
