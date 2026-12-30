@@ -1,0 +1,24 @@
+name: App tests
+# Started by hand from the Actions tab. App tests run on the owner's Mac, where they take about half
+# the time they do on this runner.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build and test the app
+        run: bash scripts/app-test.sh
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: proof
+          path: dist/proof
+          if-no-files-found: ignore
