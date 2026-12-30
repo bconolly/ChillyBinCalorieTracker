@@ -20,3 +20,7 @@
 | T7.1 | done | 2 | base: bf180713a70346b32be04f30155ce81558649031, head: 5a68c462f71d6725f901db313ce89e7ebd9c02cc, code: PASS, sec: PASS, 3 deferred, closed: code-1@1f, code-2@1f, code-3@1f, code-4@1f, sec-1@1f, code-6@1d, sec-2@1d, code-5@2d |
 | T7.2 | done | 2 | base: cdaf232eb36a2f181c9f028ee4f1e27c06a52f3b, head: fbf70f3763533ae10fa80de6eb866fb92aed6da6, code: PASS, sec: PASS, 0 deferred, closed: code-1@1f, code-2@1f, code-3@1f, code-4@1f, sec-1@1f |
 | T7.3 | done | 3 | base: 8b47c45db5dc3142482e5f047df4ad1908be972c, head: cfb25d2e15ebbae2a04cad8c1dd4f8ca7ffb4f68, code: PASS, sec: PASS, 1 deferred, closed: code-1@1f, code-2@1f, code-3@1f, code-4@1f, code-5@1f, code-6@2f, code-7@3d |
+| T3.1 | done | 2 | base: d2280b9f4d617f47ce28ee8c05cab6b98e31559c, head: 1897d5b1917ccbd32e9d441cdbeed4ef64954a9e, code: PASS, sec: PASS, 0 deferred, closed: none |
+| T3.2 | done | 2 | base: ff3eadf132ff5cac99bf47148f9dd68e8d63cdad, head: 1897d5b1917ccbd32e9d441cdbeed4ef64954a9e, code: PASS, sec: PASS, 4 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2f, sec-1@2f, sec-2@2f, sec-3@1d, sec-4@1d, sec-5@1d, sec-6@2d |
+
+S3 per task from here
