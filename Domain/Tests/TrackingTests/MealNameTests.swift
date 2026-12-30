@@ -72,4 +72,23 @@ struct MealNameTests {
     let persian = String(repeating: "a", count: 159) + "\u{645}\u{200C}\u{631}"
     #expect(Meal.name(from: persian) == String(repeating: "a", count: 159) + "\u{645}")
   }
+
+  @Test func whatIsMadeFromAnyTextIsAlwaysAName() {
+    let parts =
+      [
+        "a", " ", "1", "\n", "\u{645}", "\u{94D}", "\u{200C}", "\u{200D}", "\u{200B}",
+        "\u{FE0F}", "\u{3164}", "\u{2800}", "\u{301}", "\u{1F3F4}", "\u{E0067}", "\u{E007F}",
+        "\u{1F373}",
+      ] + flags
+    #expect(
+      checkProperty(cases: 2000) { random in
+        let text = (0..<Int.random(in: 0...12, using: &random)).map { _ in
+          parts.randomElement(using: &random)!
+        }.joined()
+        let name = Meal.name(from: text)
+        if name.isEmpty { return true }
+        return try! Meal(name: name, energy: .zero, clock: noon).name == name
+          && Meal.name(from: name) == name
+      })
+  }
 }
