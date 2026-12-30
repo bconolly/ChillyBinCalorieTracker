@@ -65,3 +65,4 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T7.1-code-5 | T7.1 | scripts/build-food-table.py:128 no test covers a cooked food whose cup is already ahead of its tablespoon | commissar | fixed in T7.2 |
 | T7.1-code-6 | T7.1 | .github/workflows/ci.yml does not run scripts/tests/build-food-table.test.py; changing that file needs the owner's yes | commissar | open |
 | T7.1-sec-2 | T7.1 | Meal now takes names up to 160 characters, so the photo model's 40-character limit (architecture.md, Photos to calories) needs its own check | inquisitor | planned in T5.3 |
+| T7.3-code-7 | T7.3 | App/ChillyBin/Screens/FoodServeScreen.swift not looked at with many serves, a long name, the largest text sizes or dark mode while the number pad is up | commissar | open |
