@@ -17,4 +17,10 @@ struct LabelTextReaderTests {
   @Test func aLabelIsGivenFiveSeconds() {
     #expect(Rules.labelReadingLimit == .seconds(5))
   }
+
+  @Test func smallPrintIsLookedForAndAPhoneCameraPhotoIsKeptWhole() {
+    // Print on a photo of a whole packet, and the long side of a 12 megapixel photo.
+    #expect(Rules.smallestLabelText < 1 / 60)
+    #expect(Rules.longestPictureSide >= 4032)
+  }
 }

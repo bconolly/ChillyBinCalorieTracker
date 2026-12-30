@@ -16,7 +16,8 @@ private let australian = [
 ]
 
 @MainActor @Suite struct VisionLabelReaderTests {
-  private let reader = VisionLabelReader()
+  /// Long enough that a simulator that has only just started does not run out of it.
+  private let reader = VisionLabelReader(limit: .seconds(60))
 
   @Test func readsADrawnPanel() async throws {
     let picture = try #require(panel(australian).pngData())
@@ -41,6 +42,38 @@ private let australian = [
     #expect(reading.perServing == Energy(kilojoules: 465))
   }
 
+  /// Small print, as on a photo of a whole packet: a line about 1/60 of the height.
+  @Test func readsSmallPrint() async throws {
+    let small = panel(australian, size: CGSize(width: 1500, height: 2000), fontSize: 28)
+    let pieces = try await reader.read(try #require(small.pngData()))
+    try checkReading(pieces)
+  }
+
+  @Test func neverConfirmsTheWrongColumnWhenColumnsAreClose() async throws {
+    let close = panel(australian, gap: 10)
+    let reading = LabelReading(try await reader.read(try #require(close.pngData())))
+    if let offered = reading.offered, !offered.needsChecking {
+      let printed = offered.basis == .serving ? 1050 : 1750
+      #expect(offered.energy == Energy(kilojoules: printed))
+    }
+  }
+
+  /// The heading per 100 g and the figure per serve are lost, and nothing shows the gap.
+  @Test func asksForACheckWhereARowOfOneColumnArrivesWhole() async throws {
+    let close = panel([["Per serve"], ["Energy", "1750 kJ (418 Cal)"]], gap: 10)
+    let reading = LabelReading(try await reader.read(try #require(close.pngData())))
+    #expect(reading.offered?.needsChecking != false)
+  }
+
+  @Test func decodesALargePhotoNoLargerThanItsLimit() throws {
+    let size = CGSize(width: Rules.longestPictureSide + 1000, height: 3000)
+    let large = try jpeg(panel([], size: size), orientation: .right)
+    let decoded = try VisionLabelReader.picture(from: large)
+    #expect(decoded.height == Rules.longestPictureSide)
+    // Turned the right way up.
+    #expect(decoded.width < decoded.height)
+  }
+
   @Test func findsNoTextInABlankPicture() async throws {
     let blank = try #require(panel([]).pngData())
     #expect(try await reader.read(blank).isEmpty)
@@ -57,10 +90,21 @@ private let australian = [
     await #expect(throws: TimedOut.self) { try await hurried.read(picture) }
   }
 
-  @Test func stopsWhenCancelled() async throws {
+  /// Cancelled once the picture is decoded, and held there until it is.
+  @Test func stopsBeforeVisionWhenCancelled() async throws {
     let picture = try #require(panel(australian).pngData())
-    let call = Task { try await reader.read(picture) }
+    let (reached, reach) = AsyncStream.makeStream(of: Void.self)
+    let resume = DispatchSemaphore(value: 0)
+    let call = Task {
+      try await VisionLabelReader.recognise(picture) {
+        reach.yield()
+        resume.wait()
+      }
+    }
+    var signals = reached.makeAsyncIterator()
+    _ = await signals.next()
     call.cancel()
+    resume.signal()
     await #expect(throws: CancellationError.self) { try await call.value }
   }
 
@@ -84,19 +128,25 @@ private let australian = [
     return UIGraphicsImageRenderer(size: size, format: format)
   }
 
-  /// Black on white, in columns far enough apart to be read as cells.
-  private func panel(_ rows: [[String]]) -> UIImage {
-    let size = CGSize(width: 1200, height: 600)
+  /// Black on white. The columns are far enough apart to be read as cells, unless each cell is to
+  /// follow the one before after `gap`.
+  private func panel(
+    _ rows: [[String]], size: CGSize = CGSize(width: 1200, height: 600), fontSize: CGFloat = 40,
+    gap: CGFloat? = nil
+  ) -> UIImage {
     let style: [NSAttributedString.Key: Any] = [
-      .font: UIFont.systemFont(ofSize: 40), .foregroundColor: UIColor.black,
+      .font: UIFont.systemFont(ofSize: fontSize), .foregroundColor: UIColor.black,
     ]
     return renderer(size).image { context in
       UIColor.white.setFill()
       context.fill(CGRect(origin: .zero, size: size))
       for (row, cells) in rows.enumerated() {
-        for (column, text) in cells.enumerated() {
-          let place = CGPoint(x: 40 + 400 * column, y: 40 + 80 * row)
+        var next: CGFloat = 40
+        for (column, text) in cells.enumerated() where !text.isEmpty {
+          let left = gap == nil ? 40 + 400 * CGFloat(column) : next
+          let place = CGPoint(x: left, y: 40 + 2 * fontSize * CGFloat(row))
           (text as NSString).draw(at: place, withAttributes: style)
+          next = left + (text as NSString).size(withAttributes: style).width + (gap ?? 0)
         }
       }
     }

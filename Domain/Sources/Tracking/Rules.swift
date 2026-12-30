@@ -46,6 +46,12 @@ public enum Rules {
 
   /// How long reading the text of a picture may take.
   public static let labelReadingLimit = Duration.seconds(5)
+  /// The longest side a picture is decoded at, in pixels, so that no file can use up the memory.
+  /// A 12 megapixel photo is kept whole.
+  public static let longestPictureSide = 4096
+  /// The smallest print looked for, as a share of the picture's height, so that a panel is read
+  /// in a photo of a whole packet.
+  public static let smallestLabelText: Float = 0.01
 
   /// How many of one serve can be saved at once.
   public static let serveCounts = 1...99
