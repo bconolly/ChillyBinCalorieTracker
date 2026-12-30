@@ -4,10 +4,30 @@ import Tracking
 struct AboutYouScreen: View {
   private enum Wheel { case age, height, weight }
 
-  let model: GoalModel
-  @State private var draft = AboutYou()
+  private let model: GoalModel
+  private let leadsToGoal: Bool
+  private let onSaved: @MainActor () -> Void
+  @State private var draft: AboutYou
   @State private var open: Wheel?
   @State private var saving = Saving()
+
+  /// `saved` fills in details given before. `leadsToGoal` is false when there is a goal
+  /// already, so that saving goes back to it.
+  init(
+    model: GoalModel, saved: Profile? = nil, leadsToGoal: Bool = true,
+    onSaved: @escaping @MainActor () -> Void = {}
+  ) {
+    self.model = model
+    self.leadsToGoal = leadsToGoal
+    self.onSaved = onSaved
+    _draft = State(initialValue: saved.map { AboutYou($0) } ?? AboutYou())
+  }
+
+  /// Without a gender there is no suggestion to see.
+  private var saveTitle: String {
+    if !leadsToGoal { return "Save" }
+    return draft.gender == .preferNotToSay ? "Continue" : "See suggestion"
+  }
 
   var body: some View {
     Form {
@@ -24,7 +44,7 @@ struct AboutYouScreen: View {
           Text("Used to suggest your daily figure.")
             .foregroundStyle(Theme.Pair.mute.text.color)
           if saving.failed {
-            Text("That didn't save. Your choices are still here, so try Continue again.")
+            Text("That didn't save. Your choices are still here, so try \(saveTitle) again.")
               .foregroundStyle(Theme.Pair.body.text.color)
           }
         }
@@ -33,7 +53,7 @@ struct AboutYouScreen: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .footer("Continue", isEnabled: draft.profile != nil && !saving.isRunning, action: save)
+    .footer(saveTitle, isEnabled: draft.profile != nil && !saving.isRunning, action: save)
     .disabled(saving.isRunning)
   }
 
@@ -89,7 +109,10 @@ struct AboutYouScreen: View {
 
   private func save() {
     guard let profile = draft.profile else { return }
-    saving.start { try await model.save(profile) }
+    saving.start {
+      try await model.save(profile)
+      onSaved()
+    }
   }
 }
 

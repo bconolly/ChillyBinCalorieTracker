@@ -126,3 +126,13 @@ extension AboutYouTests {
     return draft
   }
 }
+
+struct SavedDetailsAsChoicesTests {
+  @Test func areTheChoicesThatGaveThem() {
+    #expect(
+      checkProperty { random in
+        let profile = randomPickedProfile(&random)
+        return AboutYou(profile).profile == profile
+      })
+  }
+}

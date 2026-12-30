@@ -14,6 +14,15 @@ public struct AboutYou: Hashable, Sendable {
 
   public init() {}
 
+  /// Details saved earlier, to be changed.
+  public init(_ profile: Profile) {
+    age = profile.age.years
+    centimetres = Int(profile.height.centimetres.rounded())
+    gender = profile.gender
+    weightPick = WeightPick(profile.weight)
+    activity = profile.activity
+  }
+
   /// Nil until everything is chosen.
   public var profile: Profile? {
     guard let age = age.flatMap(Age.init(years:)), let gender, let weight = weightPick.weight,
