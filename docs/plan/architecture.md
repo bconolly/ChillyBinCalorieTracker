@@ -178,7 +178,7 @@ There is no end state. The app starts Locked. Its contents are covered whenever 
 
 - Portion size is likely to be the larger error either way, so correcting a portion must be quick.
 - The table also supplies the food list (S7), so it is built there, in T7.1.
-- Source: FSANZ's AUSNUT 2023, under CC BY 4.0, which allows commercial use with credit (`research.md`, Food data). Every food is kept, with energy per 100 g and its usual serves.
+- Source: FSANZ's AUSNUT 2023, under CC BY 4.0, which allows commercial use with credit (`research.md`, Food data). Every food is kept except two just over 3,700 kJ per 100 g, with energy per 100 g and its usual serves.
 - A food not in the table appears with its calories blank. The person types them or removes the item before saving.
 - T2.1 tests both ways on 20 weighed meals. The table stays unless the model's median error is at least 10 percentage points lower. If the better of the two is over 40%, work on photos stops and the owner decides. For scale, the best 2024 models were off by about 36%.
 
