@@ -18,10 +18,14 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T1.3-sec-2 | T1.3 | Domain/Sources/Tracking/LocalDay.swift force-unwraps calendar parts for an extreme instant, same place as T1.3-code-3 | inquisitor | fixed in T1.4 |
 | T1.3-sec-3 | T1.3 | Domain/Sources/Tracking/Meal.swift name check needs extracting, not copying, when family names are added in S6 | inquisitor | open |
 | T1.4-code-1 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:116 reads saved rows through the rules for new meals, so tightening Meal later (T1.3-code-2, T1.3-sec-1) would make older meals unreadable: tighten only where text enters, and test an old row | commissar | open |
-| T1.4-code-2 | T1.4 | Domain/Sources/TestSupport/TrackerStoreContract.swift:52 makes meal ids outside the seed, so a failing seed may not replay | commissar | planned in T1.5 |
-| T1.4-code-3 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:89 a NULL or wrong-typed column may stop the app instead of giving unreadableData, and Meal accepts a NaN loggedAt, which is stored as NULL | commissar | planned in T1.5 |
+| T1.4-code-2 | T1.4 | Domain/Sources/TestSupport/TrackerStoreContract.swift:52 makes meal ids outside the seed, so a failing seed may not replay | commissar | fixed in T1.5 |
+| T1.4-code-3 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:89 a NULL or wrong-typed column may stop the app instead of giving unreadableData, and Meal accepts a NaN loggedAt, which is stored as NULL | commissar | open |
 | T1.4-sec-1 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:70 asks for complete protection, but the class iOS applies is unproven: check folder, store, -wal and -shm on a real iPhone after opening and after a save, before real meals are saved | inquisitor | open |
 | T1.4-sec-2 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:56 missing fact: whether Core Data logs meal values when a save fails on a full disk or locked phone (a forced I/O error in CI logged none, a broken constraint does) | inquisitor | open |
-| T1.4-sec-3 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift does not say beside mealID why it is not unique: a broken constraint stops the app and logs the meal | inquisitor | planned in T1.5 |
+| T1.4-sec-3 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift does not say beside mealID why it is not unique: a broken constraint stops the app and logs the meal | inquisitor | fixed in T1.5 |
 | T1.4-sec-4 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift protects only the top level of the folder, so files in a subfolder, such as external storage, would rely on inheritance | inquisitor | open |
-| T1.4-sec-5 | T1.4 | One bad row makes the whole read fail, so the Today screen needs a usable state for that error | inquisitor | planned in T1.5 |
+| T1.4-sec-5 | T1.4 | One bad row makes the whole read fail, so the Today screen needs a usable state for that error | inquisitor | open |
+| T1.5-code-3 | T1.5 | App/ChillyBin/Screens/TodayScreen.swift:47 one unreadable saved meal hides every meal and Log a meal, and Try again cannot help; no test reaches that screen (rest of T1.4-sec-5) | commissar | open |
+| T1.5-code-4 | T1.5 | App/Tests/SwiftDataStoreTests.swift:179 tests a missing name only, not other missing or wrong-typed columns (rest of T1.4-code-3) | commissar | open |
+| T1.5-sec-2 | T1.5 | Pushes marked skip ci run no checks, so the last commit before a merge needs a full run, and the merge message must not hold that marker | inquisitor | open |
+| T1.5-sec-5 | T1.5 | docs/plan/security.md still says open, planned for the T1.4 storage and sync rows whose tests now exist | inquisitor | open |
