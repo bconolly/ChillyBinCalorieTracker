@@ -43,6 +43,14 @@ public struct Energy: Hashable, Comparable, Sendable {
     self.init(whole: (joules + 500) / 1000)
   }
 
+  /// A whole number as shown or typed in `unit`.
+  public init?(figure: Int, in unit: EnergyUnit) {
+    switch unit {
+    case .calories: self.init(calories: figure)
+    case .kilojoules: self.init(kilojoules: figure)
+    }
+  }
+
   /// Reads a figure as typed in `unit`. Only whole numbers, with a comma or space optionally
   /// before the last three digits; anything that could mean two things is refused. No meal
   /// reaches a million in either unit, so one such mark is enough.
@@ -69,10 +77,7 @@ public struct Energy: Hashable, Comparable, Sendable {
       }
     }
     guard digits > 0, !isGrouped || digits == 3 else { return nil }
-    switch unit {
-    case .calories: self.init(calories: figure)
-    case .kilojoules: self.init(kilojoules: figure)
-    }
+    self.init(figure: figure, in: unit)
   }
 
   /// Whole Cal, halves rounded up. Split so that no amount overflows.

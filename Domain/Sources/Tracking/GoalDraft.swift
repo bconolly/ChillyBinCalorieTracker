@@ -73,19 +73,18 @@ public struct GoalDraft: Hashable, Sendable {
   public mutating func step(_ steps: Int, in unit: EnergyUnit) {
     guard let target else { return }
     let asked = target.figure(in: unit) + steps * Rules.targetStep(in: unit)
-    let next =
-      switch unit {
-      case .calories: Energy(calories: max(asked, 0))!
-      case .kilojoules: Energy(kilojoules: max(asked, 0))!
-      }
+    let next = Energy(figure: max(asked, 0), in: unit)!
     choose(min(max(next, Rules.lowestTarget), Rules.highestTarget))
   }
 
   /// False when the text is not a figure in `unit`, which leaves the target as it was. A figure
-  /// below the lowest target is taken and then refused, so that the screen can say why.
+  /// below the lowest target is taken and then refused, so that the screen can say why. One that
+  /// shows as the lowest in Cal, the coarser unit, is taken as the lowest, or the refusal would
+  /// read as refusing the lowest itself once the unit is switched.
   public mutating func type(_ text: String, in unit: EnergyUnit) -> Bool {
     guard let typed = Energy(typed: text, in: unit) else { return false }
-    choose(typed)
+    let lowest = Rules.lowestTarget
+    choose(typed.calories == lowest.calories ? max(typed, lowest) : typed)
     return true
   }
 

@@ -57,6 +57,15 @@ private func plan(_ profile: Profile, to goal: Double, calories: Int) throws -> 
     #expect(saved.isBelowBMIRange(at: taller.height))
   }
 
+  @Test func readsTheStoreOnceForTheDetailsAndTheGoalTogether() async throws {
+    let store = CountingStore()
+    let log = TodayLog(clock: noon) { store }
+    try await log.save(person())
+    let before = await store.reads
+    _ = try await log.details()
+    #expect(await store.reads == before + 1)
+  }
+
   @Test func anUnreadableGoalIsReportedAndLeavesTheMealsReadable() async throws {
     let saved = SavedProfile(profile: try person(), weighedOn: noon.today)
     let data = TrackerData(profile: .success(saved), goal: .failure(.unreadableData))
@@ -70,4 +79,18 @@ private struct FixedGoalStore: TrackerStore {
   let data: TrackerData
   func read() -> TrackerData { data }
   func commit(_ changes: [TrackerChange]) throws(StoreError) { throw .cannotSave }
+}
+
+private actor CountingStore: TrackerStore {
+  private let kept = InMemoryTrackerStore()
+  private(set) var reads = 0
+
+  func read() async -> TrackerData {
+    reads += 1
+    return await kept.read()
+  }
+
+  func commit(_ changes: [TrackerChange]) async throws(StoreError) {
+    try await kept.commit(changes)
+  }
 }

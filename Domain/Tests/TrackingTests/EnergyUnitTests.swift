@@ -46,6 +46,12 @@ struct EnergyUnitTests {
     #expect(draft.target == suggested)
   }
 
+  @Test(arguments: [(EnergyUnit.calories, 1046), (.kilojoules, 250)])
+  func aFigureInAUnitIsThatEnergy(unit: EnergyUnit, kilojoules: Int) {
+    #expect(Energy(figure: 250, in: unit)?.kilojoules == kilojoules)
+    #expect(Energy(figure: -1, in: unit) == nil)
+  }
+
   @Test func theStepInKilojoulesIsARoundFigure() {
     #expect(Rules.targetStep(in: .calories) == 50)
     #expect(Rules.targetStep(in: .kilojoules) == 200)

@@ -15,10 +15,10 @@ private func picking(_ kilograms: Int, _ draft: GoalDraft) -> GoalDraft {
 }
 
 private func expectType(
-  _ text: String, into draft: inout GoalDraft, taken: Bool,
+  _ text: String, into draft: inout GoalDraft, taken: Bool, in unit: EnergyUnit = .calories,
   sourceLocation: SourceLocation = #_sourceLocation
 ) {
-  let got = draft.type(text, in: .calories)
+  let got = draft.type(text, in: unit)
   #expect(got == taken, sourceLocation: sourceLocation)
 }
 
@@ -64,29 +64,46 @@ struct GoalDraftTests {
     #expect(draft.plan?.target.calories == 1800)
   }
 
-  @Test func aTypedTargetIsCheckedAndOneTooLowCannotBeSaved() throws {
+  @Test(arguments: EnergyUnit.allCases)
+  func aTypedTargetIsCheckedAndOneTooLowCannotBeSaved(unit: EnergyUnit) throws {
     var draft = picking(74, GoalDraft(profile: try person()))
     let suggested = draft.target
-    expectType("lots", into: &draft, taken: false)
-    expectType("20001", into: &draft, taken: false)
+    let lowest = Rules.lowestTarget.figure(in: unit)
+    expectType("lots", into: &draft, taken: false, in: unit)
+    expectType(
+      String(Energy.mostPerMeal.figure(in: unit) + 1), into: &draft, taken: false, in: unit)
     #expect(draft.target == suggested)
-    expectType("1199", into: &draft, taken: true)
+    // Far enough under that it does not show as the lowest target in the other unit.
+    expectType(String(lowest - 5), into: &draft, taken: true, in: unit)
     #expect(draft.refusal == .targetTooLow)
     #expect(draft.plan == nil)
   }
 
-  @Test func stepsStayWithinTheLimits() throws {
+  /// 5,020 kJ and 5,021 kJ are both shown as 1,200 Cal, so refusing one would read as refusing
+  /// the lowest target itself once the unit is switched.
+  @Test(arguments: [("5019", true), ("5020", true), ("5021", true), ("5018", false)])
+  func aFigureShownAsTheLowestTargetIsTakenAsIt(figure: String, taken: Bool) throws {
     var draft = picking(74, GoalDraft(profile: try person()))
-    let start = try #require(calories(draft))
-    draft.step(1, in: .calories)
-    #expect(calories(draft) == start + Rules.targetStep(in: .calories))
-    expectType("1220", into: &draft, taken: true)
-    draft.step(-1, in: .calories)
-    #expect(calories(draft) == 1200)
+    expectType(figure, into: &draft, taken: true, in: .kilojoules)
+    #expect((draft.target == Rules.lowestTarget) == taken)
+    #expect(draft.refusal == (taken ? nil : .targetTooLow))
+  }
+
+  @Test(arguments: EnergyUnit.allCases)
+  func stepsStayWithinTheLimits(unit: EnergyUnit) throws {
+    var draft = picking(74, GoalDraft(profile: try person()))
+    let start = try #require(draft.target?.figure(in: unit))
+    let step = Rules.targetStep(in: unit)
+    draft.step(1, in: unit)
+    #expect(draft.target?.figure(in: unit) == start + step)
+    let lowest = Rules.lowestTarget.figure(in: unit)
+    expectType(String(lowest + 20), into: &draft, taken: true, in: unit)
+    draft.step(-1, in: unit)
+    #expect(draft.target == Rules.lowestTarget)
     #expect(!draft.canLower)
-    expectType("20000", into: &draft, taken: true)
-    draft.step(1, in: .calories)
-    #expect(calories(draft) == 20_000)
+    expectType(String(Rules.highestTarget.figure(in: unit)), into: &draft, taken: true, in: unit)
+    draft.step(1, in: unit)
+    #expect(draft.target == Rules.highestTarget)
     #expect(!draft.canRaise)
   }
 
@@ -173,12 +190,16 @@ struct GoalDraftTests {
       checkProperty { random in
         var draft = GoalDraft(profile: randomPickedProfile(&random))
         for _ in 0..<12 {
+          // Switching the unit part way through must not break a rule.
+          let unit = EnergyUnit.allCases.randomElement(using: &random)!
           switch Int.random(in: 0..<4, using: &random) {
           case 0:
             draft.pick.kilograms = .random(in: AboutYou.weights, using: &random)
           case 1: draft.pick.tenth = draft.pick.tenths.randomElement(using: &random)!
-          case 2: draft.step(Bool.random(using: &random) ? 1 : -1, in: .calories)
-          default: _ = draft.type(String(Int.random(in: 0...25_000, using: &random)), in: .calories)
+          case 2: draft.step(Bool.random(using: &random) ? 1 : -1, in: unit)
+          default:
+            let most = Energy.mostPerMeal.figure(in: unit) + 1000
+            _ = draft.type(String(Int.random(in: 0...most, using: &random)), in: unit)
           }
           guard let plan = draft.plan else { continue }
           guard plan.target >= Rules.lowestTarget, plan.target <= Rules.highestTarget,

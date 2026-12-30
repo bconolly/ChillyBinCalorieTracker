@@ -10,6 +10,14 @@ public struct GoalDetails: Hashable, Sendable {
   }
 }
 
+extension TrackerData {
+  /// Nil until "About you" has been saved.
+  fileprivate func details() throws(StoreError) -> GoalDetails? {
+    guard let saved = try profile.get() else { return nil }
+    return GoalDetails(saved: saved, plan: try goal.get().activePlan)
+  }
+}
+
 /// Opens the store when first asked, and reads and saves what the screens show.
 @MainActor public final class TodayLog {
   public let clock: any Clock
@@ -25,7 +33,7 @@ public struct GoalDetails: Hashable, Sendable {
 
   /// Today's date is taken on each read, so that the day moves on after midnight.
   public func today() async throws(StoreError) -> DaySummary {
-    let data = try await opened().read()
+    let data = try await read()
     return data.summary(on: clock.today)
   }
 
@@ -35,19 +43,17 @@ public struct GoalDetails: Hashable, Sendable {
 
   /// Nil until "About you" has been saved.
   public func profile() async throws(StoreError) -> SavedProfile? {
-    try await opened().read().profile.get()
+    try await read().profile.get()
   }
 
   /// Nil until "About you" has been saved.
   public func details() async throws(StoreError) -> GoalDetails? {
-    guard let saved = try await profile() else { return nil }
-    let goal = try await opened().read().goal.get()
-    return GoalDetails(saved: saved, plan: goal.activePlan)
+    try await read().details()
   }
 
   /// Throws only when nothing can be read.
   public func unit() async throws(StoreError) -> EnergyUnit {
-    try await opened().read().shownUnit
+    try await read().shownUnit
   }
 
   public func save(_ unit: EnergyUnit) async throws(StoreError) {
@@ -56,7 +62,7 @@ public struct GoalDetails: Hashable, Sendable {
 
   /// Saving what is already saved changes nothing.
   public func save(_ plan: GoalPlan) async throws(StoreError) {
-    let goal = try await opened().read().goal.get()
+    let goal = try await read().goal.get()
     guard let change = goal.after(.save(plan)) else { return }
     try await opened().commit([.saveGoal(change)])
   }
@@ -69,6 +75,10 @@ public struct GoalDetails: Hashable, Sendable {
     let day = isSameWeight ? old?.weighedOn : nil
     let saved = SavedProfile(profile: profile, weighedOn: day ?? clock.today)
     try await opened().commit([.saveProfile(saved)])
+  }
+
+  private func read() async throws(StoreError) -> TrackerData {
+    try await opened().read()
   }
 
   private func opened() throws(StoreError) -> any TrackerStore {
