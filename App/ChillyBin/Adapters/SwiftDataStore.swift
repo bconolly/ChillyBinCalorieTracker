@@ -80,6 +80,7 @@ extension SwiftDataStore {
     static var models: [any PersistentModel.Type] { [StoredMeal.self] }
 
     @Model final class StoredMeal {
+      // Not `.unique`: a broken constraint stops the app and logs the meal. `commit` checks instead.
       var mealID: UUID
       var name: String
       var kilojoules: Int
