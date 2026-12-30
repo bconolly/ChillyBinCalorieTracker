@@ -1,0 +1,67 @@
+import SwiftUI
+
+/// The large title at the top of a screen.
+struct ScreenTitle: View {
+  let title: String
+
+  var body: some View {
+    Text(title)
+      .font(.largeTitle.bold())
+      .foregroundStyle(Theme.Pair.body.text.color)
+      .accessibilityAddTraits(.isHeader)
+  }
+}
+
+/// For when what is saved cannot be read.
+struct OpenFailure: View {
+  let what: String
+  let retry: @MainActor () async -> Void
+
+  var body: some View {
+    VStack(spacing: 8) {
+      Text(what).font(.headline)
+      Text("Nothing has been deleted.")
+        .font(.subheadline)
+        .foregroundStyle(Theme.Pair.mute.text.color)
+    }
+    .multilineTextAlignment(.center)
+    .padding(16)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .footer("Try again") { Task { await retry() } }
+  }
+}
+
+/// A name and its value on a card. It is read as one, so the value is never cut from its name.
+struct DetailRow: View {
+  let label: String
+  let value: String
+  /// Shown in the link colour with a mark, to say that it can be changed by tapping.
+  var canPick = false
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let layout = typeSize.rowLayout
+    let pair: Theme.Pair = canPick ? .linkOnCard : .bodyOnCard
+    layout {
+      Text(label)
+        .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      HStack(spacing: 6) {
+        Text(value)
+        if canPick {
+          Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+        }
+      }
+      .foregroundStyle(pair.text.color)
+      .frame(maxWidth: .infinity, alignment: typeSize.isAccessibilitySize ? .leading : .trailing)
+    }
+    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+    .contentShape(.rect)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Self.spoken(label, value))
+  }
+
+  /// How a row is read out, also by a control that holds one.
+  nonisolated static func spoken(_ label: String, _ value: String) -> String {
+    "\(label), \(value)"
+  }
+}

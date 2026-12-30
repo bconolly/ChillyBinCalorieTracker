@@ -71,11 +71,7 @@ struct TypeMealScreen: View {
   private func row(
     _ label: String, _ text: Binding<String>, _ field: Field, _ problem: String?
   ) -> some View {
-    // The label goes above its field when the text is very large.
-    let layout =
-      typeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-      : AnyLayout(HStackLayout(spacing: 10))
+    let layout = typeSize.rowLayout
     return VStack(alignment: .leading, spacing: 0) {
       layout {
         Text(label)

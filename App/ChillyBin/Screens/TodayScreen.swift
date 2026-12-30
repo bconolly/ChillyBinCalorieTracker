@@ -12,7 +12,7 @@ struct TodayScreen: View {
       case .loading:
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       case .failed:
-        failure
+        OpenFailure(what: "Your meals couldn't be opened.") { await model.refresh() }
       case .ready(let summary):
         day(summary)
       }
@@ -34,25 +34,12 @@ struct TodayScreen: View {
     }
   }
 
-  private var failure: some View {
-    VStack(spacing: 8) {
-      Text("Your meals couldn't be opened.").font(.headline)
-      Text("Nothing has been deleted.")
-        .font(.subheadline)
-        .foregroundStyle(Theme.Pair.mute.text.color)
-    }
-    .multilineTextAlignment(.center)
-    .padding(16)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .footer("Try again") { Task { await model.refresh() } }
-  }
-
   private func day(_ summary: DaySummary) -> some View {
     GeometryReader { screen in
       ScrollView {
         VStack(alignment: .leading, spacing: 10) {
           VStack(alignment: .leading, spacing: 0) {
-            Text("Today").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            ScreenTitle(title: "Today")
             Text(summary.day.text)
               .font(.subheadline)
               .foregroundStyle(Theme.Pair.mute.text.color)
