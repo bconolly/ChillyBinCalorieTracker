@@ -66,10 +66,7 @@ struct GoalScreen: View {
     } else {
       GoalSetupScreen(
         model: model, details: details, back: { editing = .details(details) },
-        recordWeight: { editing = .weight(details) }
-      )
-      // Started again when the details change, as the suggestion comes from them.
-      .id(details.saved.profile)
+        recordWeight: { editing = .weight(details) })
     }
   }
 

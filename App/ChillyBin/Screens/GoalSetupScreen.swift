@@ -45,9 +45,6 @@ struct GoalSetupScreen: View {
   var body: some View {
     Page {
       header
-      if let recordWeight {
-        WeightCard(saved: saved, record: recordWeight)
-      }
       weightSection
       targetSection
       // Left out whole while a wheel is open, as an empty reader would still take room.
@@ -55,14 +52,18 @@ struct GoalSetupScreen: View {
         sprig
       }
     } below: {
-      // Under Sprig, so that the goal and Sprig have the screen. Not in a sheet, as the Goal tab
-      // behind it has the switches.
+      // Under Sprig, so that the goal and Sprig have the screen. Neither is in a sheet, as the Goal
+      // tab behind it has both.
+      if let recordWeight {
+        WeightCard(saved: saved, record: recordWeight)
+      }
       if back != nil {
         SettingsCard(model: model)
       }
     }
     .footer("Save goal", isEnabled: draft.plan != nil && !saving.isRunning, action: save)
     .disabled(saving.isRunning)
+    .onChange(of: saved.profile) { draft.update(profile: saved.profile) }
     .alert("Daily energy in \(typedUnit.symbol)", isPresented: $isTyping) {
       TextField(typedUnit.symbol, text: $typed).keyboardType(.numberPad)
       Button("Cancel", role: .cancel) {}

@@ -11,7 +11,7 @@ final class WeighInTests: XCTestCase {
     try saveFirstGoal(app)
 
     XCTAssertGreaterThanOrEqual(app.buttons["recordWeight"].frame.height, 44)
-    try record(["80"], in: app, proof: "s3-record-weight")
+    try recordWeight(["80"], from: "82", in: app, proof: "s3-record-weight")
     let shown = [weightRow("80 kg"), "To go, 6 kg to lose"]
     assertShown(shown, in: app)
     try saveProof("s3-goal-after")
@@ -27,28 +27,21 @@ final class WeighInTests: XCTestCase {
     let app = launchOnAboutYou()
     try reachYourGoal(app)
     assertShown([weightRow("82 kg")], in: app)
+    // Picked and not saved, which the weigh-in must leave.
+    try spin(["74"], from: "Goal weight, Choose", to: "Goal weight, 74 kg", in: app)
+    app.buttons["Lower daily energy by 50 calories"].tap()
+    assertShown(["Daily energy, 2,200 calories"], in: app)
 
-    try record(["82", ".5 kg"], in: app)
-    assertShown([weightRow("82.5 kg")], in: app)
+    try recordWeight(["82", ".5 kg"], from: "82", in: app)
+    assertShown(
+      [
+        weightRow("82.5 kg"), "Goal weight, 74 kg", "8.5 kg to lose",
+        "Daily energy, 2,200 calories",
+      ],
+      in: app)
     // The form opened afterwards has the new weight.
     app.buttons["About you"].tap()
     assertShown(["Weight now, 82.5 kg"], in: app)
-  }
-
-  /// Records a weight from the Goal tab. The wheels start at the last one.
-  @MainActor
-  private func record(_ values: [String], in app: XCUIApplication, proof: String? = nil) throws {
-    app.buttons["recordWeight"].tap()
-    let wheel = app.pickerWheels.firstMatch
-    XCTAssertTrue(wheel.waitForExistence(timeout: 10))
-    XCTAssertEqual(wheel.value as? String, "82")
-    for (index, value) in values.enumerated() {
-      app.pickerWheels.element(boundBy: index).adjust(toPickerWheelValue: value)
-    }
-    XCTAssertGreaterThanOrEqual(app.buttons["Save"].frame.height, 44)
-    if let proof { try saveProof(proof) }
-    app.buttons["Save"].tap()
-    XCTAssertTrue(app.buttons["Save"].waitForNonExistence(timeout: 30))
   }
 
   /// The weight row as it is read out, recorded today.

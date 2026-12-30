@@ -7,7 +7,7 @@ public struct GoalDraft: Hashable, Sendable {
     let direction: GoalDirection?
   }
 
-  public let profile: Profile
+  public private(set) var profile: Profile
   /// The goal being worked on, or nil when this is a first one.
   public let current: GoalPlan?
   public var pick: WeightPick
@@ -17,6 +17,19 @@ public struct GoalDraft: Hashable, Sendable {
     self.profile = profile
     self.current = current
     pick = current.map { WeightPick($0.goal) } ?? WeightPick()
+  }
+
+  /// Details saved while the draft is open. After a weigh-in what is picked and typed stays, and
+  /// the suggestion follows the new weight. Any other change starts again, as the suggestion
+  /// comes from all of them.
+  public mutating func update(profile new: Profile) {
+    var reweighed = profile
+    reweighed.weight = new.weight
+    if reweighed == new {
+      profile = new
+    } else {
+      self = GoalDraft(profile: new, current: current)
+    }
   }
 
   private var checked: Result<GoalDirection, GoalPlan.Refusal>? {
