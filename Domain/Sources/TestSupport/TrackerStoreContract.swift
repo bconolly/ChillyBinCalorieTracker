@@ -14,6 +14,7 @@ public func checkTrackerStoreContract(
   report("store contract: PROPERTY_SEED=\(seed)")
   var random = SeededGenerator(seed: seed)
   try await checkRefusesAWeighInWithNoDetails(store, &random)
+  try await checkKeepsFoodsAndType(store, &random)
   var saved: [Meal] = []
   var details: SavedProfile?
   var goal = Goal.notSet
@@ -105,6 +106,43 @@ private func checkRefusesAWeighInWithNoDetails(
   let held = try await store.read()
   guard refusal == .notFound, held == TrackerData() else {
     throw ContractBroken(what: "a weigh-in with no details was not refused, or left something")
+  }
+}
+
+/// The most and longest foods a meal can have, then other foods and another type in their place.
+/// `store` starts empty and is left so.
+private func checkKeepsFoodsAndType(
+  _ store: some TrackerStore, _ random: inout SeededGenerator
+) async throws {
+  let longest = try randomMeal(&random, foods: longestFoods(), type: .snack)
+  let changed = try randomMeal(
+    &random, id: longest.id,
+    foods: [
+      MealFood(name: "Egg", amount: "2 × 1 egg, 100 g", energy: Energy(kilojoules: 600)!),
+      MealFood(name: "Toast", energy: .zero),
+    ], type: .dinner)
+  for (change, meal) in [
+    (TrackerChange.addMeal(longest), longest), (.changeMeal(changed), changed),
+  ] {
+    try await store.commit([change])
+    guard try await store.read().meals == [meal] else {
+      throw ContractBroken(what: "a meal of \(meal.foods.count) foods did not come back")
+    }
+  }
+  try await store.commit([.deleteMeal(changed.id)])
+}
+
+/// As many foods as a meal takes, each with a name and amount as long as one can be.
+private func longestFoods() throws -> [MealFood] {
+  // Four code points to a character, the most there can be.
+  let character = "e\u{301}\u{302}\u{303}"
+  let energy = Energy(
+    kilojoules: Energy.mostPerMeal.kilojoules / Rules.foodsInAMeal.upperBound)!
+  return try (1...Rules.foodsInAMeal.upperBound).map { number in
+    let mark = String(number)
+    return try MealFood(
+      name: mark + String(repeating: character, count: Meal.longestName - mark.count),
+      amount: String(repeating: character, count: Rules.longestAmount), energy: energy)
   }
 }
 
@@ -215,17 +253,27 @@ private func addBadChange(
   return .notFound
 }
 
-private func randomMeal(_ random: inout SeededGenerator, id: UUID? = nil) throws -> Meal {
+/// A meal of a few foods, with a type chosen apart from its time, unless they are given.
+private func randomMeal(
+  _ random: inout SeededGenerator, id: UUID? = nil, foods: [MealFood]? = nil,
+  type: MealType? = nil
+) throws -> Meal {
   let names = ["Toast", "Crème brûlée", "Cre\u{300}me", "寿司", "👩‍🍳 special", "O'Brien; --"]
   let day = randomDay(&random)
-  let energy = Energy(
-    kilojoules: .random(in: 0...Energy.mostPerMeal.kilojoules, using: &random))
   // Few instants, so that some meals share one.
   let loggedAt = Date(
     timeIntervalSince1970: Double(Int.random(in: 0...50, using: &random)) * 1000.1)
+  let most = Energy.mostPerMeal.kilojoules / 4
+  let own = try (0..<Int.random(in: 1...4, using: &random)).map { _ in
+    try MealFood(
+      name: names.randomElement(using: &random) ?? "Toast",
+      amount: (names + [""]).randomElement(using: &random) ?? "",
+      energy: Energy(kilojoules: .random(in: 0...most, using: &random))!)
+  }
+  let chosen = MealType.allCases.randomElement(using: &random) ?? .snack
   return try Meal(
-    id: id ?? randomID(&random), name: names.randomElement(using: &random) ?? "Toast",
-    energy: energy!, day: day, loggedAt: loggedAt, type: .usual(at: loggedAt, in: .current))
+    id: id ?? randomID(&random), type: type ?? chosen, foods: foods ?? own, day: day,
+    loggedAt: loggedAt)
 }
 
 private func randomID(_ random: inout SeededGenerator) -> UUID {

@@ -9,18 +9,25 @@ actor SwiftDataStore: TrackerStore {
   static let fileName = "tracker.store"
 
   nonisolated let container: ModelContainer
+  private let timeZone: TimeZone
 
   /// Never deletes or replaces what it cannot open.
   /// `files` is for tests to see what is asked of it, as the simulator keeps no file protection.
-  init(folder: URL = SwiftDataStore.folder, files: FileManager = .default) throws(StoreError) {
+  /// `timeZone` is for working out the type of a meal saved before meals had one.
+  init(
+    folder: URL = SwiftDataStore.folder, files: FileManager = .default,
+    timeZone: TimeZone = .current
+  ) throws(StoreError) {
+    self.timeZone = timeZone
     do {
       try files.createDirectory(at: folder, withIntermediateDirectories: true)
-      let schema = Schema(versionedSchema: SchemaV3.self)
+      let schema = Schema(versionedSchema: SchemaV4.self)
       // Left to itself, SwiftData syncs through iCloud once the app is allowed to use it.
       let configuration = ModelConfiguration(
         schema: schema, url: folder.appending(path: Self.fileName), cloudKitDatabase: .none)
       container = try ModelContainer(
         for: schema, migrationPlan: Plan.self, configurations: [configuration])
+      Self.keepTypes(in: container, timeZone: timeZone)
       try Self.lockAway(folder, using: files)
     } catch {
       throw .cannotOpen
@@ -37,7 +44,7 @@ actor SwiftDataStore: TrackerStore {
     let leftOut = max(0, found.saved - found.rows.count)
     var unreadable: [LocalDay?] = Array(repeating: nil, count: leftOut)
     for row in found.rows {
-      if let meal = row.meal {
+      if let meal = row.meal(in: timeZone) {
         meals.append(meal)
       } else {
         unreadable.append(row.localDay)
@@ -114,10 +121,10 @@ actor SwiftDataStore: TrackerStore {
           meals[meal.id] = row
         case .changeMeal(let meal):
           let row = StoredMeal(meal)
-          Self.put(row, over: try Self.row(of: meal.id, after: meals, in: context), in: context)
+          Self.put(row, over: try row(of: meal.id, after: meals, in: context), in: context)
           meals[meal.id] = row
         case .deleteMeal(let id):
-          context.delete(try Self.row(of: id, after: meals, in: context))
+          context.delete(try row(of: id, after: meals, in: context))
           meals.updateValue(nil, forKey: id)
         case .saveProfile(let saved):
           profile = saved
@@ -274,16 +281,16 @@ actor SwiftDataStore: TrackerStore {
 
   /// The row of a meal as the set has it so far. One that cannot be read is refused, so that it
   /// is left as it is.
-  private static func row(
+  private func row(
     of id: UUID, after meals: [UUID: StoredMeal?], in context: ModelContext
   ) throws(StoreError) -> StoredMeal {
     let found: StoredMeal?
     if let known = meals[id] {
       found = known
     } else {
-      let rows = try every(StoredMeal.self, where: meal(with: id), in: context)
-      found = try only(rows) { (row) throws(StoreError) -> Meal in
-        guard let meal = row.meal else { throw .unreadableData }
+      let rows = try Self.every(StoredMeal.self, where: Self.meal(with: id), in: context)
+      found = try Self.only(rows) { (row) throws(StoreError) -> Meal in
+        guard let meal = row.meal(in: timeZone) else { throw .unreadableData }
         return meal
       }?.row
     }
@@ -368,6 +375,23 @@ actor SwiftDataStore: TrackerStore {
         open = GoalRecord.isOpen(record.state) ? row : nil
       }
     }
+  }
+
+  /// Works out and keeps the type of each meal saved before meals had one, so that it does not
+  /// change with the time zone. Opening never waits on it: a type that cannot be written is
+  /// worked out at each read, and tried again at the next open.
+  private static func keepTypes(in container: ModelContainer, timeZone: TimeZone) {
+    let context = ModelContext(container)
+    context.autosaveEnabled = false
+    let without = FetchDescriptor<StoredMeal>(predicate: #Predicate { $0.mealType == nil })
+    guard let rows = try? context.fetch(without) else { return }
+    for row in rows {
+      // A damaged row is left as it is.
+      if let meal = row.meal(in: timeZone) {
+        row.mealType = meal.type.rawValue
+      }
+    }
+    try? context.save()
   }
 
   /// Makes the files unreadable while the phone is locked. SwiftData has no setting for it, and
@@ -587,10 +611,51 @@ extension SwiftDataStore {
     }
   }
 
+  /// Adds each meal's type and foods. The name and total are still written, as earlier rows
+  /// have nothing else.
+  enum SchemaV4: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(4, 0, 0) }
+    static var models: [any PersistentModel.Type] {
+      [
+        StoredMeal.self, SchemaV3.StoredProfile.self, SchemaV2.StoredGoal.self,
+        SchemaV2.StoredUnit.self, SchemaV2.StoredLock.self, SchemaV3.StoredDay.self,
+        SchemaV3.StoredGrowth.self, SchemaV3.StoredWeighIn.self,
+      ]
+    }
+
+    @Model final class StoredMeal {
+      // Not `.unique`, and all optional, as before.
+      var mealID: UUID?
+      var name: String?
+      var kilojoules: Int?
+      var year: Int?
+      var month: Int?
+      var day: Int?
+      var loggedAt: Date?
+      var mealType: String?
+      /// The foods in their order, in one value: related rows have no order, and a meal could
+      /// lose one.
+      var foods: Data?
+
+      init(_ meal: Meal) {
+        let record = MealRecord(meal)
+        mealID = meal.id
+        name = record.name
+        kilojoules = record.kilojoules
+        year = meal.day.year
+        month = meal.day.month
+        day = meal.day.day
+        loggedAt = meal.loggedAt
+        mealType = record.type
+        foods = record.foods
+      }
+    }
+  }
+
   typealias StoredDay = SchemaV3.StoredDay
   typealias StoredGrowth = SchemaV3.StoredGrowth
   typealias StoredWeighIn = SchemaV3.StoredWeighIn
-  typealias StoredMeal = SchemaV3.StoredMeal
+  typealias StoredMeal = SchemaV4.StoredMeal
   typealias StoredProfile = SchemaV3.StoredProfile
   typealias StoredGoal = SchemaV2.StoredGoal
   typealias StoredUnit = SchemaV2.StoredUnit
@@ -598,12 +663,13 @@ extension SwiftDataStore {
 
   enum Plan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-      [SchemaV1.self, SchemaV2.self, SchemaV3.self]
+      [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self]
     }
     static var stages: [MigrationStage] {
       [
         .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
         .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
+        .lightweight(fromVersion: SchemaV3.self, toVersion: SchemaV4.self),
       ]
     }
   }
@@ -660,11 +726,9 @@ extension SwiftDataStore.StoredMeal {
   }
 
   /// Nil when the row is damaged.
-  fileprivate var meal: Meal? {
-    guard let mealID, let name, let kilojoules, let loggedAt, let localDay,
-      let energy = Energy(kilojoules: kilojoules)
-    else { return nil }
-    return Meal.savedWithoutType(
-      id: mealID, name: name, energy: energy, day: localDay, loggedAt: loggedAt)
+  fileprivate func meal(in timeZone: TimeZone) -> Meal? {
+    guard let mealID, let loggedAt, let localDay else { return nil }
+    return MealRecord(name: name, kilojoules: kilojoules, type: mealType, foods: foods)
+      .meal(id: mealID, day: localDay, loggedAt: loggedAt, timeZone: timeZone)
   }
 }

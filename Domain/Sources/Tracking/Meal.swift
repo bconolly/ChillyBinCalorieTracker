@@ -93,9 +93,9 @@ public struct Meal: Identifiable, Hashable, Sendable {
 
   /// For a meal kept as one name and energy. With no `type` it is that of the time of day the
   /// meal was logged, in `timeZone`. Nil for one that is damaged.
-  public static func savedWithoutType(
+  static func savedWithoutType(
     id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date,
-    type: MealType? = nil, timeZone: TimeZone = .current
+    type: MealType? = nil, timeZone: TimeZone
   ) -> Meal? {
     guard let food = MealFood.saved(name: name, amount: "", energy: energy) else { return nil }
     return saved(
