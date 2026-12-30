@@ -120,7 +120,7 @@ private func grown(_ points: Int) throws -> Growth {
 }
 
 /// Mostly in the stages and the early garden, where things change, and sometimes anywhere at all.
-private func randomGrowth(_ random: inout SeededGenerator) throws -> Growth {
+func randomGrowth(_ random: inout SeededGenerator) throws -> Growth {
   let most = Rules.mostGrowthPoints
   let ranges = [0...100, 0...100, 0...most, (most - 100)...most]
   return try grown(Int.random(in: ranges.randomElement(using: &random)!, using: &random))
