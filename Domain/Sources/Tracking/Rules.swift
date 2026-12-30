@@ -1,3 +1,5 @@
+import Foundation
+
 /// Every tunable number of the tracking rules. None of them is medical advice.
 public enum Rules {
   /// Only adults set goals. The upper ends here and below are outer limits that no real adult is
@@ -20,6 +22,9 @@ public enum Rules {
   public static let highestTarget = Energy.mostPerMeal
   /// In kg per square metre. No goal weight below this is saved.
   static let lowestBMIForAGoal = 18.5
+
+  /// With the lock on, being away for longer than this, in seconds, locks the app.
+  static let longestAwayUnlocked: TimeInterval = 60
 
   /// How many meals Today lists before "Show more".
   public static let mealsFirstShown = 4
