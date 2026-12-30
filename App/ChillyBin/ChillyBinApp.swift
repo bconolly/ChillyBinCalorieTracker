@@ -3,14 +3,30 @@ import Tracking
 
 @main
 struct ChillyBinApp: App {
-  @State private var model = TodayModel(
-    log: TodayLog(clock: SystemClock()) { () throws(StoreError) in
+  @State private var today: TodayModel
+  @State private var goal: GoalModel
+
+  init() {
+    // One log for both tabs, so that the store is opened once.
+    let log = TodayLog(clock: SystemClock()) { () throws(StoreError) in
       try SwiftDataStore(folder: ChillyBinApp.storeFolder)
-    })
+    }
+    _today = State(initialValue: TodayModel(log: log))
+    _goal = State(initialValue: GoalModel(log: log))
+  }
 
   var body: some Scene {
     WindowGroup {
-      TodayScreen(model: model)
+      TabView {
+        Tab("Today", systemImage: "sun.max") {
+          TodayScreen(model: today)
+        }
+        Tab("Goal", systemImage: "flag.fill") {
+          GoalScreen(model: goal)
+        }
+      }
+      .tint(Theme.Pair.link.text.color)
+      .preferredColorScheme(.light)
     }
   }
 
