@@ -37,10 +37,12 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T2.3-code-2 | T2.3 | Domain/Sources/Tracking/TargetCalculator.swift:97 no test either side of the edge where a target is raised to 1,200 | commissar | fixed in T2.4 |
 | T2.3-sec-1 | T2.3 | A typed or stepped target never passes through the calculator, so saving must check Rules.lowestTarget again | inquisitor | fixed in T2.4 |
 | T2.3-sec-2 | T2.3 | The goal screen must not suggest a losing target before the healthy weight check passes | inquisitor | planned in T2.6 |
-| T2.3-sec-3 | T2.3 | Loading a saved profile must go through the checked initialisers and handle a refusal, not force it | inquisitor | planned in T2.5 |
+| T2.3-sec-3 | T2.3 | Loading a saved profile must go through the checked initialisers and handle a refusal, not force it | inquisitor | fixed in T2.5 |
 | T2.4-code-1 | T2.4 | Domain/Sources/Tracking/Goal.swift:23 the direction and the weight refusals need a target first, so the goal screen could not show kg to lose before one is set | commissar | planned in T2.6 |
-| T2.4-code-2 | T2.4 | Domain/Tests/TrackingTests/GoalTests.swift:202 second random person generator, with its own copy of the height and weight ranges | commissar | planned in T2.5 |
+| T2.4-code-2 | T2.4 | Domain/Tests/TrackingTests/GoalTests.swift:202 second random person generator, with its own copy of the height and weight ranges | commissar | fixed in T2.5 |
 | T2.4-sec-1 | T2.4 | Domain/Sources/Tracking/Goal.swift:41 the healthy weight check uses the goal to 0.1 kg but the unrounded weight is stored: take goal weights in 0.1 kg steps | inquisitor | planned in T2.6 |
 | T2.4-sec-2 | T2.4 | Loading a saved goal must check that quarters is 0 to 3 | inquisitor | planned in T2.6 |
 | T2.4-sec-3 | T2.4 | Loading a saved goal needs a checked route that keeps the original starting weight | inquisitor | planned in T2.6 |
 | T2.4-sec-4 | T2.4 | Correcting the height later can put an active goal below the healthy range with nothing said | inquisitor | planned in T2.6 |
+| T2.5-sec-2 | T2.5 | App/ChillyBin/Screens/SharedViews.swift Saving.start relies on the button being off to stop a second save: refuse to start while one is running | inquisitor | planned in T2.6 |
+| T2.5-sec-3 | T2.5 | Saved details that cannot be read leave the person at Try again with no way forward | inquisitor | open |
