@@ -175,7 +175,7 @@ private func meal(of foods: [MealFood]) throws -> Meal {
   try Meal(type: .lunch, foods: foods, clock: sydneyNoon)
 }
 
-/// A meal of several foods is listed by its foods, and is filled in as one line of them.
+/// A meal of several foods is listed by its foods, and keeps them all.
 struct RecentMealsOfFoodsTests {
   @Test func differentFoodsMakeAnotherMealThoughTheirNamesJoinAlike() throws {
     let one = try meal(of: [food("Toast and Jam", kilojoules: 800)])
@@ -206,7 +206,9 @@ struct RecentMealsOfFoodsTests {
       }
       let old = try meal(of: foods)
       let unit = EnergyUnit.allCases.randomElement(using: &random)!
-      return try EditMeal(old, unit: unit).changed() == old
+      var builder = MealBuilder(changing: old)
+      try retype(&builder, at: .random(in: foods.indices, using: &random), unit: unit)
+      return try builder.meal(clock: sydneyNoon) == old
     }
     #expect(holds)
   }
@@ -277,9 +279,9 @@ struct LogAgainAsSavedTests {
     var again = filled(old)
     again.name = "Rye toast"
     #expect(try [again.food(over: old.foods[0])] == expected)
-    var edit = EditMeal(old)
-    edit.typed.name = "Rye toast"
-    let changed = try edit.changed()
+    var builder = MealBuilder(changing: old)
+    try retype(&builder) { $0.name = "Rye toast" }
+    let changed = try builder.meal(clock: sydneyNoon)
     #expect(changed.foods == expected)
     #expect((changed.id, changed.type, changed.loggedAt) == (old.id, old.type, old.loggedAt))
   }

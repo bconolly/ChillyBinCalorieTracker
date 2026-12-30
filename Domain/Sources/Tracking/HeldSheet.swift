@@ -31,3 +31,11 @@ extension HeldSheet where Item == Void {
     open(())
   }
 }
+
+extension Optional where Wrapped: Identifiable {
+  /// For what a screen or sheet is open on: closes it only if it is still `opened`, so that one
+  /// finishing late does not close another.
+  public mutating func close(_ opened: Wrapped) {
+    if self?.id == opened.id { self = nil }
+  }
+}

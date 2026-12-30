@@ -87,7 +87,6 @@ extension Meal.Refusal {
     case .nameNotPlain: "Use plain text in the name."
     case .tooMuchEnergy: TypedMeal.EnergyProblem.notAllowed.words(in: unit)
     case .noTime: Meal.FoodsRefusal.noTime.words
-    case .tooManyFoods: Meal.FoodsRefusal.tooManyFoods.words
     }
   }
 }

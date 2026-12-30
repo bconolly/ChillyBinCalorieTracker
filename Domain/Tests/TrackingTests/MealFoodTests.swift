@@ -146,9 +146,9 @@ struct MealOfFoodsTests {
 
   @Test func changingAMealKeepsItsType() throws {
     let old = try meal(of: [food()], type: .dinner)
-    var edit = EditMeal(old)
-    edit.typed.name = "Jam"
-    #expect(try edit.changed().type == .dinner)
+    var builder = MealBuilder(changing: old)
+    try retype(&builder) { $0.name = "Jam" }
+    #expect(try builder.meal(clock: morning).type == .dinner)
   }
 
   @Test func aMealsEnergyIsAlwaysTheSumOfItsFoods() throws {
