@@ -20,14 +20,25 @@ private func path(_ url: URL) -> String {
   url.path(percentEncoded: false)
 }
 
-/// Keeps what protection was asked for, by file name.
-private final class RecordingFiles: FileManager, @unchecked Sendable {
-  private(set) var asked: [String: FileProtectionType] = [:]
+/// What protection was asked for, by file name. Kept apart from the file manager, which cannot
+/// be used here once the store has it.
+private final class Asked: @unchecked Sendable {
+  var byName: [String: FileProtectionType] = [:]
+}
+
+private final class RecordingFiles: FileManager {
+  private let asked: Asked
+
+  init(_ asked: Asked) {
+    self.asked = asked
+    super.init()
+  }
 
   override func setAttributes(
     _ attributes: [FileAttributeKey: Any], ofItemAtPath path: String
   ) throws {
-    asked[URL(filePath: path).lastPathComponent] = attributes[.protectionKey] as? FileProtectionType
+    let name = URL(filePath: path).lastPathComponent
+    asked.byName[name] = attributes[.protectionKey] as? FileProtectionType
     try super.setAttributes(attributes, ofItemAtPath: path)
   }
 }
@@ -101,11 +112,11 @@ private func refuseToInsert(named name: String, in folder: URL) throws {
   // Only what is asked for can be seen here. Whether a locked phone enforces it needs a real one.
   @Test func asksForEveryFileToBeUnreadableWhileThePhoneIsLocked() throws {
     let folder = newFolder()
-    let files = RecordingFiles()
-    _ = try SwiftDataStore(folder: folder, files: files)
+    let asked = Asked()
+    _ = try SwiftDataStore(folder: folder, files: RecordingFiles(asked))
     let file = SwiftDataStore.fileName
     for name in [folder.lastPathComponent, file, "\(file)-wal", "\(file)-shm"] {
-      #expect(files.asked[name] == .complete, "\(name)")
+      #expect(asked.byName[name] == .complete, "\(name)")
     }
   }
 
