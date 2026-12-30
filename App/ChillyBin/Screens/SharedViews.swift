@@ -80,6 +80,9 @@ extension Page where Below == EmptyView {
   }
 }
 
+/// How far in from a card's edge its rows start.
+private let cardInset: CGFloat = 16
+
 /// A card of rows with a line between each. Each row sets its own size, with `cardRow`.
 struct CardRows<Content: View>: View {
   @ViewBuilder let content: Content
@@ -93,7 +96,7 @@ struct CardRows<Content: View>: View {
         }
       }
     }
-    .padding(.leading, 16)
+    .padding(.leading, cardInset)
     .card()
   }
 }
@@ -114,9 +117,15 @@ extension View {
   /// The size of a row on a card. It goes on a button's label, so that all of the row is tapped.
   func cardRow(minHeight: CGFloat = 52) -> some View {
     padding(.trailing, 12)
-      .padding(.vertical, 4)
+      // Only a row of more than one line is taller than its least height with this.
+      .padding(.vertical, 10)
       .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
       .contentShape(.rect)
+  }
+
+  /// For what fills a row, to leave as much at its end as the card does at its start.
+  func centredOnCard() -> some View {
+    padding(.trailing, cardInset)
   }
 }
 

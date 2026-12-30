@@ -102,7 +102,6 @@ struct TodayScreen: View {
             .font(.subheadline)
             .foregroundStyle(Theme.Pair.muteOnCard.text.color)
         }
-        .padding(.vertical, 6)
         .cardRow()
       }
       // Above the list, as what it brings back is older than what is shown.

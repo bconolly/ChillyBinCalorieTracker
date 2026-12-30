@@ -65,7 +65,9 @@ struct AboutYouScreen: View {
       // Resting before the youngest, so that it is the first age on the wheel.
       UnsetWheel(
         label: "Age", selection: $draft.age, range: AboutYou.ages,
-        restingAt: AboutYou.ages.lowerBound, words: { "\($0)" })
+        restingAt: AboutYou.ages.lowerBound, words: { "\($0)" }
+      )
+      .centredOnCard()
     }
   }
 
@@ -75,7 +77,9 @@ struct AboutYouScreen: View {
     if open == .height {
       UnsetWheel(
         label: "Height", selection: $draft.centimetres, range: AboutYou.heights,
-        restingAt: Rules.heightWheelStart, words: Self.height)
+        restingAt: Rules.heightWheelStart, words: Self.height
+      )
+      .centredOnCard()
     }
   }
 

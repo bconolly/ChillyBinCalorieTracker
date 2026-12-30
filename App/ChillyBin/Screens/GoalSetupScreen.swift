@@ -39,12 +39,7 @@ struct GoalSetupScreen: View {
       header
       weightSection
       targetSection
-      // The first thing to go when larger text needs the room.
-      if typeSize < .xxLarge {
-        SprigView()
-          .frame(maxWidth: .infinity, minHeight: 100, maxHeight: .infinity, alignment: .bottom)
-          .accessibilityHidden(true)
-      }
+      sprig
     } below: {
       // Under Sprig, so that the goal and Sprig have the screen. Not in a sheet, as the Goal tab
       // behind it has the switches.
@@ -60,6 +55,21 @@ struct GoalSetupScreen: View {
       // Left empty, the target stays as it was.
       Button("OK") { isMistyped = !typed.isEmpty && !draft.type(typed, in: typedUnit) }
     }
+  }
+
+  /// Sprig in the room left on the screen, whole or not at all: the first thing to go when the
+  /// wheels or larger text need the room. A reader takes only what is left, where the drawing
+  /// would ask for a height to match its width and be cut off.
+  private var sprig: some View {
+    GeometryReader { room in
+      if !isPicking && room.size.height >= 90 {
+        SprigView()
+          .frame(maxHeight: 180)
+          .padding(12)
+          .frame(width: room.size.width, height: room.size.height)
+      }
+    }
+    .accessibilityHidden(true)
   }
 
   private var header: some View {

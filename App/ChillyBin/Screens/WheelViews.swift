@@ -55,5 +55,6 @@ struct WeightWheels: View {
       .clipped()
       .disabled(pick.kilograms == nil)
     }
+    .centredOnCard()
   }
 }
