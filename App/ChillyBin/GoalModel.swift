@@ -13,6 +13,8 @@ import Tracking
   private(set) var unit = EnergyUnit.calories
   /// What the latest weigh-in came to, for whatever celebrates it.
   private(set) var lastWeighIn: WeighInResult?
+  /// The one on screen, until it is left.
+  var celebration: Celebration?
   /// Whether a weigh-in was kept, when the tab could not show the details after it.
   private var wasWeightKept: Bool?
   private let log: TodayLog
@@ -73,6 +75,14 @@ import Tracking
   private func note(weightKept: Bool) {
     if case .ready = state { return }
     wasWeightKept = weightKept
+  }
+
+  /// Called once no sheet is up, as a celebration must not cover one. A weigh-in is celebrated
+  /// at most once.
+  func celebrate() {
+    guard let result = lastWeighIn else { return }
+    lastWeighIn = nil
+    celebration = Celebration(result)
   }
 
   func save(_ unit: EnergyUnit) async throws(StoreError) {

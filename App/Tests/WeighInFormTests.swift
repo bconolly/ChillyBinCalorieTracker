@@ -69,6 +69,24 @@ private func newStore() throws -> SwiftDataStore {
     #expect(details.saved.weighedOn == log.clock.today)
   }
 
+  @Test func aMilestoneIsCelebratedOnce() async throws {
+    let (model, _) = try await savedGoal(on: newStore())
+    try await picked(80).save(to: model) {}?.value
+    #expect(model.celebration == nil)
+    model.celebrate()
+    #expect(model.celebration?.milestone == .quarter(1))
+    model.celebration = nil
+    model.celebrate()
+    #expect(model.celebration == nil)
+  }
+
+  @Test func aWeighInThatPassesNothingIsNotCelebrated() async throws {
+    let (model, _) = try await savedGoal(on: newStore())
+    try await picked(81).save(to: model) {}?.value
+    model.celebrate()
+    #expect(model.celebration == nil)
+  }
+
   @Test func aFailedSaveSaysSoAndGivesNoResult() async throws {
     let store = try newStore()
     // With no details saved, the store refuses.

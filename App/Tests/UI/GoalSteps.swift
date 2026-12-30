@@ -72,6 +72,16 @@ extension XCTestCase {
     XCTAssertTrue(app.buttons["Save"].waitForNonExistence(timeout: 30))
   }
 
+  /// Leaves the celebration on screen, or the one about to be.
+  @MainActor
+  func leaveCelebration(by button: String, in app: XCUIApplication) {
+    let way = app.buttons[button]
+    XCTAssertTrue(way.waitForExistence(timeout: 30), button)
+    XCTAssertGreaterThanOrEqual(way.frame.height, 44)
+    way.tap()
+    XCTAssertTrue(way.waitForNonExistence(timeout: 30))
+  }
+
   /// Picks every choice on an empty "About you". `weight` turns its wheels to `weightRow`, and
   /// `proof` names a screenshot taken while they are open, and `activityProof` one of the open
   /// Activity menu.

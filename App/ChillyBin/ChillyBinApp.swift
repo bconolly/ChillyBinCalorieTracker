@@ -42,10 +42,23 @@ struct ChillyBinApp: App {
           }
         }
         .environment(keeper)
+        // Inside the gate, so that the lock's own window covers this as it does every screen.
+        .fullScreenCover(item: $goal.celebration) { celebration in
+          CelebrationScreen(
+            celebration: celebration, backToToday: { leaveCelebration(for: .today) },
+            setNewGoal: { leaveCelebration(for: .goal) })
+        }
       }
       .tint(Theme.Pair.link.text.color)
       .preferredColorScheme(.light)
     }
+  }
+
+  private func leaveCelebration(for next: Screen) {
+    screen = next
+    goal.celebration = nil
+    // So that Today has the growth that was celebrated.
+    Task { await today.refresh() }
   }
 
   private static var storeFolder: URL {

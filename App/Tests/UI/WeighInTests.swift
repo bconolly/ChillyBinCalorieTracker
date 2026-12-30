@@ -12,6 +12,9 @@ final class WeighInTests: XCTestCase {
 
     XCTAssertGreaterThanOrEqual(app.buttons["recordWeight"].frame.height, 44)
     try recordWeight(["80"], from: "82", in: app, proof: "s3-record-weight")
+    // A quarter of the way, so there is a celebration to leave.
+    leaveCelebration(by: "Back to today", in: app)
+    openGoal(app)
     let shown = [weightRow("80 kg"), "To go, 6 kg to lose"]
     assertShown(shown, in: app)
     try saveProof("s3-goal-after")

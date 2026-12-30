@@ -16,6 +16,8 @@ struct GoalScreen: View {
 
   let model: GoalModel
   @State private var editing: Editing?
+  /// Until the sheet has gone from the screen, which is after `editing` is cleared.
+  @State private var isSheetUp = false
   @State private var isEnteringAgain = false
 
   var body: some View {
@@ -50,7 +52,11 @@ struct GoalScreen: View {
       if case .ready(.some) = model.state { return }
       editing = nil
     }
-    .sheet(item: $editing) { sheet($0) }
+    // For a save that finishes after its sheet has gone.
+    .onChange(of: model.lastWeighIn) {
+      if !isSheetUp { model.celebrate() }
+    }
+    .sheet(item: $editing, onDismiss: sheetClosed) { sheet($0) }
   }
 
   private func note(_ advice: String) -> String {
@@ -58,7 +64,13 @@ struct GoalScreen: View {
   }
 
   private func open(_ sheet: Editing.Sheet, _ details: GoalDetails) {
+    isSheetUp = true
     editing = Editing(sheet: sheet, saved: details)
+  }
+
+  private func sheetClosed() {
+    isSheetUp = false
+    model.celebrate()
   }
 
   @ViewBuilder private func saved(_ details: GoalDetails) -> some View {
