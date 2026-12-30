@@ -69,9 +69,6 @@ final class TodayTests: XCTestCase {
   @MainActor
   private func switchUnit(_ app: XCUIApplication) {
     openGoal(app)
-    let row = app.switches["Show energy in kJ"]
-    XCTAssertTrue(row.waitForExistence(timeout: 30))
-    // A tap on the middle of the row misses the switch at its end.
-    row.switches.firstMatch.tap()
+    flip("Show energy in kJ", in: app)
   }
 }

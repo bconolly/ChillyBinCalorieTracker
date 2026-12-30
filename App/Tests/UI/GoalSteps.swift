@@ -26,6 +26,14 @@ extension XCTestCase {
     tab.tap()
   }
 
+  @MainActor
+  func flip(_ name: String, in app: XCUIApplication) {
+    let row = app.switches[name]
+    XCTAssertTrue(row.waitForExistence(timeout: 30))
+    // A tap on the middle of the row misses the switch at its end.
+    row.switches.firstMatch.tap()
+  }
+
   /// Picks every choice on an empty "About you". `weight` turns its wheels to `weightRow`, and
   /// `proof` names a screenshot taken while they are open.
   @MainActor

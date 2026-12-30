@@ -86,11 +86,13 @@
 		}; };
 		A000000000000000000000D1 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
 			PRODUCT_BUNDLE_IDENTIFIER = io.github.bconolly.chillybin;
+			INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID keeps your meals, weight and goal private when Require Face ID is on.";
 			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 			INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 		}; };
 		A000000000000000000000E1 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
 			PRODUCT_BUNDLE_IDENTIFIER = io.github.bconolly.chillybin;
+			INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID keeps your meals, weight and goal private when Require Face ID is on.";
 			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 			INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 		}; };

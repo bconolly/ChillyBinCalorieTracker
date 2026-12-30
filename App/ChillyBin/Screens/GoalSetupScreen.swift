@@ -40,7 +40,7 @@ struct GoalSetupScreen: View {
       targetSection
       // Not in a sheet, as the Goal tab behind it has the switch.
       if back != nil {
-        UnitSwitch(model: model)
+        SettingsSection(model: model)
       }
       // The first thing to go when larger text needs the room.
       if typeSize < .xxLarge {

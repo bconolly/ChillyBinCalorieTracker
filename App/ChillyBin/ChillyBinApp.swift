@@ -8,6 +8,8 @@ struct ChillyBinApp: App {
   @State private var screen = Screen.today
   @State private var today: TodayModel
   @State private var goal: GoalModel
+  @State private var keeper: AppLockKeeper
+  @State private var cover: LockCover
 
   init() {
     // One log for both tabs, so that the store is opened once.
@@ -16,17 +18,23 @@ struct ChillyBinApp: App {
     }
     _today = State(initialValue: TodayModel(log: log))
     _goal = State(initialValue: GoalModel(log: log))
+    let keeper = AppLockKeeper(log: log, device: ChillyBinApp.deviceUnlock)
+    _keeper = State(initialValue: keeper)
+    _cover = State(initialValue: LockCover(keeper: keeper))
   }
 
   var body: some Scene {
     WindowGroup {
-      TabView(selection: $screen) {
-        Tab("Today", systemImage: "sun.max", value: Screen.today) {
-          TodayScreen(model: today, setGoal: { screen = .goal })
+      LockGate(keeper: keeper, cover: cover) {
+        TabView(selection: $screen) {
+          Tab("Today", systemImage: "sun.max", value: Screen.today) {
+            TodayScreen(model: today, setGoal: { screen = .goal })
+          }
+          Tab("Goal", systemImage: "flag.fill", value: Screen.goal) {
+            GoalScreen(model: goal)
+          }
         }
-        Tab("Goal", systemImage: "flag.fill", value: Screen.goal) {
-          GoalScreen(model: goal)
-        }
+        .environment(keeper)
       }
       .tint(Theme.Pair.link.text.color)
       .preferredColorScheme(.light)
@@ -35,16 +43,55 @@ struct ChillyBinApp: App {
 
   private static var storeFolder: URL {
     #if DEBUG
-      // For tests of the screens. It can only name a new folder among the temporary files.
-      if ProcessInfo.processInfo.arguments.contains("-temporaryStore") {
-        let asked = UserDefaults.standard.string(forKey: "temporaryStore")
-        // Going on would open the real store, which whoever asked for this did not want.
-        guard let name = asked.flatMap(UUID.init(uuidString:)) else {
-          fatalError("-temporaryStore needs a UUID after it")
-        }
-        return URL.temporaryDirectory.appending(path: name.uuidString, directoryHint: .isDirectory)
-      }
+      if let folder = testFolder { return folder }
     #endif
     return SwiftDataStore.folder
   }
+
+  private static var deviceUnlock: any DeviceUnlock {
+    #if DEBUG
+      // For tests of the screens, and only beside a temporary store, so that it never opens what
+      // anyone has saved.
+      if ProcessInfo.processInfo.arguments.contains("-scriptedUnlock") {
+        let script = UserDefaults.standard.string(forKey: "scriptedUnlock")
+        guard testFolder != nil, script == "pass" || script == "failOnce" else {
+          fatalError("-scriptedUnlock needs pass or failOnce, and -temporaryStore")
+        }
+        return ScriptedDeviceUnlock(failsFirst: script == "failOnce")
+      }
+    #endif
+    return FaceIDUnlock()
+  }
+
+  #if DEBUG
+    /// The folder a test of the screens asked for. It can only name a new folder among the
+    /// temporary files.
+    private static var testFolder: URL? {
+      guard ProcessInfo.processInfo.arguments.contains("-temporaryStore") else { return nil }
+      let asked = UserDefaults.standard.string(forKey: "temporaryStore")
+      // Going on would open the real store, which whoever asked for this did not want.
+      guard let name = asked.flatMap(UUID.init(uuidString:)) else {
+        fatalError("-temporaryStore needs a UUID after it")
+      }
+      return URL.temporaryDirectory.appending(path: name.uuidString, directoryHint: .isDirectory)
+    }
+  #endif
 }
+
+#if DEBUG
+  /// Stands in for Face ID, which a test cannot pass on a simulator.
+  private actor ScriptedDeviceUnlock: DeviceUnlock {
+    private var fails: Bool
+
+    init(failsFirst: Bool) {
+      fails = failsFirst
+    }
+
+    func canCheck() -> Bool { true }
+
+    func check() -> Bool {
+      defer { fails = false }
+      return !fails
+    }
+  }
+#endif

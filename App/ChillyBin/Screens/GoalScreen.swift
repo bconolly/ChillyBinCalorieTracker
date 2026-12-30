@@ -62,42 +62,6 @@ struct GoalScreen: View {
   }
 }
 
-/// Cal or kJ, for every screen. It is on the Goal tab whatever that shows.
-struct UnitSwitch: View {
-  let model: GoalModel
-  @State private var failed = false
-
-  var body: some View {
-    Section {
-      Toggle(
-        "Show energy in kJ",
-        isOn: Binding(
-          get: { @MainActor in model.unit == .kilojoules },
-          set: { @MainActor isOn in save(isOn ? .kilojoules : .calories) })
-      )
-      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      .frame(minHeight: 44)
-    } footer: {
-      if failed {
-        Text("That didn't save. Try the switch again.")
-          .font(.subheadline)
-          .foregroundStyle(Theme.Pair.body.text.color)
-      }
-    }
-  }
-
-  private func save(_ unit: EnergyUnit) {
-    Task {
-      do {
-        try await model.save(unit)
-        failed = false
-      } catch {
-        failed = true
-      }
-    }
-  }
-}
-
 private struct GoalSummary: View {
   let model: GoalModel
   let profile: Profile
@@ -131,7 +95,7 @@ private struct GoalSummary: View {
       } header: {
         ScreenTitle(title: "Goal").textCase(nil)
       }
-      UnitSwitch(model: model)
+      SettingsSection(model: model)
       Section {
         DetailRow(label: "Age", value: "\(profile.age.years)")
         DetailRow(label: "Height", value: profile.height.text)

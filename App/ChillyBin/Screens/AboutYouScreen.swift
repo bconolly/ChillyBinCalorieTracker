@@ -55,7 +55,7 @@ struct AboutYouScreen: View {
         .font(.subheadline)
       }
       if isInTab {
-        UnitSwitch(model: model)
+        SettingsSection(model: model)
       }
     }
     .scrollContentBackground(.hidden)
