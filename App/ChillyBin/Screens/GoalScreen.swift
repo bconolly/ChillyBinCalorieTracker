@@ -38,7 +38,7 @@ struct GoalScreen: View {
   @ViewBuilder private func saved(_ details: GoalDetails) -> some View {
     if let plan = details.plan {
       GoalSummary(
-        profile: details.saved.profile, plan: plan,
+        model: model, profile: details.saved.profile, plan: plan,
         changeGoal: { editing = .goal(details) },
         changeDetails: { editing = .details(details) })
     } else {
@@ -62,7 +62,44 @@ struct GoalScreen: View {
   }
 }
 
+/// Cal or kJ, for every screen. It is on the Goal tab whatever that shows.
+struct UnitSwitch: View {
+  let model: GoalModel
+  @State private var failed = false
+
+  var body: some View {
+    Section {
+      Toggle(
+        "Show energy in kJ",
+        isOn: Binding(
+          get: { model.unit == .kilojoules },
+          set: { isOn in save(isOn ? .kilojoules : .calories) })
+      )
+      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      .frame(minHeight: 44)
+    } footer: {
+      if failed {
+        Text("That didn't save. Try the switch again.")
+          .font(.subheadline)
+          .foregroundStyle(Theme.Pair.body.text.color)
+      }
+    }
+  }
+
+  private func save(_ unit: EnergyUnit) {
+    Task {
+      do {
+        try await model.save(unit)
+        failed = false
+      } catch {
+        failed = true
+      }
+    }
+  }
+}
+
 private struct GoalSummary: View {
+  let model: GoalModel
   let profile: Profile
   let plan: GoalPlan
   let changeGoal: @MainActor () -> Void
@@ -74,8 +111,10 @@ private struct GoalSummary: View {
     Form {
       Section {
         if isBelow {
-          Text("\(GoalPlan.Refusal.belowBMIRange.words) Then choose a new goal weight.")
-            .foregroundStyle(Theme.Pair.problem.text.color)
+          Text(
+            "\(GoalPlan.Refusal.belowBMIRange.words(in: model.unit)) Then choose a new goal weight."
+          )
+          .foregroundStyle(Theme.Pair.problem.text.color)
         }
         DetailRow(label: "Goal weight", value: plan.goal.text)
         if !isBelow {
@@ -83,11 +122,14 @@ private struct GoalSummary: View {
             label: plan.isMet(at: profile.weight) ? "Now" : "To go",
             value: plan.direction.toGo(from: profile.weight, to: plan.goal))
         }
-        DetailRow(label: "Daily energy", value: "\(plan.target.figureText(in: .calories)) Cal")
+        DetailRow(
+          label: "Daily energy", value: plan.target.text(in: model.unit),
+          spokenValue: plan.target.spoken(in: model.unit))
         action(isBelow ? "Choose a new goal weight" : "Change goal or energy", changeGoal)
       } header: {
         ScreenTitle(title: "Goal").textCase(nil)
       }
+      UnitSwitch(model: model)
       Section {
         DetailRow(label: "Age", value: "\(profile.age.years)")
         DetailRow(label: "Height", value: profile.height.text)

@@ -9,6 +9,7 @@ import Tracking
   }
 
   private(set) var state = State.loading
+  private(set) var unit = EnergyUnit.calories
   private let log: TodayLog
 
   init(log: TodayLog) {
@@ -17,6 +18,8 @@ import Tracking
 
   /// A failure leaves everything saved where it is.
   func refresh() async {
+    // A unit that cannot be read does not stop the details being shown.
+    unit = (try? await log.unit()) ?? .calories
     do {
       state = .ready(try await log.details())
     } catch {
@@ -26,6 +29,11 @@ import Tracking
 
   func save(_ profile: Profile) async throws(StoreError) {
     try await log.save(profile)
+    await refresh()
+  }
+
+  func save(_ unit: EnergyUnit) async throws(StoreError) {
+    try await log.save(unit)
     await refresh()
   }
 

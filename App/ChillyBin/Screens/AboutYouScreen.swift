@@ -5,6 +5,7 @@ struct AboutYouScreen: View {
   private enum Wheel { case age, height, weight }
 
   private let model: GoalModel
+  private let isInTab: Bool
   private let leadsToGoal: Bool
   private let onSaved: @MainActor () -> Void
   @State private var draft: AboutYou
@@ -18,6 +19,8 @@ struct AboutYouScreen: View {
     onSaved: @escaping @MainActor () -> Void = {}
   ) {
     self.model = model
+    // A sheet is only ever opened on saved details.
+    isInTab = saved == nil
     self.leadsToGoal = leadsToGoal
     self.onSaved = onSaved
     _draft = State(initialValue: saved.map { AboutYou($0) } ?? AboutYou())
@@ -50,6 +53,9 @@ struct AboutYouScreen: View {
         }
         // The smallest size the app uses, as a footer's own is smaller.
         .font(.subheadline)
+      }
+      if isInTab {
+        UnitSwitch(model: model)
       }
     }
     .scrollContentBackground(.hidden)

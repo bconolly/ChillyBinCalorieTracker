@@ -3,7 +3,10 @@ import Tracking
 
 struct TodayScreen: View {
   let model: TodayModel
+  /// Goes to where daily energy is set.
+  let setGoal: @MainActor () -> Void
   @State private var isLogging = false
+  @State private var showsAll = false
   @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
@@ -47,8 +50,8 @@ struct TodayScreen: View {
           SprigView()
             .frame(maxWidth: .infinity, minHeight: 200, maxHeight: .infinity, alignment: .bottom)
             .padding(.bottom, 24)
-          total(summary.total)
-          meals(summary.meals)
+          total(summary)
+          meals(summary)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -59,46 +62,78 @@ struct TodayScreen: View {
     .footer("Log a meal") { isLogging = true }
   }
 
-  private func total(_ total: Energy) -> some View {
-    let number = Text(total.figureText(in: .calories)).font(.largeTitle.bold())
-    return Text("\(number) Cal")
-      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      .padding(.horizontal, 16)
-      .padding(.vertical, 12)
-      .card()
-      .accessibilityLabel("Total today, \(total.figureText(in: .calories)) Cal")
-      .accessibilityIdentifier("total")
-  }
-
-  private func meals(_ meals: [Meal]) -> some View {
-    VStack(alignment: .leading, spacing: 0) {
-      if meals.isEmpty {
-        Text("No meals yet").foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-        Text("Log a meal to see its calories here.")
-          .font(.subheadline)
-          .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+  private func total(_ day: DaySummary) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      VStack(alignment: .leading, spacing: 8) {
+        let number = Text(day.total.figureText(in: day.unit)).font(.largeTitle.bold())
+        Text("\(number) \(day.totalTail)")
+          .frame(maxWidth: .infinity, alignment: .leading)
+        // The figures beside it say the same, so nothing depends on seeing the bar.
+        if let progress = day.progress {
+          ProgressView(value: progress)
+            .tint(Theme.accent.color)
+        }
       }
-      ForEach(meals) { meal in
-        if meal.id != meals.first?.id { Divider().overlay(Theme.line.color) }
-        row(meal)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("Total today, \(day.spokenTotal)")
+      .accessibilityIdentifier("total")
+      if day.needsDailyEnergy {
+        Button(action: setGoal) {
+          Text("Set your daily energy")
+            .foregroundStyle(Theme.Pair.linkOnCard.text.color)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(.rect)
+        }
       }
     }
-    .padding(.leading, 16)
-    .padding(.vertical, meals.isEmpty ? 10 : 0)
+    .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+    .padding(.horizontal, 16)
+    .padding(.vertical, 12)
     .card()
   }
 
-  private func row(_ meal: Meal) -> some View {
+  private func meals(_ day: DaySummary) -> some View {
+    let shown = day.shownMeals(all: showsAll)
+    return VStack(alignment: .leading, spacing: 0) {
+      if day.meals.isEmpty {
+        Text("No meals yet").foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+        Text("Log a meal to see its \(day.unit.name.lowercased()) here.")
+          .font(.subheadline)
+          .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+      }
+      // Above the list, as what it brings back is older than what is shown.
+      if day.hasMore && !showsAll {
+        Button {
+          showsAll = true
+        } label: {
+          Text("Show more")
+            .foregroundStyle(Theme.Pair.linkOnCard.text.color)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .contentShape(.rect)
+        }
+        Divider().overlay(Theme.line.color)
+      }
+      ForEach(shown) { meal in
+        if meal.id != shown.first?.id { Divider().overlay(Theme.line.color) }
+        row(meal, in: day.unit)
+      }
+    }
+    .padding(.leading, 16)
+    .padding(.vertical, day.meals.isEmpty ? 10 : 0)
+    .card()
+  }
+
+  private func row(_ meal: Meal, in unit: EnergyUnit) -> some View {
     HStack(spacing: 10) {
       Text(meal.name).frame(maxWidth: .infinity, alignment: .leading)
-      Text("\(meal.energy.figureText(in: .calories)) Cal")
+      Text(meal.energy.text(in: unit))
     }
     .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
     .padding(.trailing, 16)
     .padding(.vertical, 4)
     .frame(minHeight: 52)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(meal.name), \(meal.energy.figureText(in: .calories)) Cal")
+    .accessibilityLabel("\(meal.name), \(meal.energy.spoken(in: unit))")
     .accessibilityIdentifier("meal")
   }
 }

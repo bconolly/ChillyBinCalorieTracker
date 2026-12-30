@@ -3,6 +3,9 @@ import Tracking
 
 @main
 struct ChillyBinApp: App {
+  private enum Screen { case today, goal }
+
+  @State private var screen = Screen.today
   @State private var today: TodayModel
   @State private var goal: GoalModel
 
@@ -17,11 +20,11 @@ struct ChillyBinApp: App {
 
   var body: some Scene {
     WindowGroup {
-      TabView {
-        Tab("Today", systemImage: "sun.max") {
-          TodayScreen(model: today)
+      TabView(selection: $screen) {
+        Tab("Today", systemImage: "sun.max", value: Screen.today) {
+          TodayScreen(model: today, setGoal: { screen = .goal })
         }
-        Tab("Goal", systemImage: "flag.fill") {
+        Tab("Goal", systemImage: "flag.fill", value: Screen.goal) {
           GoalScreen(model: goal)
         }
       }

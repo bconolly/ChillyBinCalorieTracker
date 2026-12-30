@@ -21,24 +21,38 @@ struct LogMealSheet: View {
 }
 
 struct TypeMealScreen: View {
-  private enum Field { case name, calories }
+  private enum Field { case name, energy }
 
   let model: TodayModel
   let onSaved: () -> Void
-  @State private var typed = TypedMeal()
+  @State private var typed: TypedMeal
   @State private var problems: TypedMeal.Problems?
   @State private var saving = Saving()
   @FocusState private var focus: Field?
   @ScaledMetric private var labelWidth: CGFloat = 84
   @Environment(\.dynamicTypeSize) private var typeSize
 
+  init(model: TodayModel, onSaved: @escaping () -> Void) {
+    self.model = model
+    self.onSaved = onSaved
+    _typed = State(initialValue: TypedMeal(unit: model.unit))
+  }
+
+  private var nameProblem: String? {
+    problems?.name.map { Self.words($0, in: typed.unit) }
+  }
+
+  private var energyProblem: String? {
+    problems?.energy.map { Self.words($0, in: typed.unit) }
+  }
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
         VStack(spacing: 0) {
-          row("Name", $typed.name, .name, problems?.name.map(Self.words))
+          row("Name", $typed.name, .name, nameProblem)
           Divider().overlay(Theme.line.color)
-          row("Calories", $typed.energy, .calories, problems?.energy.map(Self.words))
+          row(typed.unit.name, $typed.energy, .energy, energyProblem)
         }
         .padding(.leading, 16)
         .card()
@@ -70,7 +84,7 @@ struct TypeMealScreen: View {
         TextField("", text: text)
           .accessibilityLabel(label)
           .accessibilityHint(problem ?? "")
-          .keyboardType(field == .calories ? .numberPad : .default)
+          .keyboardType(field == .energy ? .numberPad : .default)
           .focused($focus, equals: field)
           .frame(minHeight: 52)
       }
@@ -95,7 +109,7 @@ struct TypeMealScreen: View {
       problems = nil
     } catch {
       problems = error
-      let said = [error.name.map(Self.words), error.energy.map(Self.words)]
+      let said = [nameProblem, energyProblem]
       AccessibilityNotification.Announcement(said.compactMap { $0 }.joined(separator: " ")).post()
       return
     }
@@ -105,21 +119,23 @@ struct TypeMealScreen: View {
     }
   }
 
-  nonisolated private static func words(_ refusal: Meal.Refusal) -> String {
+  nonisolated private static func words(_ refusal: Meal.Refusal, in unit: EnergyUnit) -> String {
     switch refusal {
     case .noName: "Enter a name."
     case .nameTooLong: "Use \(Meal.longestName) characters or fewer."
     case .nameNotPlain: "Use plain text in the name."
-    case .tooMuchEnergy: words(.notAllowed)
+    case .tooMuchEnergy: words(.notAllowed, in: unit)
     case .noTime: "Check the date and time on your iPhone."
     }
   }
 
-  nonisolated private static func words(_ problem: TypedMeal.EnergyProblem) -> String {
+  nonisolated private static func words(
+    _ problem: TypedMeal.EnergyProblem, in unit: EnergyUnit
+  ) -> String {
     switch problem {
-    case .missing: "Enter the calories."
+    case .missing: "Enter the \(unit.name.lowercased())."
     case .notAllowed:
-      "Use a whole number from 0 to \(Energy.mostPerMeal.figureText(in: .calories))."
+      "Use a whole number from 0 to \(Energy.mostPerMeal.figureText(in: unit))."
     }
   }
 }

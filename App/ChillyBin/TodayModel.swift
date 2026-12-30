@@ -11,6 +11,9 @@ import Tracking
   private(set) var state = State.loading
   private let log: TodayLog
   var clock: any Tracking.Clock { log.clock }
+  var unit: EnergyUnit {
+    if case .ready(let day) = state { day.unit } else { .calories }
+  }
 
   init(log: TodayLog) {
     self.log = log

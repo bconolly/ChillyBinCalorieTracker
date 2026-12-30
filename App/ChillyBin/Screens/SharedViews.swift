@@ -85,6 +85,8 @@ struct DetailRow: View {
   let value: String
   /// Shown in the link colour with a mark, to say that it can be changed by tapping.
   var canPick = false
+  /// What is read out for the value, where that differs from what is shown.
+  var spokenValue: String?
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
@@ -105,7 +107,7 @@ struct DetailRow: View {
     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
     .contentShape(.rect)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Self.spoken(label, value))
+    .accessibilityLabel(Self.spoken(label, spokenValue ?? value))
   }
 
   /// How a row is read out, also by a control that holds one.

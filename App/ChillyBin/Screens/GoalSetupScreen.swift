@@ -30,10 +30,16 @@ struct GoalSetupScreen: View {
     draft.target != nil && draft.target == draft.suggestion?.target
   }
 
+  private var unit: EnergyUnit { model.unit }
+
   var body: some View {
     Form {
       weightSection
       targetSection
+      // Not in a sheet, as the Goal tab behind it has the switch.
+      if back != nil {
+        UnitSwitch(model: model)
+      }
       // The first thing to go when larger text needs the room.
       if typeSize < .xxLarge {
         SprigView()
@@ -46,11 +52,11 @@ struct GoalSetupScreen: View {
     .scrollContentBackground(.hidden)
     .footer("Save goal", isEnabled: draft.plan != nil && !saving.isRunning, action: save)
     .disabled(saving.isRunning)
-    .alert("Daily energy in Cal", isPresented: $isTyping) {
-      TextField("Cal", text: $typed).keyboardType(.numberPad)
+    .alert("Daily energy in \(unit.symbol)", isPresented: $isTyping) {
+      TextField(unit.symbol, text: $typed).keyboardType(.numberPad)
       Button("Cancel", role: .cancel) {}
       // Left empty, the target stays as it was.
-      Button("OK") { isMistyped = !typed.isEmpty && !draft.type(typed, in: .calories) }
+      Button("OK") { isMistyped = !typed.isEmpty && !draft.type(typed, in: unit) }
     }
   }
 
@@ -81,7 +87,7 @@ struct GoalSetupScreen: View {
     } footer: {
       notes {
         if let refusal = draft.refusal, refusal.isAboutWeight {
-          Text(refusal.words).foregroundStyle(Theme.Pair.body.text.color)
+          Text(refusal.words(in: unit)).foregroundStyle(Theme.Pair.body.text.color)
         } else if let difference = draft.difference {
           Text(difference)
         }
@@ -117,7 +123,7 @@ struct GoalSetupScreen: View {
   }
 
   private var figure: some View {
-    let value = draft.target.map { "\($0.figureText(in: .calories)) Cal" }
+    let value = draft.target?.text(in: unit)
     return Button {
       typed = ""
       isTyping = true
@@ -135,7 +141,9 @@ struct GoalSetupScreen: View {
       .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
       .contentShape(.rect)
     }
-    .accessibilityLabel(DetailRow.spoken("Daily energy", value ?? "not set"))
+    .accessibilityLabel(
+      DetailRow.spoken("Daily energy", draft.target?.spoken(in: unit) ?? "not set")
+    )
     .accessibilityHint("Type a figure")
   }
 
@@ -144,22 +152,24 @@ struct GoalSetupScreen: View {
   {
     Button {
       isMistyped = false
-      draft.step(steps, in: .calories)
+      draft.step(steps, in: unit)
     } label: {
       Image(systemName: image).frame(width: 44, height: 44).contentShape(.rect)
     }
-    .accessibilityLabel("\(verb) daily energy by \(Rules.targetStep(in: .calories)) Cal")
+    .accessibilityLabel(
+      "\(verb) daily energy by \(Rules.targetStep(in: unit)) \(unit.name.lowercased())"
+    )
     .disabled(!isEnabled)
   }
 
   @ViewBuilder private var targetNotes: some View {
-    let lowest = Rules.lowestTarget.figureText(in: .calories)
+    let lowest = Rules.lowestTarget.figureText(in: unit)
     if isMistyped {
-      Text("Use a whole number from \(lowest) to \(Rules.highestTarget.figureText(in: .calories)).")
+      Text("Use a whole number from \(lowest) to \(Rules.highestTarget.figureText(in: unit)).")
         .foregroundStyle(Theme.Pair.body.text.color)
     }
     if let refusal = draft.refusal, !refusal.isAboutWeight {
-      Text(refusal.words).foregroundStyle(Theme.Pair.body.text.color)
+      Text(refusal.words(in: unit)).foregroundStyle(Theme.Pair.body.text.color)
     }
     if draft.isAtRaisedMinimum {
       Text(
@@ -173,10 +183,11 @@ struct GoalSetupScreen: View {
       Text("A suggestion from a published formula, not medical advice. Change it if you like.")
     } else if let suggestion = draft.suggestion {
       Text(
-        "The suggestion is \(suggestion.target.figureText(in: .calories)) Cal, from a published formula. "
+        "The suggestion is \(suggestion.target.text(in: unit)), from a published formula. "
           + "It is not medical advice.")
     } else if draft.profile.gender == .preferNotToSay {
-      Text("No figure is suggested without a gender. Type one of at least \(lowest) Cal.")
+      Text(
+        "No figure is suggested without a gender. Type one of at least \(lowest) \(unit.symbol).")
     } else if draft.isGoalMet {
       Text("Nothing is suggested at or past your goal weight. Choose a new one, or set a figure.")
     }
@@ -207,15 +218,15 @@ extension GoalPlan.Refusal {
     }
   }
 
-  var words: String {
+  func words(in unit: EnergyUnit) -> String {
     switch self {
     case .sameAsWeightNow: "Choose a weight that differs from your weight now."
     // BMI is a poor guide for some people, so this calls no weight or person unhealthy.
     case .belowBMIRange:
       "The app can't set this goal weight for your height. Please talk to a doctor."
     case .targetTooLow:
-      "The lowest daily energy the app can save is \(Rules.lowestTarget.figureText(in: .calories)) Cal."
-    case .targetTooHigh: "Use \(Rules.highestTarget.figureText(in: .calories)) Cal or less."
+      "The lowest daily energy the app can save is \(Rules.lowestTarget.text(in: unit))."
+    case .targetTooHigh: "Use \(Rules.highestTarget.text(in: unit)) or less."
     }
   }
 }
