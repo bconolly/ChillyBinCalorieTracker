@@ -29,3 +29,7 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T1.5-code-4 | T1.5 | App/Tests/SwiftDataStoreTests.swift:179 tests a missing name only, not other missing or wrong-typed columns (rest of T1.4-code-3) | commissar | open |
 | T1.5-sec-2 | T1.5 | Pushes marked skip ci run no checks, so the last commit before a merge needs a full run, and the merge message must not hold that marker | inquisitor | open |
 | T1.5-sec-5 | T1.5 | docs/plan/security.md still says open, planned for the T1.4 storage and sync rows whose tests now exist | inquisitor | open |
+| T2.2-code-1 | T2.2 | docs/plan/research.md:53 omits that healthdirect says athletes, pregnant people, older people and some ethnic groups should not rely on BMI for underweight, so the refusal should say to ask a doctor, not that the weight is unhealthy | commissar | planned in T2.4 |
+| T2.2-code-2 | T2.2 | docs/plan/research.md:52 for small or older people the 1,200 floor can leave little or no deficit, so a lose suggestion of 1,200 may not cause weight loss | commissar | planned in T2.3 |
+| T2.2-code-3 | T2.2 | docs/plan/research.md:38 does not say the US guide dates from October 2000, and line 52 is firmer for women than the source | commissar | open |
+| T2.2-code-4 | T2.2 | docs/plan/research.md:26 repeats figures now in Health numbers and calls an expert group's algorithm Australian guidance | commissar | open |
