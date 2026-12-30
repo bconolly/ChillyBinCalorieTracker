@@ -14,7 +14,7 @@ final class TypedMealFlowTests: XCTestCase {
 
     XCTAssertTrue(app.buttons["Log a meal"].waitForExistence(timeout: 60))
     XCTAssertTrue(app.staticTexts["Today"].exists)
-    assertTotal("0 Cal", in: app)
+    assertTotal("0 calories", in: app)
     XCTAssertTrue(app.staticTexts["No meals yet"].exists)
     XCTAssertTrue(app.staticTexts["Log a meal to see its calories here."].exists)
     XCTAssertTrue(element("sprig", in: app).exists)
@@ -50,21 +50,6 @@ final class TypedMealFlowTests: XCTestCase {
   }
 
   @MainActor
-  private func openForm(_ app: XCUIApplication) {
-    app.buttons["Log a meal"].tap()
-    let choice = app.buttons["Type it in"]
-    XCTAssertTrue(choice.waitForExistence(timeout: 10))
-    choice.tap()
-    XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10))
-  }
-
-  @MainActor
-  private func type(_ text: String, into field: String, of app: XCUIApplication) {
-    app.textFields[field].tap()
-    app.textFields[field].typeText(text)
-  }
-
-  @MainActor
   private func assertTotal(_ text: String, in app: XCUIApplication) {
     let total = element("total", in: app)
     XCTAssertTrue(total.waitForExistence(timeout: 30))
@@ -76,8 +61,8 @@ final class TypedMealFlowTests: XCTestCase {
     let meals = app.descendants(matching: .any).matching(identifier: "meal")
     XCTAssertTrue(meals.firstMatch.waitForExistence(timeout: 30))
     XCTAssertEqual(meals.count, 1)
-    XCTAssertEqual(meals.firstMatch.label, "Toast, 250 Cal")
-    assertTotal("250 Cal", in: app)
+    XCTAssertEqual(meals.firstMatch.label, "Toast, 250 calories")
+    assertTotal("250 calories", in: app)
     XCTAssertTrue(element("sprig", in: app).exists)
   }
 }

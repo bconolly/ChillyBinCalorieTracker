@@ -3,7 +3,7 @@ import XCTest
 final class GoalFlowTests: XCTestCase {
   private let refused =
     "The app can't set this goal weight for your height. Please talk to a doctor."
-  private let goal = ["Goal weight, 74 kg", "To go, 8 kg to lose", "Daily energy, 2,000 Cal"]
+  private let goal = ["Goal weight, 74 kg", "To go, 8 kg to lose", "Daily energy, 2,000 calories"]
 
   @MainActor
   func testAGoalIsSetKeptAndCheckedAgainWhenDetailsChange() throws {
@@ -34,7 +34,10 @@ final class GoalFlowTests: XCTestCase {
     try spin(["230 cm"], from: "Height, 172 cm", to: "Height, 230 cm", in: app)
     app.buttons["Save"].tap()
     assertShown(
-      ["\(refused) Then choose a new goal weight.", "Daily energy, 2,000 Cal", "Height, 230 cm"],
+      [
+        "\(refused) Then choose a new goal weight.", "Daily energy, 2,000 calories",
+        "Height, 230 cm",
+      ],
       in: app)
     XCTAssertTrue(app.buttons["Choose a new goal weight"].exists)
   }
@@ -58,16 +61,17 @@ final class GoalFlowTests: XCTestCase {
   /// The suggestion, stepped, then typed below the lowest target and typed again.
   @MainActor
   private func setTarget(_ app: XCUIApplication) throws {
-    assertShown(["Suggested daily energy", "Daily energy, 2,250 Cal"], in: app)
-    app.buttons["Lower daily energy by 50 Cal"].tap()
-    assertShown(["Daily energy, 2,200 Cal"], in: app)
-    type("1100", over: "Daily energy, 2,200 Cal", in: app)
+    assertShown(["Suggested daily energy", "Daily energy, 2,250 calories"], in: app)
+    app.buttons["Lower daily energy by 50 calories"].tap()
+    assertShown(["Daily energy, 2,200 calories"], in: app)
+    type("1100", over: "Daily energy, 2,200 calories", in: app)
     assertShown(
-      ["Daily energy, 1,100 Cal", "The lowest daily energy the app can save is 1,200 Cal."], in: app
+      ["Daily energy, 1,100 calories", "The lowest daily energy the app can save is 1,200 Cal."],
+      in: app
     )
     XCTAssertFalse(app.buttons["Save goal"].isEnabled)
-    type("2000", over: "Daily energy, 1,100 Cal", in: app)
-    assertShown(["Daily energy, 2,000 Cal"], in: app)
+    type("2000", over: "Daily energy, 1,100 calories", in: app)
+    assertShown(["Daily energy, 2,000 calories"], in: app)
     XCTAssertTrue(app.buttons["Save goal"].isEnabled)
     try saveProof("s2-goal")
   }
