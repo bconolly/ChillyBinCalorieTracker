@@ -72,8 +72,8 @@ struct UnitSwitch: View {
       Toggle(
         "Show energy in kJ",
         isOn: Binding(
-          get: { model.unit == .kilojoules },
-          set: { isOn in save(isOn ? .kilojoules : .calories) })
+          get: { @MainActor in model.unit == .kilojoules },
+          set: { @MainActor isOn in save(isOn ? .kilojoules : .calories) })
       )
       .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
       .frame(minHeight: 44)

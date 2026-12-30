@@ -244,7 +244,7 @@ private func refuseToInsert(into table: String, when condition: String, in folde
   }
 
   @Test(arguments: ["name = 'lb'", "name = NULL"])
-  func aBadUnitIsReportedAndKeptAndTheMealsStillRead(damage: String) async throws {
+  func aBadUnitIsReportedAndTheNextOneSavedTakesItsPlace(damage: String) async throws {
     let folder = newFolder()
     let toast = try meal("Toast")
     try await SwiftDataStore(folder: folder).commit([.addMeal(toast), .saveUnit(.kilojoules)])
@@ -252,9 +252,10 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     let store = try SwiftDataStore(folder: folder)
     let data = try await store.read()
     #expect(data == TrackerData(meals: [toast], unit: .failure(.unreadableData)))
-    await #expect(throws: StoreError.unreadableData) {
-      try await store.commit([.saveUnit(.calories)])
-    }
+    // A display preference holds nothing to keep.
+    try await store.commit([.saveUnit(.kilojoules)])
+    let reopened = try await SwiftDataStore(folder: folder).read()
+    #expect(reopened == TrackerData(meals: [toast], unit: .success(.kilojoules)))
     #expect(try rowsOnDisk(in: folder, table: "ZSTOREDUNIT") == 1)
   }
 

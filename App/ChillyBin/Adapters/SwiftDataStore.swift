@@ -85,11 +85,11 @@ actor SwiftDataStore: TrackerStore {
         let old = try Self.savedProfile(in: context)?.row
         Self.put(StoredProfile(ProfileRecord(profile)), over: old, in: context)
       }
-      if let unit {
-        let old = try Self.savedUnit(in: context)?.row
-        Self.put(StoredUnit(unit), over: old, in: context)
-      }
       try Self.write(moves, in: context)
+      // Last, so that nothing after it can refuse the set.
+      if let unit {
+        try Self.write(unit, in: context)
+      }
       try context.save()
     } catch let refusal as StoreError {
       throw refusal
@@ -150,6 +150,20 @@ actor SwiftDataStore: TrackerStore {
       context.delete(old)
     }
     context.insert(new)
+  }
+
+  /// Takes the place of the saved unit. A display preference holds nothing to keep, so rows that
+  /// cannot be read are cleared away.
+  private static func write(_ unit: EnergyUnit, in context: ModelContext) throws {
+    do throws(StoreError) {
+      let old = try savedUnit(in: context)?.row
+      put(StoredUnit(unit), over: old, in: context)
+    } catch {
+      guard error == .unreadableData else { throw error }
+      // A fetch leaves out a row with no name, so the rows are deleted without being fetched.
+      try context.delete(model: StoredUnit.self)
+      context.insert(StoredUnit(unit))
+    }
   }
 
   /// The row of the goal being worked on and what it says, or nil when there is none.
@@ -223,7 +237,8 @@ extension SwiftDataStore {
     }
   }
 
-  /// Adds the person's details, goals and unit. Recording later weigh-ins can add to it in the same way.
+  /// Adds the person's details, goals and unit. It may be changed only until a build holds real
+  /// meals. After that it stays as it is, and new fields need a version 3.
   enum SchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
     static var models: [any PersistentModel.Type] {

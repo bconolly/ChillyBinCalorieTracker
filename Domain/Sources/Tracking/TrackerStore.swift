@@ -98,7 +98,8 @@ public enum TrackerChange: Hashable, Sendable {
   /// Writes a move of the open goal, closing it when another takes over. Refused as unreadable
   /// if the saved goals cannot be read, so that they are not written over.
   case saveGoal(Goal.Change)
-  /// Takes the place of the saved unit, and is refused like `saveProfile`.
+  /// Takes the place of the saved unit, even one that cannot be read, as a display preference
+  /// holds nothing to keep.
   case saveUnit(EnergyUnit)
 }
 

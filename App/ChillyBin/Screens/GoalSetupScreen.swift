@@ -12,6 +12,8 @@ struct GoalSetupScreen: View {
   @State private var saving = Saving()
   @State private var isTyping = false
   @State private var typed = ""
+  /// Fixed when the box opens, so that what is typed is never read as the other unit.
+  @State private var typedUnit = EnergyUnit.calories
   @State private var isMistyped = false
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -52,11 +54,11 @@ struct GoalSetupScreen: View {
     .scrollContentBackground(.hidden)
     .footer("Save goal", isEnabled: draft.plan != nil && !saving.isRunning, action: save)
     .disabled(saving.isRunning)
-    .alert("Daily energy in \(unit.symbol)", isPresented: $isTyping) {
-      TextField(unit.symbol, text: $typed).keyboardType(.numberPad)
+    .alert("Daily energy in \(typedUnit.symbol)", isPresented: $isTyping) {
+      TextField(typedUnit.symbol, text: $typed).keyboardType(.numberPad)
       Button("Cancel", role: .cancel) {}
       // Left empty, the target stays as it was.
-      Button("OK") { isMistyped = !typed.isEmpty && !draft.type(typed, in: unit) }
+      Button("OK") { isMistyped = !typed.isEmpty && !draft.type(typed, in: typedUnit) }
     }
   }
 
@@ -126,6 +128,7 @@ struct GoalSetupScreen: View {
     let value = draft.target?.text(in: unit)
     return Button {
       typed = ""
+      typedUnit = unit
       isTyping = true
     } label: {
       VStack(alignment: .leading, spacing: 0) {
