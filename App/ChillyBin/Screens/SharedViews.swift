@@ -380,8 +380,8 @@ struct DetailRow: View {
   }
 }
 
-/// A logged meal as a row of a card. On Today it is headed by its type with its foods below.
-/// Where one is picked to log again it is its foods alone, as the new meal gets a type of its own.
+/// A logged meal as a row of a card. On Today it is headed by its type with its name below.
+/// Where one is picked to log again it has no type, as the new meal gets one of its own.
 struct MealRow: View {
   let meal: Meal
   let unit: EnergyUnit
@@ -394,9 +394,14 @@ struct MealRow: View {
     Button(action: action) {
       layout {
         VStack(alignment: .leading, spacing: 0) {
-          if showsType { Text(meal.type.name) }
-          // By place, as a meal can hold two foods alike.
-          ForEach(Array(meal.foods.enumerated()), id: \.offset) { _, food in line(food) }
+          if showsType {
+            Text(meal.type.name)
+            Text(meal.name)
+              .font(.subheadline)
+              .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+          } else {
+            Text(meal.name)
+          }
         }
         // A button centres lines that wrap unless told otherwise.
         .multilineTextAlignment(.leading)
@@ -407,18 +412,12 @@ struct MealRow: View {
       .cardRow()
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(showsType ? meal.spoken(in: unit) : meal.spokenAgain(in: unit))
+    .accessibilityLabel(spoken)
   }
 
-  @ViewBuilder private func line(_ food: MealFood) -> some View {
-    if showsType {
-      // One food's energy is the meal's, which is shown beside it.
-      Text(meal.foods.count > 1 ? "\(food.name) · \(food.energy.text(in: unit))" : food.name)
-        .font(.subheadline)
-        .foregroundStyle(Theme.Pair.muteOnCard.text.color)
-    } else {
-      Text(food.name)
-    }
+  private var spoken: String {
+    let said = "\(meal.name), \(meal.energy.spoken(in: unit))"
+    return showsType ? "\(meal.type.name), \(said)" : said
   }
 }
 

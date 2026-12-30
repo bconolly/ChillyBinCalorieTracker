@@ -107,7 +107,7 @@ final class YourMealTests: XCTestCase {
     // Tapped twice, which must still save one meal.
     app.buttons["Save meal"].doubleTap()
     assertShown(["Total today, 210 calories"], in: app)
-    assertMeal("\(bread), 160 calories, Jam, 50 calories, total 210 calories", in: app)
+    assertMeal("\(bread) and Jam, 210 calories", in: app)
     XCTAssertEqual(app.buttons.matching(identifier: "meal").count, 1)
   }
 
@@ -131,8 +131,8 @@ final class YourMealTests: XCTestCase {
     openSearch(app)
     let recent = app.buttons.matching(identifier: "recent-meal").firstMatch
     XCTAssertTrue(recent.waitForExistence(timeout: 30))
-    // Its foods and energy, with no type, as the new meal gets its own.
-    XCTAssertEqual(recent.label, "\(bread), Jam, 210 calories")
+    // Its name and energy, with no type, as the new meal gets its own.
+    XCTAssertEqual(recent.label, "\(bread) and Jam, 210 calories")
     recent.tap()
     XCTAssertTrue(app.navigationBars["Your meal"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "listed-food").count, 2)
@@ -141,7 +141,6 @@ final class YourMealTests: XCTestCase {
     assertShown(["Total, 290 calories"], in: app)
     app.buttons["Save meal"].tap()
     assertShown(["Total today, 500 calories"], in: app)
-    let again = "\(bread), 160 calories, Jam, 50 calories, \(bread), 80 calories"
-    assertMeal("\(again), total 290 calories", in: app)
+    assertMeal("\(bread); Jam and \(bread), 290 calories", in: app)
   }
 }

@@ -54,7 +54,7 @@ final class TodayTests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Your meal"].waitForExistence(timeout: 10))
     typeFood("Jam", "50", in: app)
     app.buttons["Save meal"].tap()
-    let saved = "Toast, 200 calories, Jam, 50 calories, total 250 calories"
+    let saved = "Toast and Jam, 250 calories"
     assertMeal(saved, in: app)
     assertShown(["Total today, 250 calories"], in: app)
     try saveProof("s9-today-meals")
@@ -67,7 +67,7 @@ final class TodayTests: XCTestCase {
     try saveProof("s9-change-meal")
     assertLeavingAsks(app)
     app.buttons["Save changes"].tap()
-    let changed = "Honey, 60 calories, Tea, 10 calories, total 70 calories"
+    let changed = "Honey and Tea, 70 calories"
     assertMeal(changed, in: app)
     assertShown(["Total today, 70 calories"], in: app)
     let row = mealRows(changed, in: app).firstMatch
