@@ -32,4 +32,14 @@ import Tracking
     try await log.save(meal)
     await refresh()
   }
+
+  func change(_ meal: Meal, to new: Meal) async throws(StoreError) {
+    try await log.change(meal, to: new)
+    await refresh()
+  }
+
+  func delete(_ meal: Meal) async throws(StoreError) {
+    try await log.delete(meal)
+    await refresh()
+  }
 }

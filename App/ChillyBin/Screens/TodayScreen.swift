@@ -7,9 +7,22 @@ struct TodayScreen: View {
   let setGoal: @MainActor () -> Void
   @State private var isLogging = false
   @State private var showsAll = false
+  @State private var editing: Meal?
   @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
+    NavigationStack {
+      today
+        // Names the way back from a meal. Today has its own large title.
+        .navigationTitle("Today")
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(item: $editing) { meal in
+          EditMealScreen(model: model, meal: meal) { editing = nil }
+        }
+    }
+  }
+
+  private var today: some View {
     Group {
       switch model.state {
       case .loading:
@@ -78,12 +91,7 @@ struct TodayScreen: View {
       .accessibilityLabel("Total today, \(day.spokenTotal)")
       .accessibilityIdentifier("total")
       if day.needsDailyEnergy {
-        Button(action: setGoal) {
-          Text("Set your daily energy")
-            .foregroundStyle(Theme.Pair.linkOnCard.text.color)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(.rect)
-        }
+        LinkRow(title: "Set your daily energy", action: setGoal)
       }
     }
     .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
@@ -103,14 +111,7 @@ struct TodayScreen: View {
       }
       // Above the list, as what it brings back is older than what is shown.
       if day.hasMore && !showsAll {
-        Button {
-          showsAll = true
-        } label: {
-          Text("Show more")
-            .foregroundStyle(Theme.Pair.linkOnCard.text.color)
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-            .contentShape(.rect)
-        }
+        LinkRow(title: "Show more", minHeight: 52) { showsAll = true }
         Divider().overlay(Theme.line.color)
       }
       ForEach(shown) { meal in
@@ -124,15 +125,21 @@ struct TodayScreen: View {
   }
 
   private func row(_ meal: Meal, in unit: EnergyUnit) -> some View {
-    HStack(spacing: 10) {
-      Text(meal.name).frame(maxWidth: .infinity, alignment: .leading)
-      Text(meal.energy.text(in: unit))
+    Button {
+      editing = meal
+    } label: {
+      HStack(spacing: 10) {
+        Text(meal.name).frame(maxWidth: .infinity, alignment: .leading)
+        Text(meal.energy.text(in: unit))
+      }
+      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      .padding(.trailing, 16)
+      .padding(.vertical, 4)
+      .frame(minHeight: 52)
+      .contentShape(.rect)
     }
-    .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-    .padding(.trailing, 16)
-    .padding(.vertical, 4)
-    .frame(minHeight: 52)
-    .accessibilityElement(children: .ignore)
+    .buttonStyle(.plain)
+    .accessibilityHint("Change or delete this meal")
     .accessibilityLabel("\(meal.name), \(meal.energy.spoken(in: unit))")
     .accessibilityIdentifier("meal")
   }

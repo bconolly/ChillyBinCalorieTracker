@@ -125,7 +125,9 @@ private struct GoalSummary: View {
         DetailRow(
           label: "Daily energy", value: plan.target.text(in: model.unit),
           spokenValue: plan.target.spoken(in: model.unit))
-        action(isBelow ? "Choose a new goal weight" : "Change goal or energy", changeGoal)
+        LinkRow(
+          title: isBelow ? "Choose a new goal weight" : "Change goal or energy",
+          action: changeGoal)
       } header: {
         ScreenTitle(title: "Goal").textCase(nil)
       }
@@ -136,18 +138,9 @@ private struct GoalSummary: View {
         DetailRow(label: "Gender", value: profile.gender.words)
         DetailRow(label: "Weight now", value: profile.weight.text)
         DetailRow(label: "Activity", value: profile.activity.words)
-        action("Change your details", changeDetails)
+        LinkRow(title: "Change your details", action: changeDetails)
       }
     }
     .scrollContentBackground(.hidden)
-  }
-
-  private func action(_ title: String, _ run: @escaping @MainActor () -> Void) -> some View {
-    Button(action: run) {
-      Text(title)
-        .foregroundStyle(Theme.Pair.linkOnCard.text.color)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .contentShape(.rect)
-    }
   }
 }

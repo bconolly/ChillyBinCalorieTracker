@@ -21,22 +21,49 @@ struct LogMealSheet: View {
 }
 
 struct TypeMealScreen: View {
-  private enum Field { case name, energy }
-
   let model: TodayModel
   let onSaved: () -> Void
   @State private var typed: TypedMeal
-  @State private var problems: TypedMeal.Problems?
   @State private var saving = Saving()
-  @FocusState private var focus: Field?
-  @ScaledMetric private var labelWidth: CGFloat = 84
-  @Environment(\.dynamicTypeSize) private var typeSize
 
   init(model: TodayModel, onSaved: @escaping () -> Void) {
     self.model = model
     self.onSaved = onSaved
     _typed = State(initialValue: TypedMeal(unit: model.unit))
   }
+
+  var body: some View {
+    MealForm(
+      typed: $typed, saveTitle: "Save meal", saving: saving, focusesName: true,
+      check: { () throws(TypedMeal.Problems) in try typed.meal(clock: model.clock) },
+      save: { meal in
+        try await model.save(meal)
+        onSaved()
+      }
+    ) {}
+    .navigationTitle("Type it in")
+  }
+}
+
+/// The fields of a meal and the button that saves them, for a new meal and a saved one.
+struct MealForm<Extra: View>: View {
+  private enum Field { case name, energy }
+
+  @Binding var typed: TypedMeal
+  let saveTitle: String
+  let saving: Saving
+  var focusesName = false
+  /// Said in place of the failed save, when what failed was something else.
+  var otherFailure: String?
+  /// The meal as the form has it, or what is wrong with it.
+  let check: @MainActor () throws(TypedMeal.Problems) -> Meal
+  let save: @MainActor (Meal) async throws -> Void
+  /// What follows the fields.
+  @ViewBuilder let extra: Extra
+  @State private var problems: TypedMeal.Problems?
+  @FocusState private var focus: Field?
+  @ScaledMetric private var labelWidth: CGFloat = 84
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   private var nameProblem: String? {
     problems?.name.map { Self.words($0, in: typed.unit) }
@@ -57,19 +84,22 @@ struct TypeMealScreen: View {
         .padding(.leading, 16)
         .card()
         if saving.failed {
-          Text("That didn't save. What you typed is still here, so try Save meal again.")
-            .font(.subheadline)
-            .foregroundStyle(Theme.Pair.body.text.color)
-            .padding(.horizontal, 16)
+          Text(
+            otherFailure
+              ?? "That didn't save. What you typed is still here, so try \(saveTitle) again."
+          )
+          .font(.subheadline)
+          .foregroundStyle(Theme.Pair.body.text.color)
+          .padding(.horizontal, 16)
         }
+        extra
       }
       .padding(.horizontal, 16)
       .padding(.vertical, 8)
     }
-    .navigationTitle("Type it in")
-    .footer("Save meal", action: save)
+    .footer(saveTitle, action: submit)
     .disabled(saving.isRunning)
-    .onAppear { focus = .name }
+    .onAppear { if focusesName { focus = .name } }
   }
 
   private func row(
@@ -101,11 +131,11 @@ struct TypeMealScreen: View {
     .padding(.trailing, 12)
   }
 
-  private func save() {
+  private func submit() {
     saving.clear()
     let meal: Meal
     do throws(TypedMeal.Problems) {
-      meal = try typed.meal(clock: model.clock)
+      meal = try check()
       problems = nil
     } catch {
       problems = error
@@ -113,10 +143,7 @@ struct TypeMealScreen: View {
       AccessibilityNotification.Announcement(said.compactMap { $0 }.joined(separator: " ")).post()
       return
     }
-    saving.start {
-      try await model.save(meal)
-      onSaved()
-    }
+    saving.start { try await save(meal) }
   }
 
   nonisolated private static func words(_ refusal: Meal.Refusal, in unit: EnergyUnit) -> String {

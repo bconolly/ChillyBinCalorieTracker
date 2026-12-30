@@ -5,7 +5,7 @@ final class TypedMealFlowTests: XCTestCase {
   private let refusedCalories = "Use a whole number from 0 to 20,000."
 
   @MainActor
-  func testAnEmptyTodayThenARefusedEntryThenASavedMealThatIsStillThereAfterRelaunch() throws {
+  func testAMealIsRefusedThenSavedKeptOverRelaunchThenChangedAndDeleted() throws {
     continueAfterFailure = false
     let app = XCUIApplication()
     // A store of its own, so that nothing real is read or changed.
@@ -42,6 +42,45 @@ final class TypedMealFlowTests: XCTestCase {
     app.launch()
     assertToastOnToday(app)
     try saveProof("s1-today")
+
+    try changeToast(app)
+    try deleteJamToast(app)
+  }
+
+  @MainActor
+  private func changeToast(_ app: XCUIApplication) throws {
+    app.buttons["Toast, 250 calories"].tap()
+    let save = app.buttons["Save changes"]
+    XCTAssertTrue(save.waitForExistence(timeout: 10))
+    XCTAssertEqual(app.textFields["Calories"].value as? String, "250")
+    try saveProof("s2-edit-meal")
+    retype("Jam toast", over: "Name", of: app)
+    retype("300", over: "Calories", of: app)
+    save.tap()
+    XCTAssertTrue(save.waitForNonExistence(timeout: 30))
+    assertShown(["Jam toast, 300 calories"], in: app)
+    assertTotal("300 calories", in: app)
+  }
+
+  /// Cancelled first, which must leave the meal and the form as they were.
+  @MainActor
+  private func deleteJamToast(_ app: XCUIApplication) throws {
+    app.buttons["Jam toast, 300 calories"].tap()
+    let delete = app.buttons["Delete meal"]
+    XCTAssertTrue(delete.waitForExistence(timeout: 10))
+    delete.tap()
+    let question = app.alerts["Delete this meal?"]
+    XCTAssertTrue(question.waitForExistence(timeout: 10))
+    try saveProof("s2-delete-meal")
+    question.buttons["Cancel"].tap()
+    XCTAssertTrue(question.waitForNonExistence(timeout: 10))
+    XCTAssertEqual(app.textFields["Name"].value as? String, "Jam toast")
+
+    delete.tap()
+    XCTAssertTrue(question.waitForExistence(timeout: 10))
+    question.buttons["Delete"].tap()
+    XCTAssertTrue(app.staticTexts["No meals yet"].waitForExistence(timeout: 30))
+    assertTotal("0 calories", in: app)
   }
 
   @MainActor

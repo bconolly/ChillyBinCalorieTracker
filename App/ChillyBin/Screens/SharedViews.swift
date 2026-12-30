@@ -79,6 +79,22 @@ struct OpenFailure: View {
   }
 }
 
+/// A row of a card that does something when tapped.
+struct LinkRow: View {
+  let title: String
+  var minHeight: CGFloat = 44
+  let action: @MainActor () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Text(title)
+        .foregroundStyle(Theme.Pair.linkOnCard.text.color)
+        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
+        .contentShape(.rect)
+    }
+  }
+}
+
 /// A name and its value on a card. It is read as one, so the value is never cut from its name.
 struct DetailRow: View {
   let label: String
