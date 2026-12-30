@@ -87,6 +87,14 @@ struct TypedMealTests {
           let length = Int.random(in: 0...60, using: &random)
           return (0..<length).map { _ in pieces.randomElement(using: &random)! }.joined()
         }
+        // Text made of anything is almost never a meal, so half the forms are filled in properly.
+        if Bool.random(using: &random) {
+          let length = Int.random(in: 1...Meal.longestName, using: &random)
+          let letters = (0..<length).map { _ in "abcXYZé".randomElement(using: &random)! }
+          let calories = Int.random(in: 0...25_000, using: &random)
+          let meal = try? typed(String(letters), String(calories)).meal(clock: noon)
+          return calories <= 20_000 ? meal?.energy.calories == calories : meal == nil
+        }
         let form = typed(text(), text())
         do throws(TypedMeal.Problems) {
           let meal = try form.meal(clock: noon)

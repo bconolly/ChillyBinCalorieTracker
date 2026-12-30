@@ -25,13 +25,12 @@ public struct TypedMeal: Sendable {
 
   /// Checks both fields, so that everything wrong is said at once.
   public func meal(clock: some Clock) throws(Problems) -> Meal {
-    var energy = Energy(typedCalories: calories)
+    let energy = Energy(typedCalories: calories)
     var caloriesProblem: CaloriesProblem?
     if calories.allSatisfy(\.isWhitespace) {
       caloriesProblem = .missing
-    } else if energy.map({ $0 > .mostPerMeal }) ?? true {
+    } else if energy == nil {
       caloriesProblem = .notAllowed
-      energy = nil
     }
     do {
       // With no usable energy, the meal is still made to find what is wrong with the name.
