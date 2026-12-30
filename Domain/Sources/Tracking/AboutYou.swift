@@ -1,4 +1,4 @@
-/// "About you" while it is being picked. Nothing but the age is chosen for the person.
+/// "About you" while it is being picked. Nothing is chosen for the person.
 public struct AboutYou: Hashable, Sendable {
   public static let ages = Rules.ages
   /// Whole centimetres.
@@ -6,7 +6,7 @@ public struct AboutYou: Hashable, Sendable {
   /// Whole kilograms. Tenths are picked beside them.
   public static let weights = whole(Rules.weights)
 
-  public var age = Rules.ages.lowerBound
+  public var age: Int?
   public var centimetres: Int?
   public var gender: Gender?
   public var kilograms: Int? {
@@ -28,7 +28,7 @@ public struct AboutYou: Hashable, Sendable {
 
   /// Nil until everything is chosen.
   public var profile: Profile? {
-    guard let age = Age(years: age), let gender, let weight, let activity,
+    guard let age = age.flatMap(Age.init(years:)), let gender, let weight, let activity,
       let height = centimetres.flatMap({ Height(centimetres: Double($0)) })
     else { return nil }
     return Profile(age: age, height: height, gender: gender, weight: weight, activity: activity)

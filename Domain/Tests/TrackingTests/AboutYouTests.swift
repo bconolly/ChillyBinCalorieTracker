@@ -4,9 +4,10 @@ import Testing
 @testable import Tracking
 
 struct AboutYouTests {
-  @Test func startsAtEighteenWithNothingElseChosen() {
+  /// A missed row must never be saved as a figure the person did not give.
+  @Test func startsWithNothingChosen() {
     let draft = AboutYou()
-    #expect(draft.age == 18)
+    #expect(draft.age == nil)
     #expect(draft.centimetres == nil)
     #expect(draft.gender == nil)
     #expect(draft.kilograms == nil)
@@ -31,6 +32,8 @@ struct AboutYouTests {
     draft.tenth = 4
     #expect(draft.profile == nil)
     draft.activity = .mostlyOnFoot
+    #expect(draft.profile == nil)
+    draft.age = 18
     let profile = try #require(draft.profile)
     #expect(profile.age.years == 18)
     #expect(profile.height.centimetres == 172)
@@ -115,6 +118,7 @@ struct ProfileRecordTests {
 extension AboutYouTests {
   static func complete() -> AboutYou {
     var draft = AboutYou()
+    draft.age = 18
     draft.centimetres = 172
     draft.gender = .male
     draft.kilograms = 82

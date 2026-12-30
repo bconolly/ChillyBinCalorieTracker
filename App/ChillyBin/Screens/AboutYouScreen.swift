@@ -39,12 +39,12 @@ struct AboutYouScreen: View {
   }
 
   @ViewBuilder private var ageRows: some View {
-    wheelRow("Age", "\(draft.age)", .age)
+    wheelRow("Age", draft.age.map { "\($0)" } ?? "Choose", .age)
     if open == .age {
-      Picker("Age", selection: $draft.age) {
-        ForEach(AboutYou.ages, id: \.self) { Text("\($0)").tag($0) }
-      }
-      .pickerStyle(.wheel)
+      // Resting before the youngest, so that it is the first age on the wheel.
+      unsetWheel(
+        "Age", $draft.age, AboutYou.ages, restingAt: AboutYou.ages.lowerBound,
+        words: { "\($0)" })
     }
   }
 
@@ -71,6 +71,7 @@ struct AboutYouScreen: View {
           ForEach(draft.tenths, id: \.self) { Text(".\($0) kg").tag($0) }
         }
         .pickerStyle(.wheel)
+        .labelsHidden()
         .clipped()
         .disabled(draft.kilograms == nil)
       }
@@ -98,6 +99,7 @@ struct AboutYouScreen: View {
       ForEach(start...range.upperBound, id: \.self) { Text(words($0)).tag(Int?.some($0)) }
     }
     .pickerStyle(.wheel)
+    .labelsHidden()
   }
 
   private func menuRow<Choice: Hashable>(

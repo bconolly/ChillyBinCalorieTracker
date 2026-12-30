@@ -2,7 +2,7 @@ import XCTest
 
 final class AboutYouTests: XCTestCase {
   private let empty = [
-    "Age, 18", "Height, Choose", "Gender, Choose", "Weight now, Choose", "Activity, Choose",
+    "Age, Choose", "Height, Choose", "Gender, Choose", "Weight now, Choose", "Activity, Choose",
   ]
   /// Made up.
   private let saved = [
@@ -19,15 +19,15 @@ final class AboutYouTests: XCTestCase {
     openGoal(app)
     XCTAssertTrue(app.staticTexts["About you"].waitForExistence(timeout: 30))
     for row in empty {
-      XCTAssertTrue(app.buttons[row].exists, row)
+      XCTAssertTrue(app.buttons[row].firstMatch.exists, row)
     }
     XCTAssertFalse(app.buttons["Continue"].isEnabled)
     try saveProof("s2-about-you-empty")
 
-    spin(["40"], from: empty[0], to: saved[0], in: app)
-    spin(["172 cm"], from: empty[1], to: saved[1], in: app)
+    try spin(["40"], from: empty[0], to: saved[0], in: app)
+    try spin(["172 cm"], from: empty[1], to: saved[1], in: app)
     choose("Female", from: empty[2], to: saved[2], in: app)
-    spin(["82", ".4 kg"], from: empty[3], to: saved[3], in: app)
+    try spin(["82", ".4 kg"], from: empty[3], to: saved[3], in: app, proof: "s2-about-you-weight")
     choose("Mostly on foot", from: empty[4], to: saved[4], in: app)
     try saveProof("s2-about-you")
     app.buttons["Continue"].tap()
@@ -48,25 +48,30 @@ final class AboutYouTests: XCTestCase {
     tab.tap()
   }
 
-  /// Opens a row's wheels, turns each in order and closes them again.
+  /// Opens a row's wheels, turns each in order and closes them again. `proof` names a
+  /// screenshot taken while they are open.
   @MainActor
-  private func spin(_ values: [String], from: String, to: String, in app: XCUIApplication) {
+  private func spin(
+    _ values: [String], from: String, to: String, in app: XCUIApplication, proof: String? = nil
+  ) throws {
     app.buttons[from].tap()
     XCTAssertTrue(app.pickerWheels.firstMatch.waitForExistence(timeout: 10))
     for (index, value) in values.enumerated() {
       app.pickerWheels.element(boundBy: index).adjust(toPickerWheelValue: value)
     }
     XCTAssertTrue(app.buttons[to].waitForExistence(timeout: 10), to)
+    if let proof { try saveProof(proof) }
     app.buttons[to].tap()
     XCTAssertTrue(app.pickerWheels.firstMatch.waitForNonExistence(timeout: 10))
   }
 
   @MainActor
   private func choose(_ choice: String, from: String, to: String, in app: XCUIApplication) {
-    app.buttons[from].tap()
-    XCTAssertTrue(app.buttons[choice].waitForExistence(timeout: 10))
-    app.buttons[choice].tap()
-    XCTAssertTrue(app.buttons[to].waitForExistence(timeout: 10), to)
+    // A menu and its label can both answer to a row's name.
+    app.buttons[from].firstMatch.tap()
+    XCTAssertTrue(app.buttons[choice].firstMatch.waitForExistence(timeout: 10))
+    app.buttons[choice].firstMatch.tap()
+    XCTAssertTrue(app.buttons[to].firstMatch.waitForExistence(timeout: 10), to)
   }
 
   @MainActor
