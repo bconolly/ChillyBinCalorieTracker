@@ -1,0 +1,150 @@
+import TestSupport
+import Testing
+import Tracking
+
+private func person(_ gender: Gender = .female, now: Double = 82, age: Int = 40) throws -> Profile {
+  try Profile(
+    age: #require(Age(years: age)), height: #require(Height(centimetres: 170)), gender: gender,
+    weight: #require(Weight(kilograms: now)), activity: .mostlyOnFoot)
+}
+
+private func picking(_ kilograms: Int, _ draft: GoalDraft) -> GoalDraft {
+  var draft = draft
+  draft.pick.kilograms = kilograms
+  return draft
+}
+
+private func expectType(
+  _ text: String, into draft: inout GoalDraft, taken: Bool,
+  sourceLocation: SourceLocation = #_sourceLocation
+) {
+  let got = draft.type(text)
+  #expect(got == taken, sourceLocation: sourceLocation)
+}
+
+private func calories(_ draft: GoalDraft) -> Int? { draft.target?.calories }
+
+struct GoalDraftTests {
+  @Test func nothingIsChosenOrSuggestedUntilAWeightIsPicked() throws {
+    let draft = GoalDraft(profile: try person())
+    #expect(draft.pick.kilograms == nil)
+    #expect(draft.difference == nil)
+    #expect(draft.suggestion == nil)
+    #expect(draft.target == nil)
+    #expect(draft.plan == nil)
+    #expect(draft.refusal == nil)
+  }
+
+  @Test func showsTheDifferenceAndSuggestsATargetThatCanBeSaved() throws {
+    let profile = try person()
+    let draft = picking(74, GoalDraft(profile: profile))
+    #expect(draft.difference == "8 kg to lose")
+    #expect(draft.suggestion == TargetCalculator.suggestion(for: profile, to: .lose))
+    #expect(draft.target == draft.suggestion?.target)
+    #expect(draft.plan?.goal.kilograms == 74)
+    #expect(picking(90, draft).difference == "8 kg to gain")
+  }
+
+  @Test func suggestsNothingForAGoalThatIsRefused() throws {
+    for (kilograms, refusal) in [(82, GoalPlan.Refusal.sameAsWeightNow), (50, .belowBMIRange)] {
+      let draft = picking(kilograms, GoalDraft(profile: try person()))
+      #expect(draft.refusal == refusal)
+      #expect(draft.suggestion == nil)
+      #expect(draft.target == nil)
+      #expect(draft.plan == nil)
+    }
+  }
+
+  @Test func withNoGenderThePersonGivesTheTarget() throws {
+    var draft = picking(74, GoalDraft(profile: try person(.preferNotToSay)))
+    #expect(draft.suggestion == nil)
+    #expect(draft.target == nil)
+    #expect(draft.plan == nil)
+    expectType("1,800", into: &draft, taken: true)
+    #expect(draft.plan?.target.calories == 1800)
+  }
+
+  @Test func aTypedTargetIsCheckedAndOneTooLowCannotBeSaved() throws {
+    var draft = picking(74, GoalDraft(profile: try person()))
+    let suggested = draft.target
+    expectType("lots", into: &draft, taken: false)
+    expectType("20001", into: &draft, taken: false)
+    #expect(draft.target == suggested)
+    expectType("1199", into: &draft, taken: true)
+    #expect(draft.refusal == .targetTooLow)
+    #expect(draft.plan == nil)
+  }
+
+  @Test func stepsStayWithinTheLimits() throws {
+    var draft = picking(74, GoalDraft(profile: try person()))
+    let start = try #require(calories(draft))
+    draft.step(1)
+    #expect(calories(draft) == start + GoalDraft.step)
+    expectType("1220", into: &draft, taken: true)
+    draft.step(-1)
+    #expect(calories(draft) == 1200)
+    #expect(!draft.canLower)
+    expectType("20000", into: &draft, taken: true)
+    draft.step(1)
+    #expect(calories(draft) == 20_000)
+    #expect(!draft.canRaise)
+  }
+
+  /// A target chosen for losing is not carried over to gaining.
+  @Test func aChosenTargetStaysUntilTheDirectionChanges() throws {
+    var draft = picking(74, GoalDraft(profile: try person()))
+    expectType("1700", into: &draft, taken: true)
+    #expect(calories(picking(70, draft)) == 1700)
+    let gaining = picking(90, draft)
+    #expect(gaining.target == gaining.suggestion?.target)
+    #expect(calories(picking(74, picking(82, draft))) == 1700)
+  }
+
+  @Test func saysWhenTheSuggestionIsOnlyTheLowestTarget() throws {
+    let small = try person(now: 60, age: 120)
+    var draft = picking(55, GoalDraft(profile: small))
+    #expect(draft.isAtRaisedMinimum)
+    expectType("1500", into: &draft, taken: true)
+    #expect(!draft.isAtRaisedMinimum)
+    #expect(!picking(74, GoalDraft(profile: try person())).isAtRaisedMinimum)
+  }
+
+  @Test func startsFromTheGoalBeingWorkedOnAndKeepsItsTarget() throws {
+    let current = try GoalPlan(
+      profile: person(), goal: #require(Weight(kilograms: 74.5)),
+      target: #require(Energy(calories: 1500)))
+    let draft = GoalDraft(profile: try person(now: 78), current: current)
+    #expect(draft.pick.kilograms == 74)
+    #expect(draft.pick.tenth == 5)
+    #expect(calories(draft) == 1500)
+    #expect(draft.plan == current)
+    #expect(draft.difference == "3.5 kg to lose")
+    // Another goal weight in the same direction keeps the target until the person changes it.
+    #expect(calories(picking(70, draft)) == 1500)
+    #expect(picking(70, draft).plan?.start.kilograms == 78)
+    let gaining = picking(90, draft)
+    #expect(gaining.target == gaining.suggestion?.target)
+  }
+
+  @Test func aPlanOfferedIsAlwaysWithinTheRules() {
+    #expect(
+      checkProperty { random in
+        var draft = GoalDraft(profile: randomPickedProfile(&random))
+        for _ in 0..<12 {
+          switch Int.random(in: 0..<4, using: &random) {
+          case 0:
+            draft.pick.kilograms = .random(in: AboutYou.weights, using: &random)
+          case 1: draft.pick.tenth = draft.pick.tenths.randomElement(using: &random)!
+          case 2: draft.step(Bool.random(using: &random) ? 1 : -1)
+          default: _ = draft.type(String(Int.random(in: 0...25_000, using: &random)))
+          }
+          guard let plan = draft.plan else { continue }
+          guard plan.target >= Rules.lowestTarget, plan.target <= Rules.highestTarget,
+            plan.target == draft.target, plan.goal == draft.pick.weight,
+            !plan.isBelowBMIRange(at: draft.profile.height), draft.refusal == nil
+          else { return false }
+        }
+        return true
+      })
+  }
+}

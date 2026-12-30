@@ -1,0 +1,106 @@
+/// The goal screen while it is being filled in: a goal weight, and a target that is suggested
+/// until the person gives their own.
+public struct GoalDraft: Hashable, Sendable {
+  /// What minus and plus change the target by. Suggestions are rounded to it, so a step away
+  /// from one and back lands on it again.
+  public static let step = Int(Rules.targetStepCalories)
+
+  private struct Choice: Hashable {
+    let target: Energy
+    /// Nil when it was given before the direction was known.
+    let direction: GoalDirection?
+  }
+
+  public let profile: Profile
+  /// The goal being worked on, or nil when this is a first one.
+  public let current: GoalPlan?
+  public var pick: WeightPick
+  private var choice: Choice?
+
+  public init(profile: Profile, current: GoalPlan? = nil) {
+    self.profile = profile
+    self.current = current
+    pick = current.map { WeightPick($0.goal) } ?? WeightPick()
+  }
+
+  private var checked: Result<GoalDirection, GoalPlan.Refusal>? {
+    guard let goal = pick.weight else { return nil }
+    return Result { () throws(GoalPlan.Refusal) in
+      try GoalPlan.direction(from: profile, to: goal, over: current)
+    }
+  }
+
+  /// Nil until a goal weight that passes is picked.
+  private var direction: GoalDirection? {
+    try? checked?.get()
+  }
+
+  /// For example "8 kg to lose".
+  public var difference: String? {
+    guard let direction, let goal = pick.weight else { return nil }
+    return direction.toGo(from: profile.weight, to: goal)
+  }
+
+  /// Only for a goal weight that passes, so that nothing is suggested towards one that does not.
+  public var suggestion: TargetSuggestion? {
+    direction.flatMap { TargetCalculator.suggestion(for: profile, to: $0) }
+  }
+
+  /// The target shown, which is the one saved.
+  public var target: Energy? {
+    let now = direction
+    // A target meant for losing is not carried over to gaining, or the other way.
+    func holds(_ then: GoalDirection?) -> Bool { then == nil || now == nil || then == now }
+    if let choice, holds(choice.direction) { return choice.target }
+    if let current, holds(current.direction) { return current.target }
+    return suggestion?.target
+  }
+
+  /// The formula gave less than the lowest target, and the person has not asked for more.
+  public var isAtRaisedMinimum: Bool {
+    guard let suggestion, suggestion.raisedToMinimum, let target else { return false }
+    return target <= suggestion.target
+  }
+
+  public var canLower: Bool { target.map { $0 > Rules.lowestTarget } ?? false }
+  public var canRaise: Bool { target.map { $0 < Rules.highestTarget } ?? false }
+
+  /// One step up or down, held within the limits.
+  public mutating func step(_ steps: Int) {
+    guard let target else { return }
+    let asked = target.calories + steps * Self.step
+    let held = min(max(asked, Rules.lowestTarget.calories), Rules.highestTarget.calories)
+    choose(Energy(calories: held)!)
+  }
+
+  /// False when the text is not a number of Cal, which leaves the target as it was. A number
+  /// below the lowest target is taken and then refused, so that the screen can say why.
+  public mutating func type(_ text: String) -> Bool {
+    guard let typed = Energy(typedCalories: text) else { return false }
+    choose(typed)
+    return true
+  }
+
+  private mutating func choose(_ target: Energy) {
+    choice = Choice(target: target, direction: direction)
+  }
+
+  private var checkedPlan: Result<GoalPlan, GoalPlan.Refusal>? {
+    if case .failure(let refusal) = checked { return .failure(refusal) }
+    guard let goal = pick.weight, let target else { return nil }
+    return Result { () throws(GoalPlan.Refusal) in
+      try GoalPlan.planned(profile: profile, goal: goal, target: target, over: current)
+    }
+  }
+
+  /// What would be saved. Nil until it can be.
+  public var plan: GoalPlan? {
+    try? checkedPlan?.get()
+  }
+
+  /// Why it cannot be saved, once there is enough to say.
+  public var refusal: GoalPlan.Refusal? {
+    if case .failure(let refusal) = checkedPlan { return refusal }
+    return nil
+  }
+}
