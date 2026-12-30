@@ -30,6 +30,11 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T1.5-sec-2 | T1.5 | Pushes marked skip ci run no checks, so the last commit before a merge needs a full run, and the merge message must not hold that marker | inquisitor | open |
 | T1.5-sec-5 | T1.5 | docs/plan/security.md still says open, planned for the T1.4 storage and sync rows whose tests now exist | inquisitor | open |
 | T2.2-code-1 | T2.2 | docs/plan/research.md:53 omits that healthdirect says athletes, pregnant people, older people and some ethnic groups should not rely on BMI for underweight, so the refusal should say to ask a doctor, not that the weight is unhealthy | commissar | planned in T2.4 |
-| T2.2-code-2 | T2.2 | docs/plan/research.md:52 for small or older people the 1,200 floor can leave little or no deficit, so a lose suggestion of 1,200 may not cause weight loss | commissar | planned in T2.3 |
+| T2.2-code-2 | T2.2 | docs/plan/research.md:52 for small or older people the 1,200 floor can leave little or no deficit, so a lose suggestion of 1,200 may not cause weight loss | commissar | planned in T2.6 |
 | T2.2-code-3 | T2.2 | docs/plan/research.md:38 does not say the US guide dates from October 2000, and line 52 is firmer for women than the source | commissar | open |
 | T2.2-code-4 | T2.2 | docs/plan/research.md:26 repeats figures now in Health numbers and calls an expert group's algorithm Australian guidance | commissar | open |
+| T2.3-code-1 | T2.3 | Domain/Sources/Tracking/TargetCalculator.swift:80 a figure exactly halfway between two 50s can round down, because 1.4, 1.6 and 1.8 are not exact: hold the levels as whole tenths | commissar | planned in T2.4 |
+| T2.3-code-2 | T2.3 | Domain/Sources/Tracking/TargetCalculator.swift:97 no test either side of the edge where a target is raised to 1,200 | commissar | planned in T2.4 |
+| T2.3-sec-1 | T2.3 | A typed or stepped target never passes through the calculator, so saving must check Rules.lowestTarget again | inquisitor | planned in T2.4 |
+| T2.3-sec-2 | T2.3 | The goal screen must not suggest a losing target before the healthy weight check passes | inquisitor | planned in T2.6 |
+| T2.3-sec-3 | T2.3 | Loading a saved profile must go through the checked initialisers and handle a refusal, not force it | inquisitor | planned in T2.5 |

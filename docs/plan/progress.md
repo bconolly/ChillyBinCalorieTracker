@@ -9,3 +9,4 @@
 | T1.5 | done | 2 | base: 57a2f053142b1cce12d07e350facbd26fc126426, head: e5495386e6ccebaf49d86a5e113e15105b58d8f2, code: PASS, sec: PASS, 4 deferred, closed: code-1@2f, code-2@2f, code-3@1d, code-4@1d, code-5@2f, sec-1@2f, sec-2@1d, sec-3@2f, sec-4@2f, sec-5@2d |
 | slice S1 | accepted walking skeleton | 30/12/2026 | msg: "Approve slice 1" |
 | T2.2 | done | 1 | base: 45fc712f06e909aec68c5f627ea6493d6e2b22e0, head: 0c94a66f807076292b38ad2a9ea0e51a3dde006a, code: PASS, sec: PASS, 4 deferred, closed: code-1@1d, code-2@1d, code-3@1d, code-4@1d, owner answered on activity levels, 30/12/2026, msg: "Official Australian figures" |
+| T2.3 | done | 1 | base: bffdfe251ef19be270d4a288a8ff2f17a8dd6f8c, head: 1171ca8fa8372bb14a41f9e87edca4a6a983657f, code: PASS, sec: PASS, 5 deferred, closed: code-1@1d, code-2@1d, sec-1@1d, sec-2@1d, sec-3@1d |
