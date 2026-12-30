@@ -1,0 +1,203 @@
+import SwiftUI
+import Tracking
+
+/// "Your goal": a goal weight and a daily target. What it shows is worked out by `GoalDraft`.
+struct GoalSetupScreen: View {
+  private let model: GoalModel
+  /// Goes back to "About you", where there is no sheet to close instead.
+  private let back: (@MainActor () -> Void)?
+  private let onSaved: @MainActor () -> Void
+  @State private var draft: GoalDraft
+  @State private var isPicking = false
+  @State private var saving = Saving()
+  @State private var isTyping = false
+  @State private var typed = ""
+  @State private var isMistyped = false
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  init(
+    model: GoalModel, details: GoalDetails, back: (@MainActor () -> Void)? = nil,
+    onSaved: @escaping @MainActor () -> Void = {}
+  ) {
+    self.model = model
+    self.back = back
+    self.onSaved = onSaved
+    _draft = State(initialValue: GoalDraft(profile: details.saved.profile, current: details.plan))
+  }
+
+  /// The suggestion is what is shown, so it may be called one.
+  private var isSuggested: Bool {
+    draft.target != nil && draft.target == draft.suggestion?.target
+  }
+
+  var body: some View {
+    Form {
+      weightSection
+      targetSection
+    }
+    .scrollContentBackground(.hidden)
+    .footer("Save goal", isEnabled: draft.plan != nil && !saving.isRunning, action: save)
+    .disabled(saving.isRunning)
+    .alert("Daily target in Cal", isPresented: $isTyping) {
+      TextField("Cal", text: $typed).keyboardType(.numberPad)
+      Button("Cancel", role: .cancel) {}
+      Button("OK") { isMistyped = !draft.type(typed) }
+    }
+  }
+
+  private var weightSection: some View {
+    Section {
+      // Said before a first goal is saved.
+      if draft.current == nil {
+        Text("Pregnant, breastfeeding or have a health condition? See your doctor first.")
+          .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      }
+      WheelRow(label: "Goal weight", value: draft.pick.weight?.text ?? "Choose") {
+        isPicking.toggle()
+      }
+      if isPicking {
+        WeightWheels(pick: $draft.pick, restingAt: Int(draft.profile.weight.kilograms))
+      }
+    } header: {
+      VStack(alignment: .leading, spacing: 8) {
+        if let back {
+          Button("About you", systemImage: "chevron.left", action: back)
+            .font(.body)
+            .foregroundStyle(Theme.Pair.link.text.color)
+            .frame(minHeight: 44)
+        }
+        ScreenTitle(title: "Your goal")
+      }
+      .textCase(nil)
+    } footer: {
+      notes {
+        if let refusal = draft.refusal, refusal.isAboutWeight {
+          Text(refusal.words).foregroundStyle(Theme.Pair.body.text.color)
+        } else if let difference = draft.difference {
+          Text(difference)
+        }
+      }
+    }
+  }
+
+  private var targetSection: some View {
+    Section {
+      typeSize.rowLayout {
+        figure
+        HStack(spacing: 12) {
+          stepButton("Lower", "minus", -1, isEnabled: draft.canLower)
+          stepButton("Raise", "plus", 1, isEnabled: draft.canRaise)
+        }
+      }
+      // Without it a tap anywhere on the row would press every button in it.
+      .buttonStyle(.borderless)
+    } header: {
+      Text(isSuggested ? "Suggested daily target" : "Daily target")
+        .font(.subheadline)
+        .foregroundStyle(Theme.Pair.mute.text.color)
+        .textCase(nil)
+    } footer: {
+      notes {
+        targetNotes
+        if saving.failed {
+          Text("That didn't save. Your choices are still here, so try Save goal again.")
+            .foregroundStyle(Theme.Pair.body.text.color)
+        }
+      }
+    }
+  }
+
+  private var figure: some View {
+    let value = draft.target.map { "\($0.caloriesText) Cal" }
+    return Button {
+      typed = draft.target.map { "\($0.calories)" } ?? ""
+      isTyping = true
+    } label: {
+      Text(value ?? "Type your target")
+        .font(value == nil ? .body : .largeTitle.bold())
+        .foregroundStyle(Theme.Pair.linkOnCard.text.color)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(.rect)
+    }
+    .accessibilityLabel(DetailRow.spoken("Daily target", value ?? "not set"))
+    .accessibilityHint("Type a figure")
+  }
+
+  private func stepButton(_ verb: String, _ image: String, _ steps: Int, isEnabled: Bool)
+    -> some View
+  {
+    Button {
+      isMistyped = false
+      draft.step(steps)
+    } label: {
+      Image(systemName: image).frame(width: 44, height: 44).contentShape(.rect)
+    }
+    .accessibilityLabel("\(verb) target by \(GoalDraft.step) Cal")
+    .disabled(!isEnabled)
+  }
+
+  @ViewBuilder private var targetNotes: some View {
+    let lowest = Rules.lowestTarget.caloriesText
+    if isMistyped {
+      Text("Use a whole number from \(lowest) to \(Rules.highestTarget.caloriesText).")
+        .foregroundStyle(Theme.Pair.body.text.color)
+    }
+    if let refusal = draft.refusal, !refusal.isAboutWeight {
+      Text(refusal.words).foregroundStyle(Theme.Pair.body.text.color)
+    }
+    if draft.isAtRaisedMinimum {
+      Text(
+        draft.direction == .lose
+          ? "This is the app's lowest target. It may not lead to weight loss, so ask a doctor."
+          : "This is the app's lowest target. Ask a doctor what suits you."
+      )
+      .foregroundStyle(Theme.Pair.body.text.color)
+    }
+    if isSuggested {
+      Text("A suggestion from a published formula, not medical advice. Change it if you like.")
+    } else if let suggestion = draft.suggestion {
+      Text(
+        "The suggestion is \(suggestion.target.caloriesText) Cal, from a published formula. "
+          + "It is not medical advice.")
+    } else if draft.profile.gender == .preferNotToSay {
+      Text("No target is suggested without a gender. Type one of at least \(lowest) Cal.")
+    }
+  }
+
+  /// The text under a card, at the smallest size the app uses, as a footer's own is smaller.
+  private func notes(@ViewBuilder _ content: () -> some View) -> some View {
+    VStack(alignment: .leading, spacing: 8, content: content)
+      .font(.subheadline)
+      .foregroundStyle(Theme.Pair.mute.text.color)
+  }
+
+  private func save() {
+    guard let plan = draft.plan else { return }
+    saving.start {
+      try await model.save(plan)
+      onSaved()
+    }
+  }
+}
+
+extension GoalPlan.Refusal {
+  /// Whether it is the goal weight that has to change.
+  var isAboutWeight: Bool {
+    switch self {
+    case .sameAsWeightNow, .belowBMIRange: true
+    case .targetTooLow, .targetTooHigh: false
+    }
+  }
+
+  var words: String {
+    switch self {
+    case .sameAsWeightNow: "Choose a weight that differs from your weight now."
+    // BMI is a poor guide for some people, so this calls no weight or person unhealthy.
+    case .belowBMIRange:
+      "The app can't set this goal weight for your height. Please talk to a doctor."
+    case .targetTooLow:
+      "The lowest target the app can save is \(Rules.lowestTarget.caloriesText) Cal."
+    case .targetTooHigh: "Use \(Rules.highestTarget.caloriesText) Cal or less."
+    }
+  }
+}

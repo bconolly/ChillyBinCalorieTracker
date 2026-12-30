@@ -28,4 +28,9 @@ import Tracking
     try await log.save(profile)
     await refresh()
   }
+
+  func save(_ plan: GoalPlan) async throws(StoreError) {
+    try await log.save(plan)
+    await refresh()
+  }
 }

@@ -31,7 +31,7 @@ public struct GoalDraft: Hashable, Sendable {
   }
 
   /// Nil until a goal weight that passes is picked.
-  private var direction: GoalDirection? {
+  public var direction: GoalDirection? {
     try? checked?.get()
   }
 
