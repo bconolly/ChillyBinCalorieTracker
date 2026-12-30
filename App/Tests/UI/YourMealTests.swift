@@ -37,8 +37,8 @@ final class YourMealTests: XCTestCase {
     typeFood("Tea", "10", in: app)
     assertShown(["Jam, 50 calories", "Total, 220 calories"], in: app)
     let remove = app.buttons["Remove Tea"]
-    XCTAssertGreaterThanOrEqual(remove.frame.width, 44)
-    XCTAssertGreaterThanOrEqual(remove.frame.height, 44)
+    assertTouchSize(remove.frame.width)
+    assertTouchSize(remove.frame.height)
     remove.tap()
     XCTAssertTrue(remove.waitForNonExistence(timeout: 10))
     assertShown(["Total, 210 calories"], in: app)

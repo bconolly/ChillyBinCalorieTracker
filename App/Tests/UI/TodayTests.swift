@@ -48,7 +48,8 @@ final class TodayTests: XCTestCase {
   /// does not open that meal. A change to the open meal is then discarded.
   @MainActor
   private func assertLogAgainFromAnOpenMealAndDiscard(_ app: XCUIApplication) throws {
-    mealRows("Lunch, 820 calories", in: app).firstMatch.tap()
+    // Not the meal with a food named "Lunch", which choosing a type could tap in place of the menu.
+    mealRows("Breakfast, 420 calories", in: app).firstMatch.tap()
     XCTAssertTrue(app.buttons["searchFoods"].waitForExistence(timeout: 10))
     app.buttons["searchFoods"].tap()
     let recent = app.buttons.matching(identifier: "recent-meal").firstMatch
@@ -69,7 +70,7 @@ final class TodayTests: XCTestCase {
     XCTAssertTrue(question.waitForExistence(timeout: 10))
     question.buttons["Discard changes"].tap()
     XCTAssertTrue(app.buttons["Save changes"].waitForNonExistence(timeout: 10))
-    assertMeal("Lunch, 820 calories", in: app)
+    assertMeal("Breakfast, 420 calories", in: app)
   }
 
   /// A meal of two foods, changed food by food and then deleted, which leaves nothing logged.

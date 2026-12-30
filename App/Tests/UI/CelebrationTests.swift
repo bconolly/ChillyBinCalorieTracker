@@ -26,7 +26,7 @@ final class CelebrationTests: XCTestCase {
         "You reached your goal!", "Sprig has grown",
         "New: a flower, a red bag, a tree and a butterfly.",
       ], in: app)
-    XCTAssertGreaterThanOrEqual(app.buttons["Back to today"].frame.height, 44)
+    assertTouchSize(app.buttons["Back to today"].frame.height)
     try saveProof("s3-goal-reached")
     leaveCelebration(by: "Set a new goal", in: app)
     XCTAssertTrue(app.staticTexts["Your goal"].waitForExistence(timeout: 30))
