@@ -11,6 +11,19 @@ private struct RefusingStore: TrackerStore {
   func commit(_ changes: [TrackerChange]) throws(StoreError) { throw .cannotSave }
 }
 
+/// Its unit cannot be read until another is saved over it.
+private actor DamagedUnitStore: TrackerStore {
+  private var unit: Result<EnergyUnit, StoreError> = .failure(.unreadableData)
+
+  func read() -> TrackerData { TrackerData(unit: unit) }
+
+  func requiresUnlock() -> Bool { false }
+
+  func commit(_ changes: [TrackerChange]) {
+    for case .saveUnit(let new) in changes { unit = .success(new) }
+  }
+}
+
 private struct FixedUnlock: DeviceUnlock {
   var hasPasscode = true
   var passes = true
@@ -36,6 +49,25 @@ private struct FixedUnlock: DeviceUnlock {
     await model.readUnit()
     #expect(model.savedUnit == nil)
     #expect(model.unit == .calories)
+  }
+
+  @Test(arguments: EnergyUnit.allCases)
+  func choosingAUnitRepairsOneThatCannotBeRead(unit: EnergyUnit) async {
+    let model = GoalModel(log: log(on: DamagedUnitStore()))
+    await model.readUnit()
+    #expect(model.savedUnit == nil)
+    let form = SettingsForm()
+    await form.save(unit, to: model)?.value
+    #expect(model.savedUnit == unit)
+    #expect(form.unitProblem == nil)
+  }
+
+  /// A part-filled form on the tab would go with its details, if a read of them failed.
+  @Test func savingAUnitLeavesWhatTheTabShows() async throws {
+    let model = GoalModel(log: log(on: try SwiftDataStore(folder: newFolder())))
+    try await model.save(.kilojoules)
+    #expect(model.savedUnit == .kilojoules)
+    #expect(model.state == .loading)
   }
 
   @Test func isBusyFromTheTapUntilTheUnitIsSaved() async throws {

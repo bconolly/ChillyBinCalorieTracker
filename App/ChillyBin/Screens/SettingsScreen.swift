@@ -46,23 +46,39 @@ struct SettingsScreen: View {
 
   private var switches: some View {
     Page {
+      SettingsCard(heading: "Energy", problem: form.unitProblem) {
+        energyRows.disabled(form.isBusy)
+      }
       SettingsCard(
-        heading: "Energy", title: "Show energy in kJ",
+        heading: "Privacy", note: "Asks for Face ID or your passcode when you open the app.",
+        problem: form.lockProblem
+      ) {
+        SettingsSwitch(
+          title: "Require Face ID",
+          isOn: Binding(
+            get: { @MainActor in keeper.lock.isOn },
+            set: { @MainActor isOn in form.setRequired(isOn, with: keeper) })
+        )
+        .disabled(form.isBusy || keeper.isChecking)
+      }
+    }
+  }
+
+  /// The switch, or where which way it should be can't be read, a choice that saves over it.
+  @ViewBuilder private var energyRows: some View {
+    if model.savedUnit != nil {
+      SettingsSwitch(
+        title: "Show energy in kJ",
         isOn: Binding(
           get: { @MainActor in model.unit == .kilojoules },
-          set: { @MainActor isOn in form.save(isOn ? .kilojoules : .calories, to: model) }),
-        isWaiting: form.isBusy,
-        unread: model.savedUnit == nil
-          ? "Your energy unit couldn't be read. Close Settings and open it again." : nil,
-        problem: form.unitProblem)
-      SettingsCard(
-        heading: "Privacy", title: "Require Face ID",
-        isOn: Binding(
-          get: { @MainActor in keeper.lock.isOn },
-          set: { @MainActor isOn in form.setRequired(isOn, with: keeper) }),
-        isWaiting: form.isBusy || keeper.isChecking,
-        note: "Asks for Face ID or your passcode when you open the app.",
-        problem: form.lockProblem)
+          set: { @MainActor isOn in form.save(isOn ? .kilojoules : .calories, to: model) }))
+    } else {
+      Text("Your saved energy unit couldn't be read. Choose one to use.")
+        .foregroundStyle(Theme.Pair.problem.text.color)
+        .cardRow()
+      ForEach(EnergyUnit.allCases, id: \.self) { unit in
+        LinkRow(title: "\(unit.name) (\(unit.symbol))") { form.save(unit, to: model) }
+      }
     }
   }
 }

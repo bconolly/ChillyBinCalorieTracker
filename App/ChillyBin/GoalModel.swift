@@ -164,7 +164,8 @@ import Tracking
 
   func save(_ unit: EnergyUnit) async throws(StoreError) {
     try await log.save(unit)
-    await refresh()
+    // Nothing else the tab shows is saved in a unit.
+    await readUnit()
   }
 
   func save(_ plan: GoalPlan) async throws(StoreError) {
