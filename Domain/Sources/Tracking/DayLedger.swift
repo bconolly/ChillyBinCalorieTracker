@@ -69,4 +69,40 @@ public struct DayLedger: Hashable, Sendable {
     }
     return move.earns
   }
+
+  /// The ledger once `changes` are made to what `held` has. Every store moves its own by this, in
+  /// the same transaction as the changes.
+  public func after(_ changes: [TrackerChange], on held: TrackerData) -> DayLedger {
+    var ledger = self
+    var meals = held.meals
+    var goal = held.goal
+    for change in changes {
+      switch change {
+      case .addMeal(let meal): meals.append(meal)
+      case .changeMeal(let meal): meals = meals.map { $0.id == meal.id ? meal : $0 }
+      case .deleteMeal(let id): meals.removeAll { $0.id == id }
+      case .saveGoal(let move): goal = .success(move.open)
+      case .logDay(let date):
+        // Meals saved without a record of the date earn nothing in hindsight.
+        if ledger.days[date] == nil, meals.contains(where: { $0.day == date }) {
+          ledger.days[date] = .logged(target: nil)
+        }
+        ledger.record(.mealSaved, on: date)
+        ledger.noteTarget(of: goal, on: date)
+      case .noteTarget(let date): ledger.noteTarget(of: goal, on: date)
+      case .closeDays(let today):
+        for date in ledger.days.keys where date < today {
+          ledger.record(.over(total: meals.total(on: date), isMissingMeals: false), on: date)
+        }
+      case .saveProfile, .saveUnit, .saveRequiresUnlock: break
+      }
+    }
+    return ledger
+  }
+
+  /// A goal that cannot be read leaves the date with the target it had.
+  private mutating func noteTarget(of goal: Result<Goal, StoreError>, on date: LocalDay) {
+    guard case .success(let goal) = goal else { return }
+    record(.targetSet(goal.activePlan?.target), on: date)
+  }
 }

@@ -33,7 +33,11 @@ extension TrackerData {
 
   /// Today's date is taken on each read, so that the day moves on after midnight.
   public func today() async throws(StoreError) -> DaySummary {
-    let data = try await read()
+    let store = try opened()
+    // A day that is over is settled on the first read after it. One that cannot be is left for a
+    // later read, so that nothing stops what is saved being shown.
+    try? await store.commit([.closeDays(before: clock.today)])
+    let data = try await store.read()
     return data.summary(on: clock.today)
   }
 
@@ -82,7 +86,7 @@ extension TrackerData {
   public func save(_ plan: GoalPlan) async throws(StoreError) {
     let goal = try await read().goal.get()
     guard let change = goal.after(.save(plan)) else { return }
-    try await opened().commit([.saveGoal(change)])
+    try await opened().commit([.saveGoal(change), .noteTarget(clock.today)])
   }
 
   /// A weight that differs from the saved one is the weight today. The same weight keeps the day

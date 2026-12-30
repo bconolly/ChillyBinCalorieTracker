@@ -15,14 +15,19 @@ public struct TrackerData: Hashable, Sendable {
   /// The unit energy is shown in. `.calories` when none is saved.
   public let unit: Result<EnergyUnit, StoreError>
 
+  /// How far Sprig has grown. A failure means it cannot be told, never that there is none.
+  public let growth: Result<Growth, StoreError>
+
   public init(
     meals: [Meal] = [], profile: Result<SavedProfile?, StoreError> = .success(nil),
     goal: Result<Goal, StoreError> = .success(.notSet),
-    unit: Result<EnergyUnit, StoreError> = .success(.calories)
+    unit: Result<EnergyUnit, StoreError> = .success(.calories),
+    growth: Result<Growth, StoreError> = .success(Growth())
   ) {
     self.profile = profile
     self.goal = goal
     self.unit = unit
+    self.growth = growth
     // The id settles meals logged in the same instant, so that every store gives the same order.
     self.meals = meals.sorted {
       ($0.loggedAt, $0.id.uuidString) < ($1.loggedAt, $1.id.uuidString)
@@ -37,6 +42,7 @@ public struct DaySummary: Hashable, Sendable {
   public let meals: [Meal]
   public let total: Energy
   public let unit: EnergyUnit
+  public let growth: Result<Growth, StoreError>
   /// Nil when no goal is being worked on, which includes one that has been reached.
   public let dailyEnergy: Result<Energy?, StoreError>
 
@@ -85,7 +91,7 @@ extension TrackerData {
   public func summary(on day: LocalDay) -> DaySummary {
     DaySummary(
       day: day, meals: meals.filter { $0.day == day }, total: meals.total(on: day),
-      unit: shownUnit,
+      unit: shownUnit, growth: growth,
       dailyEnergy: goal.map { $0.activePlan?.target })
   }
 }
@@ -111,6 +117,13 @@ public enum TrackerChange: Hashable, Sendable {
   /// Sets the "Require Face ID" switch, taking the place of one that cannot be read. It is for
   /// after the phone has checked its owner.
   case saveRequiresUnlock(Bool)
+  /// A meal is about to be added to this date. It goes before the meal, so that a date that holds
+  /// one already is told apart from an empty one.
+  case logDay(LocalDay)
+  /// Keeps the target now in force with this date's record, if it has one.
+  case noteTarget(LocalDay)
+  /// Settles what every date before this one has earned.
+  case closeDays(before: LocalDay)
 }
 
 /// Why the store failed. It carries nothing else, so that showing or logging it gives nothing away.
@@ -131,29 +144,31 @@ public protocol TrackerStore: Sendable {
   func requiresUnlock() async throws(StoreError) -> Bool
 
   /// Saves every change or, when it throws, none of them.
+  /// Growth is moved by `DayLedger.after`. Where it cannot be read it is left as it is, and
+  /// everything else is still saved.
   func commit(_ changes: [TrackerChange]) async throws(StoreError)
 }
 
 extension TrackerStore {
   /// Saving a meal that is already saved is not a failure, so that a repeated tap adds nothing.
   public func save(_ meal: Meal) async throws(StoreError) {
-    try await commit(.addMeal(meal), done: .alreadySaved)
+    try await commit([.logDay(meal.day), .addMeal(meal)], done: .alreadySaved)
   }
 
   /// A meal that is gone stays gone, and that is not a failure.
   public func change(_ meal: Meal) async throws(StoreError) {
-    try await commit(.changeMeal(meal), done: .notFound)
+    try await commit([.changeMeal(meal)], done: .notFound)
   }
 
   /// Deleting what is already deleted is not a failure.
   public func delete(_ meal: Meal) async throws(StoreError) {
-    try await commit(.deleteMeal(meal.id), done: .notFound)
+    try await commit([.deleteMeal(meal.id)], done: .notFound)
   }
 
   /// `done` is the refusal that means there is nothing left to do.
-  private func commit(_ change: TrackerChange, done: StoreError) async throws(StoreError) {
+  private func commit(_ changes: [TrackerChange], done: StoreError) async throws(StoreError) {
     do {
-      try await commit([change])
+      try await commit(changes)
     } catch {
       guard error == done else { throw error }
     }

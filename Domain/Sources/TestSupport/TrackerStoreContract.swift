@@ -18,9 +18,11 @@ public func checkTrackerStoreContract(
   var goal = Goal.notSet
   var unit = EnergyUnit.calories
   var requiresUnlock = false
+  var ledger = DayLedger()
   func holding() -> TrackerData {
     TrackerData(
-      meals: saved, profile: .success(details), goal: .success(goal), unit: .success(unit))
+      meals: saved, profile: .success(details), goal: .success(goal), unit: .success(unit),
+      growth: .success(ledger.growth))
   }
   for index in 0...sets {
     // The first pass saves nothing, to see that an empty store reads as empty.
@@ -51,6 +53,7 @@ public func checkTrackerStoreContract(
       locks = Bool.random(using: &random)
       changes.append(.saveRequiresUnlock(locks))
     }
+    addDayChanges(&random, to: &changes, any: index > 0)
     // Some sets have one change that the store must refuse, somewhere among the others.
     var expected: StoreError?
     if Int.random(in: 0..<4, using: &random) == 0 {
@@ -62,6 +65,7 @@ public func checkTrackerStoreContract(
       throw ContractBroken(what: "set \(index) gave \(String(describing: refusal))")
     }
     if expected == nil {
+      ledger = ledger.after(changes, on: holding())
       saved = meals
       details = given ?? details
       goal = moved
@@ -74,6 +78,24 @@ public func checkTrackerStoreContract(
     }
   }
   return holding()
+}
+
+/// Puts in changes that move growth, mostly on the dates of the set's own meals.
+private func addDayChanges(
+  _ random: inout SeededGenerator, to changes: inout [TrackerChange], any: Bool
+) {
+  let dates = changes.compactMap { if case .addMeal(let meal) = $0 { meal.day } else { nil } }
+  for _ in 0..<(any ? Int.random(in: 0...4, using: &random) : 0) {
+    let own = dates.randomElement(using: &random)
+    let date = own ?? randomDay(&random)
+    let change: TrackerChange =
+      switch Int.random(in: 0..<5, using: &random) {
+      case 0: .closeDays(before: randomDay(&random))
+      case 1: .noteTarget(date)
+      default: .logDay(date)
+      }
+    changes.insert(change, at: Int.random(in: 0...changes.count, using: &random))
+  }
 }
 
 /// A new goal, a new target for the open one, or a weigh-in that may end it.

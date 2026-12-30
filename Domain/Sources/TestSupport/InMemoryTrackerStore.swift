@@ -8,12 +8,14 @@ public actor InMemoryTrackerStore: TrackerStore {
   private var goal = Goal.notSet
   private var unit = EnergyUnit.calories
   private var isLocking = false
+  private var ledger = DayLedger()
 
   public init() {}
 
   public func read() -> TrackerData {
     TrackerData(
-      meals: meals, profile: .success(profile), goal: .success(goal), unit: .success(unit))
+      meals: meals, profile: .success(profile), goal: .success(goal), unit: .success(unit),
+      growth: .success(ledger.growth))
   }
 
   public func requiresUnlock() -> Bool { isLocking }
@@ -41,8 +43,12 @@ public actor InMemoryTrackerStore: TrackerStore {
         shown = new
       case .saveRequiresUnlock(let new):
         locks = new
+      case .logDay, .noteTarget, .closeDays:
+        break
       }
     }
+    // Worked out from what was held before the set, which it walks through itself.
+    ledger = ledger.after(changes, on: read())
     meals = after
     profile = details
     goal = open

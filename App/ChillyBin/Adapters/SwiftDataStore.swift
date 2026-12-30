@@ -103,6 +103,8 @@ actor SwiftDataStore: TrackerStore {
           unit = new
         case .saveRequiresUnlock(let new):
           requiresUnlock = new
+        case .logDay, .noteTarget, .closeDays:
+          break
         }
       }
       // Reading first refuses to write over what cannot be read. The old row is deleted and the
