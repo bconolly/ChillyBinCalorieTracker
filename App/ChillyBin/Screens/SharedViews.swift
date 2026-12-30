@@ -214,7 +214,7 @@ extension View {
 struct CancellableSheet<Content: View>: View {
   /// False holds the sheet open, against a swipe too.
   var canCancel = true
-  var ask: CloseQuestion?
+  var ask: (@MainActor () -> Void)?
   @ViewBuilder let content: Content
 
   var body: some View {
@@ -224,20 +224,13 @@ struct CancellableSheet<Content: View>: View {
   }
 }
 
-/// What "Cancel" asks before a sheet closes, when closing would lose something.
-struct CloseQuestion {
-  /// False lets the sheet close as any other does.
-  let isNeeded: Bool
-  let ask: @MainActor () -> Void
-}
-
 /// A sheet with a button at the top that closes it. Turned off, a swipe does not close it either.
 struct BarSheet<Content: View>: View {
   let button: String
   let placement: ToolbarItemPlacement
   var isEnabled = true
-  /// While it is needed, the button asks and a swipe down does not close the sheet.
-  var ask: CloseQuestion?
+  /// Given when closing would lose something: the button calls it and a swipe down does nothing.
+  var ask: (@MainActor () -> Void)?
   @ViewBuilder let content: Content
   @Environment(\.dismiss) private var dismiss
 
@@ -248,14 +241,14 @@ struct BarSheet<Content: View>: View {
         .toolbar {
           ToolbarItem(placement: placement) {
             Button(button) {
-              if let ask, ask.isNeeded { ask.ask() } else { dismiss() }
+              if let ask { ask() } else { dismiss() }
             }
             .disabled(!isEnabled)
           }
         }
         .themed()
     }
-    .interactiveDismissDisabled(!isEnabled || ask?.isNeeded == true)
+    .interactiveDismissDisabled(!isEnabled || ask != nil)
   }
 }
 

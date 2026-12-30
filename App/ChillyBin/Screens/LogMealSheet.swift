@@ -51,10 +51,8 @@ struct LogMealSheet: View {
   }
 
   private var yourMeal: some View {
-    CancellableSheet(
-      canCancel: !saving.isRunning,
-      ask: CloseQuestion(isNeeded: builder.losesOnCancel) { isAsking = true }
-    ) {
+    let ask: (@MainActor () -> Void)? = builder.losesOnCancel ? { isAsking = true } : nil
+    return CancellableSheet(canCancel: !saving.isRunning, ask: ask) {
       YourMealScreen(taker: taker(isFirst: false), saving: saving, adding: $adding) {
         screen($0, isFirst: false)
       }
