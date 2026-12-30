@@ -188,6 +188,47 @@ struct LinkRow: View {
   }
 }
 
+/// Minus and plus in one grey control, as in the mockups. `Stepper` is too short to tap.
+struct StepControl: View {
+  let lowerLabel: String
+  let raiseLabel: String
+  let canLower: Bool
+  let canRaise: Bool
+  /// Given -1 or 1.
+  let step: @MainActor (Int) -> Void
+
+  var body: some View {
+    HStack(spacing: 0) {
+      button(lowerLabel, "minus", -1, isEnabled: canLower)
+      button(raiseLabel, "plus", 1, isEnabled: canRaise)
+    }
+    // Without it a tap anywhere on the row would press both.
+    .buttonStyle(.plain)
+    .foregroundStyle(Theme.Pair.body.text.color)
+    .background {
+      RoundedRectangle(cornerRadius: 8).fill(Theme.surface.color).padding(.vertical, 5)
+    }
+    .overlay {
+      Rectangle().fill(Theme.Pair.mute.text.color).frame(width: 1).padding(.vertical, 13)
+    }
+  }
+
+  private func button(_ label: String, _ image: String, _ steps: Int, isEnabled: Bool)
+    -> some View
+  {
+    Button {
+      step(steps)
+    } label: {
+      Image(systemName: image)
+        .frame(width: 47, height: 44)
+        .contentShape(.rect)
+        .opacity(isEnabled ? 1 : 0.35)
+    }
+    .accessibilityLabel(label)
+    .disabled(!isEnabled)
+  }
+}
+
 /// A name and its value on a card. It is read as one, so the value is never cut from its name.
 struct DetailRow: View {
   let label: String

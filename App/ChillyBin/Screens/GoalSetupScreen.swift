@@ -138,20 +138,14 @@ struct GoalSetupScreen: View {
     }
   }
 
-  /// Minus and plus in one grey control, as in the mockup. `Stepper` is too short to tap.
   private var stepControl: some View {
-    HStack(spacing: 0) {
-      stepButton("Lower", "minus", -1, isEnabled: draft.canLower)
-      stepButton("Raise", "plus", 1, isEnabled: draft.canRaise)
-    }
-    // Without it a tap anywhere on the row would press both.
-    .buttonStyle(.plain)
-    .foregroundStyle(Theme.Pair.body.text.color)
-    .background {
-      RoundedRectangle(cornerRadius: 8).fill(Theme.surface.color).padding(.vertical, 5)
-    }
-    .overlay {
-      Rectangle().fill(Theme.Pair.mute.text.color).frame(width: 1).padding(.vertical, 13)
+    let size = "daily energy by \(Rules.targetStep(in: unit)) \(unit.name.lowercased())"
+    return StepControl(
+      lowerLabel: "Lower \(size)", raiseLabel: "Raise \(size)",
+      canLower: draft.canLower, canRaise: draft.canRaise
+    ) { steps in
+      isMistyped = false
+      draft.step(steps, in: unit)
     }
   }
 
@@ -179,24 +173,6 @@ struct GoalSetupScreen: View {
       DetailRow.spoken("Daily energy", draft.target?.spoken(in: unit) ?? "not set")
     )
     .accessibilityHint("Type a figure")
-  }
-
-  private func stepButton(_ verb: String, _ image: String, _ steps: Int, isEnabled: Bool)
-    -> some View
-  {
-    Button {
-      isMistyped = false
-      draft.step(steps, in: unit)
-    } label: {
-      Image(systemName: image)
-        .frame(width: 47, height: 44)
-        .contentShape(.rect)
-        .opacity(isEnabled ? 1 : 0.35)
-    }
-    .accessibilityLabel(
-      "\(verb) daily energy by \(Rules.targetStep(in: unit)) \(unit.name.lowercased())"
-    )
-    .disabled(!isEnabled)
   }
 
   @ViewBuilder private var targetNotes: some View {
