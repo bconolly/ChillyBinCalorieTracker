@@ -50,11 +50,10 @@ struct GoalPlanTests {
   @Test func alwaysRefusesEqualWeightsMinorsAndLowTargets() {
     #expect(
       checkProperty { random in
-        let now = Int.random(in: 250...3500, using: &random)
         let low = Int.random(in: 0..<1200, using: &random)
         let minor = Int.random(in: Int.min..<18, using: &random)
-        let profile = randomProfile(&random, tenths: now)
-        let goal = Weight(kilograms: Double(Int.random(in: 250...3500, using: &random)) / 10)!
+        let profile = randomPickedProfile(&random)
+        let goal = randomPickedWeight(&random)
         return Age(years: minor) == nil
           && refusal(profile, profile.weight, Rules.lowestTarget) == .sameAsWeightNow
           && refusal(profile, goal, Energy(calories: low)!) != nil
@@ -64,8 +63,8 @@ struct GoalPlanTests {
   @Test func neverAcceptsAGoalBelowTheLowestBMI() {
     #expect(
       checkProperty { random in
-        let profile = randomProfile(&random, tenths: .random(in: 250...3500, using: &random))
-        let goal = Weight(kilograms: Double(Int.random(in: 250...3500, using: &random)) / 10)!
+        let profile = randomPickedProfile(&random)
+        let goal = randomPickedWeight(&random)
         let metres = profile.height.centimetres / 100
         let isBelow = goal.kilograms / (metres * metres) < 18.5
         let got = refusal(profile, goal, Rules.lowestTarget)
@@ -77,7 +76,7 @@ struct GoalPlanTests {
   @Test func everySuggestionCanBeSaved() {
     #expect(
       checkProperty { random in
-        var profile = randomProfile(&random, tenths: .random(in: 250...3500, using: &random))
+        var profile = randomPickedProfile(&random)
         profile.gender = Bool.random(using: &random) ? .male : .female
         return [GoalDirection.lose, .gain].allSatisfy { direction in
           let target = TargetCalculator.suggestion(for: profile, to: direction)!.target
@@ -197,15 +196,6 @@ private func plan(
     gender: gender, weight: weight(now), activity: .mostlySitting)
   return try GoalPlan(
     profile: profile, goal: weight(goal), target: #require(Energy(calories: calories)))
-}
-
-private func randomProfile(_ random: inout SeededGenerator, tenths: Int) -> Profile {
-  Profile(
-    age: Age(years: .random(in: Rules.ages, using: &random))!,
-    height: Height(centimetres: Double(Int.random(in: 90...250, using: &random)))!,
-    gender: Gender.allCases.randomElement(using: &random)!,
-    weight: Weight(kilograms: Double(tenths) / 10)!,
-    activity: ActivityLevel.allCases.randomElement(using: &random)!)
 }
 
 private func refusal(_ profile: Profile, _ goal: Weight, _ target: Energy) -> GoalPlan.Refusal? {

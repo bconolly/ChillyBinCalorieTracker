@@ -8,6 +8,11 @@ public enum Rules {
   /// In kilograms.
   public static let weights = 25.0...350.0
 
+  /// Where the height and weight wheels rest before anything is chosen, so that a usual figure
+  /// is a short spin away. They are not chosen for the person and are never saved unless picked.
+  public static let heightWheelStart = 170
+  public static let weightWheelStart = 70
+
   /// No target is suggested or saved below this, however it was reached.
   public static let lowestTarget = Energy(calories: 1200)!
   /// Only to catch a slipped finger, so it is the same outer limit as for a meal. It is above

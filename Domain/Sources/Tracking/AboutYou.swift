@@ -1,0 +1,53 @@
+/// "About you" while it is being picked. Nothing but the age is chosen for the person.
+public struct AboutYou: Hashable, Sendable {
+  public static let ages = Rules.ages
+  /// Whole centimetres.
+  public static let heights = whole(Rules.heights)
+  /// Whole kilograms. Tenths are picked beside them.
+  public static let weights = whole(Rules.weights)
+
+  public var age = Rules.ages.lowerBound
+  public var centimetres: Int?
+  public var gender: Gender?
+  public var kilograms: Int? {
+    didSet { if !tenths.contains(tenth) { tenth = 0 } }
+  }
+  public var tenth = 0
+  public var activity: ActivityLevel?
+
+  public init() {}
+
+  /// The tenths that can be added to the whole kilograms, none above the heaviest weight.
+  public var tenths: ClosedRange<Int> {
+    kilograms == Self.weights.upperBound ? 0...0 : 0...9
+  }
+
+  public var weight: Weight? {
+    kilograms.flatMap { Weight(kilograms: Double($0 * 10 + tenth) / 10) }
+  }
+
+  /// Nil until everything is chosen.
+  public var profile: Profile? {
+    guard let age = Age(years: age), let gender, let weight, let activity,
+      let height = centimetres.flatMap({ Height(centimetres: Double($0)) })
+    else { return nil }
+    return Profile(age: age, height: height, gender: gender, weight: weight, activity: activity)
+  }
+
+  private static func whole(_ range: ClosedRange<Double>) -> ClosedRange<Int> {
+    Int(range.lowerBound)...Int(range.upperBound)
+  }
+}
+
+extension Height {
+  /// To the whole centimetre, as it is picked.
+  public var text: String { "\(Int(centimetres.rounded())) cm" }
+}
+
+extension Weight {
+  /// To 0.1 kg, with no tenth shown when it is none.
+  public var text: String {
+    let (whole, tenth) = tenths.quotientAndRemainder(dividingBy: 10)
+    return tenth == 0 ? "\(whole) kg" : "\(whole).\(tenth) kg"
+  }
+}

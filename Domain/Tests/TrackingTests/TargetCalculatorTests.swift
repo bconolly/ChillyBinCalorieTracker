@@ -3,6 +3,9 @@ import Testing
 
 @testable import Tracking
 
+/// Those who can be given a suggestion.
+private let suggested: [Gender] = [.male, .female]
+
 struct TargetCalculatorTests {
   /// Each worked by hand: 10 x kg + 6.25 x cm - 5 x age, then +5 or -161, times the activity
   /// level, minus 500 or plus 300, to the nearest 50.
@@ -62,7 +65,7 @@ struct TargetCalculatorTests {
   @Test func neverBelowTheMinimum() {
     #expect(
       checkProperty { random in
-        let profile = randomProfile(&random)
+        let profile = randomProfile(&random, genders: suggested)
         return [GoalDirection.lose, .gain].allSatisfy { direction in
           guard let suggestion = TargetCalculator.suggestion(for: profile, to: direction) else {
             return false
@@ -77,7 +80,7 @@ struct TargetCalculatorTests {
   @Test func moreActivityNeverLowersIt() {
     #expect(
       checkProperty { random in
-        var profile = randomProfile(&random)
+        var profile = randomProfile(&random, genders: suggested)
         let direction = Bool.random(using: &random) ? GoalDirection.lose : .gain
         let targets = ActivityLevel.allCases.compactMap { activity in
           profile.activity = activity
@@ -90,7 +93,7 @@ struct TargetCalculatorTests {
   @Test func losingIsNeverAboveGaining() {
     #expect(
       checkProperty { random in
-        let profile = randomProfile(&random)
+        let profile = randomProfile(&random, genders: suggested)
         guard let lose = TargetCalculator.suggestion(for: profile, to: .lose),
           let gain = TargetCalculator.suggestion(for: profile, to: .gain)
         else { return false }
@@ -141,14 +144,4 @@ private func profile(
   try Profile(
     age: #require(Age(years: age)), height: #require(Height(centimetres: centimetres)),
     gender: gender, weight: #require(Weight(kilograms: kilograms)), activity: activity)
-}
-
-/// Anyone who can be given a suggestion, over the whole of every range.
-private func randomProfile(_ random: inout SeededGenerator) -> Profile {
-  Profile(
-    age: Age(years: .random(in: Rules.ages, using: &random))!,
-    height: Height(centimetres: .random(in: Rules.heights, using: &random))!,
-    gender: Bool.random(using: &random) ? .female : .male,
-    weight: Weight(kilograms: .random(in: Rules.weights, using: &random))!,
-    activity: ActivityLevel.allCases.randomElement(using: &random)!)
 }

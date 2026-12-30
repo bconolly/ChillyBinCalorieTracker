@@ -27,12 +27,13 @@ public struct Weight: Hashable, Sendable {
   }
 }
 
-public enum Gender: CaseIterable, Sendable {
+/// Saved by these names, so they stay as they are.
+public enum Gender: String, CaseIterable, Sendable {
   case male, female, preferNotToSay
 }
 
-/// Named for NHMRC's descriptions, from the least active to the most.
-public enum ActivityLevel: CaseIterable, Sendable {
+/// Named for NHMRC's descriptions, from the least active to the most. Saved by these names.
+public enum ActivityLevel: String, CaseIterable, Sendable {
   case mostlySitting, someWalkingAndStanding, mostlyOnFoot, heavyWorkOrVeryActive
 }
 
