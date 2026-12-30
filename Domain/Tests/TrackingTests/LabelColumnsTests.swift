@@ -67,4 +67,30 @@ struct LabelColumnsTests {
       ]))
     #expect(reading.offered == nil)
   }
+
+  @Test(arguments: [
+    "Energy kJ 850 Cal 203", "Energy kJ 850 kJ 1400", "Energy (kJ/kcal) 850 203",
+    "Energy (kJ) 1 050", "Energy (kJ) 6.0 g",
+  ])
+  func withholdsWhereTheUnitsAreUnclear(row: String) {
+    #expect(LabelReading(lines(["Per serve", row])).offered == nil)
+  }
+
+  @Test(arguments: [("Energy (kJ)", "850"), ("Energy kJ", "850"), ("Energy (Cal)", "203")])
+  func takesTheUnitFromTheName(name: String, figure: String) {
+    let reading = LabelReading(table([[nil, "Per serve"], [name, figure]]))
+    #expect(reading.offered?.energy.kilojoules == 850 || figure == "203")
+    #expect(reading.offered != nil)
+  }
+
+  @Test func takesTheUnitFromTheNameForEachColumn() {
+    let reading = LabelReading(
+      table([
+        ["Serving size 60 g"], [nil, "Per serve", nil, "Per 100 g"],
+        ["Energy (kJ)", "1050", "12%", "1750"],
+      ]))
+    #expect(reading.perServing == kilojoules(1050))
+    #expect(reading.per100 == kilojoules(1750))
+    #expect(reading.offered?.needsChecking == false)
+  }
 }

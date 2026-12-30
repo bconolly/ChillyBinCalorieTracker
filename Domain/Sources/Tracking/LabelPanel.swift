@@ -32,12 +32,13 @@ struct LabelPanel {
 
   private var headings: [Heading] = []
   private var figures: [EnergyUnit: [Figure]] = [:]
+  private var hasUnclearUnits = false
 
   init(_ rows: [[LabelToken]]) {
     var isAmongEnergy = false
     for row in rows {
       isAmongEnergy = Self.startsEnergy(row) || (isAmongEnergy && Self.isOnlyFigures(row))
-      if isAmongEnergy { takeFigures(from: row) }
+      if isAmongEnergy { takeFigures(from: row, isNamed: Self.startsEnergy(row)) }
     }
     headings = Self.headings(above: rows.prefix { !Self.startsEnergy($0) })
   }
@@ -49,12 +50,12 @@ struct LabelPanel {
   /// A unit whose figures cannot each be put under a heading of their own is not used, and
   /// nothing else on the label is then taken on trust.
   var isDoubtful: Bool {
-    figures.values.contains { columns(of: $0) == nil }
+    hasUnclearUnits || figures.values.contains { columns(of: $0) == nil }
   }
 
   func column(_ basis: LabelReading.Basis) -> LabelColumn {
     func figure(_ unit: EnergyUnit) -> Energy? {
-      figures[unit].flatMap { columns(of: $0) }?[basis]
+      hasUnclearUnits ? nil : figures[unit].flatMap { columns(of: $0) }?[basis]
     }
     return LabelColumn(kilojoules: figure(.kilojoules), calories: figure(.calories))
   }
@@ -136,23 +137,50 @@ struct LabelPanel {
     return found
   }
 
-  private mutating func takeFigures(from row: [LabelToken]) {
-    for (index, token) in row.enumerated().dropLast() where token.isNumber {
-      guard let unit = Self.energyUnit(row[index + 1]) else { continue }
-      let previous = index > 0 ? row[index - 1] : nil
-      var energy: Energy?
-      if let tenths = token.tenths, !Self.isPartOfANumber(previous, before: tenths) {
-        energy = Energy(figure: (tenths + 5) / 10, in: unit).flatMap { $0.fitsAMeal ? $0 : nil }
-      }
-      // A cell of figures alone shows where its column is better than a place in its text.
-      let isCell = row.allSatisfy {
-        $0.piece != token.piece || $0.word == nil || Self.energyUnit($0) != nil
-      }
-      let span =
-        isCell
-        ? token.pieceSpan : LabelSpan(from: token.span.from, to: row[index + 1].span.to)
-      figures[unit, default: []].append(Figure(energy: energy, span: span, piece: token.piece))
+  private mutating func takeFigures(from row: [LabelToken], isNamed: Bool) {
+    func unit(after index: Int) -> EnergyUnit? {
+      index + 1 < row.count ? Self.energyUnit(row[index + 1]) : nil
     }
+    let numbers = row.indices.filter { row[$0].isNumber }
+    // A percentage or a weight is followed by what it is, unlike a figure with no unit.
+    func isBare(_ index: Int) -> Bool {
+      index + 1 == row.count || (row[index + 1].word == nil && row[index + 1].kind != .mark("%"))
+    }
+    let marked = numbers.filter { unit(after: $0) != nil }
+    if marked.isEmpty {
+      // As in "Energy (kJ) 1050 1750".
+      let named = Set(row.prefix { !$0.isNumber }.compactMap(Self.energyUnit))
+      guard isNamed, named.count == 1, let only = named.first else { return }
+      for index in numbers where isBare(index) {
+        take(at: index, of: row, in: only, to: index)
+      }
+      return
+    }
+    // In "kJ 850 Cal 203" each unit goes with the figure after it, not the one before.
+    if numbers.contains(where: { $0 > 0 && isBare($0) && Self.energyUnit(row[$0 - 1]) != nil }) {
+      hasUnclearUnits = true
+    }
+    for index in marked {
+      if let unit = unit(after: index) {
+        take(at: index, of: row, in: unit, to: index + 1)
+      }
+    }
+  }
+
+  private mutating func take(at index: Int, of row: [LabelToken], in unit: EnergyUnit, to end: Int)
+  {
+    let token = row[index]
+    let previous = index > 0 ? row[index - 1] : nil
+    var energy: Energy?
+    if let tenths = token.tenths, !Self.isPartOfANumber(previous, before: tenths) {
+      energy = Energy(figure: (tenths + 5) / 10, in: unit).flatMap { $0.fitsAMeal ? $0 : nil }
+    }
+    // A cell of figures alone shows where its column is better than a place in its text.
+    let isCell = row.allSatisfy {
+      $0.piece != token.piece || $0.word == nil || Self.energyUnit($0) != nil
+    }
+    let span = isCell ? token.pieceSpan : LabelSpan(from: token.span.from, to: row[end].span.to)
+    figures[unit, default: []].append(Figure(energy: energy, span: span, piece: token.piece))
   }
 
   /// A sign, or digits that may be the thousands of this figure, as in "1 050".
