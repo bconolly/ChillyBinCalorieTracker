@@ -20,7 +20,20 @@ private func path(_ url: URL) -> String {
   url.path(percentEncoded: false)
 }
 
-/// Something SwiftData has no way to do: a save that fails part way through.
+/// Keeps what protection was asked for, by file name.
+private final class RecordingFiles: FileManager, @unchecked Sendable {
+  private(set) var asked: [String: FileProtectionType] = [:]
+
+  override func setAttributes(
+    _ attributes: [FileAttributeKey: Any], ofItemAtPath path: String
+  ) throws {
+    asked[URL(filePath: path).lastPathComponent] = attributes[.protectionKey] as? FileProtectionType
+    try super.setAttributes(attributes, ofItemAtPath: path)
+  }
+}
+
+/// Something SwiftData has no way to do: a save that fails part way through. It is an arithmetic
+/// error, as Core Data stops the app on a broken constraint, which this store has none of.
 private func refuseToInsert(named name: String, in folder: URL) throws {
   var database: OpaquePointer?
   defer { sqlite3_close(database) }
@@ -28,7 +41,7 @@ private func refuseToInsert(named name: String, in folder: URL) throws {
   try #require(sqlite3_open(path(file), &database) == SQLITE_OK)
   let trigger = """
     CREATE TRIGGER refuse BEFORE INSERT ON ZSTOREDMEAL WHEN NEW.ZNAME = '\(name)'
-    BEGIN SELECT RAISE(ABORT, 'refused'); END
+    BEGIN SELECT abs(-9223372036854775808); END
     """
   try #require(sqlite3_exec(database, trigger, nil, nil, nil) == SQLITE_OK)
 }
@@ -71,24 +84,28 @@ private func refuseToInsert(named name: String, in folder: URL) throws {
     #expect(used.cloudKitContainerIdentifier == nil)
   }
 
-  @Test func isBackedUpAndUnreadableWhileThePhoneIsLocked() async throws {
+  @Test func livesInApplicationSupportAndIsBackedUp() async throws {
     #expect(SwiftDataStore.folder.deletingLastPathComponent() == .applicationSupportDirectory)
     let store = try SwiftDataStore()
     try await store.commit([.addMeal(meal("Toast"))])
     let names = try FileManager.default.contentsOfDirectory(atPath: path(SwiftDataStore.folder))
     let file = SwiftDataStore.fileName
     #expect(Set(names).isSuperset(of: [file, "\(file)-wal", "\(file)-shm"]))
-    let items =
-      [SwiftDataStore.folder] + names.map { SwiftDataStore.folder.appending(path: $0) }
-    for item in items + [.applicationSupportDirectory] {
+    let inside = names.map { SwiftDataStore.folder.appending(path: $0) }
+    for item in [.applicationSupportDirectory, SwiftDataStore.folder] + inside {
       let values = try item.resourceValues(forKeys: [.isExcludedFromBackupKey])
       #expect(values.isExcludedFromBackup == false, "\(item.lastPathComponent)")
     }
-    for item in items {
-      let attributes = try FileManager.default.attributesOfItem(atPath: path(item))
-      #expect(
-        attributes[.protectionKey] as? FileProtectionType == .complete,
-        "\(item.lastPathComponent): \(String(describing: attributes[.protectionKey]))")
+  }
+
+  // Only what is asked for can be seen here. Whether a locked phone enforces it needs a real one.
+  @Test func asksForEveryFileToBeUnreadableWhileThePhoneIsLocked() throws {
+    let folder = newFolder()
+    let files = RecordingFiles()
+    _ = try SwiftDataStore(folder: folder, files: files)
+    let file = SwiftDataStore.fileName
+    for name in [folder.lastPathComponent, file, "\(file)-wal", "\(file)-shm"] {
+      #expect(files.asked[name] == .complete, "\(name)")
     }
   }
 

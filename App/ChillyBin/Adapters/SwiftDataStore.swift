@@ -11,16 +11,17 @@ actor SwiftDataStore: TrackerStore {
   nonisolated let container: ModelContainer
 
   /// Never deletes or replaces what it cannot open.
-  init(folder: URL = SwiftDataStore.folder) throws(StoreError) {
+  /// `files` is for tests to see what is asked of it, as the simulator keeps no file protection.
+  init(folder: URL = SwiftDataStore.folder, files: FileManager = .default) throws(StoreError) {
     do {
-      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try files.createDirectory(at: folder, withIntermediateDirectories: true)
       let schema = Schema(versionedSchema: SchemaV1.self)
       // Left to itself, SwiftData syncs through iCloud once the app is allowed to use it.
       let configuration = ModelConfiguration(
         schema: schema, url: folder.appending(path: Self.fileName), cloudKitDatabase: .none)
       container = try ModelContainer(
         for: schema, migrationPlan: Plan.self, configurations: [configuration])
-      try Self.lockAway(folder)
+      try Self.lockAway(folder, using: files)
     } catch {
       throw .cannotOpen
     }
@@ -62,8 +63,7 @@ actor SwiftDataStore: TrackerStore {
 
   /// Makes the files unreadable while the phone is locked. SwiftData has no setting for it, and
   /// the files it makes are readable from the first unlock on.
-  private static func lockAway(_ folder: URL) throws {
-    let files = FileManager.default
+  private static func lockAway(_ folder: URL, using files: FileManager) throws {
     let inside = try files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
     for item in [folder] + inside {
       try files.setAttributes(
