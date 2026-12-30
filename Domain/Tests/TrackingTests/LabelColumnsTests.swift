@@ -1,5 +1,6 @@
 import Testing
-import Tracking
+
+@testable import Tracking
 
 private let cells: [String?] = ["Energy", "1050 kJ (251 Cal)", "1750 kJ (418 Cal)"]
 
@@ -119,5 +120,47 @@ struct LabelColumnsTests {
     #expect(reading.perServing == kilojoules(1050))
     #expect(reading.per100 == kilojoules(1750))
     #expect(reading.offered?.needsChecking == false)
+  }
+
+  @Test func readsAUKPanel() {
+    let reading = LabelReading(
+      table([
+        ["NUTRITION"], ["Typical values", "per 100g", "per serving (30g)"],
+        ["Energy", "1550kJ", "465kJ"], [nil, "370kcal", "111kcal"], ["Fat", "6.0g", "1.8g"],
+      ]))
+    #expect(reading.per100 == kilojoules(1550))
+    #expect(reading.perServing == kilojoules(465))
+    #expect(reading.offered?.energy == kilojoules(465))
+    // With no serving size printed as such, the columns cannot vouch for each other.
+    #expect(reading.offered?.needsChecking == true)
+  }
+
+  @Test func readsAHeadingRowThatArrivesWholeWithTypicalValues() {
+    let reading = LabelReading(
+      lines(["Typical values per 100g per serving", "Energy 1550 kJ 465 kJ"]))
+    #expect(reading.per100 == kilojoules(1550))
+    #expect(reading.perServing == kilojoules(465))
+  }
+
+  @Test(arguments: ["5 g protein per serve", "Typical protein per serve"])
+  func aPieceWithOtherWordsIsNoHeadingWhateverIsBesideIt(note: String) {
+    let reading = LabelReading(table([[nil, note], ["Energy", "1050 kJ (251 Cal)"]]))
+    #expect(reading.offered == nil)
+  }
+
+  @Test(arguments: ["Energy kJ: 1050 Cal: 251", "Energy kJ - 1050 Cal - 251"])
+  func aMarkDoesNotHideTheUnitBeforeAFigure(row: String) {
+    #expect(LabelReading(lines(["Per serve", row])).offered == nil)
+  }
+
+  @Test func aRowLongerThanAnyPanelsIsNotRead() {
+    func reading(marks: Int) -> LabelReading {
+      // Dot leaders in a cell of their own, to keep each piece within its limit.
+      let leaders = String(repeating: ".", count: marks)
+      // "Energy", "1050" and "kJ" make three more tokens.
+      return LabelReading(table([[nil, "Per serve"], ["Energy \(leaders)", "1050 kJ"]]))
+    }
+    #expect(reading(marks: Rules.mostRowTokens - 3).perServing == kilojoules(1050))
+    #expect(reading(marks: Rules.mostRowTokens - 2).offered == nil)
   }
 }

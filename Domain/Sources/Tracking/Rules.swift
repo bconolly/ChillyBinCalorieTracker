@@ -40,6 +40,9 @@ public enum Rules {
   /// well inside both.
   static let mostLabelPieces = 400
   static let longestLabelPiece = 200
+  /// Words, numbers and marks in one row of a label. Some of the reading takes longer than a row
+  /// is long, many times over, and no panel's rows come near this.
+  static let mostRowTokens = 150
 
   /// How many of one serve can be saved at once.
   public static let serveCounts = 1...99

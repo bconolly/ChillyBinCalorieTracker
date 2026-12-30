@@ -95,14 +95,17 @@ struct LabelPanel {
     return isUnclear ? [] : found
   }
 
-  /// What a heading row is made of. A sentence such as "5 g protein per serve" has other words.
+  /// What a heading is made of. A sentence such as "5 g protein per serve" has other words.
   private static let headingWords: Set = [
     "per", "serve", "serving", "servings", "size", "g", "ml", "avg", "average", "quantity",
-    "qty", "di", "daily", "intake", "nutrient", "nutrients",
+    "qty", "di", "daily", "intake", "nutrient", "nutrients", "typical", "values",
   ]
 
-  private static func headings(in row: [LabelToken]) -> [Heading] {
-    guard row.allSatisfy({ $0.word.map(headingWords.contains) ?? true }) else { return [] }
+  private static func headings(in whole: [LabelToken]) -> [Heading] {
+    // Each piece is judged on its own, so that another cell of the row does not hide a heading.
+    let others = Set(
+      whole.filter { $0.word.map { !headingWords.contains($0) } ?? false }.map(\.piece))
+    let row = whole.filter { !others.contains($0.piece) }
     var found: [Heading] = []
     var after = 0
     for (index, token) in row.enumerated() where token.word == "per" && index + 1 < row.count {
@@ -157,7 +160,12 @@ struct LabelPanel {
       return
     }
     // In "kJ 850 Cal 203" each unit goes with the figure after it, not the one before.
-    if numbers.contains(where: { $0 > 0 && isBare($0) && Self.energyUnit(row[$0 - 1]) != nil }) {
+    func isAfterAUnit(_ index: Int) -> Bool {
+      // Marks are passed over, as in "kJ: 850".
+      let before = row[..<index].last { $0.word != nil || $0.isNumber }
+      return before.flatMap(Self.energyUnit) != nil
+    }
+    if numbers.contains(where: { isBare($0) && isAfterAUnit($0) }) {
       hasUnclearUnits = true
     }
     for index in marked {

@@ -54,7 +54,7 @@ struct LabelToken {
   }
 
   /// The rows of a label from the top down, each from left to right. Only so much is read, and a
-  /// piece too long to be part of a panel is left out whole, as a cut could change a number.
+  /// piece or row too long to be part of a panel is left out whole, as a cut could change a number.
   static func rows(of pieces: [LabelPiece]) -> [[LabelToken]] {
     let placed = pieces.prefix(Rules.mostLabelPieces)
       .filter { $0.text.unicodeScalars.count <= Rules.longestLabelPiece }
@@ -80,7 +80,7 @@ struct LabelToken {
       row.sorted { finite($0.piece.left) < finite($1.piece.left) }.flatMap {
         tokens(in: $0.piece, number: $0.number)
       }
-    }
+    }.filter { $0.count <= Rules.mostRowTokens }
   }
 
   private static func finite(_ value: Double) -> Double {
