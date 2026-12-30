@@ -1,0 +1,121 @@
+import XCTest
+
+/// Logging from the food list, all in one test so that the app is launched once. Foods and figures
+/// are the table's own.
+final class FindFoodFlowTests: XCTestCase {
+  private let bread = "Bread, white, toasted"
+  private let slice = "1 slice, regular, 27 g"
+
+  @MainActor
+  func testAFoodIsFoundMeasuredAndSavedAndAMissingOneCanBeTyped() throws {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-temporaryStore", UUID().uuidString]
+    app.launch()
+
+    try saveBread(app)
+    try showMore(app)
+    try typeWhatIsMissing(app)
+  }
+
+  /// Ends on Today, with two slices saved.
+  @MainActor
+  private func saveBread(_ app: XCUIApplication) throws {
+    openLog(app)
+    XCTAssertTrue(app.buttons["Type it in"].exists)
+    try saveProof("s7-log-a-meal")
+    findFood(app)
+    XCTAssertTrue(app.buttons["Type it in"].exists)
+    // Typed with no tap first, as the field has the keys on opening.
+    app.textFields["Search foods"].typeText("white toasted")
+    // 1,241 kJ per 100 g, by 27 g.
+    let row = app.buttons["\(bread), \(slice), 80 calories"]
+    XCTAssertTrue(row.waitForExistence(timeout: 30))
+    try saveProof("s7-find-food")
+    row.tap()
+
+    assertEnergy("80 calories", in: app)
+    XCTAssertTrue(app.buttons[slice].isSelected)
+    app.buttons["More serves"].tap()
+    assertEnergy("160 calories", in: app)
+    let credit = NSPredicate(format: "label BEGINSWITH %@", "Food data adapted from AUSNUT 2023")
+    XCTAssertTrue(app.staticTexts.matching(credit).firstMatch.exists)
+    assertShown(["CC BY 4.0 licence", "AUSNUT 2023 data"], in: app)
+    try saveProof("s7-food-serve")
+    try enterGrams(app)
+
+    app.buttons[slice].tap()
+    assertEnergy("160 calories", in: app)
+    // Tapped twice, which must still save one meal.
+    app.buttons["Save meal"].doubleTap()
+    assertShown(["\(bread), 160 calories", "Total today, 160 calories"], in: app)
+    XCTAssertEqual(app.buttons.matching(identifier: "meal").count, 1)
+  }
+
+  @MainActor
+  private func enterGrams(_ app: XCUIApplication) throws {
+    app.buttons["Grams"].tap()
+    XCTAssertTrue(app.staticTexts["Enter the weight in grams."].waitForExistence(timeout: 10))
+    XCTAssertFalse(app.buttons["Save meal"].isEnabled)
+    XCTAssertFalse(app.descendants(matching: .any)["energy"].exists)
+    type("100", into: "Weight in grams", of: app)
+    // 1,241 kJ
+    assertEnergy("297 calories", in: app)
+    XCTAssertTrue(app.buttons["Save meal"].isEnabled)
+    try saveProof("s7-food-grams")
+  }
+
+  /// "bread" matches far more foods than are first listed.
+  @MainActor
+  private func showMore(_ app: XCUIApplication) throws {
+    openLog(app)
+    findFood(app)
+    app.textFields["Search foods"].typeText("bread")
+    let foods = app.buttons.matching(identifier: "food")
+    let more = app.buttons["Show more"]
+    XCTAssertTrue(more.waitForExistence(timeout: 30))
+    XCTAssertEqual(foods.count, 20)
+    for _ in 0..<15 where !more.isHittable {
+      app.swipeUp()
+    }
+    more.tap()
+    XCTAssertTrue(foods.element(boundBy: 39).waitForExistence(timeout: 10))
+    XCTAssertEqual(foods.count, 40)
+    app.buttons["Cancel"].tap()
+  }
+
+  @MainActor
+  private func typeWhatIsMissing(_ app: XCUIApplication) throws {
+    openLog(app)
+    findFood(app)
+    app.textFields["Search foods"].typeText("kumquat lamington")
+    assertShown(["No food in the list matches “kumquat lamington”."], in: app)
+    XCTAssertTrue(app.staticTexts["The name will be filled in for you."].exists)
+    try saveProof("s7-no-match")
+    app.buttons["Type it in"].tap()
+    let name = field("Name", of: app)
+    XCTAssertTrue(name.waitForExistence(timeout: 10))
+    XCTAssertEqual(name.value as? String, "kumquat lamington")
+  }
+
+  @MainActor
+  private func openLog(_ app: XCUIApplication) {
+    let log = app.buttons["Log a meal"]
+    XCTAssertTrue(log.waitForExistence(timeout: 60))
+    log.tap()
+    XCTAssertTrue(app.buttons["Find a food"].waitForExistence(timeout: 10))
+  }
+
+  @MainActor
+  private func findFood(_ app: XCUIApplication) {
+    app.buttons["Find a food"].tap()
+    XCTAssertTrue(app.textFields["Search foods"].waitForExistence(timeout: 10))
+  }
+
+  @MainActor
+  private func assertEnergy(_ text: String, in app: XCUIApplication) {
+    let energy = app.descendants(matching: .any)["energy"].firstMatch
+    XCTAssertTrue(energy.waitForExistence(timeout: 10))
+    XCTAssertEqual(energy.label, text)
+  }
+}
