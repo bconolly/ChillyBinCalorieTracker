@@ -114,11 +114,12 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T9.1-sec-2 | T9.1 | same as T9.1-code-2, and the joined name can be refused as too long | inquisitor | fixed in T9.2 |
 | T9.1-sec-3 | T9.1 | an earlier meal's type is worked out at each read and can change with the phone's time zone: work it out once when the store is brought up to date | inquisitor | fixed in T9.3 |
 | T9.1-sec-4 | T9.1 | no test ties the limits for entering a food to those for reading it back | inquisitor | fixed in T9.3 |
-| T9.1-sec-5 | T9.1 | a food's name can hold " and ", so screens should list the foods, not the joined name | inquisitor | planned in T9.5 |
-| T9.2-code-5 | T9.2 | Domain/Sources/Tracking/TypedMeal.swift:83 renaming a meal of several foods in the old forms rounds its energy; those forms go when the new screens replace them | commissar | planned in T9.5 |
-| T9.2-sec-4 | T9.2 | Domain/Sources/Tracking/EditMeal.swift:16 the old change form still turns a meal of several foods into one: use the builder before such a meal can be saved | inquisitor | planned in T9.5 |
+| T9.1-sec-5 | T9.1 | a food's name can hold " and ", so screens should list the foods, not the joined name | inquisitor | fixed in T9.5 |
+| T9.2-code-5 | T9.2 | Domain/Sources/Tracking/TypedMeal.swift:83 renaming a meal of several foods in the old forms rounds its energy; those forms go when the new screens replace them | commissar | fixed in T9.5 |
+| T9.2-sec-4 | T9.2 | Domain/Sources/Tracking/EditMeal.swift:16 the old change form still turns a meal of several foods into one: use the builder before such a meal can be saved | inquisitor | fixed in T9.5 |
 | T9.2-sec-5 | T9.2 | the store keeps only the joined name and total, so it must keep foods before any screen can save several | inquisitor | fixed in T9.3 |
 | T9.3-sec-3 | T9.3 | App/ChillyBin/Adapters/SwiftDataStore.swift if only the foods column of a meal were lost, it would read as one food with the joined name and the right total, with no note; no path in the app does this | inquisitor | open |
-| T9.4-code-4 | T9.4 | Domain/Sources/Tracking/TypedMeal.swift:84 no test covers the refusals passed on to the old change form; they go with that form | commissar | planned in T9.5 |
-| T9.4-code-5 | T9.4 | App/ChillyBin/Screens/YourMealScreen.swift:45 "Add another food" and "Save meal" pressed together leave Cancel off: check the save will start before setting the flag | commissar | planned in T9.5 |
-| T9.4-sec-1 | T9.4 | App/Tests/UI/YourMealTests.swift no test swipes down on a screen opened over "Your meal" | inquisitor | planned in T9.5 |
+| T9.4-code-4 | T9.4 | Domain/Sources/Tracking/TypedMeal.swift:84 no test covers the refusals passed on to the old change form; they go with that form | commissar | fixed in T9.5 |
+| T9.4-code-5 | T9.4 | App/ChillyBin/Screens/YourMealScreen.swift:45 "Add another food" and "Save meal" pressed together leave Cancel off: check the save will start before setting the flag | commissar | fixed in T9.5 |
+| T9.4-sec-1 | T9.4 | App/Tests/UI/YourMealTests.swift no test swipes down on a screen opened over "Your meal" | inquisitor | fixed in T9.5 |
+| T9.5-code-5 | T9.5 | App/Tests/UI/TodayTests.swift:66 choosing Lunch from the menu can tap the food named Lunch instead: open the other meal there | commissar | planned in S9-fix1 |
