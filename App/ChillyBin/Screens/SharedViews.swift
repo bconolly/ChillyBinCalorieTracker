@@ -1,5 +1,31 @@
 import SwiftUI
 
+/// Where a screen's save has got to.
+@MainActor @Observable final class Saving {
+  private(set) var isRunning = false
+  private(set) var failed = false
+
+  /// Takes away an earlier failure, for when what was wrong is something else.
+  func clear() {
+    failed = false
+  }
+
+  /// `isRunning` stays on after a save that works, as the screen is then left.
+  func start(_ save: @escaping @MainActor () async throws -> Void) {
+    clear()
+    // Set before the task starts, so that a second tap finds the button off.
+    isRunning = true
+    Task {
+      do {
+        try await save()
+      } catch {
+        failed = true
+        isRunning = false
+      }
+    }
+  }
+}
+
 /// The large title at the top of a screen.
 struct ScreenTitle: View {
   let title: String

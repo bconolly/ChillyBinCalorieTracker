@@ -36,8 +36,7 @@ struct TypeMealScreen: View {
   let onSaved: () -> Void
   @State private var typed = TypedMeal()
   @State private var problems: TypedMeal.Problems?
-  @State private var saveFailed = false
-  @State private var isSaving = false
+  @State private var saving = Saving()
   @FocusState private var focus: Field?
   @ScaledMetric private var labelWidth: CGFloat = 84
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -52,7 +51,7 @@ struct TypeMealScreen: View {
         }
         .padding(.leading, 16)
         .card()
-        if saveFailed {
+        if saving.failed {
           Text("That didn't save. What you typed is still here, so try Save meal again.")
             .font(.subheadline)
             .foregroundStyle(Theme.Pair.body.text.color)
@@ -64,7 +63,7 @@ struct TypeMealScreen: View {
     }
     .navigationTitle("Type it in")
     .footer("Save meal", action: save)
-    .disabled(isSaving)
+    .disabled(saving.isRunning)
     .onAppear { focus = .name }
   }
 
@@ -98,7 +97,7 @@ struct TypeMealScreen: View {
   }
 
   private func save() {
-    saveFailed = false
+    saving.clear()
     let meal: Meal
     do throws(TypedMeal.Problems) {
       meal = try typed.meal(clock: model.clock)
@@ -109,16 +108,9 @@ struct TypeMealScreen: View {
       AccessibilityNotification.Announcement(said.compactMap { $0 }.joined(separator: " ")).post()
       return
     }
-    // Set before the task starts, so that a second tap finds the button off.
-    isSaving = true
-    Task {
-      do {
-        try await model.save(meal)
-        onSaved()
-      } catch {
-        saveFailed = true
-        isSaving = false
-      }
+    saving.start {
+      try await model.save(meal)
+      onSaved()
     }
   }
 

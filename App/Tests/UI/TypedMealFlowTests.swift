@@ -1,6 +1,6 @@
 import XCTest
 
-/// The one test of the screens, so that the app is launched as few times as it can be.
+/// Typing a meal, all in one test so that the app is launched as few times as it can be.
 final class TypedMealFlowTests: XCTestCase {
   private let refusedCalories = "Use a whole number from 0 to 20,000."
 

@@ -7,8 +7,7 @@ struct AboutYouScreen: View {
   let model: GoalModel
   @State private var draft = AboutYou()
   @State private var open: Wheel?
-  @State private var saveFailed = false
-  @State private var isSaving = false
+  @State private var saving = Saving()
 
   var body: some View {
     Form {
@@ -24,7 +23,7 @@ struct AboutYouScreen: View {
         VStack(alignment: .leading, spacing: 8) {
           Text("Used to suggest your daily figure.")
             .foregroundStyle(Theme.Pair.mute.text.color)
-          if saveFailed {
+          if saving.failed {
             Text("That didn't save. Your choices are still here, so try Continue again.")
               .foregroundStyle(Theme.Pair.body.text.color)
           }
@@ -34,8 +33,8 @@ struct AboutYouScreen: View {
       }
     }
     .scrollContentBackground(.hidden)
-    .footer("Continue", isEnabled: draft.profile != nil && !isSaving, action: save)
-    .disabled(isSaving)
+    .footer("Continue", isEnabled: draft.profile != nil && !saving.isRunning, action: save)
+    .disabled(saving.isRunning)
   }
 
   @ViewBuilder private var ageRows: some View {
@@ -123,17 +122,7 @@ struct AboutYouScreen: View {
 
   private func save() {
     guard let profile = draft.profile else { return }
-    saveFailed = false
-    // Set before the task starts, so that a second tap finds the button off.
-    isSaving = true
-    Task {
-      do {
-        try await model.save(profile)
-      } catch {
-        saveFailed = true
-        isSaving = false
-      }
-    }
+    saving.start { try await model.save(profile) }
   }
 }
 
