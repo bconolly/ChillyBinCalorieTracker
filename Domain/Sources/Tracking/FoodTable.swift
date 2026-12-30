@@ -5,6 +5,18 @@ public struct FoodServe: Hashable, Sendable {
   public let label: String
   /// A whole number, so that a serve's energy can be worked out with one rounding.
   public let tenthsOfAGram: Int
+
+  /// For example "27 g" or "106.4 g".
+  public var weightText: String {
+    let (grams, tenths) = tenthsOfAGram.quotientAndRemainder(dividingBy: 10)
+    return tenths == 0 ? "\(grams) g" : "\(grams).\(tenths) g"
+  }
+
+  /// The label with its weight, as some foods have two serves with one label. A label that is
+  /// the weight is not said twice.
+  public var text: String {
+    label == weightText ? label : "\(label), \(weightText)"
+  }
 }
 
 public struct Food: Identifiable, Hashable, Sendable {
