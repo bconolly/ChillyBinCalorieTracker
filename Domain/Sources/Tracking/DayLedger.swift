@@ -98,7 +98,7 @@ public struct DayLedger: Hashable, Sendable {
             total: meals.total(on: date), isMissingMeals: held.isMissingMeals(on: date))
           ledger.record(over, on: date)
         }
-      case .saveProfile, .saveUnit, .saveRequiresUnlock: break
+      case .saveProfile, .replaceProfile, .saveUnit, .saveRequiresUnlock: break
       }
     }
     return ledger

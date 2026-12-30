@@ -113,3 +113,38 @@ struct MissingMealTests {
     #expect(DayLedger().after([.logDay(other)], on: held).growth.points == 2)
   }
 }
+
+/// Keeps what it is given to save.
+private actor DamagedStore: TrackerStore {
+  let data: TrackerData
+  private(set) var saved: [TrackerChange] = []
+
+  init(_ data: TrackerData) { self.data = data }
+  func read() -> TrackerData { data }
+  func requiresUnlock() -> Bool { false }
+  func commit(_ changes: [TrackerChange]) { saved += changes }
+}
+
+@MainActor struct UnreadableDetailsTests {
+  private let clock = MovingClock()
+
+  @Test func areToldApartFromOtherFailures() async throws {
+    let damaged = DamagedStore(TrackerData(profile: .failure(.unreadableData)))
+    #expect(await TodayLog(clock: clock) { damaged }.detailsAreUnreadable())
+    let goal = DamagedStore(TrackerData(goal: .failure(.unreadableData)))
+    #expect(await TodayLog(clock: clock) { goal }.detailsAreUnreadable() == false)
+    let shut = TodayLog(clock: clock) { () throws(StoreError) in throw .cannotOpen }
+    #expect(await shut.detailsAreUnreadable() == false)
+  }
+
+  @Test func areReplacedOnlyWhenAskedForByName() async throws {
+    let store = DamagedStore(TrackerData(profile: .failure(.unreadableData)))
+    let log = TodayLog(clock: clock) { store }
+    let profile = try #require(AboutYouTests.complete().profile)
+    await #expect(throws: StoreError.unreadableData) { try await log.save(profile) }
+    #expect(await store.saved.isEmpty)
+    try await log.replaceDetails(profile)
+    let expected = SavedProfile(profile: profile, weighedOn: clock.today)
+    #expect(await store.saved == [.replaceProfile(expected)])
+  }
+}

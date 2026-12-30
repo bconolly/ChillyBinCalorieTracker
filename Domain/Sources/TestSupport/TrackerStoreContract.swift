@@ -31,7 +31,8 @@ public func checkTrackerStoreContract(
     var given: SavedProfile?
     for _ in 0..<(index == 0 ? 0 : [0, 0, 1, 2].randomElement(using: &random) ?? 0) {
       let new = SavedProfile(profile: randomProfile(&random), weighedOn: randomDay(&random))
-      changes.append(.saveProfile(new))
+      changes.append(
+        Bool.random(using: &random) ? .saveProfile(new) : .replaceProfile(new))
       given = new
     }
     // Some sets move the goal on, now and then more than once.

@@ -181,19 +181,21 @@ struct CancellableSheet<Content: View>: View {
 /// For when what is saved cannot be read.
 struct OpenFailure: View {
   let what: String
+  var note = "Nothing has been deleted."
+  var button = "Try again"
   let retry: @MainActor () async -> Void
 
   var body: some View {
     VStack(spacing: 8) {
       Text(what).font(.headline)
-      Text("Nothing has been deleted.")
+      Text(note)
         .font(.subheadline)
         .foregroundStyle(Theme.Pair.mute.text.color)
     }
     .multilineTextAlignment(.center)
     .padding(16)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .footer("Try again") { Task { await retry() } }
+    .footer(button) { Task { await retry() } }
   }
 }
 

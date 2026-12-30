@@ -65,6 +65,17 @@ extension TrackerData {
     try await read().details()
   }
 
+  /// Whether saved details are there and cannot be read, which entering them again puts right.
+  public func detailsAreUnreadable() async -> Bool {
+    (try? await read())?.profile == .failure(.unreadableData)
+  }
+
+  /// Saves over details that cannot be read. `save` refuses to.
+  public func replaceDetails(_ profile: Profile) async throws(StoreError) {
+    let saved = SavedProfile(profile: profile, weighedOn: clock.today)
+    try await opened().commit([.replaceProfile(saved)])
+  }
+
   /// Throws only when nothing can be read.
   public func unit() async throws(StoreError) -> EnergyUnit {
     try await read().shownUnit

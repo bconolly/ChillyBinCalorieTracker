@@ -16,6 +16,7 @@ struct GoalScreen: View {
 
   let model: GoalModel
   @State private var editing: Editing?
+  @State private var isEnteringAgain = false
 
   var body: some View {
     Group {
@@ -24,6 +25,16 @@ struct GoalScreen: View {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       case .failed:
         OpenFailure(what: "Your details couldn't be opened.") { await model.refresh() }
+      case .unreadableDetails:
+        if isEnteringAgain {
+          AboutYouScreen(model: model, onSaved: { isEnteringAgain = false })
+        } else {
+          OpenFailure(
+            what: "Your saved details can't be read.",
+            note: "You can enter them again. Saving replaces the old ones.",
+            button: "Enter details again"
+          ) { isEnteringAgain = true }
+        }
       case .ready(.none):
         AboutYouScreen(model: model)
       case .ready(.some(let details)):

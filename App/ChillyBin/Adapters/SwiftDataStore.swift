@@ -83,6 +83,7 @@ actor SwiftDataStore: TrackerStore {
     context.autosaveEnabled = false
     // Only the last of a set is written, so that there is never more than one row.
     var profile: SavedProfile?
+    var isReplacingProfile = false
     var unit: EnergyUnit?
     var requiresUnlock: Bool?
     var moves: [Goal.Change] = []
@@ -113,6 +114,9 @@ actor SwiftDataStore: TrackerStore {
           meals.updateValue(nil, forKey: id)
         case .saveProfile(let saved):
           profile = saved
+        case .replaceProfile(let saved):
+          profile = saved
+          isReplacingProfile = true
         case .saveGoal(let move):
           moves.append(move)
         case .saveUnit(let new):
@@ -127,8 +131,13 @@ actor SwiftDataStore: TrackerStore {
       // Reading first refuses to write over what cannot be read. The old row is deleted and the
       // new one inserted in the one save, so a failed save keeps the old.
       if let profile {
-        let old = try Self.savedProfile(in: context)?.row
-        Self.put(StoredProfile(ProfileRecord(profile)), over: old, in: context)
+        let new = StoredProfile(ProfileRecord(profile))
+        if isReplacingProfile {
+          try Self.replaceAll(with: new, in: context)
+        } else {
+          let old = try Self.savedProfile(in: context)?.row
+          Self.put(new, over: old, in: context)
+        }
       }
       try Self.write(moves, in: context)
       if let unit {
@@ -238,8 +247,9 @@ actor SwiftDataStore: TrackerStore {
   private static func savedProfile(in context: ModelContext) throws(StoreError)
     -> (row: StoredProfile, value: SavedProfile)?
   {
-    try only(every(StoredProfile.self, in: context)) { (row) throws(StoreError) in
-      try row.record.checked()
+    try only(every(StoredProfile.self, in: context)) { (row) throws(StoreError) -> SavedProfile in
+      guard let record = row.record else { throw .unreadableData }
+      return try record.checked()
     }
   }
 
@@ -260,7 +270,7 @@ actor SwiftDataStore: TrackerStore {
   }
 
   /// Takes the place of every row of a kind, even ones that cannot be read, so it is only for
-  /// what holds nothing to keep. They are deleted one by one, which is certain to wait for the
+  /// what holds nothing to keep, or what the person has chosen to enter again. They are deleted one by one, which is certain to wait for the
   /// save.
   private static func replaceAll<Row: PersistentModel>(
     with new: Row, in context: ModelContext
@@ -315,8 +325,9 @@ actor SwiftDataStore: TrackerStore {
   /// Makes the files unreadable while the phone is locked. SwiftData has no setting for it, and
   /// the files it makes are readable from the first unlock on.
   private static func lockAway(_ folder: URL, using files: FileManager) throws {
-    let inside = try files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-    for item in [folder] + inside {
+    // Everything under it too, as a file in a subfolder may not take the folder's protection.
+    let under = try files.subpathsOfDirectory(atPath: folder.path(percentEncoded: false))
+    for item in [folder] + under.map({ folder.appending(path: $0) }) {
       try files.setAttributes(
         [.protectionKey: FileProtectionType.complete],
         ofItemAtPath: item.path(percentEncoded: false))
@@ -424,13 +435,40 @@ extension SwiftDataStore {
     }
   }
 
-  /// Adds Sprig's growth and what each date has earned. It may be changed only until a build
-  /// holds real meals, like the version before it. Every column is optional, so that a row with
-  /// one missing is still fetched.
+  /// Adds Sprig's growth and what each date has earned, and lets the details be missing values,
+  /// so that such a row can be replaced. It may be changed only until a build
+  /// holds real meals, like the version before it. Every column it defines is optional, so that a
+  /// row with one missing is still fetched.
   enum SchemaV3: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(3, 0, 0) }
     static var models: [any PersistentModel.Type] {
-      SchemaV2.models + [StoredDay.self, StoredGrowth.self]
+      [
+        StoredMeal.self, StoredProfile.self, StoredGoal.self, StoredUnit.self, StoredLock.self,
+        StoredDay.self, StoredGrowth.self,
+      ]
+    }
+
+    @Model final class StoredProfile {
+      var age: Int?
+      var centimetres: Double?
+      var gender: String?
+      var kilograms: Double?
+      var activity: String?
+      /// The day the weight was given.
+      var year: Int?
+      var month: Int?
+      var day: Int?
+
+      init(_ record: ProfileRecord) {
+        age = record.age
+        centimetres = record.centimetres
+        gender = record.gender
+        kilograms = record.kilograms
+        activity = record.activity
+        year = record.year
+        month = record.month
+        day = record.day
+      }
     }
 
     /// What one date has earned. Never more than one row for a date.
@@ -459,7 +497,7 @@ extension SwiftDataStore {
   typealias StoredDay = SchemaV3.StoredDay
   typealias StoredGrowth = SchemaV3.StoredGrowth
   typealias StoredMeal = SchemaV1.StoredMeal
-  typealias StoredProfile = SchemaV2.StoredProfile
+  typealias StoredProfile = SchemaV3.StoredProfile
   typealias StoredGoal = SchemaV2.StoredGoal
   typealias StoredUnit = SchemaV2.StoredUnit
   typealias StoredLock = SchemaV2.StoredLock
@@ -492,8 +530,12 @@ extension SwiftDataStore.StoredDay {
 }
 
 extension SwiftDataStore.StoredProfile {
-  var record: ProfileRecord {
-    ProfileRecord(
+  /// Nil when a value is missing.
+  var record: ProfileRecord? {
+    guard let age, let centimetres, let gender, let kilograms, let activity, let year, let month,
+      let day
+    else { return nil }
+    return ProfileRecord(
       age: age, centimetres: centimetres, gender: gender, kilograms: kilograms,
       activity: activity, year: year, month: month, day: day)
   }

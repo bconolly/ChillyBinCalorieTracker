@@ -144,6 +144,9 @@ public enum TrackerChange: Hashable, Sendable {
   /// Takes the place of the saved details. Refused as unreadable if those there cannot be read,
   /// so that they are not written over.
   case saveProfile(SavedProfile)
+  /// Takes the place of the saved details even if they cannot be read, so it is only for when
+  /// the person has been told that and has entered them again.
+  case replaceProfile(SavedProfile)
   /// Writes a move of the open goal, closing it when another takes over. Refused as unreadable
   /// if the saved goals cannot be read, so that they are not written over.
   case saveGoal(Goal.Change)

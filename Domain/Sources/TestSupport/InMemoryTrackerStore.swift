@@ -35,7 +35,7 @@ public actor InMemoryTrackerStore: TrackerStore {
         after[try Self.index(of: meal.id, in: after)] = meal
       case .deleteMeal(let id):
         after.remove(at: try Self.index(of: id, in: after))
-      case .saveProfile(let new):
+      case .saveProfile(let new), .replaceProfile(let new):
         details = new
       case .saveGoal(let change):
         open = change.open

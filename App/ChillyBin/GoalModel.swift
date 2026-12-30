@@ -4,7 +4,7 @@ import Tracking
 /// What the Goal tab watches. The rules are in `TodayLog` and `GoalDraft`.
 @MainActor @Observable final class GoalModel {
   enum State: Equatable {
-    case loading, failed
+    case loading, failed, unreadableDetails
     case ready(GoalDetails?)
   }
 
@@ -23,12 +23,17 @@ import Tracking
     do {
       state = .ready(try await log.details())
     } catch {
-      state = .failed
+      state = await log.detailsAreUnreadable() ? .unreadableDetails : .failed
     }
   }
 
   func save(_ profile: Profile) async throws(StoreError) {
-    try await log.save(profile)
+    // The form is only reached from there once the person has been told.
+    if state == .unreadableDetails {
+      try await log.replaceDetails(profile)
+    } else {
+      try await log.save(profile)
+    }
     await refresh()
   }
 

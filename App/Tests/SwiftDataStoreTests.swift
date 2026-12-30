@@ -275,6 +275,47 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     #expect(try rowsOnDisk(in: folder, table: "ZSTOREDDAY") == 1)
   }
 
+  @Test(arguments: ["age = 17", "age = NULL", "gender = 'other'", "kilograms = 'x'"])
+  @MainActor func unreadableDetailsCanBeEnteredAgain(damage: String) async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    try await SwiftDataStore(folder: folder).commit([.addMeal(toast), .saveProfile(saved())])
+    try damageRows(of: "ZSTOREDPROFILE", damage, in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let model = GoalModel(log: TodayLog(clock: SystemClock()) { store })
+    await model.refresh()
+    #expect(model.state == .unreadableDetails)
+    let profile = try saved().profile
+    try await model.save(profile)
+    let data = try await store.read()
+    #expect(try data.profile.get()?.profile == profile)
+    #expect(data.meals == [toast])
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDPROFILE") == 1)
+  }
+
+  @Test func aReplacementThatFailsToSaveKeepsTheOldRow() async throws {
+    let folder = newFolder()
+    try await SwiftDataStore(folder: folder).commit([.saveProfile(saved())])
+    try damageRows(of: "ZSTOREDPROFILE", "age = NULL", in: folder)
+    try refuseToInsert(into: "ZSTOREDPROFILE", when: "1", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let changes = try [TrackerChange.replaceProfile(saved())]
+    await #expect(throws: StoreError.cannotSave) { try await store.commit(changes) }
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDPROFILE") == 1)
+  }
+
+  @Test func asksTheSameOfFilesInSubfolders() throws {
+    let folder = newFolder()
+    let inner = folder.appending(path: "outer/inner", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: inner, withIntermediateDirectories: true)
+    try Data().write(to: inner.appending(path: "large-value"))
+    let asked = Asked()
+    _ = try SwiftDataStore(folder: folder, files: RecordingFiles(asked))
+    for name in ["outer", "inner", "large-value"] {
+      #expect(asked.byName[name] == .complete, "\(name)")
+    }
+  }
+
   @Test func aSaveThatFailsPartWayChangesNothing() async throws {
     let folder = newFolder()
     let first = try meal("Toast")
