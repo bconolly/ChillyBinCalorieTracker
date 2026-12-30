@@ -117,19 +117,22 @@ private func refuseToInsert(named name: String, in folder: URL) throws {
     #expect(used.cloudKitContainerIdentifier == nil)
   }
 
-  @Test func livesInApplicationSupportAndIsBackedUp() async throws {
-    #expect(SwiftDataStore.folder.deletingLastPathComponent() == .applicationSupportDirectory)
-    let store = try SwiftDataStore()
-    try await store.commit([.addMeal(meal("Toast"))])
-    let names = try FileManager.default.contentsOfDirectory(atPath: path(SwiftDataStore.folder))
-    let file = SwiftDataStore.fileName
-    #expect(Set(names).isSuperset(of: [file, "\(file)-wal", "\(file)-shm"]))
-    let inside = names.map { SwiftDataStore.folder.appending(path: $0) }
-    for item in [.applicationSupportDirectory, SwiftDataStore.folder] + inside {
-      let values = try item.resourceValues(forKeys: [.isExcludedFromBackupKey])
-      #expect(values.isExcludedFromBackup == false, "\(item.lastPathComponent)")
+  // It saves to the app's own folder, which on a real iPhone holds real meals.
+  #if targetEnvironment(simulator)
+    @Test func livesInApplicationSupportAndIsBackedUp() async throws {
+      #expect(SwiftDataStore.folder.deletingLastPathComponent() == .applicationSupportDirectory)
+      let store = try SwiftDataStore()
+      try await store.commit([.addMeal(meal("Toast"))])
+      let names = try FileManager.default.contentsOfDirectory(atPath: path(SwiftDataStore.folder))
+      let file = SwiftDataStore.fileName
+      #expect(Set(names).isSuperset(of: [file, "\(file)-wal", "\(file)-shm"]))
+      let inside = names.map { SwiftDataStore.folder.appending(path: $0) }
+      for item in [.applicationSupportDirectory, SwiftDataStore.folder] + inside {
+        let values = try item.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        #expect(values.isExcludedFromBackup == false, "\(item.lastPathComponent)")
+      }
     }
-  }
+  #endif
 
   // Only what is asked for can be seen here. Whether a locked phone enforces it needs a real one.
   @Test func asksForEveryFileToBeUnreadableWhileThePhoneIsLocked() throws {
