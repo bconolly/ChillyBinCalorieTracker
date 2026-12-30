@@ -14,70 +14,144 @@ struct LabelColumn {
 
 /// The column headings, and the energy figures in the order printed.
 struct LabelPanel {
-  private var headings: [LabelReading.Basis: Double] = [:]
-  private(set) var per100Unit: LabelAmount.Unit?
-  private var figures: [EnergyUnit: [Energy]] = [:]
+  private struct Heading {
+    let basis: LabelReading.Basis
+    let unit: LabelAmount.Unit?
+    var span: LabelSpan
+    let piece: Int
+    /// Whether it is its piece's only heading, so that the piece shows where it is.
+    var isAlone = true
+  }
+
+  private struct Figure {
+    /// Nil when it could not be read, so that it is noticed all the same.
+    let energy: Energy?
+    let span: LabelSpan
+    let piece: Int
+  }
+
+  private var headings: [Heading] = []
+  private var figures: [EnergyUnit: [Figure]] = [:]
 
   init(_ rows: [[LabelToken]]) {
     var isAmongEnergy = false
-    var hasReachedEnergy = false
     for row in rows {
-      if Self.startsEnergy(row) || (isAmongEnergy && Self.isOnlyFigures(row)) {
-        isAmongEnergy = true
-        hasReachedEnergy = true
-        takeFigures(from: row)
-      } else {
-        isAmongEnergy = false
-        // Below the energy row, "per serve" is part of a note, not a heading.
-        if !hasReachedEnergy { takeHeadings(from: row) }
-      }
+      isAmongEnergy = Self.startsEnergy(row) || (isAmongEnergy && Self.isOnlyFigures(row))
+      if isAmongEnergy { takeFigures(from: row) }
     }
+    headings = Self.headings(above: rows.prefix { !Self.startsEnergy($0) })
   }
 
-  private var order: [LabelReading.Basis] {
-    headings.sorted { $0.value < $1.value }.map(\.key)
+  var per100Unit: LabelAmount.Unit? {
+    headings.lazy.compactMap(\.unit).first
   }
 
-  /// A unit whose figures do not match the columns, one for one, is not used, and nothing else
-  /// on the label is then taken on trust.
+  /// A unit whose figures cannot each be put under a heading of their own is not used, and
+  /// nothing else on the label is then taken on trust.
   var isDoubtful: Bool {
-    figures.values.contains { $0.count != headings.count }
+    figures.values.contains { columns(of: $0) == nil }
   }
 
   func column(_ basis: LabelReading.Basis) -> LabelColumn {
     func figure(_ unit: EnergyUnit) -> Energy? {
-      guard let index = order.firstIndex(of: basis), let found = figures[unit],
-        found.count == order.count
-      else { return nil }
-      return found[index]
+      figures[unit].flatMap { columns(of: $0) }?[basis]
     }
     return LabelColumn(kilojoules: figure(.kilojoules), calories: figure(.calories))
   }
 
-  private mutating func takeHeadings(from row: [LabelToken]) {
-    for (index, token) in row.enumerated() where token.word == "per" {
-      let rest = row.dropFirst(index + 1).prefix(2)
-      if ["serve", "serving"].contains(rest.first?.word) {
-        headings[.serving] = headings[.serving] ?? token.across
-      } else if rest.first?.tenths == 1000, let unit = LabelReading.unit(rest.last) {
-        headings[.per100] = headings[.per100] ?? token.across
-        per100Unit = per100Unit ?? unit
+  /// Which column each figure is in: by where it is, or, where one piece holds several headings
+  /// or figures and their places in it are only guesses, by their order. Nil when unclear.
+  private func columns(of figures: [Figure]) -> [LabelReading.Basis: Energy]? {
+    let isPlaced =
+      headings.allSatisfy(\.isAlone) && Set(figures.map(\.piece)).count == figures.count
+    let inOrder = headings.sorted { $0.span.from < $1.span.from }
+    guard !headings.isEmpty, isPlaced || figures.count == headings.count else { return nil }
+    var columns: [LabelReading.Basis: Energy] = [:]
+    for (index, figure) in figures.enumerated() {
+      let under = isPlaced ? headings.filter { $0.span.overlaps(figure.span) } : [inOrder[index]]
+      guard let energy = figure.energy, under.count == 1, columns[under[0].basis] == nil else {
+        return nil
+      }
+      columns[under[0].basis] = energy
+    }
+    return columns
+  }
+
+  /// The headings of the nearest rows above the energy that have any. None when one is given
+  /// twice or two are one above the other, as which column is which is then unclear.
+  private static func headings(above rows: ArraySlice<[LabelToken]>) -> [Heading] {
+    var found: [Heading] = []
+    for row in rows.reversed() {
+      let more = headings(in: row)
+      if more.isEmpty && !found.isEmpty { break }
+      found += more
+    }
+    let isUnclear = found.indices.contains { index in
+      found[..<index].contains {
+        $0.basis == found[index].basis || $0.span.overlaps(found[index].span)
       }
     }
+    return isUnclear ? [] : found
+  }
+
+  /// What a heading row is made of. A sentence such as "5 g protein per serve" has other words.
+  private static let headingWords: Set = [
+    "per", "serve", "serving", "servings", "size", "g", "ml", "avg", "average", "quantity",
+    "qty", "di", "daily", "intake", "nutrient", "nutrients",
+  ]
+
+  private static func headings(in row: [LabelToken]) -> [Heading] {
+    guard row.allSatisfy({ $0.word.map(headingWords.contains) ?? true }) else { return [] }
+    var found: [Heading] = []
+    var after = 0
+    for (index, token) in row.enumerated() where token.word == "per" && index + 1 < row.count {
+      let next = row[index + 1]
+      let basis: LabelReading.Basis
+      var end = index + 1
+      var unit: LabelAmount.Unit?
+      if ["serve", "serving"].contains(next.word) {
+        // "%DI per serve" heads a column of percentages.
+        let isShare = row[after..<index].contains {
+          $0.piece == token.piece && ($0.kind == .mark("%") || $0.word == "di")
+        }
+        if isShare { continue }
+        basis = .serving
+      } else if next.tenths == 1000, index + 2 < row.count,
+        let measure = LabelReading.unit(row[index + 2])
+      {
+        (basis, unit, end) = (.per100, measure, index + 2)
+      } else {
+        continue
+      }
+      after = end + 1
+      let span = LabelSpan(from: token.span.from, to: row[end].span.to)
+      found.append(Heading(basis: basis, unit: unit, span: span, piece: token.piece))
+    }
+    for index in found.indices {
+      found[index].isAlone = found.filter { $0.piece == found[index].piece }.count == 1
+      if found[index].isAlone, let token = row.first(where: { $0.piece == found[index].piece }) {
+        found[index].span = token.pieceSpan
+      }
+    }
+    return found
   }
 
   private mutating func takeFigures(from row: [LabelToken]) {
     for (index, token) in row.enumerated().dropLast() where token.isNumber {
       guard let unit = Self.energyUnit(row[index + 1]) else { continue }
-      // A figure that cannot be read still takes its place, so that it is noticed.
       let previous = index > 0 ? row[index - 1] : nil
-      guard let tenths = token.tenths, !Self.isPartOfANumber(previous, before: tenths),
-        let energy = Energy(figure: (tenths + 5) / 10, in: unit), energy.fitsAMeal
-      else {
-        figures[unit, default: []] += [.zero, .zero, .zero]
-        continue
+      var energy: Energy?
+      if let tenths = token.tenths, !Self.isPartOfANumber(previous, before: tenths) {
+        energy = Energy(figure: (tenths + 5) / 10, in: unit).flatMap { $0.fitsAMeal ? $0 : nil }
       }
-      figures[unit, default: []].append(energy)
+      // A cell of figures alone shows where its column is better than a place in its text.
+      let isCell = row.allSatisfy {
+        $0.piece != token.piece || $0.word == nil || Self.energyUnit($0) != nil
+      }
+      let span =
+        isCell
+        ? token.pieceSpan : LabelSpan(from: token.span.from, to: row[index + 1].span.to)
+      figures[unit, default: []].append(Figure(energy: energy, span: span, piece: token.piece))
     }
   }
 
@@ -85,7 +159,7 @@ struct LabelPanel {
   private static func isPartOfANumber(_ previous: LabelToken?, before tenths: Int) -> Bool {
     switch previous?.kind {
     case .mark("-"), .mark("<"): true
-    case .number: tenths < 10_000
+    case .number(let thousands): (thousands ?? 0) < 1000 && tenths < 10_000
     default: false
     }
   }

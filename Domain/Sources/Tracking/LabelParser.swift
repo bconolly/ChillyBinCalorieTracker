@@ -67,7 +67,9 @@ public struct LabelReading: Equatable, Sendable {
       }
     }
     let column = serving.energy == nil ? hundred : serving
-    let isConfirmed = !isFailed && (doColumnsAgree || column.hasBothUnits)
+    // Two columns vouch only for each other: kJ and Cal can agree in the wrong column.
+    let isAlone = serving.energy == nil || hundred.energy == nil
+    let isConfirmed = !isFailed && (isAlone ? column.hasBothUnits : doColumnsAgree)
     offered = column.energy.map {
       Offered(
         energy: $0, basis: serving.energy == nil ? .per100 : .serving,

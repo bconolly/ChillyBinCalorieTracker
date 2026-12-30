@@ -16,7 +16,17 @@ public struct LabelPiece: Sendable {
   }
 }
 
-/// A word, number or mark of a label, and about how far across the picture it starts.
+/// How far across the picture something reaches.
+struct LabelSpan: Equatable {
+  let from: Double
+  let to: Double
+
+  func overlaps(_ other: LabelSpan) -> Bool {
+    from < other.to && other.from < to
+  }
+}
+
+/// A word, number or mark of a label, and where it is.
 struct LabelToken {
   enum Kind: Equatable {
     case word(String)
@@ -26,7 +36,10 @@ struct LabelToken {
   }
 
   let kind: Kind
-  let across: Double
+  /// Worked out from its place in its piece's text, so only as good as an estimate.
+  let span: LabelSpan
+  let piece: Int
+  let pieceSpan: LabelSpan
 
   var word: String? {
     if case .word(let word) = kind { word } else { nil }
@@ -53,18 +66,20 @@ struct LabelToken {
         ($0.middle, finite($0.piece.left), $0.piece.text)
           < ($1.middle, finite($1.piece.left), $1.piece.text)
       }
-    var rows: [[(piece: LabelPiece, middle: Double, height: Double)]] = []
-    for next in placed {
+    var rows: [[(number: Int, piece: LabelPiece, middle: Double, height: Double)]] = []
+    for (number, next) in placed.enumerated() {
       if let first = rows.last?.first,
         abs(next.middle - first.middle) <= min(next.height, first.height) / 2
       {
-        rows[rows.count - 1].append(next)
+        rows[rows.count - 1].append((number, next.piece, next.middle, next.height))
       } else {
-        rows.append([next])
+        rows.append([(number, next.piece, next.middle, next.height)])
       }
     }
     return rows.map { row in
-      row.sorted { finite($0.piece.left) < finite($1.piece.left) }.flatMap { tokens(in: $0.piece) }
+      row.sorted { finite($0.piece.left) < finite($1.piece.left) }.flatMap {
+        tokens(in: $0.piece, number: $0.number)
+      }
     }
   }
 
@@ -77,8 +92,14 @@ struct LabelToken {
     "o": "0", "l": "1", "i": "1", "|": "1",
   ]
 
-  private static func tokens(in piece: LabelPiece) -> [LabelToken] {
+  private static func tokens(in piece: LabelPiece, number: Int) -> [LabelToken] {
     let scalars = Array(piece.text.lowercased().unicodeScalars)
+    let left = finite(piece.left)
+    let width = max(0, finite(piece.width))
+    func across(_ place: Int) -> Double {
+      left + width * Double(place) / Double(scalars.count)
+    }
+    let whole = LabelSpan(from: left, to: left + width)
     var tokens: [LabelToken] = []
     var index = 0
     func end(while holds: (Unicode.Scalar) -> Bool) -> Int {
@@ -89,8 +110,7 @@ struct LabelToken {
     func isDigit(_ scalar: Unicode.Scalar) -> Bool { "0"..."9" ~= scalar }
     while index < scalars.count {
       let scalar = scalars[index]
-      let across =
-        finite(piece.left) + finite(piece.width) * Double(index) / Double(scalars.count)
+      let start = index
       let digits = end { isDigit($0) || misread[$0] != nil || $0 == "," || $0 == "." }
       let kind: Kind
       if scalars[index..<digits].contains(where: isDigit), scalar != ",", scalar != "." {
@@ -110,7 +130,8 @@ struct LabelToken {
         if scalar.properties.isWhitespace { continue }
         kind = .mark(scalar)
       }
-      tokens.append(LabelToken(kind: kind, across: across))
+      let span = LabelSpan(from: across(start), to: across(index))
+      tokens.append(LabelToken(kind: kind, span: span, piece: number, pieceSpan: whole))
     }
     return tokens
   }
