@@ -27,8 +27,10 @@ struct EditMealScreen: View {
       check: { () throws(TypedMeal.Problems) in try edit.changed() },
       save: { changed in
         isDeleting = false
-        try await model.change(edit.meal, to: changed)
-        onDone()
+        saving.start {
+          try await model.change(edit.meal, to: changed)
+          onDone()
+        }
       }
     ) {
       CardRows {
