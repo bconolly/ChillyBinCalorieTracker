@@ -1,0 +1,32 @@
+import Observation
+import Tracking
+
+/// What the screens watch. The rules are in `TodayLog`.
+@MainActor @Observable final class TodayModel {
+  enum State: Equatable {
+    case loading, failed
+    case ready(DaySummary)
+  }
+
+  private(set) var state = State.loading
+  private let log: TodayLog
+  var clock: any Tracking.Clock { log.clock }
+
+  init(log: TodayLog) {
+    self.log = log
+  }
+
+  /// A failure leaves everything saved where it is.
+  func refresh() async {
+    do {
+      state = .ready(try await log.today())
+    } catch {
+      state = .failed
+    }
+  }
+
+  func save(_ meal: Meal) async throws(StoreError) {
+    try await log.save(meal)
+    await refresh()
+  }
+}

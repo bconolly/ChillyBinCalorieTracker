@@ -1,0 +1,10 @@
+# Progress
+
+| Task | Status | Turn | Verdicts |
+|---|---|---|---|
+| T1.1 | done | 1 | base: 0cd6bae4aab9f412894838692a12951f74ba5c09, head: 2c34e5aed1a6811ec16ff4d59dbc9c041559cc04, code: PASS, sec: CHANGES, 4 deferred, closed: code-1@1d, code-2@1d, sec-1@1a, sec-2@1d, sec-3@1d, owner accepted T1.1-sec-1, 30/12/2026, msg: "Approve both files" |
+| T1.2 | done | 4 | base: 327da58dcadf3223734ac52a0d19f62f893b147c, head: 5a1dcbe421c8e3525b9a3f6da11bd0e8b7f5334a, code: PASS, sec: PASS, turn 4 authorised, 1 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@3f, code-6@3f, sec-1@4a, sec-2@4f, sec-3@2f, sec-4@2f, sec-5@4d, owner accepted T1.2-sec-1, 30/12/2026, msg: "Fix it and sign off the check file" |
+| T1.3 | done | 1 | base: 3c3e2564294638b812747e641d9af28b34732b2b, head: 2485723d60b9b254e48d5fcd8627027340ec0ac0, code: PASS, sec: PASS, 6 deferred, closed: code-1@1d, code-2@1d, code-3@1d, sec-1@1d, sec-2@1d, sec-3@1d |
+| T1.4 | done | 1 | base: 3f950456809d5a6d55053926afc62e0f0953989f, head: 388ab5477af35f4d07bddd48c6b7a4063873307e, code: PASS, sec: PASS, 8 deferred, closed: code-1@1d, code-2@1d, code-3@1d, sec-1@1d, sec-2@1d, sec-3@1d, sec-4@1d, sec-5@1d |
+| T1.5 | done | 2 | base: 57a2f053142b1cce12d07e350facbd26fc126426, head: e5495386e6ccebaf49d86a5e113e15105b58d8f2, code: PASS, sec: PASS, 4 deferred, closed: code-1@2f, code-2@2f, code-3@1d, code-4@1d, code-5@2f, sec-1@2f, sec-2@1d, sec-3@2f, sec-4@2f, sec-5@2d |
+| slice S1 | accepted walking skeleton | 30/12/2026 | msg: "Approve slice 1" |

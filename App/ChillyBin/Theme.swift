@@ -1,0 +1,109 @@
+import SwiftUI
+
+/// An sRGB colour as written in the mockups' style sheet.
+struct RGB: Equatable {
+  private let red, green, blue: Double
+
+  init(_ hex: UInt32) {
+    red = Double(hex >> 16 & 0xFF) / 255
+    green = Double(hex >> 8 & 0xFF) / 255
+    blue = Double(hex & 0xFF) / 255
+  }
+
+  var color: Color { Color(.sRGB, red: red, green: green, blue: blue) }
+
+  /// Relative luminance and contrast ratio as WCAG 2.1 defines them.
+  private var luminance: Double {
+    func linear(_ part: Double) -> Double {
+      part <= 0.04045 ? part / 12.92 : pow((part + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+  }
+
+  func contrast(with other: RGB) -> Double {
+    let (mine, theirs) = (luminance, other.luminance)
+    return (max(mine, theirs) + 0.05) / (min(mine, theirs) + 0.05)
+  }
+}
+
+/// The app is light only, as the mockups are.
+enum Theme {
+  static let surface = RGB(0xF1EFE9)
+  static let card = RGB(0xFFFFFF)
+  static let line = RGB(0xDFE3E2)
+  static let accent = RGB(0x2F7D6D)
+  private static let accentText = RGB(0x235F53)
+  private static let ink = RGB(0x14202B)
+  private static let inkMute = RGB(0x5B6671)
+
+  static let corner: CGFloat = 12
+
+  /// Every colour of text with what it is drawn on. Views take their text colours from here only,
+  /// so that the contrast test covers them all.
+  enum Pair: CaseIterable {
+    case body, bodyOnCard, mute, muteOnCard, link, button, buttonWaiting, problem
+
+    var text: RGB {
+      switch self {
+      case .body, .bodyOnCard: Theme.ink
+      case .mute, .muteOnCard, .buttonWaiting: Theme.inkMute
+      case .link: Theme.accentText
+      case .button: Theme.card
+      case .problem: RGB(0x7A4D06)
+      }
+    }
+
+    var background: RGB {
+      switch self {
+      case .body, .mute, .link: Theme.surface
+      case .bodyOnCard, .muteOnCard, .problem: Theme.card
+      case .button: Theme.accent
+      case .buttonWaiting: Theme.line
+      }
+    }
+  }
+}
+
+/// The one filled button at the foot of a screen.
+struct PrimaryButtonStyle: ButtonStyle {
+  @Environment(\.isEnabled) private var isEnabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    let pair: Theme.Pair = isEnabled ? .button : .buttonWaiting
+    configuration.label
+      .font(.headline)
+      .foregroundStyle(pair.text.color)
+      .frame(maxWidth: .infinity, minHeight: 50)
+      .background(pair.background.color, in: .rect(cornerRadius: Theme.corner))
+      .opacity(configuration.isPressed ? 0.8 : 1)
+  }
+}
+
+extension View {
+  /// A white group, as in the mockups.
+  func card() -> some View {
+    frame(maxWidth: .infinity, alignment: .leading)
+      .background(Theme.card.color, in: .rect(cornerRadius: Theme.corner))
+  }
+
+  /// The button at the foot of a screen, which stays in reach above the keyboard.
+  func footer(_ title: String, action: @escaping @MainActor () -> Void) -> some View {
+    safeAreaInset(edge: .bottom) {
+      Button(title, action: action)
+        .buttonStyle(PrimaryButtonStyle())
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Theme.surface.color)
+    }
+  }
+
+  /// What every screen and sheet starts from.
+  func themed() -> some View {
+    background(Theme.surface.color)
+      .foregroundStyle(Theme.Pair.body.text.color)
+      .tint(Theme.Pair.link.text.color)
+      // Body text is 17pt and the smallest used is 15pt, so smaller phone settings stop here.
+      .dynamicTypeSize(.large...)
+      .preferredColorScheme(.light)
+  }
+}
