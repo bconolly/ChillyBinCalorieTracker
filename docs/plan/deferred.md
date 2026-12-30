@@ -62,6 +62,6 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T2.8-sec-3 | T2.8 | App/ChillyBin/Screens/TodayScreen.swift:24 a slow delete that finishes can close another meal opened since | inquisitor | fixed in T2.9 |
 | T2.9-sec-4 | T2.9 | On a real iPhone, check the app switcher picture with a sheet, an alert and the keyboard open, a real Face ID and passcode, and VoiceOver while locked | inquisitor | planned in T2.1 |
 | S2-fix1-code-5 | S2-fix1 | minor: the activity menu test reads the label the app sets, so it would not notice the description missing on screen; the screenshot shows it (AboutYouScreen.swift:115) | commissar | open |
-| T7.1-code-5 | T7.1 | scripts/build-food-table.py:128 no test covers a cooked food whose cup is already ahead of its tablespoon | commissar | planned in T7.2 |
+| T7.1-code-5 | T7.1 | scripts/build-food-table.py:128 no test covers a cooked food whose cup is already ahead of its tablespoon | commissar | fixed in T7.2 |
 | T7.1-code-6 | T7.1 | .github/workflows/ci.yml does not run scripts/tests/build-food-table.test.py; changing that file needs the owner's yes | commissar | open |
 | T7.1-sec-2 | T7.1 | Meal now takes names up to 160 characters, so the photo model's 40-character limit (architecture.md, Photos to calories) needs its own check | inquisitor | planned in T5.3 |
