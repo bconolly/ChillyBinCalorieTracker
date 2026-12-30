@@ -104,3 +104,52 @@ struct DayLedgerTests {
       })
   }
 }
+
+struct DayRecordTests {
+  @Test func readsBackEveryDayItWrites() throws {
+    #expect(
+      try checkProperty { random in
+        let date = randomDay(&random)
+        let target = Energy(kilojoules: .random(in: 6000...40_000, using: &random))!
+        let day = [Day.logged(target: target), .logged(target: nil), .closed]
+          .randomElement(using: &random)!
+        let record = try #require(DayRecord(day, on: date))
+        let ledger = DayLedger(growth: Growth(), records: [record])
+        return ledger.days == [date: day]
+      })
+  }
+
+  @Test func anEmptyDayHasNoRecord() {
+    #expect(DayRecord(.empty, on: date(1)) == nil)
+  }
+
+  /// So that it earns nothing and, as nothing leads out of closed, is never written over.
+  @Test(arguments: [
+    DayRecord(date: 20_270_101, state: "other", targetKilojoules: nil),
+    DayRecord(date: 20_270_101, state: nil, targetKilojoules: nil),
+    DayRecord(date: 20_270_101, state: "logged", targetKilojoules: -1),
+    DayRecord(date: 20_270_101, state: "logged", targetKilojoules: 0),
+  ])
+  func takesADayThatCannotBeReadAsClosed(record: DayRecord) {
+    #expect(DayLedger(growth: Growth(), records: [record]).days == [date(1): .closed])
+  }
+
+  @Test func takesTwoRecordsOfADateAsClosedAndPassesOverOneWithNoDate() throws {
+    let logged = try #require(DayRecord(.logged(target: nil), on: date(1)))
+    let undated = [nil, 0, 20_271_301, -1].map {
+      DayRecord(date: $0, state: "logged", targetKilojoules: nil)
+    }
+    let ledger = DayLedger(growth: Growth(), records: [logged, logged] + undated)
+    #expect(ledger.days == [date(1): .closed])
+  }
+
+  /// Nothing is saved until there is growth, so a saved 0 is damage, as is what a column of the
+  /// wrong type reads as.
+  @Test(
+    arguments: [
+      ([], 0), ([2], 2), ([nil], nil), ([0], nil), ([-1], nil), ([Int.max], nil), ([2, 2], nil),
+    ] as [([Int?], Int?)])
+  func readsSavedGrowthOrSaysItCannot(saved: [Int?], points: Int?) {
+    #expect(Growth(saved: saved)?.points == points)
+  }
+}

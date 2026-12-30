@@ -15,7 +15,7 @@ actor SwiftDataStore: TrackerStore {
   init(folder: URL = SwiftDataStore.folder, files: FileManager = .default) throws(StoreError) {
     do {
       try files.createDirectory(at: folder, withIntermediateDirectories: true)
-      let schema = Schema(versionedSchema: SchemaV2.self)
+      let schema = Schema(versionedSchema: SchemaV3.self)
       // Left to itself, SwiftData syncs through iCloud once the app is allowed to use it.
       let configuration = ModelConfiguration(
         schema: schema, url: folder.appending(path: Self.fileName), cloudKitDatabase: .none)
@@ -52,7 +52,13 @@ actor SwiftDataStore: TrackerStore {
     } catch {
       unit = .failure(error)
     }
-    return TrackerData(meals: meals, profile: profile, goal: goal, unit: unit)
+    let growth: Result<Growth, StoreError>
+    do {
+      growth = .success(try Self.savedGrowth(in: context))
+    } catch {
+      growth = .failure(error)
+    }
+    return TrackerData(meals: meals, profile: profile, goal: goal, unit: unit, growth: growth)
   }
 
   func requiresUnlock() throws(StoreError) -> Bool {
@@ -103,6 +109,7 @@ actor SwiftDataStore: TrackerStore {
           unit = new
         case .saveRequiresUnlock(let new):
           requiresUnlock = new
+        // Settled together, once the rest of the set is in hand.
         case .logDay, .noteTarget, .closeDays:
           break
         }
@@ -115,17 +122,53 @@ actor SwiftDataStore: TrackerStore {
       }
       try Self.write(moves, in: context)
       if let unit {
-        try Self.replaceSetting(with: StoredUnit(unit), in: context)
+        try Self.replaceAll(with: StoredUnit(unit), in: context)
       }
       if let requiresUnlock {
-        try Self.replaceSetting(with: StoredLock(requiresUnlock), in: context)
+        try Self.replaceAll(with: StoredLock(requiresUnlock), in: context)
       }
+      try moveGrowth(changes, in: context)
       try context.save()
     } catch let refusal as StoreError {
       throw refusal
     } catch {
       throw .cannotSave
     }
+  }
+
+  /// Saves what the changes earn, in the same save as them. Growth or a day that cannot be read
+  /// is left as it is, and the rest of the set is still saved.
+  private func moveGrowth(_ changes: [TrackerChange], in context: ModelContext)
+    throws(StoreError)
+  {
+    // What is read is what was held before this set.
+    guard changes.contains(where: \.movesGrowth), let held = try? read(),
+      let old = try? Self.ledger(in: context)
+    else { return }
+    let new = old.after(changes, on: held)
+    if new.growth != old.growth {
+      try Self.replaceAll(with: StoredGrowth(new.growth), in: context)
+    }
+    for (date, day) in new.days where day != old.days[date] {
+      guard let record = DayRecord(day, on: date) else { continue }
+      let key: Int? = DayRecord.key(of: date)
+      let same = #Predicate<StoredDay> { $0.date == key }
+      for row in try Self.every(StoredDay.self, where: same, in: context) {
+        context.delete(row)
+      }
+      context.insert(StoredDay(record))
+    }
+  }
+
+  private static func ledger(in context: ModelContext) throws(StoreError) -> DayLedger {
+    let records = try every(StoredDay.self, in: context).map(\.record)
+    return try DayLedger(growth: savedGrowth(in: context), records: records)
+  }
+
+  private static func savedGrowth(in context: ModelContext) throws(StoreError) -> Growth {
+    let points = try every(StoredGrowth.self, in: context).map(\.points)
+    guard let growth = Growth(saved: points) else { throw .unreadableData }
+    return growth
   }
 
   /// Every saved row of one kind, or those of it that are `wanted`. A row with a required value missing is left out of a fetch
@@ -199,9 +242,10 @@ actor SwiftDataStore: TrackerStore {
     }
   }
 
-  /// Takes the place of a saved setting, even one that cannot be read, as it holds nothing to
-  /// keep. The old rows are deleted one by one, which is certain to wait for the save.
-  private static func replaceSetting<Row: SettingRow>(
+  /// Takes the place of every row of a kind, even ones that cannot be read, so it is only for
+  /// what holds nothing to keep. They are deleted one by one, which is certain to wait for the
+  /// save.
+  private static func replaceAll<Row: PersistentModel>(
     with new: Row, in context: ModelContext
   ) throws(StoreError) {
     for old in try every(Row.self, in: context) {
@@ -363,6 +407,40 @@ extension SwiftDataStore {
     }
   }
 
+  /// Adds Sprig's growth and what each date has earned. It may be changed only until a build
+  /// holds real meals, like the version before it. Every column is optional, so that a row with
+  /// one missing is still fetched.
+  enum SchemaV3: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(3, 0, 0) }
+    static var models: [any PersistentModel.Type] {
+      SchemaV2.models + [StoredDay.self, StoredGrowth.self]
+    }
+
+    /// What one date has earned. Never more than one row for a date.
+    @Model final class StoredDay {
+      var date: Int?
+      var state: String?
+      var targetKilojoules: Int?
+
+      init(_ record: DayRecord) {
+        date = record.date
+        state = record.state
+        targetKilojoules = record.targetKilojoules
+      }
+    }
+
+    /// Sprig's growth points. Never more than one row.
+    @Model final class StoredGrowth {
+      var points: Int?
+
+      init(_ growth: Growth) {
+        points = growth.points
+      }
+    }
+  }
+
+  typealias StoredDay = SchemaV3.StoredDay
+  typealias StoredGrowth = SchemaV3.StoredGrowth
   typealias StoredMeal = SchemaV1.StoredMeal
   typealias StoredProfile = SchemaV2.StoredProfile
   typealias StoredGoal = SchemaV2.StoredGoal
@@ -370,9 +448,14 @@ extension SwiftDataStore {
   typealias StoredLock = SchemaV2.StoredLock
 
   enum Plan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+    static var schemas: [any VersionedSchema.Type] {
+      [SchemaV1.self, SchemaV2.self, SchemaV3.self]
+    }
     static var stages: [MigrationStage] {
-      [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)]
+      [
+        .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
+        .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
+      ]
     }
   }
 }
@@ -384,6 +467,12 @@ private protocol SettingRow: PersistentModel {
 
 extension SwiftDataStore.StoredUnit: SettingRow {}
 extension SwiftDataStore.StoredLock: SettingRow {}
+
+extension SwiftDataStore.StoredDay {
+  var record: DayRecord {
+    DayRecord(date: date, state: state, targetKilojoules: targetKilojoules)
+  }
+}
 
 extension SwiftDataStore.StoredProfile {
   var record: ProfileRecord {

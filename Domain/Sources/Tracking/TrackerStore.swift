@@ -124,6 +124,14 @@ public enum TrackerChange: Hashable, Sendable {
   case noteTarget(LocalDay)
   /// Settles what every date before this one has earned.
   case closeDays(before: LocalDay)
+
+  /// Whether `DayLedger.after` may move growth or a day for it.
+  public var movesGrowth: Bool {
+    switch self {
+    case .logDay, .noteTarget, .closeDays: true
+    default: false
+    }
+  }
 }
 
 /// Why the store failed. It carries nothing else, so that showing or logging it gives nothing away.

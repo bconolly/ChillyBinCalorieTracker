@@ -106,3 +106,76 @@ public struct DayLedger: Hashable, Sendable {
     record(.targetSet(goal.activePlan?.target), on: date)
   }
 }
+
+/// A date's record as a store keeps it, in plain values that are checked on the way back. All are
+/// optional, so that a store can give back whatever it holds.
+public struct DayRecord: Hashable, Sendable {
+  /// Saved by these names, so they stay as they are.
+  private enum State: String {
+    case logged, closed
+  }
+
+  /// The date as yyyymmdd.
+  public var date: Int?
+  public var state: String?
+  public var targetKilojoules: Int?
+
+  public init(date: Int?, state: String?, targetKilojoules: Int?) {
+    self.date = date
+    self.state = state
+    self.targetKilojoules = targetKilojoules
+  }
+
+  /// Nil for an empty day, as there is nothing to keep.
+  public init?(_ day: Day, on date: LocalDay) {
+    let key = Self.key(of: date)
+    switch day {
+    case .empty: return nil
+    case .logged(let target):
+      self.init(date: key, state: State.logged.rawValue, targetKilojoules: target?.kilojoules)
+    case .closed:
+      self.init(date: key, state: State.closed.rawValue, targetKilojoules: nil)
+    }
+  }
+
+  public static func key(of date: LocalDay) -> Int {
+    date.year * 10_000 + date.month * 100 + date.day
+  }
+
+  /// Nil when it says no date, so that nothing can be told from it.
+  fileprivate var localDay: LocalDay? {
+    date.flatMap { LocalDay(year: $0 / 10_000, month: $0 / 100 % 100, day: $0 % 100) }
+  }
+
+  /// One that cannot be read is taken as closed, so that it earns nothing and, as nothing leads
+  /// out of closed, is never written over.
+  fileprivate var day: Day {
+    guard state == State.logged.rawValue else { return .closed }
+    guard let targetKilojoules else { return .logged(target: nil) }
+    guard let target = Energy(kilojoules: targetKilojoules), target >= Rules.lowestTarget
+    else { return .closed }
+    return .logged(target: target)
+  }
+}
+
+extension DayLedger {
+  /// The ledger as a store read it back.
+  public init(growth: Growth, records: [DayRecord]) {
+    let days = records.compactMap { record in record.localDay.map { ($0, record.day) } }
+    // Two records of one date cannot be told apart.
+    self.init(growth: growth, days: Dictionary(days, uniquingKeysWith: { _, _ in .closed }))
+  }
+}
+
+extension Growth {
+  /// From the points of every saved row, or nil when growth cannot be told. There is no row
+  /// until there is growth.
+  public init?(saved points: [Int?]) {
+    if points.isEmpty {
+      self.init()
+    } else {
+      guard points.count == 1, let only = points[0], only > 0 else { return nil }
+      self.init(points: only)
+    }
+  }
+}
