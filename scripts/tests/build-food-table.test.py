@@ -107,6 +107,10 @@ class Serves(unittest.TestCase):
         usual = measure("tablespoon", "regular", grams="20")
         self.assertEqual(table.serves([*rows, usual], cooked=True)[0], ["1 tablespoon, regular", 200])
 
+    def test_a_cooked_food_keeps_a_cup_already_ahead_of_its_tablespoon(self):
+        rows = [measure("cup", grams="170"), measure("tablespoon", grams="12")]
+        self.assertEqual(table.serves(rows, cooked=True), [["1 cup", 1700], ["1 tablespoon", 120]])
+
     def test_knows_a_cooked_food_from_its_name(self):
         rows = [measure("tablespoon", grams="12"), measure("cup", grams="170")]
         foods = [("12100001", "F1", "Rice, cooked", "4"), ("12100002", "F2", "Rice, uncooked", "4")]
