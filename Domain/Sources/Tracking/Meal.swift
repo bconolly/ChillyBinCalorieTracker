@@ -3,10 +3,10 @@ import Foundation
 /// Something eaten. A meal that exists has passed the checks.
 public struct Meal: Identifiable, Hashable, Sendable {
   public enum Refusal: Error, Equatable {
-    case noName, nameTooLong, nameNotPlain, tooMuchEnergy
+    case noName, nameTooLong, nameNotPlain, tooMuchEnergy, noTime
   }
 
-  private static let longestName = 40
+  public static let longestName = 40
   /// One character can be built from any number of code points, so they are limited as well.
   private static let mostNameScalars = 160
 
@@ -21,6 +21,8 @@ public struct Meal: Identifiable, Hashable, Sendable {
     throws(Refusal)
   {
     guard energy <= .mostPerMeal else { throw .tooMuchEnergy }
+    // A store keeps a time that is not a number as no value at all.
+    guard loggedAt.timeIntervalSince1970.isFinite else { throw .noTime }
     self.id = id
     self.name = try Self.checked(name)
     self.energy = energy
@@ -29,11 +31,11 @@ public struct Meal: Identifiable, Hashable, Sendable {
   }
 
   /// For a meal eaten now.
-  public init(name: String, energy: Energy, clock: some Clock) throws(Refusal) {
+  public init(id: UUID = UUID(), name: String, energy: Energy, clock: some Clock) throws(Refusal) {
     // Read once, so that the time and the day cannot fall either side of midnight.
     let now = clock.now
     try self.init(
-      id: UUID(), name: name, energy: energy, day: LocalDay(now, in: clock.timeZone),
+      id: id, name: name, energy: energy, day: LocalDay(now, in: clock.timeZone),
       loggedAt: now)
   }
 

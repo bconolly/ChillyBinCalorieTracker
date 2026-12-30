@@ -11,6 +11,20 @@ public struct TrackerData: Hashable, Sendable {
   }
 }
 
+/// What Today shows for one day.
+public struct DaySummary: Hashable, Sendable {
+  public let day: LocalDay
+  /// Oldest first.
+  public let meals: [Meal]
+  public let total: Energy
+}
+
+extension TrackerData {
+  public func summary(on day: LocalDay) -> DaySummary {
+    DaySummary(day: day, meals: meals.filter { $0.day == day }, total: meals.total(on: day))
+  }
+}
+
 /// One thing to save.
 public enum TrackerChange: Hashable, Sendable {
   /// Refused if a meal with its id is already saved, so that nothing is written over.
@@ -30,4 +44,15 @@ public protocol TrackerStore: Sendable {
 
   /// Saves every change or, when it throws, none of them.
   func commit(_ changes: [TrackerChange]) async throws(StoreError)
+}
+
+extension TrackerStore {
+  /// Saving a meal that is already saved is not a failure, so that a repeated tap adds nothing.
+  public func save(_ meal: Meal) async throws(StoreError) {
+    do {
+      try await commit([.addMeal(meal)])
+    } catch {
+      guard error == .alreadySaved else { throw error }
+    }
+  }
 }

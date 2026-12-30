@@ -49,6 +49,12 @@ struct MealTests {
     #expect(throws: Meal.Refusal.tooMuchEnergy) { try meal(calories: 20_001) }
   }
 
+  @Test(arguments: [Double.nan, .infinity, -.infinity])
+  func refusesATimeThatIsNoTime(seconds: Double) {
+    let clock = FixedClock(now: Date(timeIntervalSince1970: seconds), timeZone: noon.timeZone)
+    #expect(throws: Meal.Refusal.noTime) { try meal(at: clock) }
+  }
+
   @Test func staysOnItsDayWhenThePhoneMoves() throws {
     var clock = FixedClock(
       now: instant("2026-12-31T13:30:00Z"), timeZone: zone("Australia/Sydney"))
