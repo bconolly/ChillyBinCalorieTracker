@@ -110,11 +110,12 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T9.1-code-3 | T9.1 | Domain/Sources/Tracking/MealFood.swift:2 a food has no identity, so a list of two alike could draw or remove the wrong one: give each an id in the builder | commissar | fixed in T9.2 |
 | T9.1-code-4 | T9.1 | Domain/Sources/Tracking/Meal.swift:70 the meal of one food repeats the food's own checks | commissar | fixed in T9.2 |
 | T9.1-code-5 | T9.1 | foods are rounded one by one for display, so six foods of 100 Cal show a total of 599 Cal; it follows the rule in architecture.md | commissar | open |
-| T9.1-sec-1 | T9.1 | App/ChillyBin/Adapters/SwiftDataStore.swift:518 stores the joined name, which can be too long to read back: store the foods, and test 30 with the longest names | inquisitor | planned in T9.3 |
+| T9.1-sec-1 | T9.1 | App/ChillyBin/Adapters/SwiftDataStore.swift:518 stores the joined name, which can be too long to read back: store the foods, and test 30 with the longest names | inquisitor | fixed in T9.3 |
 | T9.1-sec-2 | T9.1 | same as T9.1-code-2, and the joined name can be refused as too long | inquisitor | fixed in T9.2 |
-| T9.1-sec-3 | T9.1 | an earlier meal's type is worked out at each read and can change with the phone's time zone: work it out once when the store is brought up to date | inquisitor | planned in T9.3 |
-| T9.1-sec-4 | T9.1 | no test ties the limits for entering a food to those for reading it back | inquisitor | planned in T9.3 |
+| T9.1-sec-3 | T9.1 | an earlier meal's type is worked out at each read and can change with the phone's time zone: work it out once when the store is brought up to date | inquisitor | fixed in T9.3 |
+| T9.1-sec-4 | T9.1 | no test ties the limits for entering a food to those for reading it back | inquisitor | fixed in T9.3 |
 | T9.1-sec-5 | T9.1 | a food's name can hold " and ", so screens should list the foods, not the joined name | inquisitor | planned in T9.5 |
 | T9.2-code-5 | T9.2 | Domain/Sources/Tracking/TypedMeal.swift:83 renaming a meal of several foods in the old forms rounds its energy; those forms go when the new screens replace them | commissar | planned in T9.5 |
 | T9.2-sec-4 | T9.2 | Domain/Sources/Tracking/EditMeal.swift:16 the old change form still turns a meal of several foods into one: use the builder before such a meal can be saved | inquisitor | planned in T9.5 |
-| T9.2-sec-5 | T9.2 | the store keeps only the joined name and total, so it must keep foods before any screen can save several | inquisitor | planned in T9.3 |
+| T9.2-sec-5 | T9.2 | the store keeps only the joined name and total, so it must keep foods before any screen can save several | inquisitor | fixed in T9.3 |
+| T9.3-sec-3 | T9.3 | App/ChillyBin/Adapters/SwiftDataStore.swift if only the foods column of a meal were lost, it would read as one food with the joined name and the right total, with no note; no path in the app does this | inquisitor | open |
