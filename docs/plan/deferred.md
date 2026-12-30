@@ -46,7 +46,7 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T2.4-sec-4 | T2.4 | Correcting the height later can put an active goal below the healthy range with nothing said | inquisitor | fixed in T2.6 |
 | T2.5-sec-2 | T2.5 | App/ChillyBin/Screens/SharedViews.swift Saving.start relies on the button being off to stop a second save: refuse to start while one is running | inquisitor | fixed in T2.6 |
 | T2.5-sec-3 | T2.5 | Saved details that cannot be read leave the person at Try again with no way forward | inquisitor | fixed in T3.2 |
-| T2.6-code-7 | T2.6 | App/ChillyBin/Screens/GoalSetupScreen.swift:39 shows the Today Sprig, not the seed in its shell that the mock-up shows | commissar | planned in T3.3 |
+| T2.6-code-7 | T2.6 | App/ChillyBin/Screens/GoalSetupScreen.swift:39 shows the Today Sprig, not the seed in its shell that the mock-up shows | commissar | fixed in T3.3 |
 | T2.6-sec-2 | T2.6 | Domain/Sources/Tracking/TodayLog.swift:61 repeats the body of profile(): call it instead | inquisitor | fixed in T2.7 |
 | T2.7-code-1 | T2.7 | App/ChillyBin/Screens/GoalScreen.swift:75 the switch's closures do not name the main actor, which may warn when built | commissar | fixed in T2.8 |
 | T2.7-code-2 | T2.7 | App/ChillyBin/Screens/GoalSetupScreen.swift:228 a refused 5,020 kJ shows as 1,200 Cal beside a message that 1,200 Cal is the lowest | commissar | fixed in T2.8 |
