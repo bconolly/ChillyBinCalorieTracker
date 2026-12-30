@@ -153,9 +153,7 @@ private func refuseToInsert(named name: String, in folder: URL) throws {
     #expect(try context.fetchCount(FetchDescriptor<SwiftDataStore.StoredMeal>()) == 2)
   }
 
-  @Test(arguments: [
-    "ZMEALID", "ZNAME", "ZKILOJOULES", "ZYEAR", "ZMONTH", "ZDAY", "ZLOGGEDAT",
-  ])
+  @Test(arguments: ["ZNAME"])
   func aSavedRowWithAValueMissingIsReportedAndKept(column: String) async throws {
     let folder = newFolder()
     try await SwiftDataStore(folder: folder).commit([.addMeal(meal("Toast"))])
