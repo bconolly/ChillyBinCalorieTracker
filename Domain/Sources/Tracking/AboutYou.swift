@@ -9,26 +9,15 @@ public struct AboutYou: Hashable, Sendable {
   public var age: Int?
   public var centimetres: Int?
   public var gender: Gender?
-  public var kilograms: Int? {
-    didSet { if !tenths.contains(tenth) { tenth = 0 } }
-  }
-  public var tenth = 0
+  public var weightPick = WeightPick()
   public var activity: ActivityLevel?
 
   public init() {}
 
-  /// The tenths that can be added to the whole kilograms, none above the heaviest weight.
-  public var tenths: ClosedRange<Int> {
-    kilograms == Self.weights.upperBound ? 0...0 : 0...9
-  }
-
-  public var weight: Weight? {
-    kilograms.flatMap { Weight(kilograms: Double($0 * 10 + tenth) / 10) }
-  }
-
   /// Nil until everything is chosen.
   public var profile: Profile? {
-    guard let age = age.flatMap(Age.init(years:)), let gender, let weight, let activity,
+    guard let age = age.flatMap(Age.init(years:)), let gender, let weight = weightPick.weight,
+      let activity,
       let height = centimetres.flatMap({ Height(centimetres: Double($0)) })
     else { return nil }
     return Profile(age: age, height: height, gender: gender, weight: weight, activity: activity)
@@ -36,6 +25,30 @@ public struct AboutYou: Hashable, Sendable {
 
   private static func whole(_ range: ClosedRange<Double>) -> ClosedRange<Int> {
     Int(range.lowerBound)...Int(range.upperBound)
+  }
+}
+
+/// A weight while it is being picked, as whole kilograms with a tenth beside them.
+public struct WeightPick: Hashable, Sendable {
+  public var kilograms: Int? {
+    didSet { if !tenths.contains(tenth) { tenth = 0 } }
+  }
+  public var tenth = 0
+
+  public init() {}
+
+  public init(_ weight: Weight) {
+    let parts = weight.tenths.quotientAndRemainder(dividingBy: 10)
+    (kilograms, tenth) = (parts.quotient, parts.remainder)
+  }
+
+  /// The tenths that can be added to the whole kilograms, none above the heaviest weight.
+  public var tenths: ClosedRange<Int> {
+    kilograms == AboutYou.weights.upperBound ? 0...0 : 0...9
+  }
+
+  public var weight: Weight? {
+    kilograms.flatMap { Weight(kilograms: Double($0 * 10 + tenth) / 10) }
   }
 }
 

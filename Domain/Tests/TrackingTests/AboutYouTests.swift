@@ -10,8 +10,8 @@ struct AboutYouTests {
     #expect(draft.age == nil)
     #expect(draft.centimetres == nil)
     #expect(draft.gender == nil)
-    #expect(draft.kilograms == nil)
-    #expect(draft.tenth == 0)
+    #expect(draft.weightPick.kilograms == nil)
+    #expect(draft.weightPick.tenth == 0)
     #expect(draft.activity == nil)
     #expect(draft.profile == nil)
   }
@@ -28,8 +28,8 @@ struct AboutYouTests {
     var draft = AboutYou()
     draft.centimetres = 172
     draft.gender = .female
-    draft.kilograms = 82
-    draft.tenth = 4
+    draft.weightPick.kilograms = 82
+    draft.weightPick.tenth = 4
     #expect(draft.profile == nil)
     draft.activity = .mostlyOnFoot
     #expect(draft.profile == nil)
@@ -44,13 +44,13 @@ struct AboutYouTests {
 
   @Test func theHeaviestWeightHasNoTenthsAboveIt() {
     var draft = AboutYou()
-    #expect(draft.tenths == 0...9)
-    draft.kilograms = 349
-    draft.tenth = 7
-    draft.kilograms = 350
-    #expect(draft.tenths == 0...0)
-    #expect(draft.tenth == 0)
-    #expect(draft.weight?.kilograms == 350)
+    #expect(draft.weightPick.tenths == 0...9)
+    draft.weightPick.kilograms = 349
+    draft.weightPick.tenth = 7
+    draft.weightPick.kilograms = 350
+    #expect(draft.weightPick.tenths == 0...0)
+    #expect(draft.weightPick.tenth == 0)
+    #expect(draft.weightPick.weight?.kilograms == 350)
   }
 
   /// Whatever the wheels can show is a profile the rules accept.
@@ -62,11 +62,11 @@ struct AboutYouTests {
         draft.centimetres = .random(in: AboutYou.heights, using: &random)
         draft.gender = Gender.allCases.randomElement(using: &random)
         draft.activity = ActivityLevel.allCases.randomElement(using: &random)
-        draft.tenth = .random(in: 0...9, using: &random)
-        draft.kilograms = .random(in: AboutYou.weights, using: &random)
+        draft.weightPick.tenth = .random(in: 0...9, using: &random)
+        draft.weightPick.kilograms = .random(in: AboutYou.weights, using: &random)
         guard let profile = draft.profile else { return false }
-        return profile.weight.tenths == draft.kilograms! * 10 + draft.tenth
-          && draft.tenths.contains(draft.tenth)
+        return profile.weight.tenths == draft.weightPick.kilograms! * 10 + draft.weightPick.tenth
+          && draft.weightPick.tenths.contains(draft.weightPick.tenth)
       })
   }
 
@@ -121,7 +121,7 @@ extension AboutYouTests {
     draft.age = 18
     draft.centimetres = 172
     draft.gender = .male
-    draft.kilograms = 82
+    draft.weightPick.kilograms = 82
     draft.activity = .mostlySitting
     return draft
   }

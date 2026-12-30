@@ -41,9 +41,9 @@ struct AboutYouScreen: View {
     wheelRow("Age", draft.age.map { "\($0)" } ?? "Choose", .age)
     if open == .age {
       // Resting before the youngest, so that it is the first age on the wheel.
-      unsetWheel(
-        "Age", $draft.age, AboutYou.ages, restingAt: AboutYou.ages.lowerBound,
-        words: { "\($0)" })
+      UnsetWheel(
+        label: "Age", selection: $draft.age, range: AboutYou.ages,
+        restingAt: AboutYou.ages.lowerBound, words: { "\($0)" })
     }
   }
 
@@ -51,54 +51,21 @@ struct AboutYouScreen: View {
     let chosen = draft.centimetres.map(Self.height)
     wheelRow("Height", chosen ?? "Choose", .height)
     if open == .height {
-      unsetWheel(
-        "Height", $draft.centimetres, AboutYou.heights, restingAt: Rules.heightWheelStart,
-        words: Self.height)
+      UnsetWheel(
+        label: "Height", selection: $draft.centimetres, range: AboutYou.heights,
+        restingAt: Rules.heightWheelStart, words: Self.height)
     }
   }
 
   @ViewBuilder private var weightRows: some View {
-    wheelRow("Weight now", draft.weight?.text ?? "Choose", .weight)
+    wheelRow("Weight now", draft.weightPick.weight?.text ?? "Choose", .weight)
     if open == .weight {
-      HStack(spacing: 0) {
-        unsetWheel(
-          "Kilograms", $draft.kilograms, AboutYou.weights, restingAt: Rules.weightWheelStart,
-          words: { "\($0)" }
-        )
-        .clipped()
-        Picker("Tenths of a kilogram", selection: $draft.tenth) {
-          ForEach(draft.tenths, id: \.self) { Text(".\($0) kg").tag($0) }
-        }
-        .pickerStyle(.wheel)
-        .labelsHidden()
-        .clipped()
-        .disabled(draft.kilograms == nil)
-      }
+      WeightWheels(pick: $draft.weightPick, restingAt: Rules.weightWheelStart)
     }
   }
 
   private func wheelRow(_ label: String, _ value: String, _ wheel: Wheel) -> some View {
-    Button {
-      open = open == wheel ? nil : wheel
-    } label: {
-      DetailRow(label: label, value: value, canPick: true)
-    }
-    .accessibilityLabel(DetailRow.spoken(label, value))
-  }
-
-  /// A wheel that rests on "Choose" until a figure is picked, part way along so that usual
-  /// figures are near.
-  private func unsetWheel(
-    _ label: String, _ selection: Binding<Int?>, _ range: ClosedRange<Int>,
-    restingAt start: Int, words: @escaping (Int) -> String
-  ) -> some View {
-    Picker(label, selection: selection) {
-      ForEach(range.lowerBound..<start, id: \.self) { Text(words($0)).tag(Int?.some($0)) }
-      Text("Choose").tag(Int?.none)
-      ForEach(start...range.upperBound, id: \.self) { Text(words($0)).tag(Int?.some($0)) }
-    }
-    .pickerStyle(.wheel)
-    .labelsHidden()
+    WheelRow(label: label, value: value) { open = open == wheel ? nil : wheel }
   }
 
   private func menuRow<Choice: Hashable>(
