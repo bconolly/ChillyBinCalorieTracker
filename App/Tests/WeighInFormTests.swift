@@ -116,6 +116,35 @@ private func newStore() throws -> SwiftDataStore {
     #expect(model.celebration?.milestone == .quarter(1))
   }
 
+  /// The weigh-in sheet is still closing when Today's "Log a meal" is tapped.
+  @Test func nothingGoesUpOverTodaysSheet() async throws {
+    let (model, _) = try await savedGoal(on: newStore())
+    try openSheet(on: model)
+    try await picked(80).save(to: model) {}?.value
+    model.sheet = nil
+    model.openLog()
+    #expect(model.isLogging)
+    model.sheetClosed()
+    #expect(model.celebration == nil)
+    model.isLogging = false
+    model.logClosed()
+    #expect(model.celebration?.milestone == .quarter(1))
+  }
+
+  /// Today's sheet says it has gone only after it was asked for again.
+  @Test func todaysSheetOpenedAgainWhileLeavingStillHoldsTheCelebration() async throws {
+    let (model, _) = try await savedGoal(on: newStore())
+    model.openLog()
+    model.isLogging = false
+    model.openLog()
+    model.logClosed()
+    try await picked(80).save(to: model) {}?.value
+    #expect(model.celebration == nil)
+    model.isLogging = false
+    model.logClosed()
+    #expect(model.celebration?.milestone == .quarter(1))
+  }
+
   @Test func aWeighInAfterACancelledSheetIsCelebrated() async throws {
     let (model, _) = try await savedGoal(on: newStore())
     try openSheet(on: model)

@@ -6,7 +6,8 @@ struct TodayScreen: View {
   let library: FoodLibrary
   /// Goes to where daily energy is set.
   let setGoal: @MainActor () -> Void
-  @State private var isLogging = false
+  /// Holds whether "Log a meal" is up, as it holds back a celebration.
+  let goal: GoalModel
   @State private var showsAll = false
   @State private var editing: Meal?
   @Environment(\.scenePhase) private var scenePhase
@@ -46,9 +47,9 @@ struct TodayScreen: View {
     ) { _ in
       Task { await model.refresh() }
     }
-    .sheet(isPresented: $isLogging) {
-      LogMealSheet(model: model, library: library)
-    }
+    .sheet(
+      isPresented: Bindable(goal).isLogging, onDismiss: { goal.logClosed() },
+      content: { LogMealSheet(model: model, library: library) })
   }
 
   private func day(_ summary: DaySummary) -> some View {
@@ -76,7 +77,7 @@ struct TodayScreen: View {
         meals(summary)
       }
     }
-    .footer("Log a meal") { isLogging = true }
+    .footer("Log a meal") { goal.openLog() }
   }
 
   private func total(_ day: DaySummary) -> some View {

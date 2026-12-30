@@ -35,7 +35,8 @@ struct ChillyBinApp: App {
       LockGate(keeper: keeper, cover: cover) {
         TabView(selection: $screen) {
           Tab("Today", systemImage: "sun.max", value: Screen.today) {
-            TodayScreen(model: today, library: library, setGoal: { screen = .goal })
+            TodayScreen(
+              model: today, library: library, setGoal: { screen = .goal }, goal: goal)
           }
           Tab("Goal", systemImage: "flag.fill", value: Screen.goal) {
             GoalScreen(model: goal)
