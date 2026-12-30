@@ -4,15 +4,12 @@ import Testing
 
 @testable import Tracking
 
-private let noon = FixedClock(
-  now: instant("2026-12-29T01:00:00Z"), timeZone: zone("Australia/Sydney"))
-
 private func meal(
   _ name: String, _ kilojoules: Int, at seconds: Double, id: UUID = UUID()
 ) throws -> Meal {
   try Meal(
-    id: id, name: name, energy: #require(Energy(kilojoules: kilojoules)), day: noon.today,
-    loggedAt: noon.now + seconds)
+    id: id, name: name, energy: #require(Energy(kilojoules: kilojoules)), day: sydneyNoon.today,
+    loggedAt: sydneyNoon.now + seconds)
 }
 
 private func names(_ meals: [Meal], in unit: EnergyUnit = .calories) -> [String] {
@@ -31,8 +28,8 @@ private func logged(_ random: inout SeededGenerator) -> Meal {
     .randomElement(using: &random)!
   let energy = Energy(kilojoules: [0, 334, 335, 336, 800, 801].randomElement(using: &random)!)!
   return Meal.saved(
-    id: UUID(), name: name, energy: energy, day: noon.today,
-    loggedAt: noon.now + Double(Int.random(in: 0...6, using: &random)))!
+    id: UUID(), name: name, energy: energy, day: sydneyNoon.today,
+    loggedAt: sydneyNoon.now + Double(Int.random(in: 0...6, using: &random)))!
 }
 
 struct RecentMealsTests {
@@ -64,7 +61,8 @@ struct RecentMealsTests {
   @Test func spaceRoundASavedNameMakesNoDifference() throws {
     let old = try #require(
       Meal.saved(
-        id: UUID(), name: " Toast\n", energy: .zero, day: noon.today, loggedAt: noon.now))
+        id: UUID(), name: " Toast\n", energy: .zero, day: sydneyNoon.today, loggedAt: sydneyNoon.now
+      ))
     let new = try meal("Toast", 0, at: 1)
     #expect(TrackerData(meals: [old, new]).recentMeals == [new])
   }
@@ -111,14 +109,14 @@ struct RecentMealsTests {
 @MainActor struct RecentMealsLogTests {
   @Test func readsThemFromTheStore() async throws {
     let store = InMemoryTrackerStore()
-    let log = TodayLog(clock: noon) { store }
+    let log = TodayLog(clock: sydneyNoon) { store }
     let toast = try meal("Toast", 800, at: 1)
     try await log.save(toast)
     #expect(try await log.recentMeals() == [toast])
   }
 
   @Test func saysWhenTheyCannotBeRead() async {
-    let log = TodayLog(clock: noon) { FullStore() }
+    let log = TodayLog(clock: sydneyNoon) { FullStore() }
     await #expect(throws: StoreError.unreadableData) { try await log.recentMeals() }
   }
 }

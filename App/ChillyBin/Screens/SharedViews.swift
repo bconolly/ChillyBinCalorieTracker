@@ -343,3 +343,21 @@ extension View {
     navigationBarBackButtonHidden(isSaving).interactiveDismissDisabled(isSaving)
   }
 }
+
+/// A name with a smaller line under it, filling the width of a button's row.
+struct NameAndNote: View {
+  let name: String
+  let note: String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(name)
+      Text(note)
+        .font(.subheadline)
+        .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+    }
+    // A button centres lines that wrap unless told otherwise.
+    .multilineTextAlignment(.leading)
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}

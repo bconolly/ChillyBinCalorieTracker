@@ -208,15 +208,7 @@ private struct FoodRow: View {
     let layout = typeSize.rowLayout
     Button(action: action) {
       layout {
-        VStack(alignment: .leading, spacing: 0) {
-          Text(food.name)
-          Text(serve.text)
-            .font(.subheadline)
-            .foregroundStyle(Theme.Pair.muteOnCard.text.color)
-        }
-        // A button centres lines that wrap unless told otherwise.
-        .multilineTextAlignment(.leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        NameAndNote(name: food.name, note: serve.text)
         if let energy {
           Text(energy.text(in: unit))
         }

@@ -101,15 +101,7 @@ private struct WayRow: View {
           .foregroundStyle(Theme.Pair.linkOnCard.text.color)
           .frame(minWidth: 26)
           .accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 0) {
-          Text(title)
-          Text(note)
-            .font(.subheadline)
-            .foregroundStyle(Theme.Pair.muteOnCard.text.color)
-        }
-        // A button centres lines that wrap unless told otherwise.
-        .multilineTextAlignment(.leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        NameAndNote(name: title, note: note)
       }
       .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
       .cardRow(minHeight: 64)
