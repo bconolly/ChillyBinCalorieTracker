@@ -42,7 +42,18 @@ struct ChillyBinApp: App {
             GoalScreen(model: goal)
           }
         }
+        // Before the environment below, so that the sheet has it too.
+        .sheet(
+          isPresented: $goal.isInSettings,
+          onDismiss: {
+            goal.settingsClosed()
+            // Today is still on screen behind the sheet, so nothing else shows it the new unit.
+            Task { await today.refresh() }
+          },
+          content: { SettingsScreen(model: goal) }
+        )
         .environment(keeper)
+        .environment(goal)
         // Inside the gate, so that the lock's own window covers this as it does every screen.
         .fullScreenCover(item: $goal.celebration) { celebration in
           CelebrationScreen(

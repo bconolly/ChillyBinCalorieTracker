@@ -52,13 +52,10 @@ struct GoalSetupScreen: View {
         sprig
       }
     } below: {
-      // Under Sprig, so that the goal and Sprig have the screen. Neither is in a sheet, as the Goal
-      // tab behind it has both.
+      // Under Sprig, so that the goal and Sprig have the screen. Not in a sheet, as the Goal tab
+      // behind it has it.
       if let recordWeight {
         WeightCard(saved: saved, record: recordWeight)
-      }
-      if back != nil {
-        SettingsCard(model: model)
       }
     }
     .footer("Save goal", isEnabled: draft.plan != nil && !saving.isRunning, action: save)
@@ -98,7 +95,8 @@ struct GoalSetupScreen: View {
         .font(.body)
         .foregroundStyle(Theme.Pair.link.text.color)
       }
-      ScreenTitle(title: "Your goal")
+      // Only the tab has a way back to "About you", and only the tab has the gear.
+      TitleRow(title: "Your goal", hasGear: back != nil)
     }
   }
 

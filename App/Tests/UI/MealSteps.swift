@@ -7,6 +7,12 @@ extension XCTestCase {
     app.descendants(matching: .any).matching(identifier: identifier).firstMatch
   }
 
+  @MainActor
+  func openToday(_ app: XCUIApplication) {
+    app.tabBars.buttons["Today"].tap()
+    XCTAssertTrue(app.buttons["Log a meal"].waitForExistence(timeout: 30))
+  }
+
   /// Opens the panel of ways to log a meal.
   @MainActor
   func openLog(_ app: XCUIApplication) {
