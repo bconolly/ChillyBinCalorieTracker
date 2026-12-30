@@ -52,6 +52,11 @@ public enum Rules {
   static let nearTargetPercent = 10
   static let pointsPerGardenItem = 6
   static let gardenItemsPerMilestone = 3
+  /// How many garden items the picture has places for. Any beyond are counted.
+  public static let gardenPlaces = 12
+  /// The size of Sprig's picture at the start of a stage, against 1 at its end. Close enough to 1
+  /// that the next stage's drawing is never smaller: each is drawn at least 7.5% larger.
+  public static let leastDrawingScale = 0.94
 
   /// The growth points at which Sprig reaches a stage.
   static func points(toReach stage: Growth.Stage) -> Int {

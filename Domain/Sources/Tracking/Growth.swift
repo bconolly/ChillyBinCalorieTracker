@@ -55,7 +55,7 @@ public struct Growth: Hashable, Sendable {
   }
 
   /// From 0 up to, but not, 1: how far Sprig is towards the next stage, or in the garden towards
-  /// the next item. A drawing uses it to make Sprig slightly bigger with each point.
+  /// the next item.
   public var progress: Double {
     guard let next = stage.next else {
       let into = pointsInGarden % Rules.pointsPerGardenItem
