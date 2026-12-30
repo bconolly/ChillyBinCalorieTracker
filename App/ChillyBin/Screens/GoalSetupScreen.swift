@@ -66,7 +66,8 @@ struct GoalSetupScreen: View {
   private var sprig: some View {
     GeometryReader { room in
       if room.size.height >= 90 {
-        SprigView()
+        // The seed in its shell, as Sprig is when a first goal is set.
+        SprigView(growth: Growth())
           .frame(maxHeight: 180)
           .padding(12)
           .frame(width: room.size.width, height: room.size.height)
