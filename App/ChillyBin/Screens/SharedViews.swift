@@ -430,6 +430,39 @@ extension View {
   }
 }
 
+extension View {
+  /// For a pushed screen with changes not yet kept: "Cancel" takes the place of the way back and
+  /// asks first, and a swipe back does nothing.
+  func asksBeforeLeaving(_ hasChanges: Bool, isSaving: Bool = false) -> some View {
+    modifier(LeaveQuestion(hasChanges: hasChanges, isSaving: isSaving))
+  }
+}
+
+private struct LeaveQuestion: ViewModifier {
+  let hasChanges: Bool
+  let isSaving: Bool
+  @State private var isAsking = false
+  @Environment(\.dismiss) private var dismiss
+
+  func body(content: Content) -> some View {
+    content
+      .heldWhile(isSaving || hasChanges)
+      .toolbar {
+        if hasChanges {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel") { isAsking = true }.disabled(isSaving)
+          }
+        }
+      }
+      .alert("Discard your changes?", isPresented: $isAsking) {
+        Button("Discard changes", role: .destructive) { dismiss() }
+        Button("Keep editing", role: .cancel) {}
+      } message: {
+        Text("They have not been saved.")
+      }
+  }
+}
+
 /// A name with a smaller line under it, filling the width of a button's row.
 struct NameAndNote: View {
   let name: String

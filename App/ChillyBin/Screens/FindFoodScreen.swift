@@ -70,11 +70,15 @@ struct FindFoodScreen: View {
     .navigationTitle(Self.title)
     .themed()
     .navigationDestination(item: $chosen) { food in
+      // The tab bar stays away on every screen over an open meal, as a tap on the tab would
+      // drop the changes to it with no question.
       FoodServeScreen(taker: taker, food: food)
+        .toolbar(.hidden, for: .tabBar)
     }
     .navigationDestination(item: $chosenMeal) { meal in
       // Only a meal of one food is opened.
       LogAgainScreen(taker: taker, food: meal.foods[0])
+        .toolbar(.hidden, for: .tabBar)
     }
     .task { recent = Recent(meals: await model.recentMeals()) }
     .onAppear { isSearching = true }

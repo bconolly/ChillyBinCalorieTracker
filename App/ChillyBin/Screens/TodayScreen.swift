@@ -19,7 +19,7 @@ struct TodayScreen: View {
         .navigationTitle("Today")
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $editing) { meal in
-          EditMealScreen(model: model, meal: meal) { editing.close(meal) }
+          EditMealScreen(model: model, library: library, meal: meal) { editing.close(meal) }
         }
     }
   }
