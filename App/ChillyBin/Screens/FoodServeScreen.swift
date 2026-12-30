@@ -19,20 +19,11 @@ struct FoodServeScreen: View {
 
   var body: some View {
     let portion = try? draft.portion()
-    ScrollViewReader { scroller in
-      Page {
-        NameHeading(name: draft.food.name)
-        serves
-        amount.id("amount")
-        Spacer(minLength: 0)
-        credit.frame(maxWidth: .infinity)
-      }
-      // The keyboard and what is pinned above it leave little room, so the field is brought up.
-      .onReceive(
-        NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)
-      ) { _ in
-        if isWeighing { scroller.scrollTo("amount") }
-      }
+    Page {
+      NameHeading(name: draft.food.name)
+      serves
+      Spacer(minLength: 0)
+      credit.frame(maxWidth: .infinity)
     }
     .footer(
       "Save meal", isEnabled: portion != nil, action: save,
@@ -45,25 +36,34 @@ struct FoodServeScreen: View {
     .themed()
   }
 
-  /// Always in sight above "Save meal".
+  /// Always in sight above "Save meal", so that the number pad scrolls nothing.
   private func pinned(_ energy: Energy?) -> some View {
     VStack(spacing: 4) {
+      amount
       if saving.failed {
         Text("That didn't save. Your choices are still here, so try Save meal again.")
           .font(.subheadline)
           .multilineTextAlignment(.center)
           .keepsItsHeight()
-          // Capped, like the figure, so that it cannot push the field out of sight.
-          .dynamicTypeSize(...DynamicTypeSize.accessibility1)
       }
-      // Its room is kept with no portion, so that the field above does not move as one is typed.
-      if let energy {
-        figure(energy)
-      } else {
-        figure(.zero).hidden()
+      // With no portion the reason takes the figure's room, so that nothing above it moves.
+      ZStack {
+        if let energy {
+          figure(energy)
+        } else {
+          figure(.zero).hidden()
+        }
+        if let problem {
+          Text(problem)
+            .font(.subheadline)
+            .multilineTextAlignment(.center)
+            .keepsItsHeight()
+        }
       }
     }
     .padding(.top, 8)
+    // Capped, so that the largest text leaves room for the field and what is above.
+    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
   }
 
   private var serves: some View {
@@ -101,47 +101,40 @@ struct FoodServeScreen: View {
   }
 
   private var amount: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      CardRows {
-        let layout = typeSize.rowLayout
-        if draft.choice == .grams {
-          layout {
-            Text("Weight in grams")
-              .accessibilityHidden(true)
-            TextField("", text: $draft.grams)
-              .accessibilityLabel("Weight in grams")
-              .accessibilityHint(problem ?? "")
-              .keyboardType(.numberPad)
-              .focused($isWeighing)
-              // Asked here, as the field is not there yet when "Grams" is tapped.
-              .onAppear { isWeighing = true }
-              .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
-              .frame(maxWidth: .infinity, minHeight: 44)
-          }
-          .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-          .cardRow()
-        } else {
-          layout {
-            Text("Serves")
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .accessibilityHidden(true)
-            Text("\(draft.count)")
-              .bold()
-              .accessibilityLabel("Serves, \(draft.count)")
-            StepControl(
-              lowerLabel: "Fewer serves", raiseLabel: "More serves",
-              canLower: draft.count > Rules.serveCounts.lowerBound,
-              canRaise: draft.count < Rules.serveCounts.upperBound
-            ) { draft.count += $0 }
-          }
-          .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-          .cardRow()
+    CardRows {
+      let layout = typeSize.rowLayout
+      if draft.choice == .grams {
+        layout {
+          Text("Weight in grams")
+            .accessibilityHidden(true)
+          TextField("", text: $draft.grams)
+            .accessibilityLabel("Weight in grams")
+            .accessibilityHint(problem ?? "")
+            .keyboardType(.numberPad)
+            .focused($isWeighing)
+            // Asked here, as the field is not there yet when "Grams" is tapped.
+            .onAppear { isWeighing = true }
+            .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+            .frame(maxWidth: .infinity, minHeight: 44)
         }
-      }
-      if let problem {
-        CardNotes {
-          Text(problem).foregroundStyle(Theme.Pair.body.text.color)
+        .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+        .cardRow(verticalPadding: 4)
+      } else {
+        layout {
+          Text("Serves")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityHidden(true)
+          Text("\(draft.count)")
+            .bold()
+            .accessibilityLabel("Serves, \(draft.count)")
+          StepControl(
+            lowerLabel: "Fewer serves", raiseLabel: "More serves",
+            canLower: draft.count > Rules.serveCounts.lowerBound,
+            canRaise: draft.count < Rules.serveCounts.upperBound
+          ) { draft.count += $0 }
         }
+        .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+        .cardRow(verticalPadding: 4)
       }
     }
   }

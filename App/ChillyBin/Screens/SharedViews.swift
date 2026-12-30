@@ -99,8 +99,6 @@ struct Page<Content: View, Below: View>: View {
         .padding(.horizontal, 16)
         .padding(.vertical, pageInset)
       }
-      // So that what has scrolled past is not drawn under the bar's buttons.
-      .scrollEdgeEffectStyle(.hard, for: .vertical)
     }
   }
 }
@@ -147,10 +145,10 @@ struct CardNotes<Content: View>: View {
 
 extension View {
   /// The size of a row on a card. It goes on a button's label, so that all of the row is tapped.
-  func cardRow(minHeight: CGFloat = 52) -> some View {
+  func cardRow(minHeight: CGFloat = 52, verticalPadding: CGFloat = 10) -> some View {
     padding(.trailing, 12)
       // Only a row of more than one line is taller than its least height with this.
-      .padding(.vertical, 10)
+      .padding(.vertical, verticalPadding)
       .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
       .contentShape(.rect)
   }

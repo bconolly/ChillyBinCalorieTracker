@@ -70,7 +70,7 @@ final class FindFoodFlowTests: XCTestCase {
   }
 
   /// With the number pad up, the figure and its unit are all there between the field and the
-  /// button.
+  /// button, and the name and first serve are still in sight above them.
   @MainActor
   private func assertWhole(under grams: XCUIElement, in app: XCUIApplication) {
     let energy = app.descendants(matching: .any)["energy"].firstMatch.frame
@@ -80,6 +80,10 @@ final class FindFoodFlowTests: XCTestCase {
     XCTAssertLessThanOrEqual(save.maxY, app.keyboards.firstMatch.frame.minY)
     XCTAssertTrue(grams.isHittable)
     XCTAssertLessThanOrEqual(grams.frame.maxY, energy.minY)
+    // Nothing scrolls, so these frames are where the things are drawn.
+    let name = app.staticTexts[bread].firstMatch.frame
+    XCTAssertGreaterThanOrEqual(name.minY, app.navigationBars.buttons.firstMatch.frame.maxY)
+    XCTAssertLessThanOrEqual(app.buttons[slice].frame.maxY, grams.frame.minY)
   }
 
   /// "bread" matches far more foods than are first listed.
