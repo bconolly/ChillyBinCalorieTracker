@@ -23,8 +23,7 @@ struct UnsetWheel: View {
   let range: ClosedRange<Int>
   let restingAt: Int
   let words: (Int) -> String
-  /// Kept from when the wheel opens, so that no row goes from under a wheel being turned.
-  @State private var openedEmpty: Bool
+  @State private var emptyRow: EmptyWheelRow
 
   init(
     label: String, selection: Binding<Int?>, range: ClosedRange<Int>, restingAt: Int,
@@ -35,14 +34,13 @@ struct UnsetWheel: View {
     self.range = range
     self.restingAt = restingAt
     self.words = words
-    _openedEmpty = State(initialValue: selection.wrappedValue == nil)
+    _emptyRow = State(initialValue: EmptyWheelRow(openedOn: selection.wrappedValue))
   }
 
   var body: some View {
     Picker(label, selection: $selection) {
       ForEach(range.lowerBound..<restingAt, id: \.self) { Text(words($0)).tag(Int?.some($0)) }
-      // A figure can be taken away under an open wheel, when the details it came from change.
-      if openedEmpty || selection == nil {
+      if emptyRow.isOffered(for: selection) {
         Text("Choose").tag(Int?.none)
       }
       ForEach(restingAt...range.upperBound, id: \.self) { Text(words($0)).tag(Int?.some($0)) }

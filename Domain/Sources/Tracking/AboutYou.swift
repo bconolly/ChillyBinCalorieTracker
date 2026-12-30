@@ -61,6 +61,21 @@ public struct WeightPick: Hashable, Sendable {
   }
 }
 
+/// Whether a wheel has a row for no figure. It is made when the wheel opens and kept while it is
+/// open, so that no row goes from under a wheel being turned.
+public struct EmptyWheelRow: Sendable {
+  private let openedEmpty: Bool
+
+  public init(openedOn figure: Int?) {
+    openedEmpty = figure == nil
+  }
+
+  /// A held figure can be taken away under an open wheel, when the details it came from change.
+  public func isOffered(for figure: Int?) -> Bool {
+    openedEmpty || figure == nil
+  }
+}
+
 extension Height {
   /// To the whole centimetre, as it is picked.
   public var text: String { "\(Int(centimetres.rounded())) cm" }
