@@ -139,6 +139,47 @@ struct YourMealScreen<Adding: View>: View {
   @State private var saving = Saving()
   @State private var refusal: String?
 
+  var body: some View {
+    MealPage(
+      taker: taker, saveTitle: "Save meal", saving: saving, problem: problem, adding: $adding,
+      screen: screen, onRemove: { refusal = nil }, save: save
+    ) {}
+    .heldWhile(saving.isRunning)
+    .navigationTitle("Your meal")
+  }
+
+  private var problem: String? {
+    let failed =
+      saving.failed ? "That didn't save. Your foods are still here, so try Save meal again." : nil
+    return refusal ?? failed
+  }
+
+  private func save() {
+    refusal = refusalWords { () throws(Meal.FoodsRefusal) in
+      try taker.saveListed(with: saving)
+    }
+  }
+}
+
+/// A meal's foods, the ways to add another, its type and total, and the button that keeps it, for
+/// a new meal and a saved one.
+struct MealPage<Adding: View, Extra: View>: View {
+  let taker: FoodTaker
+  let saveTitle: String
+  let saving: Saving
+  /// Why what was last tried was refused or failed.
+  let problem: String?
+  /// The way of adding a food that is open.
+  @Binding var adding: LogWay?
+  @ViewBuilder let screen: (LogWay) -> Adding
+  /// Given where a listed food can be changed.
+  var change: (@MainActor (MealBuilder.Item) -> Void)?
+  /// Told when a food is taken off, as what was said about the list no longer stands.
+  let onRemove: @MainActor () -> Void
+  let save: @MainActor () -> Void
+  /// What follows the meal's type.
+  @ViewBuilder let extra: Extra
+
   private var meal: MealBuilder { taker.builder.wrappedValue }
 
   var body: some View {
@@ -150,43 +191,39 @@ struct YourMealScreen<Adding: View>: View {
           search: { adding = .finding }, typeIt: { adding = .typing(name: "") })
       }
       CardRows { MealTypeRow(type: taker.builder.type) }
+      extra
       Spacer(minLength: 0)
       EnergyFigure(energy: meal.energy, unit: taker.model.unit, lead: "Total")
         .accessibilityIdentifier("meal-total")
         .frame(maxWidth: .infinity)
       Spacer(minLength: 0)
     }
-    .footer("Save meal", isEnabled: meal.canSave, action: save, above: { problem })
+    .footer(
+      saveTitle, isEnabled: meal.canSave, action: save,
+      above: { if let problem { PinnedNote(words: problem) } }
+    )
     .disabled(saving.isRunning)
-    .heldWhile(saving.isRunning)
-    .navigationTitle("Your meal")
     .navigationDestination(item: $adding) { screen($0) }
   }
 
   private var foods: some View {
     CardRows {
       ForEach(meal.items) { item in
-        ListedFoodRow(food: item.food, unit: taker.model.unit) { remove(item) }
+        ListedFoodRow(
+          food: item.food, unit: taker.model.unit, open: opening(item), remove: { remove(item) })
       }
     }
   }
 
-  @ViewBuilder private var problem: some View {
-    let failed =
-      saving.failed ? "That didn't save. Your foods are still here, so try Save meal again." : nil
-    if let words = refusal ?? failed { PinnedNote(words: words) }
+  private func opening(_ item: MealBuilder.Item) -> (@MainActor () -> Void)? {
+    guard let change else { return nil }
+    return { change(item) }
   }
 
   private func remove(_ item: MealBuilder.Item) {
-    refusal = nil
+    onRemove()
     taker.builder.wrappedValue.remove(item.id)
     announce("Removed \(item.food.name)")
-  }
-
-  private func save() {
-    refusal = refusalWords { () throws(Meal.FoodsRefusal) in
-      try taker.saveListed(with: saving)
-    }
   }
 }
 
@@ -194,22 +231,19 @@ struct YourMealScreen<Adding: View>: View {
 private struct ListedFoodRow: View {
   let food: MealFood
   let unit: EnergyUnit
+  /// Given where the food can be changed by tapping it.
+  let open: (@MainActor () -> Void)?
   let remove: @MainActor () -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    let layout = typeSize.rowLayout
     HStack(spacing: 4) {
-      layout {
-        NameAndNote(name: food.name, note: food.amount)
-        Text(food.energy.text(in: unit)).bold()
-      }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(
-        [food.name, food.amount, food.energy.spoken(in: unit)].filter { !$0.isEmpty }
-          .joined(separator: ", ")
-      )
-      .accessibilityIdentifier("listed-food")
+      tappable
+        .accessibilityLabel(
+          [food.name, food.amount, food.energy.spoken(in: unit)].filter { !$0.isEmpty }
+            .joined(separator: ", ")
+        )
+        .accessibilityIdentifier("listed-food")
       Button(action: remove) {
         Image(systemName: "xmark")
           .foregroundStyle(Theme.Pair.muteOnCard.text.color)
@@ -221,5 +255,27 @@ private struct ListedFoodRow: View {
     }
     .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
     .cardRow(verticalPadding: 4)
+  }
+
+  @ViewBuilder private var tappable: some View {
+    if let open {
+      Button(action: open) {
+        summary
+          .frame(minHeight: 44)
+          .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .accessibilityHint("Changes this food")
+    } else {
+      summary.accessibilityElement(children: .ignore)
+    }
+  }
+
+  private var summary: some View {
+    let layout = typeSize.rowLayout
+    return layout {
+      NameAndNote(name: food.name, note: food.amount)
+      Text(food.energy.text(in: unit)).bold()
+    }
   }
 }

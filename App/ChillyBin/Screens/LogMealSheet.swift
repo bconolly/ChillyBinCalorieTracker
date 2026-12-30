@@ -79,18 +79,31 @@ struct LogMealSheet: View {
       })
   }
 
-  @ViewBuilder private func screen(_ way: LogWay, isFirst: Bool) -> some View {
+  private func screen(_ way: LogWay, isFirst: Bool) -> some View {
+    LogWayScreen(way: way, taker: taker(isFirst: isFirst), library: library) { name in
+      if isFirst {
+        self.way = .typing(name: name)
+      } else {
+        adding = .typing(name: name)
+      }
+    }
+  }
+}
+
+/// The screen of one way of getting a food.
+struct LogWayScreen: View {
+  let way: LogWay
+  let taker: FoodTaker
+  let library: FoodLibrary
+  /// Goes on to typing the food, with the name to start from.
+  let typeIt: @MainActor (String) -> Void
+
+  var body: some View {
     switch way {
     case .finding:
-      FindFoodScreen(taker: taker(isFirst: isFirst), library: library) { name in
-        if isFirst {
-          self.way = .typing(name: name)
-        } else {
-          adding = .typing(name: name)
-        }
-      }
+      FindFoodScreen(taker: taker, library: library, typeIt: typeIt)
     case .typing(let name):
-      TypeMealScreen(taker: taker(isFirst: isFirst), name: name)
+      TypeMealScreen(taker: taker, name: name)
     }
   }
 }
