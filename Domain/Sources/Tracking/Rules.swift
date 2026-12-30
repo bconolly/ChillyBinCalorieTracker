@@ -28,6 +28,14 @@ public enum Rules {
   /// Only stops damaged data, and keeps the arithmetic of a serve far from overflowing.
   static let heaviestServeTenths = 100_000
 
+  /// How many of one serve can be saved at once.
+  public static let serveCounts = 1...99
+  /// What can be weighed in as one portion of a food.
+  public static let grams = 1...10_000
+  /// In Unicode scalars. More than any name can have, so that searching stays quick whatever is
+  /// pasted in.
+  static let longestSearch = Meal.mostNameScalars
+
   /// With the lock on, being away for longer than this, in seconds, locks the app.
   static let longestAwayUnlocked: TimeInterval = 60
 

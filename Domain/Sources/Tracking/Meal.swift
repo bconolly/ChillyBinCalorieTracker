@@ -9,7 +9,7 @@ public struct Meal: Identifiable, Hashable, Sendable {
   /// Room for every name in the food table, so that a meal from it keeps its name.
   public static let longestName = 160
   /// One character can be built from any number of code points, so they are limited as well.
-  private static let mostNameScalars = 4 * longestName
+  static let mostNameScalars = 4 * longestName
 
   public let id: UUID
   public let name: String
