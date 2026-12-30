@@ -37,9 +37,13 @@ struct ScreenTitle: View {
     Text(title)
       .font(.largeTitle.bold())
       .foregroundStyle(Theme.Pair.body.text.color)
+      .keepsItsHeight()
       .accessibilityAddTraits(.isHeader)
   }
 }
+
+/// Above and below what a `Page` holds.
+private let pageInset: CGFloat = 8
 
 /// A screen that scrolls, laid out as the mockups are: cards and titles in line with each other.
 /// The content is at least as tall as the screen, so that what can stretch in it takes the room
@@ -63,12 +67,12 @@ struct Page<Content: View, Below: View>: View {
         VStack(alignment: .leading, spacing: spacing) {
           VStack(alignment: .leading, spacing: spacing) { content }
             .frame(
-              maxWidth: .infinity, minHeight: max(screen.size.height - 16, 0),
+              maxWidth: .infinity, minHeight: max(screen.size.height - 2 * pageInset, 0),
               alignment: .topLeading)
           below
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.vertical, pageInset)
       }
     }
   }
@@ -109,7 +113,8 @@ struct CardNotes<Content: View>: View {
     VStack(alignment: .leading, spacing: 8) { content }
       .font(.subheadline)
       .foregroundStyle(Theme.Pair.mute.text.color)
-      .padding(.horizontal, 16)
+      .padding(.horizontal, cardInset)
+      .keepsItsHeight()
   }
 }
 

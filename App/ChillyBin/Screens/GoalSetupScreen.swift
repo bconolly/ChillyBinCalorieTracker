@@ -39,7 +39,10 @@ struct GoalSetupScreen: View {
       header
       weightSection
       targetSection
-      sprig
+      // Left out whole while a wheel is open, as an empty reader would still take room.
+      if !isPicking {
+        sprig
+      }
     } below: {
       // Under Sprig, so that the goal and Sprig have the screen. Not in a sheet, as the Goal tab
       // behind it has the switches.
@@ -57,12 +60,12 @@ struct GoalSetupScreen: View {
     }
   }
 
-  /// Sprig in the room left on the screen, whole or not at all: the first thing to go when the
-  /// wheels or larger text need the room. A reader takes only what is left, where the drawing
+  /// Sprig in the room left on the screen, whole or not at all: the first thing to go when
+  /// larger text needs the room. A reader takes only what is left, where the drawing
   /// would ask for a height to match its width and be cut off.
   private var sprig: some View {
     GeometryReader { room in
-      if !isPicking && room.size.height >= 90 {
+      if room.size.height >= 90 {
         SprigView()
           .frame(maxHeight: 180)
           .padding(12)
@@ -75,10 +78,13 @@ struct GoalSetupScreen: View {
   private var header: some View {
     VStack(alignment: .leading, spacing: 8) {
       if let back {
-        Button("About you", systemImage: "chevron.left", action: back)
-          .font(.body)
-          .foregroundStyle(Theme.Pair.link.text.color)
-          .frame(minHeight: 44)
+        Button(action: back) {
+          Label("About you", systemImage: "chevron.left")
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .font(.body)
+        .foregroundStyle(Theme.Pair.link.text.color)
       }
       ScreenTitle(title: "Your goal")
     }

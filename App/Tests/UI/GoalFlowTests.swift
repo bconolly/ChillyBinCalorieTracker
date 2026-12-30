@@ -3,6 +3,8 @@ import XCTest
 final class GoalFlowTests: XCTestCase {
   private let refused =
     "The app can't set this goal weight for your height. Please talk to a doctor."
+  private let doctorNote =
+    "Pregnant, breastfeeding or have a health condition? See your doctor first."
   private let goal = ["Goal weight, 74 kg", "To go, 8 kg to lose", "Daily energy, 2,000 calories"]
 
   @MainActor
@@ -13,8 +15,7 @@ final class GoalFlowTests: XCTestCase {
     app.buttons["See suggestion"].tap()
 
     XCTAssertTrue(app.staticTexts["Your goal"].waitForExistence(timeout: 30))
-    assertShown(
-      ["Pregnant, breastfeeding or have a health condition? See your doctor first."], in: app)
+    assertShown([doctorNote], in: app)
     XCTAssertFalse(app.buttons["Save goal"].isEnabled)
     try pickGoal(app)
     try setTarget(app)
@@ -55,6 +56,10 @@ final class GoalFlowTests: XCTestCase {
     wheel.adjust(toPickerWheelValue: "50")
     assertShown([refused], in: app)
     XCTAssertFalse(app.buttons["Save goal"].isEnabled)
+    // With the wheels open nothing is cut short to fit: the note keeps its lines and the wheels
+    // their height.
+    XCTAssertGreaterThan(app.staticTexts[doctorNote].frame.height, 30)
+    XCTAssertGreaterThan(wheel.frame.height, 120)
     try saveProof("s2-goal-refused")
     wheel.adjust(toPickerWheelValue: "74")
     assertShown(["8 kg to lose"], in: app)

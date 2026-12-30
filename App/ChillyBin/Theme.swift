@@ -89,9 +89,16 @@ struct PrimaryButtonStyle: ButtonStyle {
 }
 
 extension View {
+  /// Keeps all of its height however little is left, so that text is not cut short and wheels are
+  /// not squashed. The screen scrolls instead.
+  func keepsItsHeight() -> some View {
+    fixedSize(horizontal: false, vertical: true)
+  }
+
   /// A white group, as in the mockups.
   func card() -> some View {
-    frame(maxWidth: .infinity, alignment: .leading)
+    keepsItsHeight()
+      .frame(maxWidth: .infinity, alignment: .leading)
       .background(Theme.card.color, in: .rect(cornerRadius: Theme.corner))
   }
 
@@ -99,7 +106,8 @@ extension View {
   func footer(_ title: String, isEnabled: Bool = true, action: @escaping @MainActor () -> Void)
     -> some View
   {
-    safeAreaInset(edge: .bottom) {
+    // No gap, where what has scrolled past would show.
+    safeAreaInset(edge: .bottom, spacing: 0) {
       Button(title, action: action)
         .buttonStyle(PrimaryButtonStyle())
         .disabled(!isEnabled)
