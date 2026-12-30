@@ -27,8 +27,15 @@ public struct TypedMeal: Sendable {
     self.unit = unit
   }
 
-  /// Checks both fields, so that everything wrong is said at once.
   public func meal(clock: some Clock) throws(Problems) -> Meal {
+    try checked { (name, energy) throws(Meal.Refusal) in
+      try Meal(id: id, name: name, energy: energy, clock: clock)
+    }
+  }
+
+  /// Checks both fields, so that everything wrong is said at once. `make` builds the meal from
+  /// what was typed.
+  func checked(_ make: (String, Energy) throws(Meal.Refusal) -> Meal) throws(Problems) -> Meal {
     let read = Energy(typed: energy, in: unit)
     var problem: EnergyProblem?
     if energy.allSatisfy(\.isWhitespace) {
@@ -38,7 +45,7 @@ public struct TypedMeal: Sendable {
     }
     do {
       // With no usable energy, the meal is still made to find what is wrong with the name.
-      let meal = try Meal(id: id, name: name, energy: read ?? .zero, clock: clock)
+      let meal = try make(name, read ?? .zero)
       if problem == nil { return meal }
     } catch {
       throw Problems(name: error, energy: problem)

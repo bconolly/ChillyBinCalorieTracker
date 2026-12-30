@@ -41,6 +41,16 @@ extension TrackerData {
     try await opened().save(meal)
   }
 
+  /// A meal left as it was is not written.
+  public func change(_ meal: Meal, to new: Meal) async throws(StoreError) {
+    guard new != meal else { return }
+    try await opened().change(new)
+  }
+
+  public func delete(_ meal: Meal) async throws(StoreError) {
+    try await opened().delete(meal)
+  }
+
   /// Nil until "About you" has been saved.
   public func profile() async throws(StoreError) -> SavedProfile? {
     try await read().profile.get()

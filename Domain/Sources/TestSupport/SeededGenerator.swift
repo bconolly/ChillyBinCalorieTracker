@@ -31,14 +31,35 @@ public func checkProperty(
   _ name: String = #function, cases: Int = 500, seed: UInt64 = propertySeed(),
   _ holds: (inout SeededGenerator) throws -> Bool
 ) rethrows -> Bool {
-  // Written first and unbuffered, so that a case that crashes the run still leaves its seed.
-  report("property \(name): PROPERTY_SEED=\(seed)")
-  var random = SeededGenerator(seed: seed)
+  var random = started(name, seed: seed)
   for index in 0..<cases where try !holds(&random) {
-    report("property \(name) FAILED at case \(index): PROPERTY_SEED=\(seed)")
-    return false
+    return failed(name, at: index, seed: seed)
   }
   return true
+}
+
+/// `checkProperty` for cases that have to wait, such as ones that use a store.
+public func checkAsyncProperty(
+  _ name: String = #function, cases: Int = 500, seed: UInt64 = propertySeed(),
+  isolation: isolated (any Actor)? = #isolation,
+  _ holds: (inout SeededGenerator) async throws -> Bool
+) async rethrows -> Bool {
+  var random = started(name, seed: seed)
+  for index in 0..<cases {
+    if try await !holds(&random) { return failed(name, at: index, seed: seed) }
+  }
+  return true
+}
+
+private func started(_ name: String, seed: UInt64) -> SeededGenerator {
+  // Written first and unbuffered, so that a case that crashes the run still leaves its seed.
+  report("property \(name): PROPERTY_SEED=\(seed)")
+  return SeededGenerator(seed: seed)
+}
+
+private func failed(_ name: String, at index: Int, seed: UInt64) -> Bool {
+  report("property \(name) FAILED at case \(index): PROPERTY_SEED=\(seed)")
+  return false
 }
 
 func report(_ line: String) {
