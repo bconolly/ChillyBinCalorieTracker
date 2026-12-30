@@ -1,0 +1,20 @@
+import Foundation
+import TestSupport
+import Testing
+import Tracking
+
+struct LabelTextReaderTests {
+  @Test func theScriptedReaderGivesEachAnswerInTurn() async throws {
+    let line = LabelPiece("Energy", left: 0, top: 0, width: 1, height: 0.1)
+    let reader = ScriptedLabelReader([[line], []])
+    let first = try await reader.read(Data([1]))
+    #expect(first.map(\.text) == ["Energy"])
+    #expect(try await reader.read(Data([2])).isEmpty)
+    await #expect(throws: UnreadablePicture.self) { try await reader.read(Data([3])) }
+    #expect(await reader.pictures == [Data([1]), Data([2]), Data([3])])
+  }
+
+  @Test func aLabelIsGivenFiveSeconds() {
+    #expect(Rules.labelReadingLimit == .seconds(5))
+  }
+}

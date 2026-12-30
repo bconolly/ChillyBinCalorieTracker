@@ -44,6 +44,9 @@ public enum Rules {
   /// is long, many times over, and no panel's rows come near this.
   static let mostRowTokens = 150
 
+  /// How long reading the text of a picture may take.
+  public static let labelReadingLimit = Duration.seconds(5)
+
   /// How many of one serve can be saved at once.
   public static let serveCounts = 1...99
   /// What can be weighed in as one portion of a food.
