@@ -46,7 +46,13 @@ actor SwiftDataStore: TrackerStore {
     } catch {
       goal = .failure(error)
     }
-    return TrackerData(meals: meals, profile: profile, goal: goal)
+    let unit: Result<EnergyUnit, StoreError>
+    do {
+      unit = .success(try Self.savedUnit(in: context)?.value ?? .calories)
+    } catch {
+      unit = .failure(error)
+    }
+    return TrackerData(meals: meals, profile: profile, goal: goal, unit: unit)
   }
 
   func commit(_ changes: [TrackerChange]) throws(StoreError) {
@@ -55,6 +61,7 @@ actor SwiftDataStore: TrackerStore {
     context.autosaveEnabled = false
     // Only the last of a set is written, so that there is never more than one row.
     var profile: SavedProfile?
+    var unit: EnergyUnit?
     var moves: [Goal.Change] = []
     do {
       for change in changes {
@@ -68,15 +75,19 @@ actor SwiftDataStore: TrackerStore {
           profile = saved
         case .saveGoal(let move):
           moves.append(move)
+        case .saveUnit(let new):
+          unit = new
         }
       }
+      // Reading first refuses to write over what cannot be read. The old row is deleted and the
+      // new one inserted in the one save, so a failed save keeps the old.
       if let profile {
-        // Reading first refuses to write over details that cannot be read. The old row is deleted
-        // and the new one inserted in the one save, so a failed save keeps the old.
-        if let old = try Self.savedProfile(in: context)?.row {
-          context.delete(old)
-        }
-        context.insert(StoredProfile(ProfileRecord(profile)))
+        let old = try Self.savedProfile(in: context)?.row
+        Self.put(StoredProfile(ProfileRecord(profile)), over: old, in: context)
+      }
+      if let unit {
+        let old = try Self.savedUnit(in: context)?.row
+        Self.put(StoredUnit(unit), over: old, in: context)
       }
       try Self.write(moves, in: context)
       try context.save()
@@ -120,6 +131,25 @@ actor SwiftDataStore: TrackerStore {
     try only(every(StoredProfile.self, in: context)) { (row) throws(StoreError) in
       try row.record.checked()
     }
+  }
+
+  /// The one row of the unit and what it says, or nil when none is saved.
+  private static func savedUnit(in context: ModelContext) throws(StoreError)
+    -> (row: StoredUnit, value: EnergyUnit)?
+  {
+    try only(every(StoredUnit.self, in: context)) { (row) throws(StoreError) in
+      guard let unit = EnergyUnit(rawValue: row.name) else { throw .unreadableData }
+      return unit
+    }
+  }
+
+  private static func put<Row: PersistentModel>(
+    _ new: Row, over old: Row?, in context: ModelContext
+  ) {
+    if let old {
+      context.delete(old)
+    }
+    context.insert(new)
   }
 
   /// The row of the goal being worked on and what it says, or nil when there is none.
@@ -193,11 +223,20 @@ extension SwiftDataStore {
     }
   }
 
-  /// Adds the person's details and goals. Recording later weigh-ins can add to it in the same way.
+  /// Adds the person's details, goals and unit. Recording later weigh-ins can add to it in the same way.
   enum SchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
     static var models: [any PersistentModel.Type] {
-      [StoredMeal.self, StoredProfile.self, StoredGoal.self]
+      [StoredMeal.self, StoredProfile.self, StoredGoal.self, StoredUnit.self]
+    }
+
+    /// The unit energy is shown in. Never more than one row.
+    @Model final class StoredUnit {
+      var name: String
+
+      init(_ unit: EnergyUnit) {
+        name = unit.rawValue
+      }
     }
 
     @Model final class StoredProfile {
@@ -244,6 +283,7 @@ extension SwiftDataStore {
   typealias StoredMeal = SchemaV1.StoredMeal
   typealias StoredProfile = SchemaV2.StoredProfile
   typealias StoredGoal = SchemaV2.StoredGoal
+  typealias StoredUnit = SchemaV2.StoredUnit
 
   enum Plan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }

@@ -130,6 +130,12 @@ public enum Goal: Hashable, Sendable {
     }
   }
 
+  /// What is being worked on, or nil when nothing is.
+  public var activePlan: GoalPlan? {
+    guard case .active(let plan, _) = self else { return nil }
+    return plan
+  }
+
   /// The one way a goal changes. Nil when nothing changes: a move that is not listed, or a save
   /// with nothing new in it.
   public func after(_ event: Event) -> Change? {

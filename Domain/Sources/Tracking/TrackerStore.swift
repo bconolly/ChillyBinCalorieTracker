@@ -10,12 +10,17 @@ public struct TrackerData: Hashable, Sendable {
   /// store and not read back here.
   public let goal: Result<Goal, StoreError>
 
+  /// The unit energy is shown in. `.calories` when none is saved.
+  public let unit: Result<EnergyUnit, StoreError>
+
   public init(
     meals: [Meal] = [], profile: Result<SavedProfile?, StoreError> = .success(nil),
-    goal: Result<Goal, StoreError> = .success(.notSet)
+    goal: Result<Goal, StoreError> = .success(.notSet),
+    unit: Result<EnergyUnit, StoreError> = .success(.calories)
   ) {
     self.profile = profile
     self.goal = goal
+    self.unit = unit
     // The id settles meals logged in the same instant, so that every store gives the same order.
     self.meals = meals.sorted {
       ($0.loggedAt, $0.id.uuidString) < ($1.loggedAt, $1.id.uuidString)
@@ -29,11 +34,57 @@ public struct DaySummary: Hashable, Sendable {
   /// Oldest first.
   public let meals: [Meal]
   public let total: Energy
+  public let unit: EnergyUnit
+  /// Nil when no goal is being worked on, which includes one that has been reached.
+  public let dailyEnergy: Result<Energy?, StoreError>
+
+  private var target: Energy? {
+    (try? dailyEnergy.get()) ?? nil
+  }
+
+  /// Only when it is known that there is none.
+  public var needsDailyEnergy: Bool {
+    dailyEnergy == .success(nil)
+  }
+
+  /// What follows the total, for example "of 2,000 Cal".
+  public var totalTail: String {
+    target.map { "of \($0.text(in: unit))" } ?? unit.symbol
+  }
+
+  /// The total and what it is against, with the unit in words.
+  public var spokenTotal: String {
+    guard let target else { return total.spoken(in: unit) }
+    return "\(total.figureText(in: unit)) of \(target.spoken(in: unit))"
+  }
+
+  /// How full the bar is, from 0 to 1. It stops at full, as going over is not marked. Nil when
+  /// there is nothing to measure against.
+  public var progress: Double? {
+    target.map { min(Double(total.kilojoules) / Double($0.kilojoules), 1) }
+  }
+
+  public var hasMore: Bool {
+    meals.count > Rules.mealsFirstShown
+  }
+
+  /// The newest are shown first, so that a meal just logged is seen.
+  public func shownMeals(all: Bool) -> [Meal] {
+    all ? meals : Array(meals.suffix(Rules.mealsFirstShown))
+  }
 }
 
 extension TrackerData {
+  /// The unit to show energy in. One that cannot be read does not stop anything being shown.
+  public var shownUnit: EnergyUnit {
+    (try? unit.get()) ?? .calories
+  }
+
   public func summary(on day: LocalDay) -> DaySummary {
-    DaySummary(day: day, meals: meals.filter { $0.day == day }, total: meals.total(on: day))
+    DaySummary(
+      day: day, meals: meals.filter { $0.day == day }, total: meals.total(on: day),
+      unit: shownUnit,
+      dailyEnergy: goal.map { $0.activePlan?.target })
   }
 }
 
@@ -47,6 +98,8 @@ public enum TrackerChange: Hashable, Sendable {
   /// Writes a move of the open goal, closing it when another takes over. Refused as unreadable
   /// if the saved goals cannot be read, so that they are not written over.
   case saveGoal(Goal.Change)
+  /// Takes the place of the saved unit, and is refused like `saveProfile`.
+  case saveUnit(EnergyUnit)
 }
 
 /// Why the store failed. It carries nothing else, so that showing or logging it gives nothing away.

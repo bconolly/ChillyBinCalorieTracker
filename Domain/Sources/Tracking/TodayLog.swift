@@ -40,12 +40,18 @@ public struct GoalDetails: Hashable, Sendable {
 
   /// Nil until "About you" has been saved.
   public func details() async throws(StoreError) -> GoalDetails? {
-    let data = try await opened().read()
-    guard let saved = try data.profile.get() else { return nil }
-    guard case .active(let plan, _) = try data.goal.get() else {
-      return GoalDetails(saved: saved, plan: nil)
-    }
-    return GoalDetails(saved: saved, plan: plan)
+    guard let saved = try await profile() else { return nil }
+    let goal = try await opened().read().goal.get()
+    return GoalDetails(saved: saved, plan: goal.activePlan)
+  }
+
+  /// Throws only when nothing can be read.
+  public func unit() async throws(StoreError) -> EnergyUnit {
+    try await opened().read().shownUnit
+  }
+
+  public func save(_ unit: EnergyUnit) async throws(StoreError) {
+    try await opened().commit([.saveUnit(unit)])
   }
 
   /// Saving what is already saved changes nothing.
@@ -58,7 +64,7 @@ public struct GoalDetails: Hashable, Sendable {
   /// A weight that differs from the saved one is the weight today. The same weight keeps the day
   /// it was given.
   public func save(_ profile: Profile) async throws(StoreError) {
-    let old = try await opened().read().profile.get()
+    let old = try await self.profile()
     let isSameWeight = old?.profile.weight.tenths == profile.weight.tenths
     let day = isSameWeight ? old?.weighedOn : nil
     let saved = SavedProfile(profile: profile, weighedOn: day ?? clock.today)

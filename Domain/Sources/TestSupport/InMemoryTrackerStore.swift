@@ -5,17 +5,20 @@ public actor InMemoryTrackerStore: TrackerStore {
   private var meals: [Meal] = []
   private var profile: SavedProfile?
   private var goal = Goal.notSet
+  private var unit = EnergyUnit.calories
 
   public init() {}
 
   public func read() -> TrackerData {
-    TrackerData(meals: meals, profile: .success(profile), goal: .success(goal))
+    TrackerData(
+      meals: meals, profile: .success(profile), goal: .success(goal), unit: .success(unit))
   }
 
   public func commit(_ changes: [TrackerChange]) throws(StoreError) {
     var after = meals
     var details = profile
     var open = goal
+    var shown = unit
     for change in changes {
       switch change {
       case .addMeal(let meal):
@@ -25,10 +28,13 @@ public actor InMemoryTrackerStore: TrackerStore {
         details = new
       case .saveGoal(let change):
         open = change.open
+      case .saveUnit(let new):
+        shown = new
       }
     }
     meals = after
     profile = details
     goal = open
+    unit = shown
   }
 }

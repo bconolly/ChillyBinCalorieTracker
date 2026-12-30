@@ -21,6 +21,9 @@ public enum Rules {
   /// In kg per square metre. No goal weight below this is saved.
   static let lowestBMIForAGoal = 18.5
 
+  /// How many meals Today lists before "Show more".
+  public static let mealsFirstShown = 4
+
   static let caloriesOffToLose = 500.0
   static let caloriesExtraToGain = 300.0
   static let targetStepCalories = 50.0

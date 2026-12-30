@@ -232,6 +232,32 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     #expect(try rowsOnDisk(in: folder, table: "ZSTOREDGOAL") == 1)
   }
 
+  @Test func withNoRowTheUnitIsCaloriesAndTheSavedOneStaysOneRow() async throws {
+    let folder = newFolder()
+    let store = try SwiftDataStore(folder: folder)
+    #expect(try await store.read().unit == .success(.calories))
+    try await store.commit([.saveUnit(.kilojoules)])
+    try await store.commit([.saveUnit(.kilojoules)])
+    let reopened = try await SwiftDataStore(folder: folder).read()
+    #expect(reopened == TrackerData(unit: .success(.kilojoules)))
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDUNIT") == 1)
+  }
+
+  @Test(arguments: ["name = 'lb'", "name = NULL"])
+  func aBadUnitIsReportedAndKeptAndTheMealsStillRead(damage: String) async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    try await SwiftDataStore(folder: folder).commit([.addMeal(toast), .saveUnit(.kilojoules)])
+    try damageRows(of: "ZSTOREDUNIT", damage, in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let data = try await store.read()
+    #expect(data == TrackerData(meals: [toast], unit: .failure(.unreadableData)))
+    await #expect(throws: StoreError.unreadableData) {
+      try await store.commit([.saveUnit(.calories)])
+    }
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDUNIT") == 1)
+  }
+
   @Test func twoOpenGoalsAreRefusedAndBothKept() async throws {
     let folder = newFolder()
     let toast = try meal("Toast")

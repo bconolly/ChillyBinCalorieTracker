@@ -16,6 +16,11 @@ public func checkTrackerStoreContract(
   var saved: [Meal] = []
   var details: SavedProfile?
   var goal = Goal.notSet
+  var unit = EnergyUnit.calories
+  func holding() -> TrackerData {
+    TrackerData(
+      meals: saved, profile: .success(details), goal: .success(goal), unit: .success(unit))
+  }
   for index in 0...sets {
     // The first pass saves nothing, to see that an empty store reads as empty.
     var meals: [Meal] = []
@@ -37,6 +42,12 @@ public func checkTrackerStoreContract(
       changes.append(.saveGoal(change))
       moved = change.open
     }
+    // Some sets change the unit, now and then more than once.
+    var shown = unit
+    for _ in 0..<(index == 0 ? 0 : [0, 0, 1, 2].randomElement(using: &random) ?? 0) {
+      shown = EnergyUnit.allCases.randomElement(using: &random) ?? shown
+      changes.append(.saveUnit(shown))
+    }
     // Some sets have one bad change: a meal that is saved already, or twice in the set.
     let again =
       Int.random(in: 0..<4, using: &random) == 0
@@ -53,13 +64,13 @@ public func checkTrackerStoreContract(
       saved += meals
       details = given ?? details
       goal = moved
+      unit = shown
     }
-    let held = TrackerData(meals: saved, profile: .success(details), goal: .success(goal))
-    guard try await store.read() == held else {
+    guard try await store.read() == holding() else {
       throw ContractBroken(what: "after set \(index) the store does not hold what was saved")
     }
   }
-  return TrackerData(meals: saved, profile: .success(details), goal: .success(goal))
+  return holding()
 }
 
 /// A new goal, a new target for the open one, or a weigh-in that may end it.
