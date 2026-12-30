@@ -28,18 +28,21 @@ struct DrawingsTests {
     }
   }
 
-  /// The UI tests are left out, as they run in their own app, which may save proof.
+  /// Covers everything built into the app's tests. The UI tests are left out, as their runner is an
+  /// app of its own, from which saving proof into the checkout works.
   @Test func theAppsOwnTestsDoNotReachIntoTheCheckout() throws {
-    let tests = repository.appending(path: "App/Tests")
-    let files = try FileManager.default.subpathsOfDirectory(
-      atPath: tests.path(percentEncoded: false)
-    )
-    .filter { $0.hasSuffix(".swift") && !$0.hasPrefix("UI/") }
-    #expect(!files.isEmpty)
-    for file in files {
-      let source = try String(contentsOf: tests.appending(path: file), encoding: .utf8)
-      for reach in ["#filePath", "PROOF_DIR"] {
-        #expect(!source.contains(reach), "\(file) mentions \(reach)")
+    for folder in ["App/Tests", "Domain/Sources/TestSupport"] {
+      let root = repository.appending(path: folder)
+      let files = try FileManager.default.subpathsOfDirectory(
+        atPath: root.path(percentEncoded: false)
+      )
+      .filter { $0.hasSuffix(".swift") && !$0.hasPrefix("UI/") }
+      #expect(!files.isEmpty, "\(folder)")
+      for file in files {
+        let source = try String(contentsOf: root.appending(path: file), encoding: .utf8)
+        for reach in ["#filePath", "PROOF_DIR"] {
+          #expect(!source.contains(reach), "\(folder)/\(file) mentions \(reach)")
+        }
       }
     }
   }

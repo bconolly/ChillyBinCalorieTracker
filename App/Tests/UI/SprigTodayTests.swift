@@ -1,9 +1,10 @@
 import XCTest
 
-/// Sprig on Today is as large with a day's meals under it as with none. Meals are made up.
+/// Sprig on Today is as large with a day's meals under it as with one. The first meal of a day
+/// earns growth, so it is not compared with none, only not smaller. Meals are made up.
 final class SprigTodayTests: XCTestCase {
   @MainActor
-  func testLoggingMealsNeverChangesSprigsSize() throws {
+  func testLoggingMealsNeverMakesSprigSmaller() throws {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-temporaryStore", UUID().uuidString]
@@ -14,12 +15,18 @@ final class SprigTodayTests: XCTestCase {
     let empty = sprig.frame.size
     try saveProof("s3-today-seed")
 
-    for name in ["Breakfast", "Lunch", "Snack", "Dinner"] {
+    logMeal("Breakfast", "400", in: "Calories", of: app)
+    assertShown(["Breakfast, 400 calories"], in: app)
+    let first = sprig.frame.size
+    XCTAssertGreaterThanOrEqual(first.width, empty.width - 0.5)
+    XCTAssertGreaterThanOrEqual(first.height, empty.height - 0.5)
+
+    for name in ["Lunch", "Snack", "Dinner"] {
       logMeal(name, "400", in: "Calories", of: app)
     }
     assertShown(["Dinner, 400 calories"], in: app)
-    XCTAssertEqual(sprig.frame.width, empty.width, accuracy: 0.5)
-    XCTAssertEqual(sprig.frame.height, empty.height, accuracy: 0.5)
+    XCTAssertEqual(sprig.frame.width, first.width, accuracy: 0.5)
+    XCTAssertEqual(sprig.frame.height, first.height, accuracy: 0.5)
     XCTAssertTrue(app.buttons["Log a meal"].isHittable)
     try saveProof("s3-today-seed-meals")
   }

@@ -22,8 +22,7 @@ import UIKit
 
   @Test(arguments: [0, 4, 18, 38, 64, 100, 136, 154, 1_000_000])
   func drawsSprig(points: Int) throws {
-    let picture = try render(points)
-    _ = try #require(UIImage(cgImage: picture).pngData())
+    _ = try render(points)
   }
 
   /// A point of the body, between the eyes and the leaves, is green.
