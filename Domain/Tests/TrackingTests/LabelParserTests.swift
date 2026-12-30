@@ -168,4 +168,37 @@ struct LabelParserTests {
   func offersNothingItWouldHaveToGuess(text: [String]) {
     #expect(LabelReading(lines(text)).offered == nil)
   }
+
+  @Test func aNoteBelowThePanelIsNotAHeading() {
+    let reading = LabelReading(lines(["Energy 1050 kJ", "Fibre", "4 g per serve"]))
+    #expect(reading.offered == nil)
+  }
+
+  @Test(arguments: [
+    ("Serving size: 37.5 g", 375), ("Serve size 2 biscuits (30g)", 300),
+    ("SERVING SIZE: 6O g", 600),
+  ])
+  func readsTheServingSize(text: String, tenths: Int) {
+    #expect(LabelReading(lines([text])).servingSize?.tenths == tenths)
+  }
+
+  @Test(arguments: [
+    "Servings per package: 4", "Serving size: 1 slice", "Serving size: 0 g",
+    "Serving size: 30 g or 45 g", "Serving size: 20000 g",
+  ])
+  func findsNoServingSizeWhereThereIsNone(text: String) {
+    #expect(LabelReading(lines([text])).servingSize == nil)
+  }
+
+  @Test func readsNoMoreThanItsLimits() {
+    let long = String(repeating: " ", count: 500)
+    #expect(LabelReading(lines(["Per serve", "Energy 1050 kJ" + long])).offered == nil)
+    let many = Array(repeating: "x", count: 1000) + ["Per serve", "Energy 1050 kJ"]
+    #expect(LabelReading(lines(many)).offered == nil)
+  }
+
+  @Test func takesAPictureWithNoSense() {
+    let odd = LabelPiece("Energy 1050 kJ", left: .nan, top: .infinity, width: -1, height: .nan)
+    #expect(LabelReading([odd, odd]).offered == nil)
+  }
 }
