@@ -107,7 +107,7 @@ struct TodayScreen: View {
       Text("\(meal.energy.caloriesText) Cal")
     }
     .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-    .padding(.trailing, 12)
+    .padding(.trailing, 16)
     .padding(.vertical, 4)
     .frame(minHeight: 52)
     .accessibilityElement(children: .ignore)

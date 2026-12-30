@@ -26,17 +26,22 @@ private enum SprigDrawing {
   private static let skin = RGB(0x8FD267).color
   private static let pale = RGB(0xD4F0A8).color
 
+  /// The end of the left arm, where the bag hangs.
+  private static let hand = (x: -78.0, y: -40.0)
+
   static func draw(in context: GraphicsContext) {
     context.fill(oval(0, 0, 104, 13), with: .color(RGB(0xCFE3B4).color))
     var sprig = context
     sprig.scaleBy(x: 0.86, y: 0.86)
-    stroke(curve((0, -100), (-4, -112), (2, -124)), in: sprig, width: 5)
+    stroke(curve((0, -100), (-4, -110), (1, -116)), in: sprig, width: 5)
     leaf(in: sprig, turned: -22, size: 1, colour: RGB(0x4FAE57))
     leaf(in: sprig, turned: 200, size: 10.0 / 11, colour: RGB(0x66BD5C))
     for x in [-20.0, 20] {
       shape(oval(x, -5, 15, 8), in: sprig, fill: RGB(0x9A6A45).color, width: 3.5)
     }
-    for arm in [curve((-44, -46), (-64, -44), (-66, -28)), curve((44, -48), (66, -56), (68, -76))] {
+    let left = curve((-44, -46), (-66, -54), (hand.x, hand.y))
+    let right = curve((44, -48), (66, -56), (68, -76))
+    for arm in [left, right] {
       stroke(arm, in: sprig, width: 13)
       stroke(arm, in: sprig, width: 7, colour: skin)
     }
@@ -52,6 +57,8 @@ private enum SprigDrawing {
     stroke(curve((-34, -74), (-24, -90), (-8, -93)), in: sprig, width: 6, colour: pale)
     face(in: sprig)
     chillyBin(in: context)
+    // Over the bag's handle, so that the hand is seen to hold it.
+    shape(oval(hand.x, hand.y, 6.5, 6.5), in: sprig, fill: skin, width: 3)
   }
 
   private static func face(in context: GraphicsContext) {
@@ -70,8 +77,7 @@ private enum SprigDrawing {
 
   private static func chillyBin(in context: GraphicsContext) {
     var bin = context
-    bin.translateBy(x: -82, y: -2)
-    stroke(curve((14, -24), (34, -30), (36, -42)), in: bin, width: 6)
+    bin.translateBy(x: -67, y: 2.6)
     let box = Path(roundedRect: CGRect(x: -16, y: -28, width: 32, height: 28), cornerRadius: 6)
     shape(box, in: bin, fill: RGB(0x58A9D6).color, width: 3)
     stroke(curve((-9, -28), (0, -46), (9, -28)), in: bin, width: 4)
