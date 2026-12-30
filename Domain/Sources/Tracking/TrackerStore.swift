@@ -68,6 +68,11 @@ public struct DaySummary: Hashable, Sendable {
   /// Nil when no goal is being worked on, which includes one that has been reached.
   public let dailyEnergy: Result<Energy?, StoreError>
 
+  /// What a new meal's type is filled in around.
+  public var loggedTypes: Set<MealType> {
+    Set(meals.map(\.type))
+  }
+
   private var target: Energy? {
     (try? dailyEnergy.get()) ?? nil
   }
