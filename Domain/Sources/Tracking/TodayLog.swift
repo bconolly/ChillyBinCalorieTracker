@@ -3,10 +3,13 @@ public struct GoalDetails: Hashable, Sendable {
   public let saved: SavedProfile
   /// Nil until a goal is saved.
   public let plan: GoalPlan?
+  /// What to draw Sprig as.
+  public let growth: Growth
 
-  public init(saved: SavedProfile, plan: GoalPlan?) {
+  public init(saved: SavedProfile, plan: GoalPlan?, growth: Growth) {
     self.saved = saved
     self.plan = plan
+    self.growth = growth
   }
 }
 
@@ -14,7 +17,7 @@ extension TrackerData {
   /// Nil until "About you" has been saved.
   fileprivate func details() throws(StoreError) -> GoalDetails? {
     guard let saved = try profile.get() else { return nil }
-    return GoalDetails(saved: saved, plan: try goal.get().activePlan)
+    return GoalDetails(saved: saved, plan: try goal.get().activePlan, growth: growth.drawn)
   }
 }
 
@@ -33,8 +36,17 @@ extension TrackerData {
 
   /// Today's date is taken on each read, so that the day moves on after midnight.
   public func today() async throws(StoreError) -> DaySummary {
-    let data = try await read()
+    let store = try opened()
+    // A day that is over is settled on the first read after it. One that cannot be is left for a
+    // later read, so that nothing stops what is saved being shown.
+    try? await store.commit([.closeDays(before: clock.today)])
+    let data = try await store.read()
     return data.summary(on: clock.today)
+  }
+
+  /// See `TrackerData.recentMeals`.
+  public func recentMeals() async throws(StoreError) -> [Meal] {
+    try await read().recentMeals
   }
 
   public func save(_ meal: Meal) async throws(StoreError) {
@@ -61,6 +73,21 @@ extension TrackerData {
     try await read().details()
   }
 
+  /// Nil unless saved details are there and cannot be read, which entering them again puts
+  /// right. Otherwise, whether a goal is being worked on beside them.
+  public func goalBesideUnreadableDetails() async -> Bool? {
+    guard let data = try? await read(), data.profile == .failure(.unreadableData) else {
+      return nil
+    }
+    return (try? data.goal.get())?.activePlan != nil
+  }
+
+  /// Saves over details that cannot be read. `save` refuses to.
+  public func replaceDetails(_ profile: Profile) async throws(StoreError) {
+    let saved = SavedProfile(profile: profile, weighedOn: clock.today)
+    try await opened().commit([.replaceProfile(saved)])
+  }
+
   /// Throws only when nothing can be read.
   public func unit() async throws(StoreError) -> EnergyUnit {
     try await read().shownUnit
@@ -82,7 +109,7 @@ extension TrackerData {
   public func save(_ plan: GoalPlan) async throws(StoreError) {
     let goal = try await read().goal.get()
     guard let change = goal.after(.save(plan)) else { return }
-    try await opened().commit([.saveGoal(change)])
+    try await opened().commit([.saveGoal(change), .noteTarget(clock.today)])
   }
 
   /// A weight that differs from the saved one is the weight today. The same weight keeps the day
@@ -93,6 +120,18 @@ extension TrackerData {
     let day = isSameWeight ? old?.weighedOn : nil
     let saved = SavedProfile(profile: profile, weighedOn: day ?? clock.today)
     try await opened().commit([.saveProfile(saved)])
+  }
+
+  /// Keeps the weight as the weight now and moves the goal on. Refused like
+  /// `TrackerChange.recordWeight`.
+  public func record(_ weight: Weight) async throws(StoreError) -> WeighInResult {
+    let held = try await read()
+    let now = clock.now
+    let weighIn = WeighIn(weight: weight, at: now, day: LocalDay(now, in: clock.timeZone))
+    // A goal that is reached takes the target off the day.
+    let changes: [TrackerChange] = [.recordWeight(weighIn), .noteTarget(weighIn.day)]
+    try await opened().commit(changes)
+    return WeighInResult(of: weighIn, saved: changes, over: held)
   }
 
   private func read() async throws(StoreError) -> TrackerData {

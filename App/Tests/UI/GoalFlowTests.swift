@@ -11,10 +11,7 @@ final class GoalFlowTests: XCTestCase {
   func testAGoalIsSetKeptAndCheckedAgainWhenDetailsChange() throws {
     continueAfterFailure = false
     let app = launchOnAboutYou()
-    try fillAboutYou(app, weight: ["82"], weightRow: "Weight now, 82 kg")
-    app.buttons["See suggestion"].tap()
-
-    XCTAssertTrue(app.staticTexts["Your goal"].waitForExistence(timeout: 30))
+    try reachYourGoal(app)
     assertShown([doctorNote], in: app)
     XCTAssertFalse(app.buttons["Save goal"].isEnabled)
     try pickGoal(app)

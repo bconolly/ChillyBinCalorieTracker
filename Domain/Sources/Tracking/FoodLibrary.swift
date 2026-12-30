@@ -10,14 +10,23 @@
 
   /// Nil when the table cannot be read.
   public func matches(_ text: String) async -> [Food]? {
+    guard let search = await built() else { return nil }
+    return await Self.matches(text, in: search)
+  }
+
+  /// Nil when the table cannot be read.
+  public func count() async -> Int? {
+    await built()?.count
+  }
+
+  private func built() async -> FoodSearch? {
     let search =
       loading
       ?? Task.detached(priority: .userInitiated) { [table] in
         (try? table()).map { FoodSearch(foods: $0.foods) }
       }
     loading = search
-    guard let search = await search.value else { return nil }
-    return await Self.matches(text, in: search)
+    return await search.value
   }
 
   @concurrent private static func matches(_ text: String, in search: FoodSearch) async -> [Food] {

@@ -34,6 +34,54 @@ extension XCTestCase {
     row.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
   }
 
+  /// Fills "About you" for 82 kg and goes on to "Your goal".
+  @MainActor
+  func reachYourGoal(_ app: XCUIApplication) throws {
+    try fillAboutYou(app, weight: ["82"], weightRow: "Weight now, 82 kg")
+    app.buttons["See suggestion"].tap()
+    XCTAssertTrue(app.staticTexts["Your goal"].waitForExistence(timeout: 30))
+  }
+
+  /// Saves a goal of 74 kg from an empty "Your goal".
+  @MainActor
+  func saveFirstGoal(_ app: XCUIApplication) throws {
+    try spin(["74"], from: "Goal weight, Choose", to: "Goal weight, 74 kg", in: app)
+    app.buttons["Save goal"].tap()
+    XCTAssertTrue(app.buttons["Save goal"].waitForNonExistence(timeout: 30))
+  }
+
+  /// Records a weight from the Goal tab, on wheels that start at `last` kilograms.
+  @MainActor
+  func recordWeight(
+    _ values: [String], from last: String, in app: XCUIApplication, proof: String? = nil
+  ) throws {
+    let record = app.buttons["recordWeight"]
+    XCTAssertTrue(record.waitForExistence(timeout: 30))
+    // On "Your goal" it is below what fills the screen.
+    if !record.isHittable { app.swipeUp() }
+    record.tap()
+    let wheel = app.pickerWheels.firstMatch
+    XCTAssertTrue(wheel.waitForExistence(timeout: 10))
+    XCTAssertEqual(wheel.value as? String, last)
+    for (index, value) in values.enumerated() {
+      app.pickerWheels.element(boundBy: index).adjust(toPickerWheelValue: value)
+    }
+    XCTAssertGreaterThanOrEqual(app.buttons["Save"].frame.height, 44)
+    if let proof { try saveProof(proof) }
+    app.buttons["Save"].tap()
+    XCTAssertTrue(app.buttons["Save"].waitForNonExistence(timeout: 30))
+  }
+
+  /// Leaves the celebration on screen, or the one about to be.
+  @MainActor
+  func leaveCelebration(by button: String, in app: XCUIApplication) {
+    let way = app.buttons[button]
+    XCTAssertTrue(way.waitForExistence(timeout: 30), button)
+    XCTAssertGreaterThanOrEqual(way.frame.height, 44)
+    way.tap()
+    XCTAssertTrue(way.waitForNonExistence(timeout: 30))
+  }
+
   /// Picks every choice on an empty "About you". `weight` turns its wheels to `weightRow`, and
   /// `proof` names a screenshot taken while they are open, and `activityProof` one of the open
   /// Activity menu.

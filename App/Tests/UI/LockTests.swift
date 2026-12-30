@@ -28,6 +28,8 @@ final class LockTests: XCTestCase {
     XCTAssertTrue(unlock.waitForExistence(timeout: 60))
     XCTAssertFalse(app.tabBars.firstMatch.exists)
     XCTAssertFalse(app.buttons["Log a meal"].exists)
+    // Nothing saved is read behind the lock, so Sprig stands as it always does there.
+    XCTAssertEqual(element("sprig", in: app).label, "Sprig with leaves")
     try saveProof("s2-locked")
     unlock.tap()
     XCTAssertTrue(app.buttons["Log a meal"].waitForExistence(timeout: 30))

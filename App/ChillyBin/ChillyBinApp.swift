@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 import Tracking
 
@@ -16,7 +17,11 @@ struct ChillyBinApp: App {
   init() {
     // One log for both tabs, so that the store is opened once.
     let log = TodayLog(clock: SystemClock()) { () throws(StoreError) in
-      try SwiftDataStore(folder: ChillyBinApp.storeFolder)
+      let store = try SwiftDataStore(folder: ChillyBinApp.storeFolder)
+      #if DEBUG
+        ChillyBinApp.addDamage(to: store)
+      #endif
+      return store
     }
     _today = State(initialValue: TodayModel(log: log))
     _goal = State(initialValue: GoalModel(log: log))
@@ -30,17 +35,31 @@ struct ChillyBinApp: App {
       LockGate(keeper: keeper, cover: cover) {
         TabView(selection: $screen) {
           Tab("Today", systemImage: "sun.max", value: Screen.today) {
-            TodayScreen(model: today, library: library, setGoal: { screen = .goal })
+            TodayScreen(
+              model: today, library: library, setGoal: { screen = .goal }, goal: goal)
           }
           Tab("Goal", systemImage: "flag.fill", value: Screen.goal) {
             GoalScreen(model: goal)
           }
         }
         .environment(keeper)
+        // Inside the gate, so that the lock's own window covers this as it does every screen.
+        .fullScreenCover(item: $goal.celebration) { celebration in
+          CelebrationScreen(
+            celebration: celebration, backToToday: { leaveCelebration(for: .today) },
+            setNewGoal: { leaveCelebration(for: .goal) })
+        }
       }
       .tint(Theme.Pair.link.text.color)
       .preferredColorScheme(.light)
     }
+  }
+
+  private func leaveCelebration(for next: Screen) {
+    screen = next
+    goal.celebration = nil
+    // So that Today has the growth that was celebrated.
+    Task { await today.refresh() }
   }
 
   private static var storeFolder: URL {
@@ -66,6 +85,23 @@ struct ChillyBinApp: App {
   }
 
   #if DEBUG
+    /// For a test of the screens, and only in a temporary store: leaves a meal of today with no
+    /// energy, as damage would.
+    private static func addDamage(to store: SwiftDataStore) {
+      guard ProcessInfo.processInfo.arguments.contains("-damagedMeal") else { return }
+      guard testFolder != nil else { fatalError("-damagedMeal needs -temporaryStore") }
+      do {
+        let context = ModelContext(store.container)
+        let meal = try Meal(name: "Damaged", energy: .zero, clock: SystemClock())
+        let row = SwiftDataStore.StoredMeal(meal)
+        row.kilojoules = nil
+        context.insert(row)
+        try context.save()
+      } catch {
+        fatalError("-damagedMeal could not be saved")
+      }
+    }
+
     /// The folder a test of the screens asked for. It can only name a new folder among the
     /// temporary files.
     private static var testFolder: URL? {

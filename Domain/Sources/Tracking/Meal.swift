@@ -22,13 +22,40 @@ public struct Meal: Identifiable, Hashable, Sendable {
     throws(Refusal)
   {
     guard energy.fitsAMeal else { throw .tooMuchEnergy }
-    // A store keeps a time that is not a number as no value at all.
-    guard loggedAt.timeIntervalSince1970.isFinite else { throw .noTime }
+    guard Self.isATime(loggedAt) else { throw .noTime }
     self.id = id
     self.name = try Self.checked(name)
     self.energy = energy
     self.day = day
     self.loggedAt = loggedAt
+  }
+
+  /// These only stop damaged data. Neither follows the limits for what may be entered, so that
+  /// those can be tightened without making a meal already saved unreadable.
+  static let mostSavedNameScalars = 4_000
+  static let mostSavedKilojoules = 1_000_000
+
+  /// For a row read back from a store. Nil for one that is damaged.
+  public static func saved(id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date)
+    -> Meal?
+  {
+    guard !name.allSatisfy(\.isWhitespace), name.unicodeScalars.count <= mostSavedNameScalars,
+      energy.kilojoules <= mostSavedKilojoules, isATime(loggedAt)
+    else { return nil }
+    return Meal(unchecked: id, name: name, energy: energy, day: day, loggedAt: loggedAt)
+  }
+
+  private init(unchecked id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date) {
+    self.id = id
+    self.name = name
+    self.energy = energy
+    self.day = day
+    self.loggedAt = loggedAt
+  }
+
+  /// A store keeps a time that is not a number as no value at all.
+  private static func isATime(_ instant: Date) -> Bool {
+    instant.timeIntervalSince1970.isFinite
   }
 
   /// For a meal eaten now.

@@ -78,11 +78,7 @@ public struct Energy: Hashable, Comparable, Sendable {
 
   /// With a comma between thousands, whatever the phone's region.
   public func figureText(in unit: EnergyUnit) -> String {
-    var text = String(figure(in: unit))
-    for offset in stride(from: text.count - 3, to: 0, by: -3) {
-      text.insert(",", at: text.index(text.startIndex, offsetBy: offset))
-    }
-    return text
+    figure(in: unit).groupedText
   }
 
   /// For example "1,240 Cal".
@@ -107,6 +103,15 @@ public struct Energy: Hashable, Comparable, Sendable {
 }
 
 extension Int {
+  /// With a comma between thousands, whatever the phone's region. Not for a negative number.
+  public var groupedText: String {
+    var text = String(self)
+    for offset in stride(from: text.count - 3, to: 0, by: -3) {
+      text.insert(",", at: text.index(text.startIndex, offsetBy: offset))
+    }
+    return text
+  }
+
   /// A whole number as typed, from 0 to `most`, with a comma or space optionally before the last
   /// three digits; anything that could mean two things is refused. One such mark is enough, as
   /// nothing typed in the app reaches a million.

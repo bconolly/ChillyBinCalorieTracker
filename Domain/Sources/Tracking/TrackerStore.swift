@@ -15,14 +15,37 @@ public struct TrackerData: Hashable, Sendable {
   /// The unit energy is shown in. `.calories` when none is saved.
   public let unit: Result<EnergyUnit, StoreError>
 
+  /// How far Sprig has grown. A failure means it cannot be told, never that there is none.
+  public let growth: Result<Growth, StoreError>
+
+  /// Every weigh-in, oldest first.
+  public let weighIns: Result<[WeighIn], StoreError>
+
+  /// An entry for each saved meal that cannot be read: its date, or nil when that cannot be
+  /// told. The rows are left where they are.
+  public let unreadableMeals: [LocalDay?]
+
   public init(
     meals: [Meal] = [], profile: Result<SavedProfile?, StoreError> = .success(nil),
     goal: Result<Goal, StoreError> = .success(.notSet),
-    unit: Result<EnergyUnit, StoreError> = .success(.calories)
+    unit: Result<EnergyUnit, StoreError> = .success(.calories),
+    growth: Result<Growth, StoreError> = .success(Growth()),
+    weighIns: Result<[WeighIn], StoreError> = .success([]), unreadableMeals: [LocalDay?] = []
   ) {
     self.profile = profile
     self.goal = goal
     self.unit = unit
+    self.growth = growth
+    // The weight and day settle ones of the same instant, so that every store gives one order.
+    self.weighIns = weighIns.map {
+      $0.sorted {
+        ($0.at, $0.weight.kilograms, DayRecord.key(of: $0.day))
+          < ($1.at, $1.weight.kilograms, DayRecord.key(of: $1.day))
+      }
+    }
+    self.unreadableMeals = unreadableMeals.sorted {
+      ($0.map(DayRecord.key) ?? 0) < ($1.map(DayRecord.key) ?? 0)
+    }
     // The id settles meals logged in the same instant, so that every store gives the same order.
     self.meals = meals.sorted {
       ($0.loggedAt, $0.id.uuidString) < ($1.loggedAt, $1.id.uuidString)
@@ -37,6 +60,11 @@ public struct DaySummary: Hashable, Sendable {
   public let meals: [Meal]
   public let total: Energy
   public let unit: EnergyUnit
+  public let growth: Result<Growth, StoreError>
+  /// Saved meals that cannot be read, on any day.
+  public let unreadableMeals: Int
+  /// Whether one of those may be of this day, so that its total may be short.
+  public let isMissingMeals: Bool
   /// Nil when no goal is being worked on, which includes one that has been reached.
   public let dailyEnergy: Result<Energy?, StoreError>
 
@@ -54,16 +82,36 @@ public struct DaySummary: Hashable, Sendable {
     target.map { "of \($0.text(in: unit))" } ?? unit.symbol
   }
 
+  /// What goes before the total, so that one missing meals does not look complete.
+  public var totalLead: String {
+    isMissingMeals ? "At least " : ""
+  }
+
   /// The total and what it is against, with the unit in words.
   public var spokenTotal: String {
-    guard let target else { return total.spoken(in: unit) }
-    return "\(total.figureText(in: unit)) of \(target.spoken(in: unit))"
+    let lead = totalLead.lowercased()
+    guard let target else { return lead + total.spoken(in: unit) }
+    return "\(lead)\(total.figureText(in: unit)) of \(target.spoken(in: unit))"
+  }
+
+  /// What could not be read, to be said on the screen.
+  public var notes: [String] {
+    var notes: [String] = []
+    if unreadableMeals > 0 {
+      let meals = unreadableMeals == 1 ? "meal" : "meals"
+      notes.append("\(unreadableMeals) saved \(meals) can't be read. Nothing has been deleted.")
+    }
+    if case .failure = growth {
+      notes.append("Sprig isn't growing for now. Nothing has been deleted.")
+    }
+    return notes
   }
 
   /// How full the bar is, from 0 to 1. It stops at full, as going over is not marked. Nil when
-  /// there is nothing to measure against.
+  /// there is nothing to measure against, or the total may be short.
   public var progress: Double? {
-    target.map { min(Double(total.kilojoules) / Double($0.kilojoules), 1) }
+    if isMissingMeals { return nil }
+    return target.map { min(Double(total.kilojoules) / Double($0.kilojoules), 1) }
   }
 
   public var hasMore: Bool {
@@ -82,10 +130,15 @@ extension TrackerData {
     (try? unit.get()) ?? .calories
   }
 
+  func isMissingMeals(on day: LocalDay) -> Bool {
+    unreadableMeals.contains { $0 == nil || $0 == day }
+  }
+
   public func summary(on day: LocalDay) -> DaySummary {
     DaySummary(
       day: day, meals: meals.filter { $0.day == day }, total: meals.total(on: day),
-      unit: shownUnit,
+      unit: shownUnit, growth: growth, unreadableMeals: unreadableMeals.count,
+      isMissingMeals: isMissingMeals(on: day),
       dailyEnergy: goal.map { $0.activePlan?.target })
   }
 }
@@ -102,15 +155,38 @@ public enum TrackerChange: Hashable, Sendable {
   /// Takes the place of the saved details. Refused as unreadable if those there cannot be read,
   /// so that they are not written over.
   case saveProfile(SavedProfile)
+  /// Takes the place of the saved details even if they cannot be read, so it is only for when
+  /// the person has been told that and has entered them again.
+  case replaceProfile(SavedProfile)
   /// Writes a move of the open goal, closing it when another takes over. Refused as unreadable
   /// if the saved goals cannot be read, so that they are not written over.
   case saveGoal(Goal.Change)
+  /// Keeps the weigh-in, makes it the weight in the saved details, moves the open goal on and
+  /// earns its milestones. The move is worked out from what is held when it is saved, so that no
+  /// quarter counts twice. Refused as `notFound` with no details saved, and as unreadable if the
+  /// details or the goals cannot be read.
+  case recordWeight(WeighIn)
   /// Takes the place of the saved unit, even one that cannot be read, as a display preference
   /// holds nothing to keep.
   case saveUnit(EnergyUnit)
   /// Sets the "Require Face ID" switch, taking the place of one that cannot be read. It is for
   /// after the phone has checked its owner.
   case saveRequiresUnlock(Bool)
+  /// A meal is about to be added to this date. It goes before the meal, so that a date that holds
+  /// one already is told apart from an empty one.
+  case logDay(LocalDay)
+  /// Keeps the target now in force with this date's record, if it has one.
+  case noteTarget(LocalDay)
+  /// Settles what every date before this one has earned.
+  case closeDays(before: LocalDay)
+
+  /// Whether `DayLedger.after` may move growth or a day for it.
+  public var movesGrowth: Bool {
+    switch self {
+    case .recordWeight, .logDay, .noteTarget, .closeDays: true
+    default: false
+    }
+  }
 }
 
 /// Why the store failed. It carries nothing else, so that showing or logging it gives nothing away.
@@ -131,29 +207,31 @@ public protocol TrackerStore: Sendable {
   func requiresUnlock() async throws(StoreError) -> Bool
 
   /// Saves every change or, when it throws, none of them.
+  /// Growth is moved by `DayLedger.after`. Where it cannot be read it is left as it is, and
+  /// everything else is still saved.
   func commit(_ changes: [TrackerChange]) async throws(StoreError)
 }
 
 extension TrackerStore {
   /// Saving a meal that is already saved is not a failure, so that a repeated tap adds nothing.
   public func save(_ meal: Meal) async throws(StoreError) {
-    try await commit(.addMeal(meal), done: .alreadySaved)
+    try await commit([.logDay(meal.day), .addMeal(meal)], done: .alreadySaved)
   }
 
   /// A meal that is gone stays gone, and that is not a failure.
   public func change(_ meal: Meal) async throws(StoreError) {
-    try await commit(.changeMeal(meal), done: .notFound)
+    try await commit([.changeMeal(meal)], done: .notFound)
   }
 
   /// Deleting what is already deleted is not a failure.
   public func delete(_ meal: Meal) async throws(StoreError) {
-    try await commit(.deleteMeal(meal.id), done: .notFound)
+    try await commit([.deleteMeal(meal.id)], done: .notFound)
   }
 
   /// `done` is the refusal that means there is nothing left to do.
-  private func commit(_ change: TrackerChange, done: StoreError) async throws(StoreError) {
+  private func commit(_ changes: [TrackerChange], done: StoreError) async throws(StoreError) {
     do {
-      try await commit([change])
+      try await commit(changes)
     } catch {
       guard error == done else { throw error }
     }

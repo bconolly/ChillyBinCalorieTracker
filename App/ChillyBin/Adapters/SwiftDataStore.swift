@@ -15,7 +15,7 @@ actor SwiftDataStore: TrackerStore {
   init(folder: URL = SwiftDataStore.folder, files: FileManager = .default) throws(StoreError) {
     do {
       try files.createDirectory(at: folder, withIntermediateDirectories: true)
-      let schema = Schema(versionedSchema: SchemaV2.self)
+      let schema = Schema(versionedSchema: SchemaV3.self)
       // Left to itself, SwiftData syncs through iCloud once the app is allowed to use it.
       let configuration = ModelConfiguration(
         schema: schema, url: folder.appending(path: Self.fileName), cloudKitDatabase: .none)
@@ -30,9 +30,18 @@ actor SwiftDataStore: TrackerStore {
   func read() throws(StoreError) -> TrackerData {
     // The rows are only good while their context lasts.
     let context = ModelContext(container)
+    // One meal that cannot be read must not hide the others. One left out of the fetch cannot
+    // say its date. The count is taken after the rows, so it is never trusted to be the larger.
+    let found = try Self.fetched(StoredMeal.self, in: context)
     var meals: [Meal] = []
-    for row in try Self.every(StoredMeal.self, in: context) {
-      meals.append(try row.meal())
+    let leftOut = max(0, found.saved - found.rows.count)
+    var unreadable: [LocalDay?] = Array(repeating: nil, count: leftOut)
+    for row in found.rows {
+      if let meal = row.meal {
+        meals.append(meal)
+      } else {
+        unreadable.append(row.localDay)
+      }
     }
     let profile: Result<SavedProfile?, StoreError>
     do {
@@ -52,7 +61,21 @@ actor SwiftDataStore: TrackerStore {
     } catch {
       unit = .failure(error)
     }
-    return TrackerData(meals: meals, profile: profile, goal: goal, unit: unit)
+    let growth: Result<Growth, StoreError>
+    do {
+      growth = .success(try Self.savedGrowth(in: context))
+    } catch {
+      growth = .failure(error)
+    }
+    let weighIns: Result<[WeighIn], StoreError>
+    do {
+      weighIns = .success(try Self.savedWeighIns(in: context))
+    } catch {
+      weighIns = .failure(error)
+    }
+    return TrackerData(
+      meals: meals, profile: profile, goal: goal, unit: unit, growth: growth, weighIns: weighIns,
+      unreadableMeals: unreadable)
   }
 
   func requiresUnlock() throws(StoreError) -> Bool {
@@ -67,6 +90,7 @@ actor SwiftDataStore: TrackerStore {
     context.autosaveEnabled = false
     // Only the last of a set is written, so that there is never more than one row.
     var profile: SavedProfile?
+    var isReplacingProfile = false
     var unit: EnergyUnit?
     var requiresUnlock: Bool?
     var moves: [Goal.Change] = []
@@ -97,27 +121,45 @@ actor SwiftDataStore: TrackerStore {
           meals.updateValue(nil, forKey: id)
         case .saveProfile(let saved):
           profile = saved
+        case .replaceProfile(let saved):
+          profile = saved
+          isReplacingProfile = true
         case .saveGoal(let move):
           moves.append(move)
+        case .recordWeight(let weighIn):
+          let next = try Self.record(weighIn, after: profile, moves, in: context)
+          profile = next.profile
+          if let move = next.move {
+            moves.append(move)
+          }
         case .saveUnit(let new):
           unit = new
         case .saveRequiresUnlock(let new):
           requiresUnlock = new
+        // Settled together, once the rest of the set is in hand.
+        case .logDay, .noteTarget, .closeDays:
+          break
         }
       }
       // Reading first refuses to write over what cannot be read. The old row is deleted and the
       // new one inserted in the one save, so a failed save keeps the old.
       if let profile {
-        let old = try Self.savedProfile(in: context)?.row
-        Self.put(StoredProfile(ProfileRecord(profile)), over: old, in: context)
+        let new = StoredProfile(ProfileRecord(profile))
+        if isReplacingProfile {
+          try Self.replaceAll(with: new, in: context)
+        } else {
+          let old = try Self.savedProfile(in: context)?.row
+          Self.put(new, over: old, in: context)
+        }
       }
       try Self.write(moves, in: context)
       if let unit {
-        try Self.replaceSetting(with: StoredUnit(unit), in: context)
+        try Self.replaceAll(with: StoredUnit(unit), in: context)
       }
       if let requiresUnlock {
-        try Self.replaceSetting(with: StoredLock(requiresUnlock), in: context)
+        try Self.replaceAll(with: StoredLock(requiresUnlock), in: context)
       }
+      try moveGrowth(changes, in: context)
       try context.save()
     } catch let refusal as StoreError {
       throw refusal
@@ -126,20 +168,93 @@ actor SwiftDataStore: TrackerStore {
     }
   }
 
-  /// Every saved row of one kind, or those of it that are `wanted`. A row with a required value missing is left out of a fetch
-  /// without an error, so the rows are counted too.
+  /// Puts in the weigh-in, and gives the details and the goal's move that follow it from what
+  /// the set has so far. The save that writes them writes the row too.
+  private static func record(
+    _ weighIn: WeighIn, after profile: SavedProfile?, _ moves: [Goal.Change],
+    in context: ModelContext
+  ) throws(StoreError) -> (profile: SavedProfile, move: Goal.Change?) {
+    var details = profile
+    if details == nil {
+      details = try savedProfile(in: context)?.value
+    }
+    guard let details else { throw .notFound }
+    var open = moves.last?.open
+    if open == nil {
+      open = try openGoal(in: context)?.value
+    }
+    context.insert(StoredWeighIn(WeighInRecord(weighIn)))
+    return (details.weighed(weighIn), open?.after(.weighIn(weighIn.weight)))
+  }
+
+  /// Saves what the changes earn, in the same save as them. Growth or a day that cannot be read
+  /// is left as it is, and the rest of the set is still saved. Any other failure fails the set.
+  private func moveGrowth(_ changes: [TrackerChange], in context: ModelContext)
+    throws(StoreError)
+  {
+    guard changes.contains(where: \.movesGrowth) else { return }
+    let old: DayLedger
+    do {
+      old = try Self.ledger(in: context)
+    } catch {
+      guard error == .unreadableData else { throw error }
+      return
+    }
+    // What is read is what was held before this set.
+    let held = try read()
+    let new = old.after(changes, on: held)
+    if new.growth != old.growth {
+      try Self.replaceAll(with: StoredGrowth(new.growth), in: context)
+    }
+    for (date, day) in new.days where day != old.days[date] {
+      guard let record = DayRecord(day, on: date) else { continue }
+      let key: Int? = DayRecord.key(of: date)
+      let same = #Predicate<StoredDay> { $0.date == key }
+      for row in try Self.every(StoredDay.self, where: same, in: context) {
+        context.delete(row)
+      }
+      context.insert(StoredDay(record))
+    }
+  }
+
+  private static func ledger(in context: ModelContext) throws(StoreError) -> DayLedger {
+    let records = try every(StoredDay.self, in: context).map(\.record)
+    return try DayLedger(growth: savedGrowth(in: context), records: records)
+  }
+
+  private static func savedGrowth(in context: ModelContext) throws(StoreError) -> Growth {
+    let points = try every(StoredGrowth.self, in: context).map(\.points)
+    guard let growth = Growth(saved: points) else { throw .unreadableData }
+    return growth
+  }
+
+  private static func savedWeighIns(in context: ModelContext) throws(StoreError) -> [WeighIn] {
+    var weighIns: [WeighIn] = []
+    for row in try every(StoredWeighIn.self, in: context) {
+      guard let record = row.record else { throw .unreadableData }
+      weighIns.append(try record.checked())
+    }
+    return weighIns
+  }
+
+  /// The saved rows of one kind, or those of it that are `wanted`, and how many there are. A row
+  /// with a required value missing is left out of a fetch without an error, so they are counted.
+  private static func fetched<Row: PersistentModel>(
+    _: Row.Type, where wanted: Predicate<Row>? = nil, in context: ModelContext
+  ) throws(StoreError) -> (rows: [Row], saved: Int) {
+    do {
+      let all = FetchDescriptor<Row>(predicate: wanted)
+      return (try context.fetch(all), try context.fetchCount(all))
+    } catch { throw .cannotRead }
+  }
+
+  /// All of those rows, or unreadable when any is left out.
   private static func every<Row: PersistentModel>(
     _: Row.Type, where wanted: Predicate<Row>? = nil, in context: ModelContext
   ) throws(StoreError) -> [Row] {
-    let rows: [Row]
-    let saved: Int
-    do {
-      let all = FetchDescriptor<Row>(predicate: wanted)
-      rows = try context.fetch(all)
-      saved = try context.fetchCount(all)
-    } catch { throw .cannotRead }
-    guard rows.count == saved else { throw .unreadableData }
-    return rows
+    let found = try fetched(Row.self, where: wanted, in: context)
+    guard found.rows.count == found.saved else { throw .unreadableData }
+    return found.rows
   }
 
   /// The only current row of a kind and what it says, or nil when there is none. More than one,
@@ -153,7 +268,8 @@ actor SwiftDataStore: TrackerStore {
   }
 
   private static func meal(with id: UUID) -> Predicate<StoredMeal> {
-    #Predicate { $0.mealID == id }
+    let wanted: UUID? = id
+    return #Predicate { $0.mealID == wanted }
   }
 
   /// The row of a meal as the set has it so far. One that cannot be read is refused, so that it
@@ -166,7 +282,10 @@ actor SwiftDataStore: TrackerStore {
       found = known
     } else {
       let rows = try every(StoredMeal.self, where: meal(with: id), in: context)
-      found = try only(rows) { (row) throws(StoreError) in try row.meal() }?.row
+      found = try only(rows) { (row) throws(StoreError) -> Meal in
+        guard let meal = row.meal else { throw .unreadableData }
+        return meal
+      }?.row
     }
     guard let found else { throw .notFound }
     return found
@@ -176,8 +295,9 @@ actor SwiftDataStore: TrackerStore {
   private static func savedProfile(in context: ModelContext) throws(StoreError)
     -> (row: StoredProfile, value: SavedProfile)?
   {
-    try only(every(StoredProfile.self, in: context)) { (row) throws(StoreError) in
-      try row.record.checked()
+    try only(every(StoredProfile.self, in: context)) { (row) throws(StoreError) -> SavedProfile in
+      guard let record = row.record else { throw .unreadableData }
+      return try record.checked()
     }
   }
 
@@ -197,9 +317,10 @@ actor SwiftDataStore: TrackerStore {
     }
   }
 
-  /// Takes the place of a saved setting, even one that cannot be read, as it holds nothing to
-  /// keep. The old rows are deleted one by one, which is certain to wait for the save.
-  private static func replaceSetting<Row: SettingRow>(
+  /// Takes the place of every row of a kind, even ones that cannot be read, so it is only for
+  /// what holds nothing to keep, or what the person has chosen to enter again. They are deleted one by one, which is certain to wait for the
+  /// save.
+  private static func replaceAll<Row: PersistentModel>(
     with new: Row, in context: ModelContext
   ) throws(StoreError) {
     for old in try every(Row.self, in: context) {
@@ -252,11 +373,16 @@ actor SwiftDataStore: TrackerStore {
   /// Makes the files unreadable while the phone is locked. SwiftData has no setting for it, and
   /// the files it makes are readable from the first unlock on.
   private static func lockAway(_ folder: URL, using files: FileManager) throws {
-    let inside = try files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-    for item in [folder] + inside {
-      try files.setAttributes(
-        [.protectionKey: FileProtectionType.complete],
-        ofItemAtPath: item.path(percentEncoded: false))
+    // Everything under it too, as a file in a subfolder may not take the folder's protection.
+    let under = try files.subpathsOfDirectory(atPath: folder.path(percentEncoded: false))
+    for item in [folder] + under.map({ folder.appending(path: $0) }) {
+      do {
+        try files.setAttributes(
+          [.protectionKey: FileProtectionType.complete],
+          ofItemAtPath: item.path(percentEncoded: false))
+      } catch CocoaError.fileNoSuchFile {
+        // Gone since it was listed, so there is nothing to protect.
+      }
     }
   }
 }
@@ -294,7 +420,10 @@ extension SwiftDataStore {
   enum SchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
     static var models: [any PersistentModel.Type] {
-      [StoredMeal.self, StoredProfile.self, StoredGoal.self, StoredUnit.self, StoredLock.self]
+      [
+        SchemaV1.StoredMeal.self, StoredProfile.self, StoredGoal.self, StoredUnit.self,
+        StoredLock.self,
+      ]
     }
 
     /// The unit energy is shown in. Never more than one row.
@@ -361,16 +490,121 @@ extension SwiftDataStore {
     }
   }
 
-  typealias StoredMeal = SchemaV1.StoredMeal
-  typealias StoredProfile = SchemaV2.StoredProfile
+  /// Adds Sprig's growth, what each date has earned and the weigh-ins, and lets meals and the
+  /// details be missing values, so that such a row is still fetched and says what it can. It may be changed only until a build
+  /// holds real meals, like the version before it. Every column it defines is optional, so that a
+  /// row with one missing is still fetched.
+  enum SchemaV3: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(3, 0, 0) }
+    static var models: [any PersistentModel.Type] {
+      [
+        StoredMeal.self, StoredProfile.self, StoredGoal.self, StoredUnit.self, StoredLock.self,
+        StoredDay.self, StoredGrowth.self, StoredWeighIn.self,
+      ]
+    }
+
+    @Model final class StoredMeal {
+      // Not `.unique`, as before. Missing numbers would otherwise be read as 0.
+      var mealID: UUID?
+      var name: String?
+      var kilojoules: Int?
+      var year: Int?
+      var month: Int?
+      var day: Int?
+      var loggedAt: Date?
+
+      init(_ meal: Meal) {
+        mealID = meal.id
+        name = meal.name
+        kilojoules = meal.energy.kilojoules
+        year = meal.day.year
+        month = meal.day.month
+        day = meal.day.day
+        loggedAt = meal.loggedAt
+      }
+    }
+
+    @Model final class StoredProfile {
+      var age: Int?
+      var centimetres: Double?
+      var gender: String?
+      var kilograms: Double?
+      var activity: String?
+      /// The day the weight was given.
+      var year: Int?
+      var month: Int?
+      var day: Int?
+
+      init(_ record: ProfileRecord) {
+        age = record.age
+        centimetres = record.centimetres
+        gender = record.gender
+        kilograms = record.kilograms
+        activity = record.activity
+        year = record.year
+        month = record.month
+        day = record.day
+      }
+    }
+
+    /// What one date has earned. Never more than one row for a date.
+    @Model final class StoredDay {
+      var date: Int?
+      var state: String?
+      var targetKilojoules: Int?
+
+      init(_ record: DayRecord) {
+        date = record.date
+        state = record.state
+        targetKilojoules = record.targetKilojoules
+      }
+    }
+
+    /// A row for each weigh-in. All are kept.
+    @Model final class StoredWeighIn {
+      var kilograms: Double?
+      var year: Int?
+      var month: Int?
+      var day: Int?
+      var loggedAt: Date?
+
+      init(_ record: WeighInRecord) {
+        kilograms = record.kilograms
+        year = record.year
+        month = record.month
+        day = record.day
+        loggedAt = record.at
+      }
+    }
+
+    /// Sprig's growth points. Never more than one row.
+    @Model final class StoredGrowth {
+      var points: Int?
+
+      init(_ growth: Growth) {
+        points = growth.points
+      }
+    }
+  }
+
+  typealias StoredDay = SchemaV3.StoredDay
+  typealias StoredGrowth = SchemaV3.StoredGrowth
+  typealias StoredWeighIn = SchemaV3.StoredWeighIn
+  typealias StoredMeal = SchemaV3.StoredMeal
+  typealias StoredProfile = SchemaV3.StoredProfile
   typealias StoredGoal = SchemaV2.StoredGoal
   typealias StoredUnit = SchemaV2.StoredUnit
   typealias StoredLock = SchemaV2.StoredLock
 
   enum Plan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+    static var schemas: [any VersionedSchema.Type] {
+      [SchemaV1.self, SchemaV2.self, SchemaV3.self]
+    }
     static var stages: [MigrationStage] {
-      [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)]
+      [
+        .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
+        .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
+      ]
     }
   }
 }
@@ -383,9 +617,27 @@ private protocol SettingRow: PersistentModel {
 extension SwiftDataStore.StoredUnit: SettingRow {}
 extension SwiftDataStore.StoredLock: SettingRow {}
 
+extension SwiftDataStore.StoredDay {
+  var record: DayRecord {
+    DayRecord(date: date, state: state, targetKilojoules: targetKilojoules)
+  }
+}
+
+extension SwiftDataStore.StoredWeighIn {
+  /// Nil when a value is missing.
+  var record: WeighInRecord? {
+    guard let kilograms, let year, let month, let day, let loggedAt else { return nil }
+    return WeighInRecord(kilograms: kilograms, year: year, month: month, day: day, at: loggedAt)
+  }
+}
+
 extension SwiftDataStore.StoredProfile {
-  var record: ProfileRecord {
-    ProfileRecord(
+  /// Nil when a value is missing.
+  var record: ProfileRecord? {
+    guard let age, let centimetres, let gender, let kilograms, let activity, let year, let month,
+      let day
+    else { return nil }
+    return ProfileRecord(
       age: age, centimetres: centimetres, gender: gender, kilograms: kilograms,
       activity: activity, year: year, month: month, day: day)
   }
@@ -402,12 +654,16 @@ extension SwiftDataStore.StoredGoal {
 }
 
 extension SwiftDataStore.StoredMeal {
-  /// Saved rows pass the same checks as new meals.
-  fileprivate func meal() throws(StoreError) -> Meal {
-    guard let day = LocalDay(year: year, month: month, day: self.day),
-      let energy = Energy(kilojoules: kilojoules),
-      let meal = try? Meal(id: mealID, name: name, energy: energy, day: day, loggedAt: loggedAt)
-    else { throw .unreadableData }
-    return meal
+  fileprivate var localDay: LocalDay? {
+    guard let year, let month, let day else { return nil }
+    return LocalDay(year: year, month: month, day: day)
+  }
+
+  /// Nil when the row is damaged.
+  fileprivate var meal: Meal? {
+    guard let mealID, let name, let kilojoules, let loggedAt, let localDay,
+      let energy = Energy(kilojoules: kilojoules)
+    else { return nil }
+    return Meal.saved(id: mealID, name: name, energy: energy, day: localDay, loggedAt: loggedAt)
   }
 }

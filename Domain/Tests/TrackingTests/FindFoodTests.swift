@@ -142,3 +142,12 @@ private final class Reads: Sendable {
     #expect(await library.matches("bread") == nil)
   }
 }
+
+@MainActor struct FoodCountTests {
+  @Test func saysHowManyFoodsThereAre() async throws {
+    let library = FoodLibrary()
+    #expect(await library.count() == (try FoodTable.bundled().foods.count))
+    let missing = FoodLibrary { () throws in throw FoodTable.Failure.missing }
+    #expect(await missing.count() == nil)
+  }
+}

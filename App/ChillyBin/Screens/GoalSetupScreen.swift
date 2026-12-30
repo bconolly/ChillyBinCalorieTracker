@@ -4,9 +4,13 @@ import Tracking
 /// "Your goal": a goal weight and a daily energy target. What it shows is worked out by `GoalDraft`.
 struct GoalSetupScreen: View {
   private let model: GoalModel
+  private let saved: SavedProfile
+  private let growth: Growth
   /// Goes back to "About you", where there is no sheet to close instead.
   private let back: (@MainActor () -> Void)?
   private let onSaved: @MainActor () -> Void
+  /// Offered on the tab, not in a sheet.
+  private let recordWeight: (@MainActor () -> Void)?
   @State private var draft: GoalDraft
   @State private var isPicking = false
   @State private var saving = Saving()
@@ -19,9 +23,13 @@ struct GoalSetupScreen: View {
 
   init(
     model: GoalModel, details: GoalDetails, back: (@MainActor () -> Void)? = nil,
-    onSaved: @escaping @MainActor () -> Void = {}
+    onSaved: @escaping @MainActor () -> Void = {},
+    recordWeight: (@MainActor () -> Void)? = nil
   ) {
     self.model = model
+    saved = details.saved
+    self.recordWeight = recordWeight
+    growth = details.growth
     self.back = back
     self.onSaved = onSaved
     _draft = State(initialValue: GoalDraft(profile: details.saved.profile, current: details.plan))
@@ -44,14 +52,18 @@ struct GoalSetupScreen: View {
         sprig
       }
     } below: {
-      // Under Sprig, so that the goal and Sprig have the screen. Not in a sheet, as the Goal tab
-      // behind it has the switches.
+      // Under Sprig, so that the goal and Sprig have the screen. Neither is in a sheet, as the Goal
+      // tab behind it has both.
+      if let recordWeight {
+        WeightCard(saved: saved, record: recordWeight)
+      }
       if back != nil {
         SettingsCard(model: model)
       }
     }
     .footer("Save goal", isEnabled: draft.plan != nil && !saving.isRunning, action: save)
     .disabled(saving.isRunning)
+    .onChange(of: saved.profile) { detailsChanged() }
     .alert("Daily energy in \(typedUnit.symbol)", isPresented: $isTyping) {
       TextField(typedUnit.symbol, text: $typed).keyboardType(.numberPad)
       Button("Cancel", role: .cancel) {}
@@ -66,7 +78,7 @@ struct GoalSetupScreen: View {
   private var sprig: some View {
     GeometryReader { room in
       if room.size.height >= 90 {
-        SprigView()
+        SprigView(growth: growth)
           .frame(maxHeight: 180)
           .padding(12)
           .frame(width: room.size.width, height: room.size.height)
@@ -204,6 +216,14 @@ struct GoalSetupScreen: View {
     } else if draft.isGoalMet {
       Text("Nothing is suggested at or past your goal weight. Choose a new one, or set a figure.")
     }
+  }
+
+  private func detailsChanged() {
+    guard draft.update(profile: saved.profile) else { return }
+    // What was said of the old draft is not true of the new one.
+    isMistyped = false
+    isPicking = false
+    saving.clear()
   }
 
   private func save() {

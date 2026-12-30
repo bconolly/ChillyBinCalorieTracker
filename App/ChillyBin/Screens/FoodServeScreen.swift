@@ -30,9 +30,7 @@ struct FoodServeScreen: View {
       above: { pinned(portion?.energy) }
     )
     .disabled(saving.isRunning)
-    // Leaving now would have the save close whatever was opened next.
-    .navigationBarBackButtonHidden(saving.isRunning)
-    .interactiveDismissDisabled(saving.isRunning)
+    .heldWhile(saving.isRunning)
     .themed()
   }
 

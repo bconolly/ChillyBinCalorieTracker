@@ -20,6 +20,8 @@ public enum Rules {
   /// Only to catch a slipped finger, so it is the same outer limit as for a meal. It is above
   /// anything that can be suggested.
   public static let highestTarget = Energy.mostPerMeal
+  /// What a saved target must be within, on a goal or on a day.
+  static let targets = lowestTarget...highestTarget
   /// In kg per square metre. No goal weight below this is saved.
   static let lowestBMIForAGoal = 18.5
 
@@ -41,8 +43,37 @@ public enum Rules {
 
   /// How many meals Today lists before "Show more".
   public static let mealsFirstShown = 4
+  /// How many meals "Search foods" offers to log again.
+  public static let recentMealsShown = 5
   /// How many foods a search lists at first, and how many more each "Show more" adds.
   public static let foodsShownAtOnce = 20
+
+  static let pointsForFirstMealOfDay = 2
+  static let pointsForDayNearTarget = 1
+  /// A day that is over is near its target when its total is within this much of it, either side.
+  static let nearTargetPercent = 10
+  static let pointsPerGardenItem = 6
+  static let gardenItemsPerMilestone = 3
+  /// How many garden items the picture has places for. Any beyond are counted.
+  public static let gardenPlaces = 12
+  /// The size of Sprig's picture at the start of a stage, against 1 at its end. Close enough to 1
+  /// that the next stage's drawing is never smaller: each is drawn at least 7.5% larger.
+  public static let leastDrawingScale = 0.94
+
+  /// The growth points at which Sprig reaches a stage.
+  static func points(toReach stage: Growth.Stage) -> Int {
+    switch stage {
+    case .seed: 0
+    case .sprout: 4
+    case .leafy: 18
+    case .flower: 38
+    case .garden: 64
+    }
+  }
+
+  /// No count of growth points above this is read back, and none is added past it. Years of daily
+  /// growth come nowhere near, so only damaged data does.
+  static let mostGrowthPoints = 1_000_000
 
   static let caloriesOffToLose = 500.0
   static let caloriesExtraToGain = 300.0

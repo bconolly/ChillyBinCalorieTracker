@@ -20,3 +20,16 @@
 | T7.1 | done | 2 | base: bf180713a70346b32be04f30155ce81558649031, head: 5a68c462f71d6725f901db313ce89e7ebd9c02cc, code: PASS, sec: PASS, 3 deferred, closed: code-1@1f, code-2@1f, code-3@1f, code-4@1f, sec-1@1f, code-6@1d, sec-2@1d, code-5@2d |
 | T7.2 | done | 2 | base: cdaf232eb36a2f181c9f028ee4f1e27c06a52f3b, head: fbf70f3763533ae10fa80de6eb866fb92aed6da6, code: PASS, sec: PASS, 0 deferred, closed: code-1@1f, code-2@1f, code-3@1f, code-4@1f, sec-1@1f |
 | T7.3 | done | 3 | base: 8b47c45db5dc3142482e5f047df4ad1908be972c, head: cfb25d2e15ebbae2a04cad8c1dd4f8ca7ffb4f68, code: PASS, sec: PASS, 1 deferred, closed: code-1@1f, code-2@1f, code-3@1f, code-4@1f, code-5@1f, code-6@2f, code-7@3d |
+| T3.1 | done | 2 | base: d2280b9f4d617f47ce28ee8c05cab6b98e31559c, head: 1897d5b1917ccbd32e9d441cdbeed4ef64954a9e, code: PASS, sec: PASS, 0 deferred, closed: none |
+| T3.2 | done | 2 | base: ff3eadf132ff5cac99bf47148f9dd68e8d63cdad, head: 1897d5b1917ccbd32e9d441cdbeed4ef64954a9e, code: PASS, sec: PASS, 4 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2f, sec-1@2f, sec-2@2f, sec-3@1d, sec-4@1d, sec-5@1d, sec-6@2d |
+| T3.4 | done | 1 | base: 5317a04c3954f1626be8b33388e4d39caf49b8d3, head: db14efc3ef58f20378dd8a78d4cd56d9c300b1b8, code: PASS, sec: PASS, 2 deferred, closed: code-1@1d, code-2@1d |
+| T3.3 | done | 2 | base: 60c2af62f247c7bae1fb3b2e410e665b2058de80, head: 9d1c9a077d904c3c8cee78a780e386090bbd4af1, code: PASS, sec: PASS, 0 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f |
+| T3.5 | done | 1 | base: c8f2cd7edfd9f7ccb19e728d6e24919b5d03b85f, head: 524d08742e9eb78ab5f051d9391f68c005683497, code: PASS, sec: PASS, 5 deferred, closed: code-1@1d, code-2@1d, code-3@1d, sec-1@1d, sec-2@1d |
+| T3.6 | done | 2 | base: c039c0d47e3c6ba258ab493a279ed4971c932c48, head: 24c6b66052a0826bf3056d9c5f63bbf43114f7e0, code: PASS, sec: PASS, 1 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2d |
+| T3.7 | done | 1 | base: 32a5f6c53b1741b3ccb4325532dd6daf24c789c8, head: d380050044d3d7266478f5ea55d73c39004ce03b, code: PASS, sec: PASS, 3 deferred, closed: code-1@1d, code-2@1d, code-3@1d |
+| S3-fix1 | done | 1 | base: 2b304294190f3d015aa7a29e83c82457723016d5, head: 1f47be1faea172248c77addc0d4543054951167b, code: PASS, sec: PASS, 3 deferred, closed: code-1@1d, code-2@1d, code-3@1d |
+| S3-fix2 | done | 2 | base: 771a70eaa2b80ced2d2f7dc581156817d99ee96f, head: cfd51c30ae153810fd15c51a963ba2e63b74ee8c, code: PASS, sec: PASS, 0 deferred, closed: code-1@2f, code-2@2f |
+
+S3 per task from here
+
+S3 app tests, on a Mac with the iPhone 17 simulator (iOS 27.3), 30/12/2026: 83 of 84 passed at 1f47be1. The one failure was a mistake in the test. After that fix and two small screen fixes, the affected tests were run again: 79 of 79 at 4596b55, and the corrected Sprig test at f46a79a.

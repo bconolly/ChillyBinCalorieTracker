@@ -27,6 +27,19 @@ public struct TypedMeal: Sendable {
     self.unit = unit
   }
 
+  /// The form filled in with a saved meal.
+  init(filledWith meal: Meal, unit: EnergyUnit) {
+    self.init(unit: unit)
+    name = meal.name
+    energy = String(meal.energy.figure(in: unit))
+  }
+
+  /// What to store when a form filled in from `old` reads as `read`. A figure is rounded when
+  /// shown, so one left as it was keeps what is stored.
+  func energy(_ read: Energy, over old: Energy) -> Energy {
+    read.figure(in: unit) == old.figure(in: unit) ? old : read
+  }
+
   public func meal(clock: some Clock) throws(Problems) -> Meal {
     try checked { (name, energy) throws(Meal.Refusal) in
       try Meal(id: id, name: name, energy: energy, clock: clock)

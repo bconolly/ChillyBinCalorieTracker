@@ -210,4 +210,46 @@ struct GoalDraftTests {
         return true
       })
   }
+
+  @Test func aNewWeightKeepsWhatIsPickedAndTypedAndSuggestsAgain() throws {
+    var draft = picking(74, GoalDraft(profile: try person()))
+    expectType("2000", into: &draft, taken: true)
+    let lighter = try person(now: 80)
+    let restarted = draft.update(profile: lighter)
+    #expect(!restarted)
+    #expect(draft.difference == "6 kg to lose")
+    #expect(calories(draft) == 2000)
+    #expect(draft.suggestion == TargetCalculator.suggestion(for: lighter, to: .lose))
+  }
+
+  @Test func otherDetailsChangedStartTheDraftAgain() throws {
+    var draft = picking(74, GoalDraft(profile: try person()))
+    let older = try person(age: 41)
+    let restarted = draft.update(profile: older)
+    #expect(restarted)
+    #expect(draft == GoalDraft(profile: older))
+  }
+
+  /// Whatever is picked and typed, a weigh-in leaves it, and the rest follows from the new weight.
+  @Test func aNewWeightNeverDropsWhatIsPickedOrTyped() {
+    #expect(
+      checkProperty { random in
+        var draft = GoalDraft(profile: randomPickedProfile(&random))
+        draft.pick.kilograms = .random(in: AboutYou.weights, using: &random)
+        _ = draft.type(String(Int.random(in: 1200...5000, using: &random)), in: .calories)
+        var profile = draft.profile
+        profile.weight = randomPickedWeight(&random)
+        var updated = draft
+        updated.update(profile: profile)
+        var fresh = GoalDraft(profile: profile)
+        fresh.pick = draft.pick
+        // A target typed for losing is not carried over to gaining, or the other way.
+        let turned =
+          draft.direction != nil && updated.direction != nil
+          && draft.direction != updated.direction
+        return updated.pick == draft.pick && updated.profile == profile
+          && updated.suggestion == fresh.suggestion
+          && updated.target == (turned ? fresh.target : draft.target)
+      })
+  }
 }

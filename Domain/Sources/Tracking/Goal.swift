@@ -69,8 +69,9 @@ public struct GoalPlan: Hashable, Sendable {
   /// no suggestion at all, so it is checked here however it was reached.
   init(start: Weight, goal: Weight, target: Energy) throws(Refusal) {
     guard goal.tenths != start.tenths else { throw .sameAsWeightNow }
-    guard target >= Rules.lowestTarget else { throw .targetTooLow }
-    guard target <= Rules.highestTarget else { throw .targetTooHigh }
+    guard Rules.targets.contains(target) else {
+      throw target < Rules.lowestTarget ? .targetTooLow : .targetTooHigh
+    }
     self.start = start.toTenth
     self.goal = goal.toTenth
     self.target = target
@@ -134,6 +135,15 @@ public enum Goal: Hashable, Sendable {
   public var activePlan: GoalPlan? {
     guard case .active(let plan, _) = self else { return nil }
     return plan
+  }
+
+  /// How many quarters of the way have counted, the fourth being the goal reached.
+  var quartersPassed: Int {
+    switch self {
+    case .active(_, let quarters): quarters
+    case .reached: 4
+    case .notSet, .replaced: 0
+    }
   }
 
   /// The one way a goal changes. Nil when nothing changes: a move that is not listed, or a save

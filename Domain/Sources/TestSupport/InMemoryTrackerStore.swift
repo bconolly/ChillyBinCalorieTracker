@@ -8,12 +8,15 @@ public actor InMemoryTrackerStore: TrackerStore {
   private var goal = Goal.notSet
   private var unit = EnergyUnit.calories
   private var isLocking = false
+  private var ledger = DayLedger()
+  private var weighIns: [WeighIn] = []
 
   public init() {}
 
   public func read() -> TrackerData {
     TrackerData(
-      meals: meals, profile: .success(profile), goal: .success(goal), unit: .success(unit))
+      meals: meals, profile: .success(profile), goal: .success(goal), unit: .success(unit),
+      growth: .success(ledger.growth), weighIns: .success(weighIns))
   }
 
   public func requiresUnlock() -> Bool { isLocking }
@@ -24,6 +27,7 @@ public actor InMemoryTrackerStore: TrackerStore {
     var open = goal
     var shown = unit
     var locks = isLocking
+    var weighed = weighIns
     for change in changes {
       switch change {
       case .addMeal(let meal):
@@ -33,21 +37,31 @@ public actor InMemoryTrackerStore: TrackerStore {
         after[try Self.index(of: meal.id, in: after)] = meal
       case .deleteMeal(let id):
         after.remove(at: try Self.index(of: id, in: after))
-      case .saveProfile(let new):
+      case .saveProfile(let new), .replaceProfile(let new):
         details = new
       case .saveGoal(let change):
         open = change.open
+      case .recordWeight(let weighIn):
+        guard let old = details else { throw .notFound }
+        details = old.weighed(weighIn)
+        open = open.after(.weighIn(weighIn.weight))?.open ?? open
+        weighed.append(weighIn)
       case .saveUnit(let new):
         shown = new
       case .saveRequiresUnlock(let new):
         locks = new
+      case .logDay, .noteTarget, .closeDays:
+        break
       }
     }
+    // Worked out from what was held before the set, which it walks through itself.
+    ledger = ledger.after(changes, on: read())
     meals = after
     profile = details
     goal = open
     unit = shown
     isLocking = locks
+    weighIns = weighed
   }
 
   private static func index(of id: UUID, in meals: [Meal]) throws(StoreError) -> Int {

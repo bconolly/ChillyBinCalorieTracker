@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=393">
-<title>Log a meal</title>
+<title>Today</title>
 <style>
 :root,
 [data-theme="light"] {
@@ -121,21 +121,21 @@ button:focus-visible{outline:var(--border-strong) solid var(--focus)}
 .dim{position:absolute;inset:0;background:var(--ink);opacity:.35}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:6px 16px 36px;display:flex;flex-direction:column;gap:14px}
 .grab{width:36px;height:5px;border-radius:var(--radius-pill);background:var(--ink-mute);opacity:.5;align-self:center;margin-bottom:-8px}
-.search{display:flex;align-items:center;gap:8px;min-height:44px;padding-left:12px;background:var(--line);border-radius:var(--radius-md);flex:none}
-.search svg{flex:none}.search span{flex:1}
-.search button{display:flex;align-items:center;justify-content:center;color:var(--ink-mute)}
-button.row{width:calc(100% - 16px);text-align:left}
-button.row>span:first-child{flex:1}
-.check{color:var(--accent-text);flex:none;width:18px}
+.opt{min-height:64px}.opt svg{width:26px;height:26px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}.opt>span:first-of-type{flex:1;text-align:left}.opt small{font-size:15px}button.row{width:calc(100% - 16px);gap:14px}
 </style>
 </head>
 <body>
-<!-- With photos and labels, the screen is capture.html: the camera and its primary "Take photo" come first, so "Find a food" drops to a link beside "Type it in" below it. -->
 <main class="screen"><div class=status>12:30</div><div class=sample>Sample data</div>
-<header class="nav"><button class=link>Cancel</button><h3>Log a meal</h3></header>
-<div class="body">
-
+<div class="title"><h1>Today</h1><p class="mute">29/12/2026</p></div>
+<div class="body" style="gap:10px">
+<div class="hero"><svg class="art" viewBox="-108 -140 216 156" role="img" aria-label="Sprig, middle stage"><ellipse cx="0" cy="0" rx="104" ry="13" fill="#cfe3b4"/><g transform="scale(0.86)"><path d="M0 -100 Q-4 -112 2 -124" fill="none" stroke="#17324a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><g transform="translate(1,-118) rotate(-22)"><path d="M0 0 Q19.8 -24.200000000000003 44 -3.52 Q24.200000000000003 18.48 0 0Z" fill="#4fae57" stroke="#17324a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M4 -1 Q19.8 -5.279999999999999 33.0 -3.52" fill="none" stroke="#17324a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></g><g transform="translate(1,-118) rotate(200)"><path d="M0 0 Q18.0 -22.0 40 -3.2 Q22.0 16.8 0 0Z" fill="#66bd5c" stroke="#17324a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M4 -1 Q18.0 -4.8 30.0 -3.2" fill="none" stroke="#17324a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></g><ellipse cx="-20" cy="-5" rx="15" ry="8" fill="#9a6a45" stroke="#17324a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="20" cy="-5" rx="15" ry="8" fill="#9a6a45" stroke="#17324a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M-44 -46 Q-64 -44 -66 -28" fill="none" stroke="#17324a" stroke-width="13" stroke-linecap="round"/><path d="M-44 -46 Q-64 -44 -66 -28" fill="none" stroke="#8fd267" stroke-width="7" stroke-linecap="round"/><path d="M44 -48 Q66 -56 68 -76" fill="none" stroke="#17324a" stroke-width="13" stroke-linecap="round"/><path d="M44 -48 Q66 -56 68 -76" fill="none" stroke="#8fd267" stroke-width="7" stroke-linecap="round"/><path d="M0 -102 C30 -102 52 -72 52 -44 C52 -18 30 -8 0 -8 C-30 -8 -52 -18 -52 -44 C-52 -72 -30 -102 0 -102Z" fill="#8fd267" stroke="#17324a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="0" cy="-27" rx="30" ry="17" fill="#d4f0a8"/><path d="M-34 -74 Q-24 -90 -8 -93" fill="none" stroke="#d4f0a8" stroke-width="6" stroke-linecap="round"/><g><ellipse cx="-19" cy="-57" rx="8" ry="9.44" fill="#17324a"/><ellipse cx="19" cy="-57" rx="8" ry="9.44" fill="#17324a"/>
+<circle cx="-16" cy="-61" r="3.04" fill="#fff"/><circle cx="22" cy="-61" r="3.04" fill="#fff"/>
+<circle cx="-21.5" cy="-53" r="1.44" fill="#fff"/><circle cx="16.5" cy="-53" r="1.44" fill="#fff"/>
+<ellipse cx="-32" cy="-43" rx="8" ry="5" fill="#ff8f8f"/><ellipse cx="32" cy="-43" rx="8" ry="5" fill="#ff8f8f"/>
+<path d="M-10 -44 Q0 -40 10 -44 Q9 -31 0 -31 Q-9 -31 -10 -44Z" fill="#7c2434" stroke="#17324a" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></g></g><g transform="translate(-82,-2)"><path d="M14 -24 Q34 -30 36 -42" fill="none" stroke="#17324a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><rect x="-16" y="-28" width="32" height="28" rx="6" fill="#58a9d6" stroke="#17324a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M-9 -28 Q0 -46 9 -28" fill="none" stroke="#17324a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></g></svg></div>
+<div class="group" style="padding:12px 16px 16px"><div><span class="num big">1,240</span> of 2,000 Cal</div><div class="bar" role="img" aria-label="1,240 of 2,000 Cal"><i style="width:62%"></i></div></div>
+<div class="group"><div class="row"><div>Breakfast</div><span>420 Cal</span></div><div class="row"><div>Lunch</div><span>820 Cal</span></div></div>
 </div>
-<div class="foot" style="padding-bottom:30px"><button class="btn primary">Find a food</button><button class="btn link">Type it in</button></div></main>
+<div class="foot"><button class="btn primary" >Log a meal</button></div><nav class="tabs"><button class="on"><svg viewBox="0 0 26 26" aria-hidden="true"><circle class="f" cx="13" cy="13" r="5"/><path d="M13 2.500v3M13 20.500v3M2.500 13h3M20.500 13h3M5.600 5.600l2.100 2.100M18.300 18.300l2.100 2.100M5.600 20.400l2.100-2.100M18.300 7.700l2.100-2.100"/></svg>Today</button><button class=""><svg viewBox="0 0 26 26" aria-hidden="true"><circle class="f" cx="9" cy="8" r="3.800"/><path class="f" d="M2.500 22v-1.500a6.500 6.500 0 0 1 13 0V22Z"/><circle class="f" cx="19" cy="11" r="2.800"/><path d="M18 17a5 5 0 0 1 6 4.900"/></svg>Family</button><button class=""><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M6 23V3"/><path class="f" d="M6 4h14l-4 5 4 5H6Z"/></svg>Goal</button></nav><div class="dim"></div><div class="sheet"><div class="grab"></div><header class="nav" style="padding:0;margin-top:4px"><h3>Log a meal</h3></header><div class="group"><button class="row opt"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="11.500" cy="11.500" r="7.500"/><path d="m17 17 6 6"/></svg><span>Search foods<small>Pick from 3,739 foods</small></span></button><button class="row opt"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 22l1.500-5.500L18 4l4 4L9.500 20.500Z"/></svg><span>Type it in<small>If you know the energy</small></span></button></div></div></main>
 </body>
 </html>

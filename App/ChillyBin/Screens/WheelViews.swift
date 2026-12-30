@@ -15,19 +15,34 @@ struct WheelRow: View {
   }
 }
 
-/// A wheel that rests on "Choose" until a figure is picked, part way along so that usual
-/// figures are near.
+/// A wheel that, when it opens with no figure picked, rests on "Choose", part way along so that
+/// usual figures are near. Opened on a held figure, it has no such row.
 struct UnsetWheel: View {
   let label: String
   @Binding var selection: Int?
   let range: ClosedRange<Int>
   let restingAt: Int
   let words: (Int) -> String
+  @State private var emptyRow: EmptyWheelRow
+
+  init(
+    label: String, selection: Binding<Int?>, range: ClosedRange<Int>, restingAt: Int,
+    words: @escaping (Int) -> String
+  ) {
+    self.label = label
+    _selection = selection
+    self.range = range
+    self.restingAt = restingAt
+    self.words = words
+    _emptyRow = State(initialValue: EmptyWheelRow(openedOn: selection.wrappedValue))
+  }
 
   var body: some View {
     Picker(label, selection: $selection) {
       ForEach(range.lowerBound..<restingAt, id: \.self) { Text(words($0)).tag(Int?.some($0)) }
-      Text("Choose").tag(Int?.none)
+      if emptyRow.isOffered(for: selection) {
+        Text("Choose").tag(Int?.none)
+      }
       ForEach(restingAt...range.upperBound, id: \.self) { Text(words($0)).tag(Int?.some($0)) }
     }
     .pickerStyle(.wheel)

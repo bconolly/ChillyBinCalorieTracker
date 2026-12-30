@@ -120,3 +120,10 @@ struct TypedEnergyTests {
       })
   }
 }
+
+struct GroupedTextTests {
+  @Test(arguments: [(0, "0"), (999, "999"), (3739, "3,739"), (1_000_000, "1,000,000")])
+  func putsACommaBetweenThousands(figure: Int, text: String) {
+    #expect(figure.groupedText == text)
+  }
+}

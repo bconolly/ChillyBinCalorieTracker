@@ -6,7 +6,8 @@ struct TodayScreen: View {
   let library: FoodLibrary
   /// Goes to where daily energy is set.
   let setGoal: @MainActor () -> Void
-  @State private var isLogging = false
+  /// Holds whether "Log a meal" is up, as it holds back a celebration.
+  let goal: GoalModel
   @State private var showsAll = false
   @State private var editing: Meal?
   @Environment(\.scenePhase) private var scenePhase
@@ -46,9 +47,9 @@ struct TodayScreen: View {
     ) { _ in
       Task { await model.refresh() }
     }
-    .sheet(isPresented: $isLogging) {
-      LogMealSheet(model: model, library: library)
-    }
+    .sheet(
+      isPresented: Bindable(goal).isLogging, onDismiss: { goal.logClosed() },
+      content: { LogMealSheet(model: model, library: library) })
   }
 
   private func day(_ summary: DaySummary) -> some View {
@@ -59,20 +60,31 @@ struct TodayScreen: View {
           .font(.subheadline)
           .foregroundStyle(Theme.Pair.mute.text.color)
       }
-      SprigView()
-        .frame(maxWidth: .infinity, minHeight: 200, maxHeight: .infinity, alignment: .bottom)
+      // Where growth cannot be read, the notes say so below.
+      // Sized by the width alone, so that nothing logged draws Sprig smaller. The page scrolls.
+      SprigView(growth: summary.growth.drawn, trimsSky: true)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .padding(.bottom, 24)
       total(summary)
-      meals(summary)
+      if !summary.notes.isEmpty {
+        CardNotes {
+          ForEach(summary.notes, id: \.self) { Text($0) }
+        }
+      }
+      // Not "No meals yet" where there may be one that cannot be read.
+      if !summary.meals.isEmpty || !summary.isMissingMeals {
+        meals(summary)
+      }
     }
-    .footer("Log a meal") { isLogging = true }
+    .footer("Log a meal") { goal.openLog() }
   }
 
   private func total(_ day: DaySummary) -> some View {
     VStack(alignment: .leading, spacing: 4) {
       VStack(alignment: .leading, spacing: 8) {
         let number = Text(day.total.figureText(in: day.unit)).font(.largeTitle.bold())
-        Text("\(number) \(day.totalTail)")
+        Text("\(day.totalLead)\(number) \(day.totalTail)")
           .frame(maxWidth: .infinity, alignment: .leading)
         // The figures beside it say the same, so nothing depends on seeing the bar.
         if let progress = day.progress {
@@ -110,28 +122,10 @@ struct TodayScreen: View {
         LinkRow(title: "Show more") { showsAll = true }
       }
       ForEach(shown) { meal in
-        row(meal, in: day.unit)
+        MealRow(meal: meal, unit: day.unit) { editing = meal }
+          .accessibilityHint("Change or delete this meal")
+          .accessibilityIdentifier("meal")
       }
     }
-  }
-
-  private func row(_ meal: Meal, in unit: EnergyUnit) -> some View {
-    Button {
-      editing = meal
-    } label: {
-      HStack(spacing: 10) {
-        // A button centres lines that wrap unless told otherwise.
-        Text(meal.name)
-          .multilineTextAlignment(.leading)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        Text(meal.energy.text(in: unit))
-      }
-      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      .cardRow()
-    }
-    .buttonStyle(.plain)
-    .accessibilityHint("Change or delete this meal")
-    .accessibilityLabel("\(meal.name), \(meal.energy.spoken(in: unit))")
-    .accessibilityIdentifier("meal")
   }
 }

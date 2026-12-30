@@ -6,13 +6,13 @@ import Tracking
 
 @testable import ChillyBin
 
-private func newFolder() -> URL {
+func newFolder() -> URL {
   URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
 }
 
-private func meal(_ name: String) throws -> Meal {
-  let day = try #require(LocalDay(year: 2027, month: 1, day: 2))
-  let energy = try #require(Energy(kilojoules: 1000))
+private func meal(_ name: String, kilojoules: Int = 1000, day: Int = 2) throws -> Meal {
+  let day = try #require(LocalDay(year: 2027, month: 1, day: day))
+  let energy = try #require(Energy(kilojoules: kilojoules))
   return try Meal(id: UUID(), name: name, energy: energy, day: day, loggedAt: Date())
 }
 
@@ -28,9 +28,12 @@ private final class Asked: @unchecked Sendable {
 
 private final class RecordingFiles: FileManager {
   private let asked: Asked
+  /// A file of this name is gone by the time anything is asked of it.
+  private let vanishing: String?
 
-  init(_ asked: Asked) {
+  init(_ asked: Asked, vanishing: String? = nil) {
     self.asked = asked
+    self.vanishing = vanishing
     super.init()
   }
 
@@ -38,6 +41,7 @@ private final class RecordingFiles: FileManager {
     _ attributes: [FileAttributeKey: Any], ofItemAtPath path: String
   ) throws {
     let name = URL(filePath: path).lastPathComponent
+    if name == vanishing { try removeItem(atPath: path) }
     asked.byName[name] = attributes[.protectionKey] as? FileProtectionType
     try super.setAttributes(attributes, ofItemAtPath: path)
   }
@@ -97,6 +101,25 @@ private func makeVersionOneStore(in folder: URL, holding meals: [Meal]) throws {
   for meal in meals {
     context.insert(SwiftDataStore.SchemaV1.StoredMeal(meal))
   }
+  try context.save()
+}
+
+/// A store as the app made it before it kept growth and days.
+private func makeVersionTwoStore(in folder: URL, holding meals: [Meal]) throws {
+  try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+  let schema = Schema(versionedSchema: SwiftDataStore.SchemaV2.self)
+  let file = folder.appending(path: SwiftDataStore.fileName)
+  let configuration = ModelConfiguration(schema: schema, url: file, cloudKitDatabase: .none)
+  let container = try ModelContainer(for: schema, configurations: [configuration])
+  let context = ModelContext(container)
+  for meal in meals {
+    context.insert(SwiftDataStore.SchemaV1.StoredMeal(meal))
+  }
+  try context.insert(SwiftDataStore.SchemaV2.StoredProfile(ProfileRecord(saved())))
+  try context.insert(
+    SwiftDataStore.StoredGoal(#require(GoalRecord(.active(savedGoal(), quarters: 1)))))
+  context.insert(SwiftDataStore.StoredUnit(.kilojoules))
+  context.insert(SwiftDataStore.StoredLock(true))
   try context.save()
 }
 
@@ -169,6 +192,232 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     await #expect(throws: StoreError.unreadableData) { try await store.commit(changes) }
     #expect(try rowsOnDisk(in: folder, table: "ZSTOREDPROFILE") == 1)
     #expect(try await store.read() == data)
+  }
+
+  @Test(arguments: [0, 1, 40])
+  func aStoreFromBeforeGrowthOpensWithEverythingInIt(count: Int) async throws {
+    let folder = newFolder()
+    let meals = try (0..<count).map { try meal("Meal \($0)") }
+    try makeVersionTwoStore(in: folder, holding: meals)
+    let store = try SwiftDataStore(folder: folder)
+    let expected = try TrackerData(
+      meals: meals, profile: .success(saved()),
+      goal: .success(.active(savedGoal(), quarters: 1)), unit: .success(.kilojoules))
+    #expect(try await store.read() == expected)
+    #expect(try await store.requiresUnlock())
+    // Nothing for what was saved before, and the next day earns as usual.
+    try await store.commit([.closeDays(before: #require(LocalDay(year: 9999, month: 1, day: 1)))])
+    #expect(try await store.read() == expected)
+    let next = try meal("Jam", day: 3)
+    try await store.save(next)
+    #expect(try await store.read().growth.get().points == 2)
+  }
+
+  @Test func growthAndDaysAreKeptAndEarnedOnce() async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    let store = try SwiftDataStore(folder: folder)
+    // 1,000 kJ against a target of 6,276 kJ, and then a day near it.
+    try await store.commit([firstGoal()])
+    try await store.save(toast)
+    let near = try meal("Stew", kilojoules: 6000, day: 3)
+    try await store.save(near)
+    let reopened = try SwiftDataStore(folder: folder)
+    try await reopened.commit([.closeDays(before: #require(LocalDay(year: 2027, month: 1, day: 4)))]
+    )
+    #expect(try await reopened.read().growth.get().points == 5)
+    try await reopened.delete(toast)
+    try await reopened.save(meal("Soup"))
+    try await reopened.commit([.closeDays(before: #require(LocalDay(year: 2028, month: 1, day: 1)))]
+    )
+    let again = try await SwiftDataStore(folder: folder).read()
+    #expect(try again.growth.get().points == 5)
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDDAY") == 2)
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDGROWTH") == 1)
+  }
+
+  @Test(arguments: ["ZSTOREDDAY", "ZSTOREDGROWTH"])
+  func aMealWhoseGrowthFailsToSaveIsNotSaved(table: String) async throws {
+    let folder = newFolder()
+    _ = try SwiftDataStore(folder: folder)
+    try refuseToInsert(into: table, when: "1", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let toast = try meal("Toast")
+    await #expect(throws: StoreError.cannotSave) { try await store.save(toast) }
+    #expect(try await SwiftDataStore(folder: folder).read() == TrackerData())
+  }
+
+  @Test(arguments: ["points = NULL", "points = -1", "points = 'x'", "points = 2000000"])
+  func growthThatCannotBeReadIsKeptAndStopsNoMeal(damage: String) async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    try await SwiftDataStore(folder: folder).save(toast)
+    try damageRows(of: "ZSTOREDGROWTH", damage, in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let soup = try meal("Soup", day: 3)
+    try await store.save(soup)
+    let data = try await store.read()
+    #expect(data == TrackerData(meals: [toast, soup], growth: .failure(.unreadableData)))
+    // Neither written over nor added to, and no day is used up.
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDGROWTH") == 1)
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDDAY") == 1)
+  }
+
+  @Test(arguments: [
+    "state = 'other'", "state = NULL", "targetkilojoules = -1", "targetkilojoules = 'x'",
+    "targetkilojoules = 9223372036854775807",
+  ])
+  func aDayThatCannotBeReadEarnsNothingMoreAndIsKept(damage: String) async throws {
+    let folder = newFolder()
+    try await SwiftDataStore(folder: folder).save(meal("Toast"))
+    try damageRows(of: "ZSTOREDDAY", damage, in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    try await store.save(meal("Soup"))
+    try await store.commit([.closeDays(before: #require(LocalDay(year: 2028, month: 1, day: 1)))])
+    let data = try await store.read()
+    #expect(data.meals.count == 2)
+    #expect(try data.growth.get().points == 2)
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDDAY") == 1)
+  }
+
+  /// The first goal is from 82.4 kg to 74 kg, so this is past one quarter.
+  private func weighIn(_ kilograms: Double = 80) throws -> WeighIn {
+    let day = try #require(LocalDay(year: 2027, month: 1, day: 5))
+    let weight = try #require(Weight(kilograms: kilograms))
+    return WeighIn(weight: weight, at: Date(timeIntervalSince1970: 1_800_000_000.5), day: day)
+  }
+
+  private func storeWithAGoal(in folder: URL) async throws {
+    try await SwiftDataStore(folder: folder).commit([.saveProfile(saved()), firstGoal()])
+  }
+
+  @Test func aWeighInIsKeptWithTheWeightTheGoalAndItsGrowth() async throws {
+    let folder = newFolder()
+    try await storeWithAGoal(in: folder)
+    let first = try weighIn()
+    try await SwiftDataStore(folder: folder).commit([.recordWeight(first)])
+    let data = try await SwiftDataStore(folder: folder).read()
+    #expect(data.weighIns == .success([first]))
+    #expect(try data.profile.get() == saved().weighed(first))
+    #expect(try data.goal.get() == .active(savedGoal(), quarters: 1))
+    #expect(data.growth == .success(Growth().after(.milestone)))
+  }
+
+  @Test(arguments: ["ZSTOREDWEIGHIN", "ZSTOREDPROFILE", "ZSTOREDGOAL", "ZSTOREDGROWTH"])
+  func aWeighInThatFailsToSaveChangesNothing(table: String) async throws {
+    let folder = newFolder()
+    try await storeWithAGoal(in: folder)
+    let before = try await SwiftDataStore(folder: folder).read()
+    try refuseToInsert(into: table, when: "1", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let change = try TrackerChange.recordWeight(weighIn())
+    await #expect(throws: StoreError.cannotSave) { try await store.commit([change]) }
+    #expect(try await SwiftDataStore(folder: folder).read() == before)
+  }
+
+  @Test(arguments: [("ZSTOREDGOAL", "state = 'other'"), ("ZSTOREDPROFILE", "age = 17")])
+  func aWeighInNeverWritesOverWhatCannotBeRead(table: String, damage: String) async throws {
+    let folder = newFolder()
+    try await storeWithAGoal(in: folder)
+    try damageRows(of: table, damage, in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let before = try await store.read()
+    let change = try TrackerChange.recordWeight(weighIn())
+    await #expect(throws: StoreError.unreadableData) { try await store.commit([change]) }
+    #expect(try await store.read() == before)
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDWEIGHIN") == 0)
+  }
+
+  @Test func aWeightStillSavesWhenGrowthCannotBeRead() async throws {
+    let folder = newFolder()
+    try await storeWithAGoal(in: folder)
+    try await SwiftDataStore(folder: folder).commit([.recordWeight(weighIn())])
+    try damageRows(of: "ZSTOREDGROWTH", "points = -1", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    try await store.commit([.recordWeight(weighIn(78))])
+    let data = try await store.read()
+    #expect(try data.weighIns.get().count == 2)
+    #expect(try data.goal.get() == .active(savedGoal(), quarters: 2))
+    #expect(data.growth == .failure(.unreadableData))
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDGROWTH") == 1)
+  }
+
+  @Test(arguments: ["kilograms = NULL", "kilograms = -1", "month = 13", "loggedat = NULL"])
+  func aBadWeighInIsReportedAndKeptAndTheNextStillSaves(damage: String) async throws {
+    let folder = newFolder()
+    try await storeWithAGoal(in: folder)
+    try await SwiftDataStore(folder: folder).commit([.recordWeight(weighIn())])
+    try damageRows(of: "ZSTOREDWEIGHIN", damage, in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    #expect(try await store.read().weighIns == .failure(.unreadableData))
+    try await store.commit([.recordWeight(weighIn(79))])
+    #expect(try await store.read().profile.get()?.profile.weight.kilograms == 79)
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDWEIGHIN") == 2)
+  }
+
+  @Test(arguments: ["age = 17", "age = NULL", "gender = 'other'", "kilograms = 'x'"])
+  @MainActor func unreadableDetailsCanBeEnteredAgain(damage: String) async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    try await SwiftDataStore(folder: folder).commit([.addMeal(toast), .saveProfile(saved())])
+    try damageRows(of: "ZSTOREDPROFILE", damage, in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let model = GoalModel(log: TodayLog(clock: SystemClock()) { store })
+    await model.refresh()
+    #expect(model.state == .unreadableDetails(hasGoal: false))
+    let profile = try saved().profile
+    try await model.save(profile)
+    let data = try await store.read()
+    #expect(try data.profile.get()?.profile == profile)
+    #expect(data.meals == [toast])
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDPROFILE") == 1)
+  }
+
+  @Test func aReplacementThatFailsToSaveKeepsTheOldRow() async throws {
+    let folder = newFolder()
+    try await SwiftDataStore(folder: folder).commit([.saveProfile(saved())])
+    try damageRows(of: "ZSTOREDPROFILE", "age = NULL", in: folder)
+    try refuseToInsert(into: "ZSTOREDPROFILE", when: "1", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let changes = try [TrackerChange.replaceProfile(saved())]
+    await #expect(throws: StoreError.cannotSave) { try await store.commit(changes) }
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDPROFILE") == 1)
+  }
+
+  /// One listed and then gone, as a temporary file of the database's may be.
+  @Test func opensWhenAFileGoesBeforeItIsProtected() async throws {
+    let folder = newFolder()
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try Data().write(to: folder.appending(path: "passing"))
+    let asked = Asked()
+    let store = try SwiftDataStore(
+      folder: folder, files: RecordingFiles(asked, vanishing: "passing"))
+    #expect(asked.byName[SwiftDataStore.fileName] == .complete)
+    #expect(try await store.read() == TrackerData())
+  }
+
+  /// Only growth that cannot be read is passed over. Any other failure fails the whole save, so
+  /// that the meal, its day and growth stay one.
+  @Test func aMealIsNotSavedWithoutItsGrowthWhenReadingItFails() async throws {
+    let folder = newFolder()
+    _ = try SwiftDataStore(folder: folder)
+    try run("DROP TABLE ZSTOREDDAY", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let toast = try meal("Toast")
+    await #expect(throws: StoreError.cannotRead) { try await store.save(toast) }
+    #expect(try rowsOnDisk(in: folder) == 0)
+  }
+
+  @Test func asksTheSameOfFilesInSubfolders() throws {
+    let folder = newFolder()
+    let inner = folder.appending(path: "outer/inner", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: inner, withIntermediateDirectories: true)
+    try Data().write(to: inner.appending(path: "large-value"))
+    let asked = Asked()
+    _ = try SwiftDataStore(folder: folder, files: RecordingFiles(asked))
+    for name in ["outer", "inner", "large-value"] {
+      #expect(asked.byName[name] == .complete, "\(name)")
+    }
   }
 
   @Test func aSaveThatFailsPartWayChangesNothing() async throws {
@@ -437,6 +686,64 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     #expect(try Data(contentsOf: file) == contents)
   }
 
+  /// Rows that could not be entered now are still read, as the limits for entry may tighten.
+  @Test func aMealSavedUnderLooserRulesStillReads() async throws {
+    let folder = newFolder()
+    let store = try SwiftDataStore(folder: folder)
+    let context = ModelContext(store.container)
+    let row = try SwiftDataStore.StoredMeal(meal("Soup"))
+    row.name = String(repeating: "a", count: 300)
+    row.kilojoules = 100_000
+    context.insert(row)
+    try context.save()
+    let data = try await store.read()
+    #expect(data.meals.map(\.name.count) == [300])
+    #expect(data.unreadableMeals.isEmpty)
+  }
+
+  /// One of each kind of column, missing or of another type. Core Data may read a value of the
+  /// wrong type as some other value, so only what holds either way is asked of those.
+  @Test(arguments: [
+    "ZNAME = NULL", "ZKILOJOULES = NULL", "ZMONTH = NULL", "ZLOGGEDAT = NULL", "ZMEALID = NULL",
+  ])
+  func aMealWithAColumnMissingIsCountedAndTheOthersRead(damage: String) async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    try await SwiftDataStore(folder: folder).commit([.addMeal(toast), .addMeal(meal("Soup"))])
+    try run("UPDATE ZSTOREDMEAL SET \(damage) WHERE ZNAME = 'Soup'", in: folder)
+    let data = try await SwiftDataStore(folder: folder).read()
+    #expect(data.meals == [toast])
+    #expect(data.unreadableMeals.count == 1)
+    #expect(try rowsOnDisk(in: folder) == 2)
+  }
+
+  /// So that it counts against that day alone, and is never shown as a meal of no energy.
+  @Test(arguments: ["ZNAME = NULL", "ZKILOJOULES = NULL", "ZLOGGEDAT = NULL", "ZMEALID = NULL"])
+  func aMealThatLostSomethingButItsDateKeepsTheDate(damage: String) async throws {
+    let folder = newFolder()
+    try await SwiftDataStore(folder: folder).commit([.addMeal(meal("Soup"))])
+    try run("UPDATE ZSTOREDMEAL SET \(damage)", in: folder)
+    let data = try await SwiftDataStore(folder: folder).read()
+    let day = try #require(LocalDay(year: 2027, month: 1, day: 2))
+    #expect(data == TrackerData(unreadableMeals: [day]))
+  }
+
+  @Test(arguments: [
+    "ZNAME = 12", "ZKILOJOULES = 'x'", "ZMONTH = 'x'", "ZLOGGEDAT = 'x'", "ZMEALID = 'x'",
+  ])
+  func aMealWithAColumnOfAnotherTypeHidesNoOther(damage: String) async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    try await SwiftDataStore(folder: folder).commit([.addMeal(toast), .addMeal(meal("Soup"))])
+    try run("UPDATE ZSTOREDMEAL SET \(damage) WHERE ZNAME = 'Soup'", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let data = try await store.read()
+    #expect(data.meals.contains(toast))
+    #expect(data.meals.count + data.unreadableMeals.count == 2)
+    try await store.save(meal("Jam"))
+    #expect(try rowsOnDisk(in: folder) == 3)
+  }
+
   @Test(arguments: ["no name", "negative energy", "too much energy", "no such month"])
   func aSavedRowThatFailsTheChecksIsReportedAndKept(damage: String) async throws {
     let store = try SwiftDataStore(folder: newFolder())
@@ -451,7 +758,9 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     }
     context.insert(row)
     try context.save()
-    await #expect(throws: StoreError.unreadableData) { try await store.read() }
+    let data = try await store.read()
+    #expect(data.meals.map(\.name) == ["Toast"])
+    #expect(data.unreadableMeals.count == 1)
     #expect(try context.fetchCount(FetchDescriptor<SwiftDataStore.StoredMeal>()) == 2)
   }
 
@@ -459,8 +768,9 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     let folder = newFolder()
     try await SwiftDataStore(folder: folder).commit([.addMeal(meal("Toast"))])
     try run("UPDATE ZSTOREDMEAL SET ZNAME = NULL", in: folder)
-    let store = try SwiftDataStore(folder: folder)
-    await #expect(throws: StoreError.unreadableData) { try await store.read() }
+    let data = try await SwiftDataStore(folder: folder).read()
+    let day = try #require(LocalDay(year: 2027, month: 1, day: 2))
+    #expect(data == TrackerData(unreadableMeals: [day]))
     #expect(try rowsOnDisk(in: folder) == 1)
   }
 }

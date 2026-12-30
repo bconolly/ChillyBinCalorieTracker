@@ -10,6 +10,10 @@ struct FixedClock: Clock {
   var elapsed = Duration.zero
 }
 
+/// Midday on a made-up day in Sydney.
+let sydneyNoon = FixedClock(
+  now: instant("2026-12-29T01:00:00Z"), timeZone: zone("Australia/Sydney"))
+
 func zone(_ name: String) -> TimeZone {
   TimeZone(identifier: name)!
 }

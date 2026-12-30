@@ -13,14 +13,18 @@ public func checkTrackerStoreContract(
 ) async throws -> TrackerData {
   report("store contract: PROPERTY_SEED=\(seed)")
   var random = SeededGenerator(seed: seed)
+  try await checkRefusesAWeighInWithNoDetails(store, &random)
   var saved: [Meal] = []
   var details: SavedProfile?
   var goal = Goal.notSet
   var unit = EnergyUnit.calories
   var requiresUnlock = false
+  var ledger = DayLedger()
+  var weighIns: [WeighIn] = []
   func holding() -> TrackerData {
     TrackerData(
-      meals: saved, profile: .success(details), goal: .success(goal), unit: .success(unit))
+      meals: saved, profile: .success(details), goal: .success(goal), unit: .success(unit),
+      growth: .success(ledger.growth), weighIns: .success(weighIns))
   }
   for index in 0...sets {
     // The first pass saves nothing, to see that an empty store reads as empty.
@@ -29,7 +33,8 @@ public func checkTrackerStoreContract(
     var given: SavedProfile?
     for _ in 0..<(index == 0 ? 0 : [0, 0, 1, 2].randomElement(using: &random) ?? 0) {
       let new = SavedProfile(profile: randomProfile(&random), weighedOn: randomDay(&random))
-      changes.append(.saveProfile(new))
+      changes.append(
+        Bool.random(using: &random) ? .saveProfile(new) : .replaceProfile(new))
       given = new
     }
     // Some sets move the goal on, now and then more than once.
@@ -38,6 +43,16 @@ public func checkTrackerStoreContract(
       guard let change = moved.after(randomGoalEvent(&random, on: moved)) else { continue }
       changes.append(.saveGoal(change))
       moved = change.open
+    }
+    // Once there are details, some sets record weights, now and then more than once.
+    var weighed: [WeighIn] = []
+    var latest = given ?? details
+    for _ in 0..<(latest == nil ? 0 : [0, 0, 1, 2].randomElement(using: &random) ?? 0) {
+      let new = randomWeighIn(&random, on: moved)
+      changes.append(.recordWeight(new))
+      weighed.append(new)
+      latest = latest?.weighed(new)
+      moved = moved.after(.weighIn(new.weight))?.open ?? moved
     }
     // Some sets change the unit, now and then more than once.
     var shown = unit
@@ -51,6 +66,7 @@ public func checkTrackerStoreContract(
       locks = Bool.random(using: &random)
       changes.append(.saveRequiresUnlock(locks))
     }
+    addDayChanges(&random, to: &changes, any: index > 0)
     // Some sets have one change that the store must refuse, somewhere among the others.
     var expected: StoreError?
     if Int.random(in: 0..<4, using: &random) == 0 {
@@ -62,8 +78,10 @@ public func checkTrackerStoreContract(
       throw ContractBroken(what: "set \(index) gave \(String(describing: refusal))")
     }
     if expected == nil {
+      ledger = ledger.after(changes, on: holding())
       saved = meals
-      details = given ?? details
+      details = latest
+      weighIns += weighed
       goal = moved
       unit = shown
       requiresUnlock = locks
@@ -74,6 +92,51 @@ public func checkTrackerStoreContract(
     }
   }
   return holding()
+}
+
+/// `store` starts empty and is left so.
+private func checkRefusesAWeighInWithNoDetails(
+  _ store: some TrackerStore, _ random: inout SeededGenerator
+) async throws {
+  var refusal: StoreError?
+  do {
+    try await store.commit([.recordWeight(randomWeighIn(&random, on: .notSet))])
+  } catch { refusal = error }
+  let held = try await store.read()
+  guard refusal == .notFound, held == TrackerData() else {
+    throw ContractBroken(what: "a weigh-in with no details was not refused, or left something")
+  }
+}
+
+/// Puts in changes that move growth, mostly on the dates of the set's own meals.
+private func addDayChanges(
+  _ random: inout SeededGenerator, to changes: inout [TrackerChange], any: Bool
+) {
+  let dates = changes.compactMap { if case .addMeal(let meal) = $0 { meal.day } else { nil } }
+  for _ in 0..<(any ? Int.random(in: 0...4, using: &random) : 0) {
+    let own = dates.randomElement(using: &random)
+    let date = own ?? randomDay(&random)
+    let change: TrackerChange =
+      switch Int.random(in: 0..<5, using: &random) {
+      case 0: .closeDays(before: randomDay(&random))
+      case 1: .noteTarget(date)
+      default: .logDay(date)
+      }
+    changes.insert(change, at: Int.random(in: 0...changes.count, using: &random))
+  }
+}
+
+/// Often the goal weight or part of the way there, so that quarters are passed.
+private func randomWeighIn(_ random: inout SeededGenerator, on goal: Goal) -> WeighIn {
+  var weight = randomPickedWeight(&random)
+  if let plan = goal.activePlan, Bool.random(using: &random) {
+    let way = Double.random(in: 0...1, using: &random)
+    let start = plan.start.kilograms
+    weight = Weight(kilograms: start + (plan.goal.kilograms - start) * way)!
+  }
+  // Few instants, so that some weigh-ins share one.
+  let at = Date(timeIntervalSince1970: Double(Int.random(in: 0...50, using: &random)) * 1000.1)
+  return WeighIn(weight: weight, at: at, day: randomDay(&random))
 }
 
 /// A new goal, a new target for the open one, or a weigh-in that may end it.

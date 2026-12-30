@@ -66,6 +66,17 @@ private func plan(_ profile: Profile, to goal: Double, calories: Int) throws -> 
     #expect(await store.reads == before + 1)
   }
 
+  @Test(arguments: [
+    (Result<Growth, StoreError>.success(Growth(points: 70)!), Growth(points: 70)!),
+    (.success(Growth()), Growth()), (.failure(.unreadableData), .standing),
+  ])
+  func detailsCarryTheGrowthToDraw(saved: Result<Growth, StoreError>, drawn: Growth) async throws {
+    let profile = SavedProfile(profile: try person(), weighedOn: noon.today)
+    let data = TrackerData(profile: .success(profile), growth: saved)
+    let log = TodayLog(clock: noon) { FixedGoalStore(data: data) }
+    #expect(try await log.details()?.growth == drawn)
+  }
+
   @Test func anUnreadableGoalIsReportedAndLeavesTheMealsReadable() async throws {
     let saved = SavedProfile(profile: try person(), weighedOn: noon.today)
     let data = TrackerData(profile: .success(saved), goal: .failure(.unreadableData))

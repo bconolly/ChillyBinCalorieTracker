@@ -1,4 +1,5 @@
 import SwiftUI
+import Tracking
 
 /// Where a screen's save has got to.
 @MainActor @Observable final class Saving {
@@ -161,6 +162,8 @@ extension View {
 
 /// A sheet with "Cancel" at the top.
 struct CancellableSheet<Content: View>: View {
+  /// False holds the sheet open, against a swipe too.
+  var canCancel = true
   @ViewBuilder let content: Content
   @Environment(\.dismiss) private var dismiss
 
@@ -171,29 +174,33 @@ struct CancellableSheet<Content: View>: View {
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
             Button("Cancel") { dismiss() }
+              .disabled(!canCancel)
           }
         }
         .themed()
     }
+    .interactiveDismissDisabled(!canCancel)
   }
 }
 
 /// For when what is saved cannot be read.
 struct OpenFailure: View {
   let what: String
+  var note = "Nothing has been deleted."
+  var button = "Try again"
   let retry: @MainActor () async -> Void
 
   var body: some View {
     VStack(spacing: 8) {
       Text(what).font(.headline)
-      Text("Nothing has been deleted.")
+      Text(note)
         .font(.subheadline)
         .foregroundStyle(Theme.Pair.mute.text.color)
     }
     .multilineTextAlignment(.center)
     .padding(16)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .footer("Try again") { Task { await retry() } }
+    .footer(button) { Task { await retry() } }
   }
 }
 
@@ -258,6 +265,8 @@ struct StepControl: View {
 struct DetailRow: View {
   let label: String
   let value: String
+  /// A smaller line under the name.
+  var note: String?
   /// Shown in the link colour with a mark, to say that it can be changed by tapping.
   var canPick = false
   /// What is read out for the value, where that differs from what is shown.
@@ -268,8 +277,15 @@ struct DetailRow: View {
     let layout = typeSize.rowLayout
     let pair: Theme.Pair = canPick ? .linkOnCard : .bodyOnCard
     layout {
-      Text(label)
-        .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      VStack(alignment: .leading, spacing: 0) {
+        Text(label)
+          .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+        if let note {
+          Text(note)
+            .font(.subheadline)
+            .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+        }
+      }
       HStack(spacing: 6) {
         Text(value)
         if canPick {
@@ -281,11 +297,67 @@ struct DetailRow: View {
     }
     .cardRow()
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Self.spoken(label, spokenValue ?? value))
+    .accessibilityLabel(spokenRow)
+  }
+
+  private var spokenRow: String {
+    let row = Self.spoken(label, spokenValue ?? value)
+    return note.map { Self.spoken(row, $0) } ?? row
   }
 
   /// How a row is read out, also by a control that holds one.
   nonisolated static func spoken(_ label: String, _ value: String) -> String {
     "\(label), \(value)"
+  }
+}
+
+/// A logged meal as a row of a card: its name and its energy.
+struct MealRow: View {
+  let meal: Meal
+  let unit: EnergyUnit
+  let action: @MainActor () -> Void
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let layout = typeSize.rowLayout
+    Button(action: action) {
+      layout {
+        // A button centres lines that wrap unless told otherwise.
+        Text(meal.name)
+          .multilineTextAlignment(.leading)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        Text(meal.energy.text(in: unit))
+      }
+      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      .cardRow()
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("\(meal.name), \(meal.energy.spoken(in: unit))")
+  }
+}
+
+extension View {
+  /// For a screen pushed in a sheet, while it saves. Leaving then would have the save close
+  /// whatever was opened next.
+  func heldWhile(_ isSaving: Bool) -> some View {
+    navigationBarBackButtonHidden(isSaving).interactiveDismissDisabled(isSaving)
+  }
+}
+
+/// A name with a smaller line under it, filling the width of a button's row.
+struct NameAndNote: View {
+  let name: String
+  let note: String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(name)
+      Text(note)
+        .font(.subheadline)
+        .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+    }
+    // A button centres lines that wrap unless told otherwise.
+    .multilineTextAlignment(.leading)
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }

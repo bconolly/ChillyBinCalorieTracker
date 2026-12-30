@@ -28,6 +28,11 @@ import Tracking
     }
   }
 
+  /// Nil when they cannot be read.
+  func recentMeals() async -> [Meal]? {
+    try? await log.recentMeals()
+  }
+
   func save(_ meal: Meal) async throws(StoreError) {
     try await log.save(meal)
     await refresh()

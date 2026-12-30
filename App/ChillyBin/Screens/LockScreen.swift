@@ -25,8 +25,9 @@ struct LockScreen: View {
 
   private var face: some View {
     VStack(spacing: 16) {
-      SprigView()
-        .frame(maxHeight: 220)
+      // Not as far as Sprig has grown, as nothing saved is read behind the lock.
+      SprigView(growth: .standing)
+        .frame(maxHeight: 280)
       ScreenTitle(title: "ChillyBin")
       if keeper.lock.state == .locked && keeper.hasNoPasscode {
         Text("Set a passcode on this iPhone in Settings, then tap Unlock.")
