@@ -159,6 +159,24 @@ struct TypedMealTests {
     #expect(summary.meals.isEmpty)
   }
 
+  @Test(arguments: [(82.04, false), (81.9, true)])
+  func theWeighingDayMovesOnlyWithTheWeight(kilograms: Double, moved: Bool) async throws {
+    let store = InMemoryTrackerStore()
+    let clock = MovingClock()
+    let log = TodayLog(clock: clock) { store }
+    var profile = try #require(AboutYouTests.complete().profile)
+    profile.weight = try #require(Weight(kilograms: 82))
+    try await log.save(profile)
+    let first = clock.today
+    clock.now += 86_400
+    profile.activity = .mostlyOnFoot
+    profile.weight = try #require(Weight(kilograms: kilograms))
+    try await log.save(profile)
+    let saved = try #require(try await log.profile())
+    #expect(saved.profile == profile)
+    #expect(saved.weighedOn == (moved ? clock.today : first))
+  }
+
   @Test func saysWhenItCannotReadOrSave() async throws {
     let log = TodayLog(clock: noon) { FullStore() }
     let toast = try typed("Toast", "250").meal(clock: noon)

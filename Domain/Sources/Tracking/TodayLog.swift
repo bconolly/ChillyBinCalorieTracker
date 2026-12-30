@@ -55,9 +55,13 @@ public struct GoalDetails: Hashable, Sendable {
     try await opened().commit([.saveGoal(change)])
   }
 
-  /// The weight given is the weight today.
+  /// A weight that differs from the saved one is the weight today. The same weight keeps the day
+  /// it was given.
   public func save(_ profile: Profile) async throws(StoreError) {
-    let saved = SavedProfile(profile: profile, weighedOn: clock.today)
+    let old = try await opened().read().profile.get()
+    let isSameWeight = old?.profile.weight.tenths == profile.weight.tenths
+    let day = isSameWeight ? old?.weighedOn : nil
+    let saved = SavedProfile(profile: profile, weighedOn: day ?? clock.today)
     try await opened().commit([.saveProfile(saved)])
   }
 
