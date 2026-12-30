@@ -10,18 +10,67 @@ actor SwiftDataStore: TrackerStore {
 
   nonisolated let container: ModelContainer
 
+  /// Never deletes or replaces what it cannot open.
   init(folder: URL = SwiftDataStore.folder) throws(StoreError) {
     do {
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      let schema = Schema(versionedSchema: SchemaV1.self)
+      // Left to itself, SwiftData syncs through iCloud once the app is allowed to use it.
+      let configuration = ModelConfiguration(
+        schema: schema, url: folder.appending(path: Self.fileName), cloudKitDatabase: .none)
       container = try ModelContainer(
-        for: StoredMeal.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        for: schema, migrationPlan: Plan.self, configurations: [configuration])
+      try Self.lockAway(folder)
     } catch {
       throw .cannotOpen
     }
   }
 
-  func read() throws(StoreError) -> TrackerData { TrackerData() }
+  func read() throws(StoreError) -> TrackerData {
+    // The rows are only good while their context lasts.
+    let context = ModelContext(container)
+    let rows: [StoredMeal]
+    do { rows = try context.fetch(FetchDescriptor<StoredMeal>()) } catch { throw .cannotRead }
+    var meals: [Meal] = []
+    for row in rows {
+      meals.append(try row.meal())
+    }
+    return TrackerData(meals: meals)
+  }
 
-  func commit(_ changes: [TrackerChange]) throws(StoreError) {}
+  func commit(_ changes: [TrackerChange]) throws(StoreError) {
+    // A context of its own, dropped if anything fails, so that no part of a set is saved later.
+    let context = ModelContext(container)
+    context.autosaveEnabled = false
+    do {
+      for change in changes {
+        switch change {
+        case .addMeal(let meal):
+          let id = meal.id
+          let same = FetchDescriptor<StoredMeal>(predicate: #Predicate { $0.mealID == id })
+          guard try context.fetchCount(same) == 0 else { throw StoreError.alreadySaved }
+          context.insert(StoredMeal(meal))
+        }
+      }
+      try context.save()
+    } catch let refusal as StoreError {
+      throw refusal
+    } catch {
+      throw .cannotSave
+    }
+  }
+
+  /// Makes the files unreadable while the phone is locked. SwiftData has no setting for it, and
+  /// the files it makes are readable from the first unlock on.
+  private static func lockAway(_ folder: URL) throws {
+    let files = FileManager.default
+    let inside = try files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+    for item in [folder] + inside {
+      try files.setAttributes(
+        [.protectionKey: FileProtectionType.complete],
+        ofItemAtPath: item.path(percentEncoded: false))
+    }
+  }
 }
 
 extension SwiftDataStore {
@@ -52,4 +101,20 @@ extension SwiftDataStore {
   }
 
   typealias StoredMeal = SchemaV1.StoredMeal
+
+  enum Plan: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self] }
+    static var stages: [MigrationStage] { [] }
+  }
+}
+
+extension SwiftDataStore.StoredMeal {
+  /// Saved rows pass the same checks as new meals.
+  fileprivate func meal() throws(StoreError) -> Meal {
+    guard let day = LocalDay(year: year, month: month, day: self.day),
+      let energy = Energy(kilojoules: kilojoules),
+      let meal = try? Meal(id: mealID, name: name, energy: energy, day: day, loggedAt: loggedAt)
+    else { throw .unreadableData }
+    return meal
+  }
 }
