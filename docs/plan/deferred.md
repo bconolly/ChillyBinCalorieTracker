@@ -11,10 +11,10 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T1.1-sec-2 | T1.1 | .github/workflows/runner-check.yml:5 push trigger names a working branch, so delete the file or the trigger once app CI exists | inquisitor | open |
 | T1.1-sec-3 | T1.1 | .github/CODEOWNERS still has the placeholder handle on every line, so the owner is not told about workflow changes | inquisitor | open |
 | T1.2-sec-5 | T1.2 | scripts/check-no-remote-packages.sh is not in the protected list in .github/scripts/check-patterns.sh, so a pull request can weaken it without turning the check red | inquisitor | open |
-| T1.3-code-1 | T1.3 | Domain/Sources/Tracking/Meal.swift:50 refuses names with the England, Scotland or Wales flag, and Persian names that use U+200C | commissar | planned in T4.1 |
-| T1.3-code-2 | T1.3 | Domain/Sources/Tracking/Meal.swift:55 accepts a name made only of blank-looking characters such as U+3164 or U+2800 | commissar | planned in T4.1 |
+| T1.3-code-1 | T1.3 | Domain/Sources/Tracking/Meal.swift:50 refuses names with the England, Scotland or Wales flag, and Persian names that use U+200C | commissar | fixed in T4.1 |
+| T1.3-code-2 | T1.3 | Domain/Sources/Tracking/Meal.swift:55 accepts a name made only of blank-looking characters such as U+3164 or U+2800 | commissar | fixed in T4.1 |
 | T1.3-code-3 | T1.3 | Domain/Sources/Tracking/LocalDay.swift:38 skips the 1 to 9999 year check when made from an instant, so a store could not read that day back | commissar | fixed in T1.4 |
-| T1.3-sec-1 | T1.3 | Domain/Sources/Tracking/Meal.swift lets look-alike names through before label or model text reaches it, same place as T1.3-code-2 | inquisitor | planned in T4.1 |
+| T1.3-sec-1 | T1.3 | Domain/Sources/Tracking/Meal.swift lets look-alike names through before label or model text reaches it, same place as T1.3-code-2 | inquisitor | fixed in T4.1 |
 | T1.3-sec-2 | T1.3 | Domain/Sources/Tracking/LocalDay.swift force-unwraps calendar parts for an extreme instant, same place as T1.3-code-3 | inquisitor | fixed in T1.4 |
 | T1.3-sec-3 | T1.3 | Domain/Sources/Tracking/Meal.swift name check needs extracting, not copying, when family names are added in S6 | inquisitor | planned in T6.3 |
 | T1.4-code-1 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:116 reads saved rows through the rules for new meals, so tightening Meal later (T1.3-code-2, T1.3-sec-1) would make older meals unreadable: tighten only where text enters, and test an old row | commissar | fixed in T3.2 |
@@ -94,3 +94,8 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T8.1-sec-3 | T8.1 | Domain/Sources/Tracking/AppLockKeeper.swift:59 if the app is away for over a minute while turning the lock off is being saved, the switch shows on until the next launch though off is saved | inquisitor | open |
 | T8.1-sec-4 | T8.1 | App/Tests/UI/LockTests.swift no screen test checks the lock cover over an open Settings page | inquisitor | open |
 | S8-fix1-code-3 | S8-fix1 | App/ChillyBin/SettingsForm.swift:46 "Try the switch again" also shows under the two unit choices, where there is no switch | commissar | open |
+| T4.1-code-7 | T4.1 | Domain/Sources/Tracking/LabelPanel.swift:101 a heading row with any other word, such as "Typical values" on UK packets, offers nothing: judge each piece on its own | commissar | planned in T4.3 |
+| T4.1-code-8 | T4.1 | known limit: rows that arrive as whole lines, with one heading and one figure of different columns both lost, could be confirmed by kJ with Cal; check against real Vision output | commissar | planned in T4.3 |
+| T4.1-sec-7 | T4.1 | nothing acts on needsChecking yet, so the draft and the label screen must refuse to save an unchecked number | inquisitor | planned in T4.5 |
+| T4.1-sec-8 | T4.1 | Domain/Sources/Tracking/LabelPanel.swift:179 looks at the whole row again for every figure, so a made-up picture with one huge row could stall: work it out once a row, or cap the row | inquisitor | planned in T4.3 |
+| T4.1-sec-9 | T4.1 | Domain/Sources/Tracking/LabelPanel.swift:160 a row such as "kJ: 1050 Cal: 251" gives 1050 the wrong unit, though it asks for a check: skip marks when looking back | inquisitor | planned in T4.3 |
