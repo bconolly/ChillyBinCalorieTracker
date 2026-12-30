@@ -86,17 +86,19 @@ struct GoalSetupScreen: View {
 
   private var header: some View {
     VStack(alignment: .leading, spacing: 8) {
-      if let back {
-        Button(action: back) {
-          Label("About you", systemImage: "chevron.left")
-            .frame(minHeight: 44)
-            .contentShape(.rect)
-        }
-        .font(.body)
-        .foregroundStyle(Theme.Pair.link.text.color)
-      }
       // Only the tab has a way back to "About you", and only the tab has the gear.
-      TitleRow(title: "Your goal", hasGear: back != nil)
+      if let back {
+        GearRow {
+          Button(action: back) {
+            Label("About you", systemImage: "chevron.left")
+              .frame(minHeight: 44)
+              .contentShape(.rect)
+          }
+          .font(.body)
+          .foregroundStyle(Theme.Pair.link.text.color)
+        }
+      }
+      ScreenTitle(title: "Your goal")
     }
   }
 

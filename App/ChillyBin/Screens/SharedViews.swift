@@ -43,7 +43,23 @@ struct ScreenTitle: View {
   }
 }
 
-/// A screen's title, with the gear to Settings level with it where the screen is a tab.
+/// What is at the top of a screen, with the gear to Settings at its right where the screen is a
+/// tab.
+struct GearRow<Content: View>: View {
+  var hasGear = true
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    HStack(alignment: .top, spacing: 10) {
+      content.frame(maxWidth: .infinity, alignment: .leading)
+      if hasGear {
+        SettingsGear()
+      }
+    }
+  }
+}
+
+/// A screen's title, with the gear level with it.
 struct TitleRow: View {
   let title: String
   /// A smaller line under the title.
@@ -51,7 +67,7 @@ struct TitleRow: View {
   var hasGear = true
 
   var body: some View {
-    HStack(alignment: .top, spacing: 10) {
+    GearRow(hasGear: hasGear) {
       VStack(alignment: .leading, spacing: 0) {
         ScreenTitle(title: title)
         if let note {
@@ -59,10 +75,6 @@ struct TitleRow: View {
             .font(.subheadline)
             .foregroundStyle(Theme.Pair.mute.text.color)
         }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      if hasGear {
-        SettingsGear()
       }
     }
   }
@@ -206,11 +218,10 @@ struct CancellableSheet<Content: View>: View {
 
   var body: some View {
     BarSheet(button: "Cancel", placement: .cancellationAction, isEnabled: canCancel) { content }
-      .interactiveDismissDisabled(!canCancel)
   }
 }
 
-/// A sheet with a button at the top that closes it.
+/// A sheet with a button at the top that closes it. Turned off, a swipe does not close it either.
 struct BarSheet<Content: View>: View {
   let button: String
   let placement: ToolbarItemPlacement
@@ -230,6 +241,7 @@ struct BarSheet<Content: View>: View {
         }
         .themed()
     }
+    .interactiveDismissDisabled(!isEnabled)
   }
 }
 

@@ -15,7 +15,12 @@ extension XCTestCase {
 
   @MainActor
   func closeSettings(_ app: XCUIApplication) {
-    app.buttons["Done"].tap()
-    XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 30))
+    let done = app.buttons["Done"]
+    // It is off while a switch is being saved.
+    let ready = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "isEnabled == true"), object: done)
+    XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 30), .completed)
+    done.tap()
+    XCTAssertTrue(done.waitForNonExistence(timeout: 30))
   }
 }

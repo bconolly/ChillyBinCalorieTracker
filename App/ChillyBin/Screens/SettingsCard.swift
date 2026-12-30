@@ -6,6 +6,8 @@ struct SettingsCard: View {
   let title: String
   @Binding var isOn: Bool
   var isWaiting = false
+  /// Shown in place of the switch, when which way it should be can't be read.
+  var unread: String?
   var note: String?
   /// Why the switch did not move.
   let problem: String?
@@ -16,10 +18,16 @@ struct SettingsCard: View {
         Text(heading).accessibilityAddTraits(.isHeader)
       }
       CardRows {
-        Toggle(title, isOn: $isOn)
-          .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-          .cardRow()
-          .disabled(isWaiting)
+        if let unread {
+          Text(unread)
+            .foregroundStyle(Theme.Pair.problem.text.color)
+            .cardRow()
+        } else {
+          Toggle(title, isOn: $isOn)
+            .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+            .cardRow()
+            .disabled(isWaiting)
+        }
       }
       if note != nil || problem != nil {
         CardNotes {

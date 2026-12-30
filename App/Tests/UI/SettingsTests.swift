@@ -8,6 +8,9 @@ final class SettingsTests: XCTestCase {
     assertTheTabHasNoSwitches(app)
     try reachYourGoal(app)
     assertTheTabHasNoSwitches(app)
+    // The gear shares the top row with the way back, as high as on other screens.
+    XCTAssertEqual(
+      app.buttons["Settings"].frame.midY, app.buttons["About you"].frame.midY, accuracy: 2)
     try saveFirstGoal(app)
     assertTheTabHasNoSwitches(app)
     assertShown(["Your details"], in: app)
