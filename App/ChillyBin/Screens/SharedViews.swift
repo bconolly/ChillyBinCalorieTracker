@@ -393,19 +393,8 @@ struct MealRow: View {
     let layout = typeSize.rowLayout
     Button(action: action) {
       layout {
-        VStack(alignment: .leading, spacing: 0) {
-          if showsType {
-            Text(meal.type.name)
-            Text(meal.name)
-              .font(.subheadline)
-              .foregroundStyle(Theme.Pair.muteOnCard.text.color)
-          } else {
-            Text(meal.name)
-          }
-        }
-        // A button centres lines that wrap unless told otherwise.
-        .multilineTextAlignment(.leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        NameAndNote(
+          name: showsType ? meal.type.name : meal.name, note: showsType ? meal.name : "")
         Text(meal.energy.text(in: unit))
       }
       .foregroundStyle(Theme.Pair.bodyOnCard.text.color)

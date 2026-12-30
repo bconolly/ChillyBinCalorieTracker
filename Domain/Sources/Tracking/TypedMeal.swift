@@ -37,7 +37,7 @@ public struct TypedMeal: Sendable {
   }
 
   /// Whether the fields still read as they were filled in from these.
-  func isLeft(as name: String, _ energy: Energy) -> Bool {
+  public func isLeft(as name: String, _ energy: Energy) -> Bool {
     self.name == name && self.energy == String(energy.figure(in: unit))
   }
 

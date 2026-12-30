@@ -118,7 +118,6 @@ private struct ChangeFoodScreen: View {
   let old: MealFood
   /// Puts the food into the meal, and gives why it could not.
   let change: @MainActor (MealFood) -> String?
-  private let filled: TypedMeal
   @State private var typed: TypedMeal
   @State private var saving = Saving()
   @State private var refusal: String?
@@ -126,8 +125,7 @@ private struct ChangeFoodScreen: View {
   init(food: MealFood, unit: EnergyUnit, change: @escaping @MainActor (MealFood) -> String?) {
     old = food
     self.change = change
-    filled = TypedMeal(filledWith: food, unit: unit)
-    _typed = State(initialValue: filled)
+    _typed = State(initialValue: TypedMeal(filledWith: food, unit: unit))
   }
 
   var body: some View {
@@ -139,7 +137,7 @@ private struct ChangeFoodScreen: View {
     .navigationTitle("Change food")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.hidden, for: .tabBar)
-    .asksBeforeLeaving(typed.name != filled.name || typed.energy != filled.energy)
+    .asksBeforeLeaving(!typed.isLeft(as: old.name, old.energy))
     .themed()
   }
 }

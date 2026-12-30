@@ -92,8 +92,6 @@ struct MealForm<Made, Extra: View>: View {
   var focusesName = false
   /// A name to show in full above the fields, which keep it on one line.
   var heading: String?
-  /// Said in place of the failed save, when what failed was something else.
-  var otherFailure: String?
   /// Why what was typed could not be taken into the meal.
   var refusal: String?
   /// What the form has, or what is wrong with it.
@@ -130,8 +128,7 @@ struct MealForm<Made, Extra: View>: View {
       }
       let failed =
         saving.failed
-        ? otherFailure
-          ?? "That didn't save. What you typed is still here, so try \(saveTitle) again." : nil
+        ? "That didn't save. What you typed is still here, so try \(saveTitle) again." : nil
       if let words = refusal ?? failed {
         CardNotes {
           Text(words)

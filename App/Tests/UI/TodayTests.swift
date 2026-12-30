@@ -15,6 +15,7 @@ final class TodayTests: XCTestCase {
     assertShown(["Total today, 1,240 of 2,250 calories"], in: app)
     assertMeal("Lunch, 820 calories", in: app)
     try saveProof("s2-today")
+    try assertLogAgainFromAnOpenMealAndDiscard(app)
 
     switchUnit(app)
     assertShown(["Daily energy, 9,414 kilojoules"], in: app)
@@ -41,6 +42,34 @@ final class TodayTests: XCTestCase {
     // Back again, to see that nothing saved was changed by the unit.
     switchUnit(app)
     assertShown(["Daily energy, 2,250 calories"], in: app)
+  }
+
+  /// A recent meal of one food, tapped from an open meal, is filled in to be logged again and
+  /// does not open that meal. A change to the open meal is then discarded.
+  @MainActor
+  private func assertLogAgainFromAnOpenMealAndDiscard(_ app: XCUIApplication) throws {
+    mealRows("Lunch, 820 calories", in: app).firstMatch.tap()
+    XCTAssertTrue(app.buttons["searchFoods"].waitForExistence(timeout: 10))
+    app.buttons["searchFoods"].tap()
+    let recent = app.buttons.matching(identifier: "recent-meal").firstMatch
+    XCTAssertTrue(recent.waitForExistence(timeout: 30))
+    recent.tap()
+    let again = app.navigationBars["Log again"]
+    XCTAssertTrue(again.waitForExistence(timeout: 10))
+    XCTAssertEqual(app.textFields["Name"].value as? String, "Lunch")
+    again.buttons.firstMatch.tap()
+    let search = app.navigationBars["Search foods"]
+    XCTAssertTrue(search.waitForExistence(timeout: 10))
+    search.buttons.firstMatch.tap()
+    XCTAssertTrue(app.buttons["Save changes"].waitForExistence(timeout: 10))
+
+    _ = try chooseAnotherType(app)
+    app.buttons["Cancel"].tap()
+    let question = app.alerts["Discard your changes?"]
+    XCTAssertTrue(question.waitForExistence(timeout: 10))
+    question.buttons["Discard changes"].tap()
+    XCTAssertTrue(app.buttons["Save changes"].waitForNonExistence(timeout: 10))
+    assertMeal("Lunch, 820 calories", in: app)
   }
 
   /// A meal of two foods, changed food by food and then deleted, which leaves nothing logged.
@@ -102,13 +131,16 @@ final class TodayTests: XCTestCase {
     XCTAssertTrue(app.buttons["Save changes"].waitForExistence(timeout: 10))
   }
 
-  /// With changes made, a swipe back does nothing and "Cancel" asks.
+  /// With changes made, a swipe back does nothing, from the edge or the middle, and "Cancel"
+  /// asks.
   @MainActor
   private func assertLeavingAsks(_ app: XCUIApplication) {
-    app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).press(
-      forDuration: 0.05,
-      thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)))
-    XCTAssertFalse(app.buttons["Save changes"].waitForNonExistence(timeout: 3))
+    for start in [0.01, 0.5] {
+      app.coordinate(withNormalizedOffset: CGVector(dx: start, dy: 0.5)).press(
+        forDuration: 0.05,
+        thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)))
+      XCTAssertFalse(app.buttons["Save changes"].waitForNonExistence(timeout: 3))
+    }
     app.buttons["Cancel"].tap()
     let question = app.alerts["Discard your changes?"]
     XCTAssertTrue(question.waitForExistence(timeout: 10))

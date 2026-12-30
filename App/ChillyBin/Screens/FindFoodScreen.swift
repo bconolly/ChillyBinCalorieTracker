@@ -25,7 +25,8 @@ struct FindFoodScreen: View {
   @State private var shown = Rules.foodsShownAtOnce
   @State private var chosen: Food?
   @State private var recent: Recent?
-  @State private var chosenMeal: Meal?
+  /// The food of a recent meal of one. Not the meal, which Today's stack opens to be changed.
+  @State private var chosenAgain: MealFood?
   @State private var saving = Saving()
   @State private var refusal: String?
   @FocusState private var isSearching: Bool
@@ -75,9 +76,8 @@ struct FindFoodScreen: View {
       FoodServeScreen(taker: taker, food: food)
         .toolbar(.hidden, for: .tabBar)
     }
-    .navigationDestination(item: $chosenMeal) { meal in
-      // Only a meal of one food is opened.
-      LogAgainScreen(taker: taker, food: meal.foods[0])
+    .navigationDestination(item: $chosenAgain) { food in
+      LogAgainScreen(taker: taker, food: food)
         .toolbar(.hidden, for: .tabBar)
     }
     .task { recent = Recent(meals: await model.recentMeals()) }
@@ -173,7 +173,7 @@ struct FindFoodScreen: View {
   /// there.
   private func choose(_ meal: Meal) {
     guard meal.foods.count > 1 else {
-      chosenMeal = meal
+      chosenAgain = meal.foods.first
       return
     }
     refusal = refusalWords { () throws(Meal.FoodsRefusal) in

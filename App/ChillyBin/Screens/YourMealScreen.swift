@@ -222,6 +222,8 @@ struct MealPage<Adding: View, Extra: View>: View {
   }
 
   private func remove(_ item: MealBuilder.Item) {
+    // A save that failed was of another list, and its words would stand in for what is wrong now.
+    saving.clear()
     onRemove()
     taker.builder.wrappedValue.remove(item.id)
     announce("Removed \(item.food.name)")

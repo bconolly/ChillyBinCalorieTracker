@@ -63,6 +63,23 @@ struct ChangeSavedMealTests {
     }
   }
 
+  @Test func aFormSaysWhetherItWasLeftAsFilledIn() throws {
+    let holds = try checkProperty { random in
+      let energy = try #require(Energy(kilojoules: .random(in: 0...20_000, using: &random)))
+      let food = try MealFood(name: "Soup", energy: energy)
+      let unit = EnergyUnit.allCases.randomElement(using: &random)!
+      var form = TypedMeal(filledWith: food, unit: unit)
+      guard form.isLeft(as: food.name, food.energy) else { return false }
+      let figure = form.energy
+      form.name = "Stew"
+      guard !form.isLeft(as: food.name, food.energy) else { return false }
+      form.name = food.name
+      form.energy = figure + "0"
+      return !form.isLeft(as: food.name, food.energy)
+    }
+    #expect(holds)
+  }
+
   /// Neither the other foods nor any energy changes, and the meal never becomes one food.
   @Test func aNewNameForOneOfSeveralFoodsLeavesEveryEnergy() throws {
     let holds = try checkProperty { random in
