@@ -21,7 +21,6 @@ public struct GoalRecord: Hashable, Sendable {
     self.state = state
   }
 
-  /// Nil for no goal, as there is then nothing to keep.
   /// Whether `state` is one of the names a goal is saved by.
   public static func knows(_ state: String) -> Bool {
     State(rawValue: state) != nil
@@ -32,6 +31,7 @@ public struct GoalRecord: Hashable, Sendable {
     State(rawValue: state) == .active
   }
 
+  /// Nil for no goal, as there is then nothing to keep.
   public init?(_ goal: Goal) {
     let plan: GoalPlan
     let state: State

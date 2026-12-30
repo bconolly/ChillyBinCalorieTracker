@@ -65,7 +65,7 @@ public func checkTrackerStoreContract(
 /// A new goal, a new target for the open one, or a weigh-in that may end it.
 private func randomGoalEvent(_ random: inout SeededGenerator, on goal: Goal) -> Goal.Event {
   if case .active(let plan, _) = goal {
-    let target = Energy(calories: .random(in: 1200...5000, using: &random))!
+    let target = Energy(calories: .random(in: Rules.lowestTarget.calories...5000, using: &random))!
     switch Int.random(in: 0..<4, using: &random) {
     case 0: return .weighIn(plan.goal)
     case 1: return .weighIn(randomPickedWeight(&random))

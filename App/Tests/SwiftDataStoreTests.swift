@@ -78,6 +78,14 @@ private func firstGoal() throws -> TrackerChange {
   return try .saveGoal(#require(Goal.notSet.after(.save(plan))))
 }
 
+/// The first goal replaced by one with another goal weight.
+private func replacement() throws -> (old: Goal, new: GoalPlan, change: TrackerChange) {
+  let old = try Goal.active(savedGoal(), quarters: 0)
+  let new = try GoalPlan(
+    profile: saved().profile, goal: #require(Weight(kilograms: 70)), target: savedGoal().target)
+  return try (old, new, .saveGoal(#require(old.after(.save(new)))))
+}
+
 /// A store as the app made it before it kept the person's details.
 private func makeVersionOneStore(in folder: URL, holding meals: [Meal]) throws {
   try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -101,6 +109,12 @@ private func rowsOnDisk(in folder: URL, table: String = "ZSTOREDMEAL") throws ->
     try #require(sqlite3_step(query) == SQLITE_ROW)
     return Int(sqlite3_column_int(query, 0))
   }
+}
+
+/// Writes over one column of every row. `damage` is for example "age = 17".
+private func damageRows(of table: String, _ damage: String, in folder: URL) throws {
+  let column = "Z" + damage.prefix { $0 != " " }.uppercased()
+  try run("UPDATE \(table) SET \(column) \(damage.drop { $0 != "=" })", in: folder)
 }
 
 /// A save that fails part way through. It is an arithmetic error, as Core Data stops the app on a
@@ -145,10 +159,8 @@ private func refuseToInsert(into table: String, when condition: String, in folde
   func badDetailsAreReportedAndKeptAndTheMealsStillRead(damage: String) async throws {
     let folder = newFolder()
     let toast = try meal("Toast")
-    let column = "Z" + damage.prefix { $0 != " " }.uppercased()
     try await SwiftDataStore(folder: folder).commit([.addMeal(toast), .saveProfile(saved())])
-    let value = damage.drop { $0 != "=" }
-    try run("UPDATE ZSTOREDPROFILE SET \(column) \(value)", in: folder)
+    try damageRows(of: "ZSTOREDPROFILE", damage, in: folder)
     let store = try SwiftDataStore(folder: folder)
     let data = try await store.read()
     #expect(data == TrackerData(meals: [toast], profile: .failure(.unreadableData)))
@@ -193,12 +205,10 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     let folder = newFolder()
     let store = try SwiftDataStore(folder: folder)
     try await store.commit([firstGoal()])
-    let old = try Goal.active(savedGoal(), quarters: 0)
-    let other = try GoalPlan(
-      profile: saved().profile, goal: #require(Weight(kilograms: 70)), target: savedGoal().target)
-    try await store.commit([.saveGoal(#require(old.after(.save(other))))])
+    let other = try replacement()
+    try await store.commit([other.change])
     let reopened = try await SwiftDataStore(folder: folder).read()
-    #expect(reopened == TrackerData(goal: .success(.active(other, quarters: 0))))
+    #expect(reopened == TrackerData(goal: .success(.active(other.new, quarters: 0))))
     #expect(try rowsOnDisk(in: folder, table: "ZSTOREDGOAL") == 2)
   }
 
@@ -209,10 +219,9 @@ private func refuseToInsert(into table: String, when condition: String, in folde
   func aBadGoalIsReportedAndKeptAndTheRestStillReads(damage: String) async throws {
     let folder = newFolder()
     let toast = try meal("Toast")
-    let column = "Z" + damage.prefix { $0 != " " }.uppercased()
     let changes = try [TrackerChange.addMeal(toast), .saveProfile(saved()), firstGoal()]
     try await SwiftDataStore(folder: folder).commit(changes)
-    try run("UPDATE ZSTOREDGOAL SET \(column) \(damage.drop { $0 != "=" })", in: folder)
+    try damageRows(of: "ZSTOREDGOAL", damage, in: folder)
     let store = try SwiftDataStore(folder: folder)
     let data = try await store.read()
     let expected = try TrackerData(
@@ -223,18 +232,31 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     #expect(try rowsOnDisk(in: folder, table: "ZSTOREDGOAL") == 1)
   }
 
+  @Test func twoOpenGoalsAreRefusedAndBothKept() async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    let store = try SwiftDataStore(folder: folder)
+    try await store.commit([.addMeal(toast), firstGoal()])
+    let context = ModelContext(store.container)
+    let record = try #require(GoalRecord(.active(savedGoal(), quarters: 0)))
+    context.insert(SwiftDataStore.StoredGoal(record))
+    try context.save()
+    let data = try await store.read()
+    #expect(data == TrackerData(meals: [toast], goal: .failure(.unreadableData)))
+    let changes = try [replacement().change]
+    await #expect(throws: StoreError.unreadableData) { try await store.commit(changes) }
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDGOAL") == 2)
+  }
+
   @Test func aGoalThatFailsToSaveLeavesTheOldOne() async throws {
     let folder = newFolder()
     try await SwiftDataStore(folder: folder).commit([firstGoal()])
     try refuseToInsert(into: "ZSTOREDGOAL", when: "1", in: folder)
     let store = try SwiftDataStore(folder: folder)
-    let old = try Goal.active(savedGoal(), quarters: 0)
-    let other = try GoalPlan(
-      profile: saved().profile, goal: #require(Weight(kilograms: 70)), target: savedGoal().target)
-    let changes = try [TrackerChange.saveGoal(#require(old.after(.save(other))))]
-    await #expect(throws: StoreError.cannotSave) { try await store.commit(changes) }
+    let other = try replacement()
+    await #expect(throws: StoreError.cannotSave) { try await store.commit([other.change]) }
     let reopened = try await SwiftDataStore(folder: folder).read()
-    #expect(reopened == TrackerData(goal: .success(old)))
+    #expect(reopened == TrackerData(goal: .success(other.old)))
   }
 
   @Test func neverSyncsThroughICloud() throws {

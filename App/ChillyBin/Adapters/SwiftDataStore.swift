@@ -36,13 +36,13 @@ actor SwiftDataStore: TrackerStore {
     }
     let profile: Result<SavedProfile?, StoreError>
     do {
-      profile = .success(try Self.savedProfile(in: context)?.saved)
+      profile = .success(try Self.savedProfile(in: context)?.value)
     } catch {
       profile = .failure(error)
     }
     let goal: Result<Goal, StoreError>
     do {
-      goal = .success(try Self.openGoal(in: context)?.goal ?? .notSet)
+      goal = .success(try Self.openGoal(in: context)?.value ?? .notSet)
     } catch {
       goal = .failure(error)
     }
@@ -103,27 +103,35 @@ actor SwiftDataStore: TrackerStore {
     return rows
   }
 
-  /// The one row of details and what it says, or nil when none is saved.
-  private static func savedProfile(in context: ModelContext) throws(StoreError)
-    -> (row: StoredProfile, saved: SavedProfile)?
-  {
-    let rows = try every(StoredProfile.self, in: context)
+  /// The only current row of a kind and what it says, or nil when there is none. More than one,
+  /// or one that fails its checks, is unreadable.
+  private static func only<Row, Value>(
+    _ rows: [Row], _ checked: (Row) throws(StoreError) -> Value
+  ) throws(StoreError) -> (row: Row, value: Value)? {
     guard rows.count <= 1 else { throw .unreadableData }
     guard let row = rows.first else { return nil }
-    return (row, try row.record.checked())
+    return (row, try checked(row))
+  }
+
+  /// The one row of details and what it says, or nil when none is saved.
+  private static func savedProfile(in context: ModelContext) throws(StoreError)
+    -> (row: StoredProfile, value: SavedProfile)?
+  {
+    try only(every(StoredProfile.self, in: context)) { (row) throws(StoreError) in
+      try row.record.checked()
+    }
   }
 
   /// The row of the goal being worked on and what it says, or nil when there is none.
   private static func openGoal(in context: ModelContext) throws(StoreError)
-    -> (row: StoredGoal, goal: Goal)?
+    -> (row: StoredGoal, value: Goal)?
   {
     let rows = try every(StoredGoal.self, in: context)
     // A state that cannot be told apart could be the open goal, so it is not passed over.
     guard rows.allSatisfy({ GoalRecord.knows($0.state) }) else { throw .unreadableData }
-    let open = rows.filter { GoalRecord.isOpen($0.state) }
-    guard open.count <= 1 else { throw .unreadableData }
-    guard let row = open.first else { return nil }
-    return (row, try row.record.checked())
+    return try only(rows.filter { GoalRecord.isOpen($0.state) }) { (row) throws(StoreError) in
+      try row.record.checked()
+    }
   }
 
   /// Writes the moves in turn: the open goal's row is replaced, and each goal that starts or ends
