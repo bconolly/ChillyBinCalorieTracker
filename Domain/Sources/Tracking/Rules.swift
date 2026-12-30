@@ -44,6 +44,26 @@ public enum Rules {
   /// How many foods a search lists at first, and how many more each "Show more" adds.
   public static let foodsShownAtOnce = 20
 
+  static let pointsForFirstMealOfDay = 2
+  static let pointsForDayNearTarget = 1
+  static let pointsPerGardenItem = 6
+  static let gardenItemsPerMilestone = 3
+
+  /// The growth points at which Sprig reaches a stage.
+  static func points(toReach stage: Growth.Stage) -> Int {
+    switch stage {
+    case .seed: 0
+    case .sprout: 4
+    case .leafy: 18
+    case .flower: 38
+    case .garden: 64
+    }
+  }
+
+  /// No count of growth points above this is read back, and none is added past it. Years of daily
+  /// growth come nowhere near, so only damaged data does.
+  static let mostGrowthPoints = 1_000_000
+
   static let caloriesOffToLose = 500.0
   static let caloriesExtraToGain = 300.0
   static let targetStepCalories = 50.0
