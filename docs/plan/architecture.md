@@ -8,7 +8,7 @@ Written 29/12/2026 from `intent.md`, `ux.md` and `research.md`. Apple limits and
 - The family receives two things about a tracker: a name and one growth number.
 - Rules and numbers sit in a plain Swift package that is tested without a simulator.
 - No third-party packages.
-- Seven slices. The food list (S7) is built between S2 and S3. S1 is: launch, type in a meal, see it on Today with Sprig.
+- Eight slices. The food list (S7) is built between S2 and S3, and the Settings page (S8) between S3 and S4. S1 is: launch, type in a meal, see it on Today with Sprig.
 
 ## Domains and their language
 
@@ -282,12 +282,13 @@ Agreed by the owner on 29/12/2026 and added to `ux.md`.
 - AC-39: Every photo, label and CloudKit call ends within its time limit and leaves a usable screen.
 - AC-40: Only calls that are safe to repeat are retried, at most three tries with jitter. PCC is not called again on a day its limit was reported.
 - AC-41: A goal weight below the healthy range for the person's height cannot be saved, and the app suggests seeing a doctor. (D-4)
-- AC-43: The Goal tab has a "Require Face ID" switch, off by default. When it is on, opening the app, or returning after more than one minute away, needs Face ID or the iPhone passcode before any health data shows. The app switcher never shows health data while it is on. The switch cannot be turned on if the iPhone has no passcode. (Asked for by the owner on 29/12/2026.)
+- AC-43: Settings has a "Require Face ID" switch, off by default. When it is on, opening the app, or returning after more than one minute away, needs Face ID or the iPhone passcode before any health data shows. The app switcher never shows health data while it is on. The switch cannot be turned on if the iPhone has no passcode. (Asked for by the owner on 29/12/2026.)
+- AC-52: Today and the Goal tab have a gear button, "Settings", at the top right whatever the tab shows. It opens a Settings page with the "Show energy in kJ" and "Require Face ID" switches, and "Done" returns to the same tab. The switches are nowhere else. (Asked for by the owner on 30/12/2026.)
 - AC-42: What the family sees never says whether growth came from logging, a target or weight, and carries no date. (D-3)
 
 Three smaller gaps are filled with standard controls:
 - "Your name" on the first invite sheet, for "Alex's Sprig".
-- A kJ switch on the Goal tab.
+- A kJ switch in Settings.
 - A form with a name and calories behind "Type it in".
 
 ## How to run it
@@ -406,6 +407,14 @@ Try it: log for two days and watch Sprig sprout. Record a weight and celebrate a
 | T3.7 | Log a meal options | S3 | AC-33, AC-44, AC-51 | `Domain/Sources/Tracking/RecentMeals.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `App/ChillyBin/Screens/FindFoodScreen.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `Domain/Tests/TrackingTests/RecentMealsTests.swift`, `App/Tests/UI/FindFoodFlowTests.swift` | 340 | Never more than five, no two alike, newest first, and each is a meal that was logged. The flow test writes a screenshot. |
 
 Review: S3 once per slice, the tasks share one set of growth rules and none touches access, CI, deletion or outside accounts
+
+### S8 Settings page
+
+Built after S3 and before S4, asked for by the owner on 30/12/2026. Try it: tap the gear on Today, turn on kJ and see Today change.
+
+| Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
+|---|---|---|---|---|---|---|
+| T8.1 | Settings page | S8 | AC-19, AC-33, AC-43, AC-52 | `App/ChillyBin/Screens/SettingsScreen.swift`, `App/ChillyBin/Screens/SettingsCard.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/GoalScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/UI/SettingsTests.swift` | 280 | n/a: screen only, the switches keep their rules. The flow test writes a screenshot. |
 
 ### S4 Labels
 Try it: photograph a food label and save the meal, with no network.

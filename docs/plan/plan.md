@@ -51,7 +51,7 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - AC-40: Only calls that are safe to repeat are retried, at most three tries with jitter. PCC is not called again on a day its limit was reported.
 - AC-41: A goal weight below the healthy range for the person's height cannot be saved, and the app suggests seeing a doctor.
 - AC-42: What the family sees never says whether growth came from logging, a target or weight, and carries no date.
-- AC-43: The Goal tab has a "Require Face ID" switch, off by default. When it is on, opening the app, or returning after more than one minute away, needs Face ID or the iPhone passcode before any health data shows. The app switcher never shows health data while it is on. The switch cannot be turned on if the iPhone has no passcode.
+- AC-43: Settings has a "Require Face ID" switch, off by default. When it is on, opening the app, or returning after more than one minute away, needs Face ID or the iPhone passcode before any health data shows. The app switcher never shows health data while it is on. The switch cannot be turned on if the iPhone has no passcode.
 - AC-44: "Log a meal" slides a short panel up over Today with one option a row: "Search foods" and "Type it in". Once they exist, "Scan a label" and "Take a photo" are listed above them.
 - AC-45: Food search works with no network connection and updates as the person types, ignoring letter case and accents.
 - AC-46: Each match shows the food's name, its usual serve and that serve's energy. A long list is capped with "Show more".
@@ -60,6 +60,7 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - AC-49: A search always offers "Type it in". With no match, the screen says so and the typed text is filled in as the name.
 - AC-50: The app credits the food data's source with the wording its licence requires.
 - AC-51: Until something is typed, "Search foods" lists the five most recent different meals, newest first. Tapping one opens it filled in, and nothing is stored before "Save meal" is tapped.
+- AC-52: Today and the Goal tab have a gear button, "Settings", at the top right whatever the tab shows. It opens a Settings page with the "Show energy in kJ" and "Require Face ID" switches, and "Done" returns to the same tab. The switches are nowhere else.
 
 ## Architecture
 
@@ -99,6 +100,7 @@ No accounts of our own. Family sharing uses each person's Apple Account, and Clo
 - S2 Goals. Try it: set a goal in under two minutes and see calories against your target.
 - S7 Food list, built before S3. Try it: search for toast, pick two slices and save it, with no network.
 - S3 Sprig grows. Try it: log for two days and watch Sprig sprout. Record a weight and celebrate a milestone.
+- S8 Settings page, built before S4. Try it: tap the gear on Today, turn on kJ and see Today change.
 - S4 Labels. Try it: photograph a food label and save the meal, with no network.
 - S5 Food photos. Try it: photograph dinner, fix a portion and save it.
 - S6 Family. Try it: invite your family, let the kids play with Sprig and get a cheer.
@@ -131,6 +133,7 @@ S1 is approved by the owner before S2 starts. Notes on stop conditions and spike
 | T3.5 | Record weight | S3 | AC-33, AC-37 | `App/ChillyBin/Screens/GoalScreen.swift`, `App/ChillyBin/Screens/WeighInSheet.swift`, `App/Tests/UI/WeighInTests.swift` | 240 | n/a: screen only, rules tested in T3.4 |
 | T3.6 | Celebrations | S3 | AC-21, AC-22, AC-23, AC-33 | `App/ChillyBin/Screens/CelebrationScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/UI/CelebrationTests.swift` | 300 | n/a: screen only. The flow test writes a screenshot. |
 | T3.7 | Log a meal options | S3 | AC-33, AC-44, AC-51 | `Domain/Sources/Tracking/RecentMeals.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `App/ChillyBin/Screens/FindFoodScreen.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `Domain/Tests/TrackingTests/RecentMealsTests.swift`, `App/Tests/UI/FindFoodFlowTests.swift` | 340 | Never more than five, no two alike, newest first, and each is a meal that was logged. The flow test writes a screenshot. |
+| T8.1 | Settings page | S8 | AC-19, AC-33, AC-43, AC-52 | `App/ChillyBin/Screens/SettingsScreen.swift`, `App/ChillyBin/Screens/SettingsCard.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/GoalScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/UI/SettingsTests.swift` | 280 | n/a: screen only, the switches keep their rules. The flow test writes a screenshot. |
 | T4.1 | Label parser and checks | S4 | AC-17 | `Domain/Sources/Tracking/LabelParser.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/LabelParserTests.swift` | 380 | Never crashes on any text; a generated label reads back to its own numbers; a number that fails a check is never offered as confirmed |
 | T4.2 | Draft states | S4 | AC-14, AC-16 | `Domain/Sources/Tracking/MealDraft.swift`, `Domain/Tests/TrackingTests/MealDraftTests.swift` | 260 | Only Saved produces a meal; late answers to a discarded draft change nothing; only listed moves are possible |
 | T4.3 | Label text reader | S4 | AC-17, AC-18, AC-39 | `App/ChillyBin/Adapters/VisionLabelReader.swift`, `Domain/Sources/FamilySharing/TimeLimit.swift`, `App/Tests/VisionLabelReaderTests.swift` | 220 | Every call ends by its time limit |
@@ -159,7 +162,7 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 
 - [x] Intent framed through the interview: docs/plan/intent.md, confirmed 29/12/2026
 - [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026, food list screens and the "Log a meal" options added 30/12/2026
-- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-51
+- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-52
 - [x] Architecture uses DDD and vertical slices: architecture.md, Domains and Slices
 - [x] SOLID principles applied: architecture.md, Ports and Tiers
 - [x] ACID transactions wherever there is a data store: architecture.md, Data stores and transactions
@@ -173,4 +176,4 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 - [ ] CI security checks in place before PR acceptance
 - [x] Costs considered: Cost section, two items unknown
 - [x] CI planned and deployment assessed: CI and deployment section
-- [x] Plan approved: by the owner, 30/12/2026, "Approve, with recent meals"
+- [x] Plan approved: by the owner, 30/12/2026, "Approve, build it next"
