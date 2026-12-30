@@ -7,7 +7,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/bin" "$work/repo/scripts"
 cp "$scripts/app-test.sh" "$work/repo/scripts/"
 printf '#!/bin/sh\necho "$FAKE_SYSTEM"\n' >"$work/bin/uname"
-printf '#!/bin/sh\necho "fake xcodebuild $*"\nexit "$FAKE_STATUS"\n' >"$work/bin/xcodebuild"
+printf '#!/bin/sh\necho "fake xcodebuild $*"\nsleep "${FAKE_SLEEP:-0}"\nexit "$FAKE_STATUS"\n' >"$work/bin/xcodebuild"
 chmod +x "$work/bin/"*
 failed=0
 
@@ -26,5 +26,10 @@ mkdir -p "$work/repo/dist/proof"
 touch "$work/repo/dist/proof/stale.png"
 expect 0 "fake xcodebuild test" "runs over an earlier run" Darwin 0
 if [[ -e $work/repo/dist/proof/stale.png ]]; then echo "FAIL clears earlier screenshots"; failed=1; else echo "ok   clears earlier screenshots"; fi
+
+SECONDS=0
+FAKE_SLEEP=60 APP_TEST_LIMIT_SECONDS=1 expect 124 "stopped after 1 seconds" "stops a run that hangs" Darwin 0
+if ((SECONDS < 30)); then echo "ok   does not wait for the hung run"; else echo "FAIL waited ${SECONDS}s for the hung run"; failed=1; fi
+APP_TEST_LIMIT_SECONDS=soon expect 2 "APP_TEST_LIMIT_SECONDS" "refuses a limit that is not a number" Darwin 0
 
 exit "$failed"
