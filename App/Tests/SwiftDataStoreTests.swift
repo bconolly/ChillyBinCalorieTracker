@@ -74,7 +74,8 @@ private func savedGoal(target: Int = 1500) throws -> GoalPlan {
 }
 
 private func firstGoal() throws -> TrackerChange {
-  try .saveGoal(#require(Goal.notSet.after(.save(savedGoal()))))
+  let plan = try savedGoal()
+  return try .saveGoal(#require(Goal.notSet.after(.save(plan))))
 }
 
 /// A store as the app made it before it kept the person's details.
