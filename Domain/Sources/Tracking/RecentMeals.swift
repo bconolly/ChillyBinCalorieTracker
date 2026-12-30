@@ -27,25 +27,3 @@ extension TrackerData {
     return different
   }
 }
-
-/// A meal logged before, filled in to be checked and logged again as a meal of now.
-public struct MealAgain: Sendable {
-  private let meal: Meal
-  public var typed: TypedMeal
-
-  public init(_ meal: Meal, unit: EnergyUnit) {
-    self.meal = meal
-    typed = TypedMeal(filledWith: meal, unit: unit)
-  }
-
-  /// Left as it was filled in, the meal keeps every food as it was. Typed over, it is one food of
-  /// what was typed. Foods kept are the person's own saved ones, so they are not checked as new
-  /// ones are, and one that could not be entered now can still be logged again.
-  public func meal(clock: some Clock, logged: Set<MealType>) throws(TypedMeal.Problems) -> Meal {
-    let foods = try typed.foods(over: meal)
-    return try TypedMeal.made { () throws(Meal.FoodsRefusal) in
-      try Meal(
-        id: typed.id, type: .usual(on: clock, logged: logged), foods: foods, clock: clock)
-    }
-  }
-}

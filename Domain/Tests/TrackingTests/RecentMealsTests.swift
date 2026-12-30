@@ -123,6 +123,11 @@ struct RecentMealsTests {
   }
 }
 
+/// A recent meal of one food fills the form in with it.
+private func filled(_ meal: Meal, _ unit: EnergyUnit = .calories) -> TypedMeal {
+  TypedMeal(filledWith: meal.foods[0], unit: unit)
+}
+
 struct MealAgainTests {
   private let later = FixedClock(
     now: instant("2026-12-30T01:00:00Z"), timeZone: zone("Australia/Sydney"))
@@ -130,30 +135,34 @@ struct MealAgainTests {
   /// 800 kJ shows as 191 Cal, which reads back as 799 kJ.
   @Test func isLoggedAsANewMealOfNowKeepingWhatWasNotChanged() throws {
     let old = try meal("Toast", 800, at: 0)
-    let again = MealAgain(old, unit: .calories)
-    #expect(again.typed.name == "Toast")
-    #expect(again.typed.energy == "191")
-    let new = try again.meal(clock: later, logged: [])
+    let typed = filled(old)
+    #expect(typed.name == "Toast")
+    #expect(typed.energy == "191")
+    var builder = MealBuilder(clock: later, logged: [])
+    try builder.add(typed.food(over: old.foods[0]))
+    let new = try builder.meal(clock: later)
     #expect((new.name, new.energy.kilojoules) == ("Toast", 800))
     #expect((new.day, new.loggedAt) == (later.today, later.now))
     #expect(new.id != old.id)
-    #expect(try again.meal(clock: later, logged: []).id == new.id)
+    #expect(try builder.meal(clock: later).id == new.id)
   }
 
   @Test func takesWhatIsChanged() throws {
-    var again = MealAgain(try meal("Toast", 800, at: 0), unit: .kilojoules)
-    again.typed.name = "Jam"
-    again.typed.energy = "900"
-    let new = try again.meal(clock: later, logged: [])
+    let old = try meal("Toast", 800, at: 0)
+    var typed = filled(old, .kilojoules)
+    typed.name = "Jam"
+    typed.energy = "900"
+    let new = try typed.food(over: old.foods[0])
     #expect((new.name, new.energy.kilojoules) == ("Jam", 900))
   }
 
   @Test func saysWhatIsWrong() throws {
-    var again = MealAgain(try meal("Toast", 800, at: 0), unit: .calories)
-    again.typed.name = ""
-    again.typed.energy = ""
+    let old = try meal("Toast", 800, at: 0)
+    var typed = filled(old)
+    typed.name = ""
+    typed.energy = ""
     #expect(throws: TypedMeal.Problems(name: .noName, energy: .missing)) {
-      try again.meal(clock: later, logged: [])
+      try typed.food(over: old.foods[0])
     }
   }
 }
@@ -182,7 +191,7 @@ struct RecentMealsOfFoodsTests {
   @Test func loggedAgainUntouchedItKeepsEveryFood() throws {
     let long = String(repeating: "a", count: Meal.longestName)
     let old = try meal(of: [food(long, amount: "150 g"), food("Jam")])
-    let new = try MealAgain(old, unit: .calories).meal(clock: sydneyNoon, logged: [])
+    let new = try built(old.foods, clock: sydneyNoon)
     #expect(new.foods == old.foods)
     #expect(new.type == .lunch)
     #expect(new.id != old.id)
@@ -206,9 +215,7 @@ struct RecentMealsOfFoodsTests {
     let old = try meal(of: [food("Toast"), food("Jam")])
     let noTime = FixedClock(
       now: Date(timeIntervalSince1970: .nan), timeZone: sydneyNoon.timeZone)
-    #expect(throws: TypedMeal.Problems(name: .noTime, energy: nil)) {
-      try MealAgain(old, unit: .calories).meal(clock: noTime, logged: [])
-    }
+    #expect(throws: Meal.FoodsRefusal.noTime) { try built(old.foods, clock: noTime) }
   }
 }
 
@@ -227,14 +234,15 @@ struct FilledInTypeTests {
       id: "F1", name: "Bread", energyPer100g: try #require(Energy(kilojoules: 1000)),
       serves: [FoodServe(label: "1 slice", tenthsOfAGram: 300)])
     let lunch = try meal(of: [food("Soup")])
-    var renamed = MealAgain(lunch, unit: .calories)
-    renamed.typed.name = "Stew"
-    let types = try [
-      typed.meal(clock: sydneyMorning, logged: Set(logged)),
-      PortionDraft(bread).portion().meal(clock: sydneyMorning, logged: Set(logged)),
-      MealAgain(lunch, unit: .calories).meal(clock: sydneyMorning, logged: Set(logged)),
-      renamed.meal(clock: sydneyMorning, logged: Set(logged)),
-    ].map(\.type)
+    var renamed = filled(lunch)
+    renamed.name = "Stew"
+    let foods = try [
+      [typed.food()], [PortionDraft(bread).portion().mealFood()], lunch.foods,
+      [renamed.food(over: lunch.foods[0])],
+    ]
+    let types = try foods.map {
+      try built($0, clock: sydneyMorning, logged: Set(logged)).type
+    }
     #expect(types == Array(repeating: type, count: 4))
   }
 }
@@ -252,23 +260,23 @@ struct LogAgainAsSavedTests {
       MealFood.saved(
         name: "two\nlines", amount: String(repeating: "a", count: 300), energy: .zero))
     let old = try saved([odd, food("Jam")])
-    let new = try MealAgain(old, unit: .calories).meal(clock: sydneyNoon, logged: [])
+    let new = try built(old.foods, clock: sydneyNoon)
     #expect(new.foods == old.foods)
+    let alone = try saved([odd])
+    #expect(try filled(alone).food(over: odd) == odd)
   }
 
   @Test func saysWhenItHasTooManyFoods() throws {
     let old = try saved(Array(repeating: food("Jam"), count: 31))
-    #expect(throws: TypedMeal.Problems(name: .tooManyFoods, energy: nil)) {
-      try MealAgain(old, unit: .calories).meal(clock: sydneyNoon, logged: [])
-    }
+    #expect(throws: Meal.FoodsRefusal.tooManyFoods) { try built(old.foods, clock: sydneyNoon) }
   }
 
   @Test func aNewNameKeepsAOneFoodMealsAmount() throws {
     let old = try meal(of: [food("Toast", amount: "2 slices", kilojoules: 800)])
     let expected = try [food("Rye toast", amount: "2 slices", kilojoules: 800)]
-    var again = MealAgain(old, unit: .calories)
-    again.typed.name = "Rye toast"
-    #expect(try again.meal(clock: sydneyNoon, logged: []).foods == expected)
+    var again = filled(old)
+    again.name = "Rye toast"
+    #expect(try [again.food(over: old.foods[0])] == expected)
     var edit = EditMeal(old)
     edit.typed.name = "Rye toast"
     let changed = try edit.changed()

@@ -1,7 +1,6 @@
 import Foundation
 
-/// A meal as typed, before it is checked. The id is fixed when the form opens, so that saving the
-/// same form twice saves one meal.
+/// A food as typed, before it is checked.
 public struct TypedMeal: Sendable {
   public enum EnergyProblem: Equatable, Sendable {
     case missing, notAllowed
@@ -17,7 +16,6 @@ public struct TypedMeal: Sendable {
     }
   }
 
-  public let id = UUID()
   public var name = ""
   public var energy = ""
   /// Fixed when the form opens, so that what was typed is never read as the other unit.
@@ -52,15 +50,6 @@ public struct TypedMeal: Sendable {
   /// shown, so one left as it was keeps what is stored.
   func energy(_ read: Energy, over old: Energy) -> Energy {
     read.figure(in: unit) == old.figure(in: unit) ? old : read
-  }
-
-  /// `logged` is the types already logged today.
-  public func meal(clock: some Clock, logged: Set<MealType>) throws(Problems) -> Meal {
-    try checked { (name, energy) throws(Meal.Refusal) in
-      try Meal(
-        id: id, name: name, energy: energy, clock: clock,
-        type: .usual(on: clock, logged: logged))
-    }
   }
 
   /// The form as one food of a meal. Over `old`, the food the form was filled with, what was left
@@ -99,8 +88,8 @@ public struct TypedMeal: Sendable {
     }
   }
 
-  /// Checks both fields, so that everything wrong is said at once. `make` builds a meal or a food
-  /// from what was typed.
+  /// Checks both fields, so that everything wrong is said at once. `make` builds the food from
+  /// what was typed.
   func checked<Made>(_ make: (String, Energy) throws(Meal.Refusal) -> Made) throws(Problems) -> Made
   {
     let read = Energy(typed: energy, in: unit)

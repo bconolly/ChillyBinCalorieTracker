@@ -4,7 +4,7 @@ import Foundation
 public struct Meal: Identifiable, Hashable, Sendable {
   public enum Refusal: Error, Equatable {
     case noName, nameTooLong, nameNotPlain, tooMuchEnergy, noTime
-    /// Only for a saved meal being logged again, which can hold more than a new one may.
+    /// Only for a saved meal put together again, which can hold more than a new one may.
     case tooManyFoods
   }
 

@@ -17,10 +17,10 @@ struct DaySummaryTests {
   @Test func holdsOnlyThatDaysMealsOldestFirstAndTheirTotal() throws {
     var clock = noon
     clock.now -= 86_400
-    let yesterday = try typed("Soup", "300").meal(clock: clock, logged: [])
-    let toast = try typed("Toast", "250").meal(clock: noon, logged: [])
+    let yesterday = try built(typed("Soup", "300"), clock: clock)
+    let toast = try built(typed("Toast", "250"), clock: noon)
     clock.now = noon.now + 60
-    let jam = try typed("Jam", "50").meal(clock: clock, logged: [])
+    let jam = try built(typed("Jam", "50"), clock: clock)
 
     let summary = TrackerData(meals: [jam, yesterday, toast]).summary(on: noon.today)
 
@@ -38,7 +38,7 @@ struct DaySummaryTests {
 
 struct TypedMealTests {
   @Test func becomesTheMealThatWasTyped() throws {
-    let meal = try typed(" Toast ", "250").meal(clock: noon, logged: [])
+    let meal = try built(typed(" Toast ", "250"), clock: noon)
     #expect(meal.name == "Toast")
     #expect(meal.energy.calories == 250)
     #expect(meal.day == noon.today)
@@ -60,22 +60,23 @@ struct TypedMealTests {
     name: String, calories: String, refusal: Meal.Refusal?, problem: TypedMeal.EnergyProblem?
   ) {
     #expect(throws: TypedMeal.Problems(name: refusal, energy: problem)) {
-      try typed(name, calories).meal(clock: noon, logged: [])
+      try typed(name, calories).food()
     }
   }
 
   @Test func savingTheSameFormTwiceKeepsOneMeal() async throws {
     let store = InMemoryTrackerStore()
-    let form = typed("Toast", "250")
-    try await store.save(form.meal(clock: noon, logged: []))
+    var builder = MealBuilder(clock: noon, logged: [])
+    try builder.add(typed("Toast", "250").food())
+    try await store.save(builder.meal(clock: noon))
     var later = noon
     later.now += 1
-    try await store.save(form.meal(clock: later, logged: []))
+    try await store.save(builder.meal(clock: later))
     #expect(await store.read().meals.map(\.loggedAt) == [noon.now])
   }
 
   @Test func aSaveThatFailsSaysSo() async throws {
-    let meal = try typed("Toast", "250").meal(clock: noon, logged: [])
+    let meal = try built(typed("Toast", "250"), clock: noon)
     await #expect(throws: StoreError.cannotSave) { try await FullStore().save(meal) }
   }
 
@@ -92,13 +93,14 @@ struct TypedMealTests {
           let length = Int.random(in: 1...Meal.longestName, using: &random)
           let letters = (0..<length).map { _ in "abcXYZé".randomElement(using: &random)! }
           let calories = Int.random(in: 0...25_000, using: &random)
-          let meal = try? typed(String(letters), String(calories)).meal(clock: noon, logged: [])
+          let meal = try? built(typed(String(letters), String(calories)), clock: noon)
           return calories <= 20_000 ? meal?.energy.calories == calories : meal == nil
         }
         let form = typed(text(), text())
         do throws(TypedMeal.Problems) {
-          let meal = try form.meal(clock: noon, logged: [])
-          return meal.id == form.id && meal.energy <= .mostPerMeal && !meal.name.isEmpty
+          let food = try form.food()
+          let meal = try? built([food], clock: noon)
+          return meal?.foods == [food] && food.energy <= .mostPerMeal && !food.name.isEmpty
         } catch {
           return error.name != nil || error.energy != nil
         }
@@ -117,7 +119,7 @@ struct TypedMealTests {
 
   /// The meals are still shown when only the saved details are bad.
   @Test func unreadableDetailsAreReportedAndLeaveTheMealsReadable() async throws {
-    let toast = try typed("Toast", "250").meal(clock: noon, logged: [])
+    let toast = try built(typed("Toast", "250"), clock: noon)
     let data = TrackerData(meals: [toast], profile: .failure(.unreadableData))
     let log = TodayLog(clock: noon) { FixedStore(data: data) }
     await #expect(throws: StoreError.unreadableData) { try await log.profile() }
@@ -142,7 +144,7 @@ struct TypedMealTests {
   @Test func readsBackWhatItSavesAsTodaysMeals() async throws {
     let store = InMemoryTrackerStore()
     let log = TodayLog(clock: noon) { store }
-    let toast = try typed("Toast", "250").meal(clock: noon, logged: [])
+    let toast = try built(typed("Toast", "250"), clock: noon)
     try await log.save(toast)
     #expect(try await log.today().meals == [toast])
     #expect(try await log.today().total.calories == 250)
@@ -152,7 +154,7 @@ struct TypedMealTests {
     let store = InMemoryTrackerStore()
     let clock = MovingClock()
     let log = TodayLog(clock: clock) { store }
-    try await log.save(typed("Toast", "250").meal(clock: clock, logged: []))
+    try await log.save(built(typed("Toast", "250"), clock: clock))
     clock.now += 86_400
     let summary = try await log.today()
     #expect(summary.day == clock.today)
@@ -179,7 +181,7 @@ struct TypedMealTests {
 
   @Test func saysWhenItCannotReadOrSave() async throws {
     let log = TodayLog(clock: noon) { FullStore() }
-    let toast = try typed("Toast", "250").meal(clock: noon, logged: [])
+    let toast = try built(typed("Toast", "250"), clock: noon)
     await #expect(throws: StoreError.cannotSave) { try await log.save(toast) }
     await #expect(throws: StoreError.unreadableData) { try await log.today() }
   }

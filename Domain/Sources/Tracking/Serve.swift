@@ -56,13 +56,4 @@ public struct Portion: Hashable, Sendable {
     return grams
   }
 
-  /// The id is fixed by the screen when it opens, so that saving twice saves one meal.
-  /// `logged` is the types already logged today.
-  public func meal(id: UUID = UUID(), clock: some Clock, logged: Set<MealType>)
-    throws(Meal.Refusal) -> Meal
-  {
-    try Meal(
-      id: id, name: food.name, energy: energy, clock: clock,
-      type: .usual(on: clock, logged: logged))
-  }
 }
