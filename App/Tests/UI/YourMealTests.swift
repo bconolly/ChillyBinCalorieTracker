@@ -62,26 +62,13 @@ final class YourMealTests: XCTestCase {
     app.buttons[button].tap()
   }
 
-  /// From "Your meal", where the button is "Add to meal" and nothing else saves.
-  @MainActor
-  private func typeFood(_ name: String, _ calories: String, in app: XCUIApplication) {
-    app.buttons["typeItIn"].tap()
-    XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10))
-    XCTAssertFalse(app.buttons["Save meal"].exists)
-    XCTAssertFalse(app.buttons["Add another food"].exists)
-    type(name, into: "Name", of: app)
-    type(calories, into: "Calories", of: app)
-    app.buttons["Add to meal"].tap()
-    XCTAssertTrue(app.buttons["Save meal"].waitForExistence(timeout: 10))
-  }
-
-  /// A swipe down leaves the sheet open, and "Cancel" asks.
+  /// A swipe down leaves the sheet open, over a screen opened from "Your meal" too, and "Cancel"
+  /// asks.
   @MainActor
   private func assertClosingAsks(_ app: XCUIApplication) {
+    assertASwipeDownLeavesTheFoods(app)
     let bar = app.navigationBars["Your meal"]
-    bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
-      forDuration: 0.05,
-      thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+    swipeDown(on: bar, in: app)
     XCTAssertFalse(bar.waitForNonExistence(timeout: 3))
     assertShown(["Total, 210 calories"], in: app)
     app.buttons["Cancel"].tap()
@@ -93,23 +80,35 @@ final class YourMealTests: XCTestCase {
   }
 
   @MainActor
+  private func assertASwipeDownLeavesTheFoods(_ app: XCUIApplication) {
+    app.buttons["typeItIn"].tap()
+    let typing = app.navigationBars["Type it in"]
+    XCTAssertTrue(typing.waitForExistence(timeout: 10))
+    swipeDown(on: typing, in: app)
+    XCTAssertFalse(typing.waitForNonExistence(timeout: 3))
+    typing.buttons.firstMatch.tap()
+    XCTAssertTrue(app.navigationBars["Your meal"].waitForExistence(timeout: 10))
+    XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "listed-food").count, 2)
+    assertShown(
+      ["\(bread), 2 × 1 slice, regular, 27 g, 160 calories", "Jam, 50 calories"], in: app)
+  }
+
+  @MainActor
+  private func swipeDown(on bar: XCUIElement, in app: XCUIApplication) {
+    bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+      forDuration: 0.05,
+      thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+  }
+
+  @MainActor
   private func changeTypeAndSave(_ app: XCUIApplication) throws {
     _ = try chooseAnotherType(app)
     try saveProof("s9-your-meal")
     // Tapped twice, which must still save one meal.
     app.buttons["Save meal"].doubleTap()
-    assertShown(["\(bread) and Jam, 210 calories", "Total today, 210 calories"], in: app)
+    assertShown(["Total today, 210 calories"], in: app)
+    assertMeal("\(bread), 160 calories, Jam, 50 calories, total 210 calories", in: app)
     XCTAssertEqual(app.buttons.matching(identifier: "meal").count, 1)
-  }
-
-  /// Chooses a type other than the one shown, as what is filled in depends on the time the test
-  /// runs. Gives what the row then reads.
-  @MainActor
-  private func chooseAnotherType(_ app: XCUIApplication) throws -> String {
-    let shown = app.buttons["meal-type"].firstMatch.label
-    let other = shown == "Meal, Lunch" ? "Dinner" : "Lunch"
-    try choose(other, from: shown, to: "Meal, \(other)", in: app)
-    return "Meal, \(other)"
   }
 
   @MainActor
@@ -132,6 +131,8 @@ final class YourMealTests: XCTestCase {
     openSearch(app)
     let recent = app.buttons.matching(identifier: "recent-meal").firstMatch
     XCTAssertTrue(recent.waitForExistence(timeout: 30))
+    // Its foods and energy, with no type, as the new meal gets its own.
+    XCTAssertEqual(recent.label, "\(bread), Jam, 210 calories")
     recent.tap()
     XCTAssertTrue(app.navigationBars["Your meal"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "listed-food").count, 2)
@@ -140,5 +141,7 @@ final class YourMealTests: XCTestCase {
     assertShown(["Total, 290 calories"], in: app)
     app.buttons["Save meal"].tap()
     assertShown(["Total today, 500 calories"], in: app)
+    let again = "\(bread), 160 calories, Jam, 50 calories, \(bread), 80 calories"
+    assertMeal("\(again), total 290 calories", in: app)
   }
 }

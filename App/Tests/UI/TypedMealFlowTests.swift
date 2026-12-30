@@ -49,23 +49,28 @@ final class TypedMealFlowTests: XCTestCase {
 
   @MainActor
   private func changeToast(_ app: XCUIApplication) throws {
-    app.buttons["Toast, 250 calories"].tap()
+    mealRows("Toast, 250 calories", in: app).firstMatch.tap()
     let save = app.buttons["Save changes"]
     XCTAssertTrue(save.waitForExistence(timeout: 10))
+    app.buttons["Toast, 250 calories"].tap()
+    XCTAssertTrue(app.textFields["Calories"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.textFields["Calories"].value as? String, "250")
-    try saveProof("s2-edit-meal")
+    try saveProof("s2-change-food")
     retype("Jam toast", over: "Name", of: app)
     retype("300", over: "Calories", of: app)
+    app.buttons["Done"].tap()
+    XCTAssertTrue(app.buttons["Jam toast, 300 calories"].waitForExistence(timeout: 10))
+    try saveProof("s2-edit-meal")
     save.tap()
     XCTAssertTrue(save.waitForNonExistence(timeout: 30))
-    assertShown(["Jam toast, 300 calories"], in: app)
+    assertMeal("Jam toast, 300 calories", in: app)
     assertTotal("300 calories", in: app)
   }
 
   /// Cancelled first, which must leave the meal and the form as they were.
   @MainActor
   private func deleteJamToast(_ app: XCUIApplication) throws {
-    app.buttons["Jam toast, 300 calories"].tap()
+    mealRows("Jam toast, 300 calories", in: app).firstMatch.tap()
     let delete = app.buttons["Delete meal"]
     XCTAssertTrue(delete.waitForExistence(timeout: 10))
     delete.tap()
@@ -74,7 +79,7 @@ final class TypedMealFlowTests: XCTestCase {
     try saveProof("s2-delete-meal")
     question.buttons["Cancel"].tap()
     XCTAssertTrue(question.waitForNonExistence(timeout: 10))
-    XCTAssertEqual(app.textFields["Name"].value as? String, "Jam toast")
+    XCTAssertTrue(app.buttons["Jam toast, 300 calories"].exists)
 
     delete.tap()
     XCTAssertTrue(question.waitForExistence(timeout: 10))
@@ -95,7 +100,7 @@ final class TypedMealFlowTests: XCTestCase {
     let meals = app.descendants(matching: .any).matching(identifier: "meal")
     XCTAssertTrue(meals.firstMatch.waitForExistence(timeout: 30))
     XCTAssertEqual(meals.count, 1)
-    XCTAssertEqual(meals.firstMatch.label, "Toast, 250 calories")
+    XCTAssertTrue(meals.firstMatch.label.hasSuffix(", Toast, 250 calories"))
     assertTotal("250 calories", in: app)
     XCTAssertTrue(element("sprig", in: app).exists)
   }

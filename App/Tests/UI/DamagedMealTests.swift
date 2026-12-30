@@ -14,7 +14,8 @@ final class DamagedMealTests: XCTestCase {
     XCTAssertFalse(app.staticTexts["No meals yet"].exists)
 
     logMeal("Toast", "250", in: "Calories", of: app)
-    assertShown(["Total today, at least 250 calories", "Toast, 250 calories", note], in: app)
+    assertShown(["Total today, at least 250 calories", note], in: app)
+    assertMeal("Toast, 250 calories", in: app)
     try saveProof("s3-damaged-meal")
   }
 }

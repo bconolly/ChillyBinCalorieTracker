@@ -48,7 +48,8 @@ final class FindFoodFlowTests: XCTestCase {
     assertEnergy("160 calories", in: app)
     // Tapped twice, which must still save one meal.
     app.buttons["Save meal"].doubleTap()
-    assertShown(["\(bread), 160 calories", "Total today, 160 calories"], in: app)
+    assertShown(["Total today, 160 calories"], in: app)
+    assertMeal("\(bread), 160 calories", in: app)
     XCTAssertEqual(app.buttons.matching(identifier: "meal").count, 1)
   }
 
@@ -166,8 +167,7 @@ final class RecentMealsFlowTests: XCTestCase {
     openToast(app)
     app.buttons["Save meal"].tap()
     assertShown(["Total today, 620 calories"], in: app)
-    XCTAssertEqual(
-      app.buttons.matching(NSPredicate(format: "label == %@", "Toast, 160 calories")).count, 2)
+    XCTAssertEqual(mealRows("Toast, 160 calories", in: app).count, 2)
   }
 
   /// Three different meals, newest first, which typing takes away and clearing brings back.
@@ -192,7 +192,7 @@ final class RecentMealsFlowTests: XCTestCase {
   /// Ends on the meal filled in, to be checked.
   @MainActor
   private func openToast(_ app: XCUIApplication) {
-    // By identifier too, as Today behind the sheet has a row that reads the same.
+    // By identifier too, as Today behind the sheet has rows for the same food.
     let wanted = NSPredicate(
       format: "identifier == %@ AND label == %@", "recent-meal", "Toast, 160 calories")
     let row = app.buttons.matching(wanted).firstMatch
