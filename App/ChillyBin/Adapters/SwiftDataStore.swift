@@ -31,10 +31,11 @@ actor SwiftDataStore: TrackerStore {
     // The rows are only good while their context lasts.
     let context = ModelContext(container)
     // One meal that cannot be read must not hide the others. One left out of the fetch cannot
-    // say its date.
+    // say its date. The count is taken after the rows, so it is never trusted to be the larger.
     let found = try Self.fetched(StoredMeal.self, in: context)
     var meals: [Meal] = []
-    var unreadable: [LocalDay?] = Array(repeating: nil, count: found.saved - found.rows.count)
+    let leftOut = max(0, found.saved - found.rows.count)
+    var unreadable: [LocalDay?] = Array(repeating: nil, count: leftOut)
     for row in found.rows {
       if let meal = row.meal {
         meals.append(meal)
@@ -221,7 +222,8 @@ actor SwiftDataStore: TrackerStore {
   }
 
   private static func meal(with id: UUID) -> Predicate<StoredMeal> {
-    #Predicate { $0.mealID == id }
+    let wanted: UUID? = id
+    return #Predicate { $0.mealID == wanted }
   }
 
   /// The row of a meal as the set has it so far. One that cannot be read is refused, so that it
@@ -368,7 +370,10 @@ extension SwiftDataStore {
   enum SchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
     static var models: [any PersistentModel.Type] {
-      [StoredMeal.self, StoredProfile.self, StoredGoal.self, StoredUnit.self, StoredLock.self]
+      [
+        SchemaV1.StoredMeal.self, StoredProfile.self, StoredGoal.self, StoredUnit.self,
+        StoredLock.self,
+      ]
     }
 
     /// The unit energy is shown in. Never more than one row.
@@ -435,8 +440,8 @@ extension SwiftDataStore {
     }
   }
 
-  /// Adds Sprig's growth and what each date has earned, and lets the details be missing values,
-  /// so that such a row can be replaced. It may be changed only until a build
+  /// Adds Sprig's growth and what each date has earned, and lets meals and the details be missing
+  /// values, so that such a row is still fetched and says what it can. It may be changed only until a build
   /// holds real meals, like the version before it. Every column it defines is optional, so that a
   /// row with one missing is still fetched.
   enum SchemaV3: VersionedSchema {
@@ -446,6 +451,27 @@ extension SwiftDataStore {
         StoredMeal.self, StoredProfile.self, StoredGoal.self, StoredUnit.self, StoredLock.self,
         StoredDay.self, StoredGrowth.self,
       ]
+    }
+
+    @Model final class StoredMeal {
+      // Not `.unique`, as before. Missing numbers would otherwise be read as 0.
+      var mealID: UUID?
+      var name: String?
+      var kilojoules: Int?
+      var year: Int?
+      var month: Int?
+      var day: Int?
+      var loggedAt: Date?
+
+      init(_ meal: Meal) {
+        mealID = meal.id
+        name = meal.name
+        kilojoules = meal.energy.kilojoules
+        year = meal.day.year
+        month = meal.day.month
+        day = meal.day.day
+        loggedAt = meal.loggedAt
+      }
     }
 
     @Model final class StoredProfile {
@@ -496,7 +522,7 @@ extension SwiftDataStore {
 
   typealias StoredDay = SchemaV3.StoredDay
   typealias StoredGrowth = SchemaV3.StoredGrowth
-  typealias StoredMeal = SchemaV1.StoredMeal
+  typealias StoredMeal = SchemaV3.StoredMeal
   typealias StoredProfile = SchemaV3.StoredProfile
   typealias StoredGoal = SchemaV2.StoredGoal
   typealias StoredUnit = SchemaV2.StoredUnit
@@ -553,12 +579,15 @@ extension SwiftDataStore.StoredGoal {
 
 extension SwiftDataStore.StoredMeal {
   fileprivate var localDay: LocalDay? {
-    LocalDay(year: year, month: month, day: day)
+    guard let year, let month, let day else { return nil }
+    return LocalDay(year: year, month: month, day: day)
   }
 
   /// Nil when the row is damaged.
   fileprivate var meal: Meal? {
-    guard let localDay, let energy = Energy(kilojoules: kilojoules) else { return nil }
+    guard let mealID, let name, let kilojoules, let loggedAt, let localDay,
+      let energy = Energy(kilojoules: kilojoules)
+    else { return nil }
     return Meal.saved(id: mealID, name: name, energy: energy, day: localDay, loggedAt: loggedAt)
   }
 }

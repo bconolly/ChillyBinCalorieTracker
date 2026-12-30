@@ -109,7 +109,7 @@ private func makeVersionTwoStore(in folder: URL, holding meals: [Meal]) throws {
   let container = try ModelContainer(for: schema, configurations: [configuration])
   let context = ModelContext(container)
   for meal in meals {
-    context.insert(SwiftDataStore.StoredMeal(meal))
+    context.insert(SwiftDataStore.SchemaV1.StoredMeal(meal))
   }
   try context.insert(SwiftDataStore.SchemaV2.StoredProfile(ProfileRecord(saved())))
   try context.insert(
@@ -614,6 +614,17 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     #expect(try rowsOnDisk(in: folder) == 2)
   }
 
+  /// So that it counts against that day alone, and is never shown as a meal of no energy.
+  @Test(arguments: ["ZNAME = NULL", "ZKILOJOULES = NULL", "ZLOGGEDAT = NULL", "ZMEALID = NULL"])
+  func aMealThatLostSomethingButItsDateKeepsTheDate(damage: String) async throws {
+    let folder = newFolder()
+    try await SwiftDataStore(folder: folder).commit([.addMeal(meal("Soup"))])
+    try run("UPDATE ZSTOREDMEAL SET \(damage)", in: folder)
+    let data = try await SwiftDataStore(folder: folder).read()
+    let day = try #require(LocalDay(year: 2027, month: 1, day: 2))
+    #expect(data == TrackerData(unreadableMeals: [day]))
+  }
+
   @Test(arguments: [
     "ZNAME = 12", "ZKILOJOULES = 'x'", "ZMONTH = 'x'", "ZLOGGEDAT = 'x'", "ZMEALID = 'x'",
   ])
@@ -655,7 +666,8 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     try await SwiftDataStore(folder: folder).commit([.addMeal(meal("Toast"))])
     try run("UPDATE ZSTOREDMEAL SET ZNAME = NULL", in: folder)
     let data = try await SwiftDataStore(folder: folder).read()
-    #expect(data == TrackerData(unreadableMeals: [nil]))
+    let day = try #require(LocalDay(year: 2027, month: 1, day: 2))
+    #expect(data == TrackerData(unreadableMeals: [day]))
     #expect(try rowsOnDisk(in: folder) == 1)
   }
 }
