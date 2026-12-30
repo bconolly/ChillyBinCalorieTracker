@@ -237,7 +237,7 @@ private func isListed(_ change: Goal.Change?, from goal: Goal, on event: Goal.Ev
   switch (goal, event) {
   case (.notSet, .save(let plan)):
     return change == Goal.Change(.active(plan, quarters: 0))
-  case (.active(let old, _), .save(let new)):
+  case (.active(let old, let quarters), .save(let new)):
     if old.goal.tenths == new.goal.tenths {
       if old.target == new.target { return change == nil }
       guard case .active(let saved, let kept) = change?.goal, change?.next == nil else {
