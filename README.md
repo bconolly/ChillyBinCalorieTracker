@@ -12,9 +12,11 @@ An iPhone calorie tracker for adults, with a character the whole family can enjo
 
 ## Working now
 
-| Start the day | Type in a meal | See it on Today |
-|:---:|:---:|:---:|
-| <img src="docs/readme/today-empty.png" alt="Today screen with no meals logged" width="220"> | <img src="docs/readme/type-meal.png" alt="Typing in a meal and its calories" width="220"> | <img src="docs/readme/today.png" alt="Today screen showing toast at 250 Cal" width="220"> |
+| Set a goal | Type in a meal | See your day | Keep it locked |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/readme/goal.png" alt="Setting a goal weight and daily calories" width="180"> | <img src="docs/readme/type-meal.png" alt="Typing in a meal and its calories" width="180"> | <img src="docs/readme/today.png" alt="Today screen showing 1,240 of 2,250 Cal and two meals" width="180"> | <img src="docs/readme/locked.png" alt="Lock screen with Sprig and an Unlock button" width="180"> |
+
+You can also switch to kilojoules, change or delete a meal, and choose whether to use the Face ID lock.
 
 ## Coming next
 
@@ -27,8 +29,8 @@ These are design mock-ups, not the finished app.
 | Stage | Status |
 |---|---|
 | Type in a meal | ✅ Done |
-| Goals, daily target, kJ and Face ID lock | 🔎 [In review](https://github.com/bconolly/ChillyBinCalorieTracker/pull/3) |
-| Food list to search | ⬜ Next |
+| Goals, daily target, kJ and Face ID lock | ✅ Done |
+| Food list to search | 🔨 In progress |
 | Sprig grows | ⬜ Planned |
 | Food labels | ⬜ Planned |
 | Food photos | ⬜ Planned |
