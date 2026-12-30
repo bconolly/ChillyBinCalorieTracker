@@ -1,9 +1,28 @@
+import Foundation
+
 /// Everything kept on the phone, as it was last saved.
 public struct TrackerData: Hashable, Sendable {
   /// Oldest first.
   public let meals: [Meal]
+  /// Nil until details are saved. Kept apart from the meals, so that details that cannot be read
+  /// do not hide them.
+  public let profile: Result<SavedProfile?, StoreError>
 
-  public init(meals: [Meal] = []) {
+  /// The goal being worked on, or `.notSet` when there is none. Ended goals are kept by the
+  /// store and not read back here.
+  public let goal: Result<Goal, StoreError>
+
+  /// The unit energy is shown in. `.calories` when none is saved.
+  public let unit: Result<EnergyUnit, StoreError>
+
+  public init(
+    meals: [Meal] = [], profile: Result<SavedProfile?, StoreError> = .success(nil),
+    goal: Result<Goal, StoreError> = .success(.notSet),
+    unit: Result<EnergyUnit, StoreError> = .success(.calories)
+  ) {
+    self.profile = profile
+    self.goal = goal
+    self.unit = unit
     // The id settles meals logged in the same instant, so that every store gives the same order.
     self.meals = meals.sorted {
       ($0.loggedAt, $0.id.uuidString) < ($1.loggedAt, $1.id.uuidString)
@@ -17,11 +36,57 @@ public struct DaySummary: Hashable, Sendable {
   /// Oldest first.
   public let meals: [Meal]
   public let total: Energy
+  public let unit: EnergyUnit
+  /// Nil when no goal is being worked on, which includes one that has been reached.
+  public let dailyEnergy: Result<Energy?, StoreError>
+
+  private var target: Energy? {
+    (try? dailyEnergy.get()) ?? nil
+  }
+
+  /// Only when it is known that there is none.
+  public var needsDailyEnergy: Bool {
+    dailyEnergy == .success(nil)
+  }
+
+  /// What follows the total, for example "of 2,000 Cal".
+  public var totalTail: String {
+    target.map { "of \($0.text(in: unit))" } ?? unit.symbol
+  }
+
+  /// The total and what it is against, with the unit in words.
+  public var spokenTotal: String {
+    guard let target else { return total.spoken(in: unit) }
+    return "\(total.figureText(in: unit)) of \(target.spoken(in: unit))"
+  }
+
+  /// How full the bar is, from 0 to 1. It stops at full, as going over is not marked. Nil when
+  /// there is nothing to measure against.
+  public var progress: Double? {
+    target.map { min(Double(total.kilojoules) / Double($0.kilojoules), 1) }
+  }
+
+  public var hasMore: Bool {
+    meals.count > Rules.mealsFirstShown
+  }
+
+  /// The newest are shown first, so that a meal just logged is seen.
+  public func shownMeals(all: Bool) -> [Meal] {
+    all ? meals : Array(meals.suffix(Rules.mealsFirstShown))
+  }
 }
 
 extension TrackerData {
+  /// The unit to show energy in. One that cannot be read does not stop anything being shown.
+  public var shownUnit: EnergyUnit {
+    (try? unit.get()) ?? .calories
+  }
+
   public func summary(on day: LocalDay) -> DaySummary {
-    DaySummary(day: day, meals: meals.filter { $0.day == day }, total: meals.total(on: day))
+    DaySummary(
+      day: day, meals: meals.filter { $0.day == day }, total: meals.total(on: day),
+      unit: shownUnit,
+      dailyEnergy: goal.map { $0.activePlan?.target })
   }
 }
 
@@ -29,6 +94,23 @@ extension TrackerData {
 public enum TrackerChange: Hashable, Sendable {
   /// Refused if a meal with its id is already saved, so that nothing is written over.
   case addMeal(Meal)
+  /// Takes the place of the saved meal with its id. Refused if there is none, so that a deleted
+  /// meal is not brought back, or as unreadable if that one cannot be read.
+  case changeMeal(Meal)
+  /// Refused like `changeMeal`.
+  case deleteMeal(UUID)
+  /// Takes the place of the saved details. Refused as unreadable if those there cannot be read,
+  /// so that they are not written over.
+  case saveProfile(SavedProfile)
+  /// Writes a move of the open goal, closing it when another takes over. Refused as unreadable
+  /// if the saved goals cannot be read, so that they are not written over.
+  case saveGoal(Goal.Change)
+  /// Takes the place of the saved unit, even one that cannot be read, as a display preference
+  /// holds nothing to keep.
+  case saveUnit(EnergyUnit)
+  /// Sets the "Require Face ID" switch, taking the place of one that cannot be read. It is for
+  /// after the phone has checked its owner.
+  case saveRequiresUnlock(Bool)
 }
 
 /// Why the store failed. It carries nothing else, so that showing or logging it gives nothing away.
@@ -37,10 +119,16 @@ public enum StoreError: Error, Equatable {
   /// Something saved no longer passes the checks. It is left where it is.
   case unreadableData
   case alreadySaved
+  case notFound
 }
 
 public protocol TrackerStore: Sendable {
   func read() async throws(StoreError) -> TrackerData
+
+  /// The "Require Face ID" switch, off when none is saved. It is read on its own, so that nothing
+  /// else is read while locked and nothing else that cannot be read gets in its way. Throws
+  /// `unreadableData` when one is saved that cannot be read, so that it is not taken for off.
+  func requiresUnlock() async throws(StoreError) -> Bool
 
   /// Saves every change or, when it throws, none of them.
   func commit(_ changes: [TrackerChange]) async throws(StoreError)
@@ -49,10 +137,25 @@ public protocol TrackerStore: Sendable {
 extension TrackerStore {
   /// Saving a meal that is already saved is not a failure, so that a repeated tap adds nothing.
   public func save(_ meal: Meal) async throws(StoreError) {
+    try await commit(.addMeal(meal), done: .alreadySaved)
+  }
+
+  /// A meal that is gone stays gone, and that is not a failure.
+  public func change(_ meal: Meal) async throws(StoreError) {
+    try await commit(.changeMeal(meal), done: .notFound)
+  }
+
+  /// Deleting what is already deleted is not a failure.
+  public func delete(_ meal: Meal) async throws(StoreError) {
+    try await commit(.deleteMeal(meal.id), done: .notFound)
+  }
+
+  /// `done` is the refusal that means there is nothing left to do.
+  private func commit(_ change: TrackerChange, done: StoreError) async throws(StoreError) {
     do {
-      try await commit([.addMeal(meal)])
+      try await commit([change])
     } catch {
-      guard error == .alreadySaved else { throw error }
+      guard error == done else { throw error }
     }
   }
 }

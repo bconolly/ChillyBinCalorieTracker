@@ -14,43 +14,152 @@ public func checkTrackerStoreContract(
   report("store contract: PROPERTY_SEED=\(seed)")
   var random = SeededGenerator(seed: seed)
   var saved: [Meal] = []
+  var details: SavedProfile?
+  var goal = Goal.notSet
+  var unit = EnergyUnit.calories
+  var requiresUnlock = false
+  func holding() -> TrackerData {
+    TrackerData(
+      meals: saved, profile: .success(details), goal: .success(goal), unit: .success(unit))
+  }
   for index in 0...sets {
     // The first pass saves nothing, to see that an empty store reads as empty.
-    var meals: [Meal] = []
-    for _ in 0..<(index == 0 ? 0 : Int.random(in: 0...4, using: &random)) {
-      meals.append(try randomMeal(&random))
+    var (changes, meals) = try randomMealChanges(&random, on: saved, any: index > 0)
+    // Some sets give new details, now and then twice, when the later ones are kept.
+    var given: SavedProfile?
+    for _ in 0..<(index == 0 ? 0 : [0, 0, 1, 2].randomElement(using: &random) ?? 0) {
+      let new = SavedProfile(profile: randomProfile(&random), weighedOn: randomDay(&random))
+      changes.append(.saveProfile(new))
+      given = new
     }
-    var changes = meals.map(TrackerChange.addMeal)
-    // Some sets have one bad change: a meal that is saved already, or twice in the set.
-    let again =
-      Int.random(in: 0..<4, using: &random) == 0
-      ? (saved + meals).randomElement(using: &random) : nil
-    if let again {
-      changes.insert(.addMeal(again), at: Int.random(in: 0...changes.count, using: &random))
+    // Some sets move the goal on, now and then more than once.
+    var moved = goal
+    for _ in 0..<(index == 0 ? 0 : [0, 0, 1, 2].randomElement(using: &random) ?? 0) {
+      guard let change = moved.after(randomGoalEvent(&random, on: moved)) else { continue }
+      changes.append(.saveGoal(change))
+      moved = change.open
+    }
+    // Some sets change the unit, now and then more than once.
+    var shown = unit
+    for _ in 0..<(index == 0 ? 0 : [0, 0, 1, 2].randomElement(using: &random) ?? 0) {
+      shown = EnergyUnit.allCases.randomElement(using: &random) ?? shown
+      changes.append(.saveUnit(shown))
+    }
+    // Some sets move the lock's switch, now and then more than once.
+    var locks = requiresUnlock
+    for _ in 0..<(index == 0 ? 0 : [0, 0, 1, 2].randomElement(using: &random) ?? 0) {
+      locks = Bool.random(using: &random)
+      changes.append(.saveRequiresUnlock(locks))
+    }
+    // Some sets have one change that the store must refuse, somewhere among the others.
+    var expected: StoreError?
+    if Int.random(in: 0..<4, using: &random) == 0 {
+      expected = try addBadChange(&random, to: &changes, on: saved)
     }
     var refusal: StoreError?
     do { try await store.commit(changes) } catch { refusal = error }
-    guard refusal == (again == nil ? nil : .alreadySaved) else {
+    guard refusal == expected else {
       throw ContractBroken(what: "set \(index) gave \(String(describing: refusal))")
     }
-    if again == nil { saved += meals }
-    guard try await store.read() == TrackerData(meals: saved) else {
+    if expected == nil {
+      saved = meals
+      details = given ?? details
+      goal = moved
+      unit = shown
+      requiresUnlock = locks
+    }
+    let isLocking = try await store.requiresUnlock()
+    guard try await store.read() == holding(), isLocking == requiresUnlock else {
       throw ContractBroken(what: "after set \(index) the store does not hold what was saved")
     }
   }
-  return TrackerData(meals: saved)
+  return holding()
 }
 
-private func randomMeal(_ random: inout SeededGenerator) throws -> Meal {
+/// A new goal, a new target for the open one, or a weigh-in that may end it.
+private func randomGoalEvent(_ random: inout SeededGenerator, on goal: Goal) -> Goal.Event {
+  if case .active(let plan, _) = goal {
+    let target = Energy(calories: .random(in: Rules.lowestTarget.calories...5000, using: &random))!
+    switch Int.random(in: 0..<4, using: &random) {
+    case 0: return .weighIn(plan.goal)
+    case 1: return .weighIn(randomPickedWeight(&random))
+    case 2:
+      if let same = try? GoalPlan.planned(
+        profile: randomPickedProfile(&random), goal: plan.goal, target: target, over: plan)
+      {
+        return .save(same)
+      }
+    default: break
+    }
+  }
+  while true {
+    switch randomGoal(&random) {
+    case .active(let plan, _), .reached(let plan), .replaced(let plan): return .save(plan)
+    case .notSet: continue
+    }
+  }
+}
+
+/// Meals to add, and ones already there, or just added, to change and delete. With them, what
+/// the store then holds.
+private func randomMealChanges(_ random: inout SeededGenerator, on saved: [Meal], any: Bool)
+  throws -> (changes: [TrackerChange], after: [Meal])
+{
+  var changes: [TrackerChange] = []
+  var after = saved
+  for _ in 0..<(any ? Int.random(in: 0...6, using: &random) : 0) {
+    let old = after.indices.randomElement(using: &random)
+    switch (Int.random(in: 0..<4, using: &random), old) {
+    case (0, let old?):
+      let new = try randomMeal(&random, id: after[old].id)
+      changes.append(.changeMeal(new))
+      after[old] = new
+    case (1, let old?):
+      changes.append(.deleteMeal(after.remove(at: old).id))
+    default:
+      let new = try randomMeal(&random)
+      changes.append(.addMeal(new))
+      after.append(new)
+    }
+  }
+  return (changes, after)
+}
+
+/// Puts in one change that cannot be made at that point: a meal added twice, or a change or
+/// delete of one that is not there, which may have been deleted earlier in the set.
+private func addBadChange(
+  _ random: inout SeededGenerator, to changes: inout [TrackerChange], on saved: [Meal]
+) throws -> StoreError {
+  let at = Int.random(in: 0...changes.count, using: &random)
+  var present = saved
+  var gone: [UUID] = []
+  for change in changes.prefix(at) {
+    switch change {
+    case .addMeal(let meal): present.append(meal)
+    case .deleteMeal(let id):
+      present.removeAll { $0.id == id }
+      gone.append(id)
+    default: break
+    }
+  }
+  if Bool.random(using: &random), let again = present.randomElement(using: &random) {
+    changes.insert(.addMeal(again), at: at)
+    return .alreadySaved
+  }
+  let missing = try randomMeal(&random, id: gone.randomElement(using: &random))
+  let change = TrackerChange.changeMeal(missing)
+  changes.insert(Bool.random(using: &random) ? change : .deleteMeal(missing.id), at: at)
+  return .notFound
+}
+
+private func randomMeal(_ random: inout SeededGenerator, id: UUID? = nil) throws -> Meal {
   let names = ["Toast", "Crème brûlée", "Cre\u{300}me", "寿司", "👩‍🍳 special", "O'Brien; --"]
-  let day = LocalDay(
-    year: .random(in: 1...9999, using: &random), month: .random(in: 1...12, using: &random),
-    day: .random(in: 1...28, using: &random))
+  let day = randomDay(&random)
   let energy = Energy(
     kilojoules: .random(in: 0...Energy.mostPerMeal.kilojoules, using: &random))
   return try Meal(
-    id: randomID(&random), name: names.randomElement(using: &random) ?? "Toast",
-    energy: energy!, day: day!,
+    id: id ?? randomID(&random), name: names.randomElement(using: &random) ?? "Toast",
+    energy: energy!, day: day,
     // Few instants, so that some meals share one.
     loggedAt: Date(timeIntervalSince1970: Double(Int.random(in: 0...50, using: &random)) * 1000.1))
 }

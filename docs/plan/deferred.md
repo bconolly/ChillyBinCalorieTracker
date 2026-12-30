@@ -29,3 +29,36 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T1.5-code-4 | T1.5 | App/Tests/SwiftDataStoreTests.swift:179 tests a missing name only, not other missing or wrong-typed columns (rest of T1.4-code-3) | commissar | open |
 | T1.5-sec-2 | T1.5 | Pushes marked skip ci run no checks, so the last commit before a merge needs a full run, and the merge message must not hold that marker | inquisitor | open |
 | T1.5-sec-5 | T1.5 | docs/plan/security.md still says open, planned for the T1.4 storage and sync rows whose tests now exist | inquisitor | open |
+| T2.2-code-1 | T2.2 | docs/plan/research.md:53 omits that healthdirect says athletes, pregnant people, older people and some ethnic groups should not rely on BMI for underweight, so the refusal should say to ask a doctor, not that the weight is unhealthy | commissar | fixed in T2.6 |
+| T2.2-code-2 | T2.2 | docs/plan/research.md:52 for small or older people the 1,200 floor can leave little or no deficit, so a lose suggestion of 1,200 may not cause weight loss | commissar | fixed in T2.6 |
+| T2.2-code-3 | T2.2 | docs/plan/research.md:38 does not say the US guide dates from October 2000, and line 52 is firmer for women than the source | commissar | open |
+| T2.2-code-4 | T2.2 | docs/plan/research.md:26 repeats figures now in Health numbers and calls an expert group's algorithm Australian guidance | commissar | open |
+| T2.3-code-1 | T2.3 | Domain/Sources/Tracking/TargetCalculator.swift:80 a figure exactly halfway between two 50s can round down, because 1.4, 1.6 and 1.8 are not exact: hold the levels as whole tenths | commissar | fixed in T2.4 |
+| T2.3-code-2 | T2.3 | Domain/Sources/Tracking/TargetCalculator.swift:97 no test either side of the edge where a target is raised to 1,200 | commissar | fixed in T2.4 |
+| T2.3-sec-1 | T2.3 | A typed or stepped target never passes through the calculator, so saving must check Rules.lowestTarget again | inquisitor | fixed in T2.4 |
+| T2.3-sec-2 | T2.3 | The goal screen must not suggest a losing target before the healthy weight check passes | inquisitor | fixed in T2.6 |
+| T2.3-sec-3 | T2.3 | Loading a saved profile must go through the checked initialisers and handle a refusal, not force it | inquisitor | fixed in T2.5 |
+| T2.4-code-1 | T2.4 | Domain/Sources/Tracking/Goal.swift:23 the direction and the weight refusals need a target first, so the goal screen could not show kg to lose before one is set | commissar | fixed in T2.6 |
+| T2.4-code-2 | T2.4 | Domain/Tests/TrackingTests/GoalTests.swift:202 second random person generator, with its own copy of the height and weight ranges | commissar | fixed in T2.5 |
+| T2.4-sec-1 | T2.4 | Domain/Sources/Tracking/Goal.swift:41 the healthy weight check uses the goal to 0.1 kg but the unrounded weight is stored: take goal weights in 0.1 kg steps | inquisitor | fixed in T2.6 |
+| T2.4-sec-2 | T2.4 | Loading a saved goal must check that quarters is 0 to 3 | inquisitor | fixed in T2.6 |
+| T2.4-sec-3 | T2.4 | Loading a saved goal needs a checked route that keeps the original starting weight | inquisitor | fixed in T2.6 |
+| T2.4-sec-4 | T2.4 | Correcting the height later can put an active goal below the healthy range with nothing said | inquisitor | fixed in T2.6 |
+| T2.5-sec-2 | T2.5 | App/ChillyBin/Screens/SharedViews.swift Saving.start relies on the button being off to stop a second save: refuse to start while one is running | inquisitor | fixed in T2.6 |
+| T2.5-sec-3 | T2.5 | Saved details that cannot be read leave the person at Try again with no way forward | inquisitor | open |
+| T2.6-code-7 | T2.6 | App/ChillyBin/Screens/GoalSetupScreen.swift:39 shows the Today Sprig, not the seed in its shell that the mock-up shows | commissar | planned in T3.3 |
+| T2.6-sec-2 | T2.6 | Domain/Sources/Tracking/TodayLog.swift:61 repeats the body of profile(): call it instead | inquisitor | fixed in T2.7 |
+| T2.7-code-1 | T2.7 | App/ChillyBin/Screens/GoalScreen.swift:75 the switch's closures do not name the main actor, which may warn when built | commissar | fixed in T2.8 |
+| T2.7-code-2 | T2.7 | App/ChillyBin/Screens/GoalSetupScreen.swift:228 a refused 5,020 kJ shows as 1,200 Cal beside a message that 1,200 Cal is the lowest | commissar | fixed in T2.8 |
+| T2.7-code-3 | T2.7 | Domain/Sources/Tracking/GoalDraft.swift:78 second copy of turning a figure and a unit into energy | commissar | fixed in T2.8 |
+| T2.7-code-4 | T2.7 | Domain/Tests/TrackingTests/GoalDraftTests.swift:180 the limits property steps and types in Cal only | commissar | fixed in T2.8 |
+| T2.7-code-5 | T2.7 | Domain/Sources/Tracking/TodayLog.swift:44 details() reads the whole store twice | commissar | fixed in T2.8 |
+| T2.7-code-6 | T2.7 | App/ChillyBin/Screens/GoalScreen.swift:82 an unreadable unit row makes the switch fail every time | commissar | fixed in T2.8 |
+| T2.7-sec-2 | T2.7 | App/ChillyBin/Adapters/SwiftDataStore.swift:227 once a slice 2 build holds real meals, SchemaV2 must be frozen and a version 3 added: say so in its comment | inquisitor | fixed in T2.8 |
+| T2.7-sec-3 | T2.7 | App/ChillyBin/Screens/GoalSetupScreen.swift:59 a typed figure is read in the unit at OK, not the unit when the box opened | inquisitor | fixed in T2.8 |
+| T2.8-code-1 | T2.8 | App/ChillyBin/Screens/TodayScreen.swift:132 a long meal name may wrap centred now the row is a button | commissar | fixed in T2.9 |
+| T2.8-code-2 | T2.8 | Domain/Tests/TrackingTests/EditMealTests.swift:86 the property cannot notice a form that shifts the stored energy, day or time | commissar | fixed in T2.9 |
+| T2.8-sec-1 | T2.8 | App/ChillyBin/Adapters/SwiftDataStore.swift:201 no test of an unreadable unit row with a save that fails | inquisitor | fixed in T2.9 |
+| T2.8-sec-3 | T2.8 | App/ChillyBin/Screens/TodayScreen.swift:24 a slow delete that finishes can close another meal opened since | inquisitor | fixed in T2.9 |
+| T2.9-sec-4 | T2.9 | On a real iPhone, check the app switcher picture with a sheet, an alert and the keyboard open, a real Face ID and passcode, and VoiceOver while locked | inquisitor | open |
+| S2-fix1-code-5 | S2-fix1 | minor: the activity menu test reads the label the app sets, so it would not notice the description missing on screen; the screenshot shows it (AboutYouScreen.swift:115) | commissar | open |

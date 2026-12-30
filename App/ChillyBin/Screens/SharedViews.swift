@@ -1,0 +1,225 @@
+import SwiftUI
+
+/// Where a screen's save has got to.
+@MainActor @Observable final class Saving {
+  private(set) var isRunning = false
+  private(set) var failed = false
+
+  /// Takes away an earlier failure, for when what was wrong is something else.
+  func clear() {
+    failed = false
+  }
+
+  /// Does nothing, and gives nil, while a save is running. `isRunning` stays on after a save
+  /// that works, as the screen is then left.
+  @discardableResult
+  func start(_ save: @escaping @MainActor () async throws -> Void) -> Task<Void, Never>? {
+    guard !isRunning else { return nil }
+    clear()
+    // Set before the task starts, so that a second tap finds the button off.
+    isRunning = true
+    return Task {
+      do {
+        try await save()
+      } catch {
+        failed = true
+        isRunning = false
+      }
+    }
+  }
+}
+
+/// The large title at the top of a screen.
+struct ScreenTitle: View {
+  let title: String
+
+  var body: some View {
+    Text(title)
+      .font(.largeTitle.bold())
+      .foregroundStyle(Theme.Pair.body.text.color)
+      .keepsItsHeight()
+      .accessibilityAddTraits(.isHeader)
+  }
+}
+
+/// Above and below what a `Page` holds.
+private let pageInset: CGFloat = 8
+
+/// A screen that scrolls, laid out as the mockups are: cards and titles in line with each other.
+/// The content is at least as tall as the screen, so that what can stretch in it takes the room
+/// left over. What is `below` follows it.
+struct Page<Content: View, Below: View>: View {
+  private let spacing: CGFloat
+  private let content: Content
+  private let below: Below
+
+  init(
+    spacing: CGFloat = 14, @ViewBuilder content: () -> Content, @ViewBuilder below: () -> Below
+  ) {
+    self.spacing = spacing
+    self.content = content()
+    self.below = below()
+  }
+
+  var body: some View {
+    GeometryReader { screen in
+      ScrollView {
+        VStack(alignment: .leading, spacing: spacing) {
+          VStack(alignment: .leading, spacing: spacing) { content }
+            .frame(
+              maxWidth: .infinity, minHeight: max(screen.size.height - 2 * pageInset, 0),
+              alignment: .topLeading)
+          below
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, pageInset)
+      }
+    }
+  }
+}
+
+extension Page where Below == EmptyView {
+  init(spacing: CGFloat = 14, @ViewBuilder content: () -> Content) {
+    self.init(spacing: spacing, content: content) {}
+  }
+}
+
+/// How far in from a card's edge its rows start.
+private let cardInset: CGFloat = 16
+
+/// A card of rows with a line between each. Each row sets its own size, with `cardRow`.
+struct CardRows<Content: View>: View {
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Group(subviews: content) { rows in
+        ForEach(rows) { row in
+          if row.id != rows.first?.id { Divider().overlay(Theme.line.color) }
+          row
+        }
+      }
+    }
+    .padding(.leading, cardInset)
+    .card()
+  }
+}
+
+/// The text above or under a card, in line with its rows, at the smallest size the app uses.
+struct CardNotes<Content: View>: View {
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) { content }
+      .font(.subheadline)
+      .foregroundStyle(Theme.Pair.mute.text.color)
+      .padding(.horizontal, cardInset)
+      .keepsItsHeight()
+  }
+}
+
+extension View {
+  /// The size of a row on a card. It goes on a button's label, so that all of the row is tapped.
+  func cardRow(minHeight: CGFloat = 52) -> some View {
+    padding(.trailing, 12)
+      // Only a row of more than one line is taller than its least height with this.
+      .padding(.vertical, 10)
+      .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
+      .contentShape(.rect)
+  }
+
+  /// For what fills a row, to leave as much at its end as the card does at its start.
+  func centredOnCard() -> some View {
+    padding(.trailing, cardInset)
+  }
+}
+
+/// A sheet with "Cancel" at the top.
+struct CancellableSheet<Content: View>: View {
+  @ViewBuilder let content: Content
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    NavigationStack {
+      content
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel") { dismiss() }
+          }
+        }
+        .themed()
+    }
+  }
+}
+
+/// For when what is saved cannot be read.
+struct OpenFailure: View {
+  let what: String
+  let retry: @MainActor () async -> Void
+
+  var body: some View {
+    VStack(spacing: 8) {
+      Text(what).font(.headline)
+      Text("Nothing has been deleted.")
+        .font(.subheadline)
+        .foregroundStyle(Theme.Pair.mute.text.color)
+    }
+    .multilineTextAlignment(.center)
+    .padding(16)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .footer("Try again") { Task { await retry() } }
+  }
+}
+
+/// A row of a card that does something when tapped.
+struct LinkRow: View {
+  let title: String
+  var minHeight: CGFloat = 52
+  let action: @MainActor () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Text(title)
+        .foregroundStyle(Theme.Pair.linkOnCard.text.color)
+        .multilineTextAlignment(.leading)
+        .cardRow(minHeight: minHeight)
+    }
+  }
+}
+
+/// A name and its value on a card. It is read as one, so the value is never cut from its name.
+struct DetailRow: View {
+  let label: String
+  let value: String
+  /// Shown in the link colour with a mark, to say that it can be changed by tapping.
+  var canPick = false
+  /// What is read out for the value, where that differs from what is shown.
+  var spokenValue: String?
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let layout = typeSize.rowLayout
+    let pair: Theme.Pair = canPick ? .linkOnCard : .bodyOnCard
+    layout {
+      Text(label)
+        .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      HStack(spacing: 6) {
+        Text(value)
+        if canPick {
+          Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+        }
+      }
+      .foregroundStyle(pair.text.color)
+      .frame(maxWidth: .infinity, alignment: typeSize.isAccessibilitySize ? .leading : .trailing)
+    }
+    .cardRow()
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Self.spoken(label, spokenValue ?? value))
+  }
+
+  /// How a row is read out, also by a control that holds one.
+  nonisolated static func spoken(_ label: String, _ value: String) -> String {
+    "\(label), \(value)"
+  }
+}

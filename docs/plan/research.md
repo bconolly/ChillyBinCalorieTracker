@@ -25,6 +25,36 @@ Facts checked on 29/12/2026, with sources. Recheck before relying on them.
 - Mifflin-St Jeor predicted resting energy within 10% for 82% of 337 adults. https://pubmed.ncbi.nlm.nih.gov/23631843/
 - Australian guidance calls 1,000 to 1,200 kcal a day a low energy diet, and a deficit of 480 to 960 kcal a day a modest one. https://diabetessociety.com.au/wp-content/uploads/2024/07/Australian-Obesity-Management-Algorithm-July-2024.pdf
 
+## Health numbers
+All pages opened 30/12/2026 (some as the fetch tool's stored copy). 1 Cal = 1 kcal. These check the figures; they are not medical advice.
+
+Sources:
+- [MSJ] Mifflin et al. 1990, abstract. https://pubmed.ncbi.nlm.nih.gov/2305711/
+- [REV] Frankenfield et al. 2005 review, abstract. https://pure.psu.edu/en/publications/comparison-of-predictive-equations-for-resting-metabolic-rate-in-/
+- [NRV] NHMRC, Eat for Health, Dietary energy. https://www.eatforhealth.gov.au/node/14
+- [FAO] FAO/WHO/UNU, Human energy requirements, ch. 5. https://www.fao.org/4/y5686e/y5686e07.htm
+- [CPG] NHMRC 2013 obesity guidelines (copy on WHO's site, part read). https://extranet.who.int/ncdccs/Data/AUS_D1bic_n57-obesity-guidelines-.pdf
+- [ALG] Australian Obesity Management Algorithm 2024. https://diabetessociety.com.au/wp-content/uploads/2024/07/Australian-Obesity-Management-Algorithm-July-2024.pdf
+- [NIH] US NHLBI, practical guide to obesity. https://www.nhlbi.nih.gov/files/docs/guidelines/prctgd_c.pdf
+- [NHS] UK NHS, healthy ways to gain weight. https://www.nhs.uk/live-well/healthy-weight/managing-your-weight/healthy-ways-to-gain-weight/
+- [DOH] Australian health department, BMI and waist. https://health.gov.au/topics/overweight-and-obesity/bmi-and-waist
+- [HD] healthdirect, underweight. https://healthdirect.gov.au/what-to-do-if-you-are-underweight
+- [VIC] Better Health Channel, BMI. https://www.betterhealth.vic.gov.au/health/healthyliving/body-mass-index-bmi
+- [S11] Food Standards Code, Schedule 11 (FSANZ). https://www.legislation.gov.au/F2015L00481/2024-10-29/2024-10-29/text/original/epub/OEBPS/document_1/document_1.html
+- [EFH] Eat for Health, questions. https://www.eatforhealth.gov.au/food-essentials/frequently-asked-questions
+- [NIST] NIST SP 811, appendix B.8. https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8
+
+Findings:
+- Mifflin-St Jeor, 10 x kg + 6.25 x cm - 5 x age, +5 male, -161 female: matches [MSJ] exactly. It gives resting energy, from 498 healthy people aged 19 to 78, 234 of them obese. **Confirmed with a limit:** 18 and over 78 are outside that range. [REV] found it the most reliable of four equations, including in obese adults, but with large errors for some people, and older adults and US ethnic minorities under-represented.
+- Activity factors 1.2, 1.375, 1.55, 1.725: no official source found for this set, and no original study found. Official figures multiply basal energy (close to resting). [NRV]: 1.2 chair or bed bound, 1.4-1.5 seated work with little leisure activity, 1.6-1.7 with some walking and standing, 1.8-1.9 mostly on foot, 2.0-2.4 heavy work or highly active; add 0.3 for sport 4 to 5 times a week. [FAO]: 1.40-1.69 sedentary or light, 1.70-1.99 moderate, 2.00-2.40 vigorous. **Not supported** as official figures; 1.2 is below the official range for ordinary sedentary life.
+- Minus 500 Cal a day: [ALG] calls 2,000-4,000 kJ (480-960 Cal) a modest deficit. [CPG] recommends 2,500 kJ (about 600 Cal by our conversion) for adults with overweight or obesity. [NIH]: 500-1,000; 300-500 if overweight but not obese. **Confirmed with a limit:** inside [ALG]'s range, a little under [CPG]'s figure. [ALG] is an expert group's algorithm, not a government guideline.
+- Plus 300 Cal a day: [NHS] suggests about 300 to 500 extra for underweight adults, added gradually. No Australian figure found ([HD] gives food tips only). **Confirmed with a limit:** UK advice, bottom of its range.
+- 1,200 Cal floor for all adults: no official adult minimum found. [ALG] calls 1,000-1,200 a low energy diet, and under 800 a very low energy diet. [NIH] gives 1,000-1,200 for most women and 1,200-1,600 for men and for women of 75 kg (165 lb) or more, or who exercise. **Confirmed with a limit:** a fair lowest line, but it is diet-for-weight-loss intake, and for men the bottom of the US range. No Australian figure for men found.
+- Healthy weight BMI 18.5 to 24.9 (kg / m2): [NRV], [DOH], [HD], [CPG] agree. [DOH]: the range is generally higher for older people and Polynesian backgrounds, lower for Asian backgrounds; it gives no numbers. [CPG] suggests an upper threshold over 23 for South Asian, Chinese and Japanese people. [NRV] says 22-27 may suit the elderly; [VIC] cites 22-26 for over 70s. [HD]: athletes, pregnant people, older people and some ethnic groups should not rely on BMI for underweight, and should ask a doctor. No ethnic-group lower limit found. **Confirmed with a limit:** 18.5 works as "below the healthy range", but may be low for people over 70.
+- At most 3,700 kJ per 100 g: [S11] gives fat 37 kJ/g, the highest factor in its tables. **Confirmed.**
+- kJ to Cal, 4.184: [NIST] says 1 thermochemical calorie = 4.184 J exactly. [S11] S11-2(4) says labels that show Cal use kJ / 4.18 (the equation is an image on the page). [NRV] uses 4.18; [EFH] says 4.2. **Confirmed with a limit:** labels may differ from our figure by under 0.5%.
+- Targets as weight changes: [NIH] says energy needs fall as weight falls, so the same intake gives a smaller deficit. [CPG] says to review the plan. **Confirmed with a limit:** a saved target that never changes is allowed, but goes out of date; offering a new suggestion after a weigh-in would fit the guidance.
+
 ## Children
 - Outside the Kids Category, the store listing cannot imply children are the main audience. Apps that can share personal information from a minor need a privacy policy and must follow children's privacy laws (guideline 5.1.4). https://developer.apple.com/app-store/review/guidelines/
 - Apps should tell people to check with a doctor, and must disclose the method behind health measurements (guideline 1.4.1). Same source.

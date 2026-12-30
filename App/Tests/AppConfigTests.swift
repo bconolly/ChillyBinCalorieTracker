@@ -8,4 +8,9 @@ import Testing
     #expect(
       info?["UISupportedInterfaceOrientations"] as? [String] == ["UIInterfaceOrientationPortrait"])
   }
+
+  @Test func saysWhyItUsesFaceID() {
+    let why = Bundle.main.infoDictionary?["NSFaceIDUsageDescription"] as? String
+    #expect(why?.isEmpty == false)
+  }
 }

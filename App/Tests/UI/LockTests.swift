@@ -1,0 +1,53 @@
+import XCTest
+
+/// Face ID cannot be passed on a simulator, so the answers are scripted. Both launches use one
+/// empty store of their own.
+final class LockTests: XCTestCase {
+  @MainActor
+  func testTheSwitchIsKeptAndTheNextLaunchIsLocked() throws {
+    continueAfterFailure = false
+    let store = UUID().uuidString
+    let app = XCUIApplication()
+    app.launchArguments = ["-temporaryStore", store, "-scriptedUnlock", "pass"]
+    app.launch()
+    openGoal(app)
+    assertOnAboutYou(app)
+    let row = app.switches["Require Face ID"]
+    XCTAssertTrue(row.waitForExistence(timeout: 30))
+    XCTAssertEqual(row.value as? String, "0")
+    flip("Require Face ID", in: app)
+    let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: row)
+    XCTAssertEqual(XCTWaiter.wait(for: [on], timeout: 30), .completed)
+    try saveProof("s2-face-id-switch")
+    assertTypingSurvivesAShortTimeAway(app)
+
+    app.terminate()
+    app.launchArguments = ["-temporaryStore", store, "-scriptedUnlock", "failOnce"]
+    app.launch()
+    let unlock = app.buttons["Unlock"]
+    XCTAssertTrue(unlock.waitForExistence(timeout: 60))
+    XCTAssertFalse(app.tabBars.firstMatch.exists)
+    XCTAssertFalse(app.buttons["Log a meal"].exists)
+    try saveProof("s2-locked")
+    unlock.tap()
+    XCTAssertTrue(app.buttons["Log a meal"].waitForExistence(timeout: 30))
+    XCTAssertTrue(unlock.waitForNonExistence(timeout: 10))
+  }
+
+  /// Under a minute away, so nothing locks, and the cover must give the keys back.
+  @MainActor
+  private func assertTypingSurvivesAShortTimeAway(_ app: XCUIApplication) {
+    app.tabBars.buttons["Today"].tap()
+    XCTAssertTrue(app.buttons["Log a meal"].waitForExistence(timeout: 30))
+    openForm(app)
+    type("Toast", into: "Name", of: app)
+    XCUIDevice.shared.press(.home)
+    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 30))
+    app.activate()
+    let name = app.textFields["Name"]
+    XCTAssertTrue(name.waitForExistence(timeout: 30))
+    XCTAssertEqual(name.value as? String, "Toast")
+    type("s", into: "Name", of: app)
+    XCTAssertEqual(name.value as? String, "Toasts")
+  }
+}

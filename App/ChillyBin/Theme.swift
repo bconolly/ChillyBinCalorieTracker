@@ -41,13 +41,13 @@ enum Theme {
   /// Every colour of text with what it is drawn on. Views take their text colours from here only,
   /// so that the contrast test covers them all.
   enum Pair: CaseIterable {
-    case body, bodyOnCard, mute, muteOnCard, link, button, buttonWaiting, problem
+    case body, bodyOnCard, mute, muteOnCard, link, linkOnCard, button, buttonWaiting, problem
 
     var text: RGB {
       switch self {
       case .body, .bodyOnCard: Theme.ink
       case .mute, .muteOnCard, .buttonWaiting: Theme.inkMute
-      case .link: Theme.accentText
+      case .link, .linkOnCard: Theme.accentText
       case .button: Theme.card
       case .problem: RGB(0x7A4D06)
       }
@@ -56,11 +56,20 @@ enum Theme {
     var background: RGB {
       switch self {
       case .body, .mute, .link: Theme.surface
-      case .bodyOnCard, .muteOnCard, .problem: Theme.card
+      case .bodyOnCard, .muteOnCard, .linkOnCard, .problem: Theme.card
       case .button: Theme.accent
       case .buttonWaiting: Theme.line
       }
     }
+  }
+}
+
+extension DynamicTypeSize {
+  /// A label beside its value, or above it when the text is very large.
+  var rowLayout: AnyLayout {
+    isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+      : AnyLayout(HStackLayout(spacing: 10))
   }
 }
 
@@ -80,17 +89,28 @@ struct PrimaryButtonStyle: ButtonStyle {
 }
 
 extension View {
+  /// Keeps all of its height however little is left, so that text is not cut short and wheels are
+  /// not squashed. The screen scrolls instead.
+  func keepsItsHeight() -> some View {
+    fixedSize(horizontal: false, vertical: true)
+  }
+
   /// A white group, as in the mockups.
   func card() -> some View {
-    frame(maxWidth: .infinity, alignment: .leading)
+    keepsItsHeight()
+      .frame(maxWidth: .infinity, alignment: .leading)
       .background(Theme.card.color, in: .rect(cornerRadius: Theme.corner))
   }
 
   /// The button at the foot of a screen, which stays in reach above the keyboard.
-  func footer(_ title: String, action: @escaping @MainActor () -> Void) -> some View {
-    safeAreaInset(edge: .bottom) {
+  func footer(_ title: String, isEnabled: Bool = true, action: @escaping @MainActor () -> Void)
+    -> some View
+  {
+    // No gap, where what has scrolled past would show.
+    safeAreaInset(edge: .bottom, spacing: 0) {
       Button(title, action: action)
         .buttonStyle(PrimaryButtonStyle())
+        .disabled(!isEnabled)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(Theme.surface.color)

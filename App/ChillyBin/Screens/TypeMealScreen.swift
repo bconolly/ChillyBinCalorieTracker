@@ -8,74 +8,97 @@ struct LogMealSheet: View {
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    NavigationStack {
-      Group {
-        if isTyping {
-          TypeMealScreen(model: model, onSaved: { dismiss() })
-        } else {
-          Color.clear
-            .footer("Type it in") { isTyping = true }
-            .navigationTitle("Log a meal")
-        }
+    CancellableSheet {
+      if isTyping {
+        TypeMealScreen(model: model, onSaved: { dismiss() })
+      } else {
+        Color.clear
+          .footer("Type it in") { isTyping = true }
+          .navigationTitle("Log a meal")
       }
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel") { dismiss() }
-        }
-      }
-      .themed()
     }
   }
 }
 
 struct TypeMealScreen: View {
-  private enum Field { case name, calories }
-
   let model: TodayModel
   let onSaved: () -> Void
-  @State private var typed = TypedMeal()
+  @State private var typed: TypedMeal
+  @State private var saving = Saving()
+
+  init(model: TodayModel, onSaved: @escaping () -> Void) {
+    self.model = model
+    self.onSaved = onSaved
+    _typed = State(initialValue: TypedMeal(unit: model.unit))
+  }
+
+  var body: some View {
+    MealForm(
+      typed: $typed, saveTitle: "Save meal", saving: saving, focusesName: true,
+      check: { () throws(TypedMeal.Problems) in try typed.meal(clock: model.clock) },
+      save: { meal in
+        try await model.save(meal)
+        onSaved()
+      }
+    ) {}
+    .navigationTitle("Type it in")
+  }
+}
+
+/// The fields of a meal and the button that saves them, for a new meal and a saved one.
+struct MealForm<Extra: View>: View {
+  private enum Field { case name, energy }
+
+  @Binding var typed: TypedMeal
+  let saveTitle: String
+  let saving: Saving
+  var focusesName = false
+  /// Said in place of the failed save, when what failed was something else.
+  var otherFailure: String?
+  /// The meal as the form has it, or what is wrong with it.
+  let check: @MainActor () throws(TypedMeal.Problems) -> Meal
+  let save: @MainActor (Meal) async throws -> Void
+  /// What follows the fields.
+  @ViewBuilder let extra: Extra
   @State private var problems: TypedMeal.Problems?
-  @State private var saveFailed = false
-  @State private var isSaving = false
   @FocusState private var focus: Field?
   @ScaledMetric private var labelWidth: CGFloat = 84
   @Environment(\.dynamicTypeSize) private var typeSize
 
+  private var nameProblem: String? {
+    problems?.name.map { Self.words($0, in: typed.unit) }
+  }
+
+  private var energyProblem: String? {
+    problems?.energy.map { Self.words($0, in: typed.unit) }
+  }
+
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 14) {
-        VStack(spacing: 0) {
-          row("Name", $typed.name, .name, problems?.name.map(Self.words))
-          Divider().overlay(Theme.line.color)
-          row("Calories", $typed.calories, .calories, problems?.calories.map(Self.words))
-        }
-        .padding(.leading, 16)
-        .card()
-        if saveFailed {
-          Text("That didn't save. What you typed is still here, so try Save meal again.")
-            .font(.subheadline)
-            .foregroundStyle(Theme.Pair.body.text.color)
-            .padding(.horizontal, 16)
+    Page {
+      CardRows {
+        row("Name", $typed.name, .name, nameProblem)
+        row(typed.unit.name, $typed.energy, .energy, energyProblem)
+      }
+      if saving.failed {
+        CardNotes {
+          Text(
+            otherFailure
+              ?? "That didn't save. What you typed is still here, so try \(saveTitle) again."
+          )
+          .foregroundStyle(Theme.Pair.body.text.color)
         }
       }
-      .padding(.horizontal, 16)
-      .padding(.vertical, 8)
+      extra
     }
-    .navigationTitle("Type it in")
-    .footer("Save meal", action: save)
-    .disabled(isSaving)
-    .onAppear { focus = .name }
+    .footer(saveTitle, action: submit)
+    .disabled(saving.isRunning)
+    .onAppear { if focusesName { focus = .name } }
   }
 
   private func row(
     _ label: String, _ text: Binding<String>, _ field: Field, _ problem: String?
   ) -> some View {
-    // The label goes above its field when the text is very large.
-    let layout =
-      typeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-      : AnyLayout(HStackLayout(spacing: 10))
+    let layout = typeSize.rowLayout
     return VStack(alignment: .leading, spacing: 0) {
       layout {
         Text(label)
@@ -84,7 +107,7 @@ struct TypeMealScreen: View {
         TextField("", text: text)
           .accessibilityLabel(label)
           .accessibilityHint(problem ?? "")
-          .keyboardType(field == .calories ? .numberPad : .default)
+          .keyboardType(field == .energy ? .numberPad : .default)
           .focused($focus, equals: field)
           .frame(minHeight: 52)
       }
@@ -101,45 +124,38 @@ struct TypeMealScreen: View {
     .padding(.trailing, 12)
   }
 
-  private func save() {
-    saveFailed = false
+  private func submit() {
+    saving.clear()
     let meal: Meal
     do throws(TypedMeal.Problems) {
-      meal = try typed.meal(clock: model.clock)
+      meal = try check()
       problems = nil
     } catch {
       problems = error
-      let said = [error.name.map(Self.words), error.calories.map(Self.words)]
+      let said = [nameProblem, energyProblem]
       AccessibilityNotification.Announcement(said.compactMap { $0 }.joined(separator: " ")).post()
       return
     }
-    // Set before the task starts, so that a second tap finds the button off.
-    isSaving = true
-    Task {
-      do {
-        try await model.save(meal)
-        onSaved()
-      } catch {
-        saveFailed = true
-        isSaving = false
-      }
-    }
+    saving.start { try await save(meal) }
   }
 
-  nonisolated private static func words(_ refusal: Meal.Refusal) -> String {
+  nonisolated private static func words(_ refusal: Meal.Refusal, in unit: EnergyUnit) -> String {
     switch refusal {
     case .noName: "Enter a name."
     case .nameTooLong: "Use \(Meal.longestName) characters or fewer."
     case .nameNotPlain: "Use plain text in the name."
-    case .tooMuchEnergy: words(.notAllowed)
+    case .tooMuchEnergy: words(.notAllowed, in: unit)
     case .noTime: "Check the date and time on your iPhone."
     }
   }
 
-  nonisolated private static func words(_ problem: TypedMeal.CaloriesProblem) -> String {
+  nonisolated private static func words(
+    _ problem: TypedMeal.EnergyProblem, in unit: EnergyUnit
+  ) -> String {
     switch problem {
-    case .missing: "Enter the calories."
-    case .notAllowed: "Use a whole number from 0 to \(Energy.mostPerMeal.caloriesText)."
+    case .missing: "Enter the \(unit.name.lowercased())."
+    case .notAllowed:
+      "Use a whole number from 0 to \(Energy.mostPerMeal.figureText(in: unit))."
     }
   }
 }

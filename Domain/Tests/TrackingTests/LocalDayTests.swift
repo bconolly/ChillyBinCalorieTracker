@@ -7,6 +7,7 @@ import Testing
 struct FixedClock: Clock {
   var now: Date
   var timeZone: TimeZone
+  var elapsed = Duration.zero
 }
 
 func zone(_ name: String) -> TimeZone {

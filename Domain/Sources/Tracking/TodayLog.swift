@@ -1,4 +1,24 @@
-/// Opens the store when first asked, and reads and saves what Today shows.
+/// What the Goal tab shows once details are saved.
+public struct GoalDetails: Hashable, Sendable {
+  public let saved: SavedProfile
+  /// Nil until a goal is saved.
+  public let plan: GoalPlan?
+
+  public init(saved: SavedProfile, plan: GoalPlan?) {
+    self.saved = saved
+    self.plan = plan
+  }
+}
+
+extension TrackerData {
+  /// Nil until "About you" has been saved.
+  fileprivate func details() throws(StoreError) -> GoalDetails? {
+    guard let saved = try profile.get() else { return nil }
+    return GoalDetails(saved: saved, plan: try goal.get().activePlan)
+  }
+}
+
+/// Opens the store when first asked, and reads and saves what the screens show.
 @MainActor public final class TodayLog {
   public let clock: any Clock
   private let open: @MainActor () throws(StoreError) -> any TrackerStore
@@ -13,12 +33,70 @@
 
   /// Today's date is taken on each read, so that the day moves on after midnight.
   public func today() async throws(StoreError) -> DaySummary {
-    let data = try await opened().read()
+    let data = try await read()
     return data.summary(on: clock.today)
   }
 
   public func save(_ meal: Meal) async throws(StoreError) {
     try await opened().save(meal)
+  }
+
+  /// A meal left as it was is not written.
+  public func change(_ meal: Meal, to new: Meal) async throws(StoreError) {
+    guard new != meal else { return }
+    try await opened().change(new)
+  }
+
+  public func delete(_ meal: Meal) async throws(StoreError) {
+    try await opened().delete(meal)
+  }
+
+  /// Nil until "About you" has been saved.
+  public func profile() async throws(StoreError) -> SavedProfile? {
+    try await read().profile.get()
+  }
+
+  /// Nil until "About you" has been saved.
+  public func details() async throws(StoreError) -> GoalDetails? {
+    try await read().details()
+  }
+
+  /// Throws only when nothing can be read.
+  public func unit() async throws(StoreError) -> EnergyUnit {
+    try await read().shownUnit
+  }
+
+  public func save(_ unit: EnergyUnit) async throws(StoreError) {
+    try await opened().commit([.saveUnit(unit)])
+  }
+
+  public func requiresUnlock() async throws(StoreError) -> Bool {
+    try await opened().requiresUnlock()
+  }
+
+  public func save(requiresUnlock: Bool) async throws(StoreError) {
+    try await opened().commit([.saveRequiresUnlock(requiresUnlock)])
+  }
+
+  /// Saving what is already saved changes nothing.
+  public func save(_ plan: GoalPlan) async throws(StoreError) {
+    let goal = try await read().goal.get()
+    guard let change = goal.after(.save(plan)) else { return }
+    try await opened().commit([.saveGoal(change)])
+  }
+
+  /// A weight that differs from the saved one is the weight today. The same weight keeps the day
+  /// it was given.
+  public func save(_ profile: Profile) async throws(StoreError) {
+    let old = try await self.profile()
+    let isSameWeight = old?.profile.weight.tenths == profile.weight.tenths
+    let day = isSameWeight ? old?.weighedOn : nil
+    let saved = SavedProfile(profile: profile, weighedOn: day ?? clock.today)
+    try await opened().commit([.saveProfile(saved)])
+  }
+
+  private func read() async throws(StoreError) -> TrackerData {
+    try await opened().read()
   }
 
   private func opened() throws(StoreError) -> any TrackerStore {

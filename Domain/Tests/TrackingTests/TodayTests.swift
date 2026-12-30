@@ -9,7 +9,7 @@ private let noon = FixedClock(
 private func typed(_ name: String, _ calories: String) -> TypedMeal {
   var typed = TypedMeal()
   typed.name = name
-  typed.calories = calories
+  typed.energy = calories
   return typed
 }
 
@@ -45,7 +45,7 @@ struct TypedMealTests {
     #expect(meal.loggedAt == noon.now)
   }
 
-  private typealias Case = (String, String, Meal.Refusal?, TypedMeal.CaloriesProblem?)
+  private typealias Case = (String, String, Meal.Refusal?, TypedMeal.EnergyProblem?)
 
   @Test(
     arguments: [
@@ -57,9 +57,9 @@ struct TypedMealTests {
       (String(repeating: "a", count: 41), "lots", .nameTooLong, .notAllowed),
     ] as [Case])
   func saysWhatIsWrongWithEachField(
-    name: String, calories: String, refusal: Meal.Refusal?, problem: TypedMeal.CaloriesProblem?
+    name: String, calories: String, refusal: Meal.Refusal?, problem: TypedMeal.EnergyProblem?
   ) {
-    #expect(throws: TypedMeal.Problems(name: refusal, calories: problem)) {
+    #expect(throws: TypedMeal.Problems(name: refusal, energy: problem)) {
       try typed(name, calories).meal(clock: noon)
     }
   }
@@ -100,13 +100,30 @@ struct TypedMealTests {
           let meal = try form.meal(clock: noon)
           return meal.id == form.id && meal.energy <= .mostPerMeal && !meal.name.isEmpty
         } catch {
-          return error.name != nil || error.calories != nil
+          return error.name != nil || error.energy != nil
         }
       })
   }
 }
 
 @MainActor struct TodayLogTests {
+  @Test func readsNoDetailsUntilTheyAreSavedWithTheDayTheyWereGiven() async throws {
+    let log = TodayLog(clock: noon) { [store = InMemoryTrackerStore()] in store }
+    #expect(try await log.profile() == nil)
+    let profile = try #require(AboutYouTests.complete().profile)
+    try await log.save(profile)
+    #expect(try await log.profile() == SavedProfile(profile: profile, weighedOn: noon.today))
+  }
+
+  /// The meals are still shown when only the saved details are bad.
+  @Test func unreadableDetailsAreReportedAndLeaveTheMealsReadable() async throws {
+    let toast = try typed("Toast", "250").meal(clock: noon)
+    let data = TrackerData(meals: [toast], profile: .failure(.unreadableData))
+    let log = TodayLog(clock: noon) { FixedStore(data: data) }
+    await #expect(throws: StoreError.unreadableData) { try await log.profile() }
+    #expect(try await log.today().meals == [toast])
+  }
+
   @Test func opensTheStoreOnlyWhenAskedAndCanTryAgain() async throws {
     let store = InMemoryTrackerStore()
     var opens = 0
@@ -142,6 +159,24 @@ struct TypedMealTests {
     #expect(summary.meals.isEmpty)
   }
 
+  @Test(arguments: [(82.04, false), (81.9, true)])
+  func theWeighingDayMovesOnlyWithTheWeight(kilograms: Double, moved: Bool) async throws {
+    let store = InMemoryTrackerStore()
+    let clock = MovingClock()
+    let log = TodayLog(clock: clock) { store }
+    var profile = try #require(AboutYouTests.complete().profile)
+    profile.weight = try #require(Weight(kilograms: 82))
+    try await log.save(profile)
+    let first = clock.today
+    clock.now += 86_400
+    profile.activity = .mostlyOnFoot
+    profile.weight = try #require(Weight(kilograms: kilograms))
+    try await log.save(profile)
+    let saved = try #require(try await log.profile())
+    #expect(saved.profile == profile)
+    #expect(saved.weighedOn == (moved ? clock.today : first))
+  }
+
   @Test func saysWhenItCannotReadOrSave() async throws {
     let log = TodayLog(clock: noon) { FullStore() }
     let toast = try typed("Toast", "250").meal(clock: noon)
@@ -150,13 +185,22 @@ struct TypedMealTests {
   }
 }
 
-private final class MovingClock: Clock {
+final class MovingClock: Clock {
   var now = noon.now
+  var elapsed = Duration.zero
   let timeZone = noon.timeZone
 }
 
 /// Cannot be read, and takes nothing more.
 private struct FullStore: TrackerStore {
   func read() throws(StoreError) -> TrackerData { throw .unreadableData }
+  func requiresUnlock() -> Bool { false }
+  func commit(_ changes: [TrackerChange]) throws(StoreError) { throw .cannotSave }
+}
+
+private struct FixedStore: TrackerStore {
+  let data: TrackerData
+  func read() -> TrackerData { data }
+  func requiresUnlock() -> Bool { false }
   func commit(_ changes: [TrackerChange]) throws(StoreError) { throw .cannotSave }
 }

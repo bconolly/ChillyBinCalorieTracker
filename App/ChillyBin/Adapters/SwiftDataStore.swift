@@ -15,7 +15,7 @@ actor SwiftDataStore: TrackerStore {
   init(folder: URL = SwiftDataStore.folder, files: FileManager = .default) throws(StoreError) {
     do {
       try files.createDirectory(at: folder, withIntermediateDirectories: true)
-      let schema = Schema(versionedSchema: SchemaV1.self)
+      let schema = Schema(versionedSchema: SchemaV2.self)
       // Left to itself, SwiftData syncs through iCloud once the app is allowed to use it.
       let configuration = ModelConfiguration(
         schema: schema, url: folder.appending(path: Self.fileName), cloudKitDatabase: .none)
@@ -30,41 +30,222 @@ actor SwiftDataStore: TrackerStore {
   func read() throws(StoreError) -> TrackerData {
     // The rows are only good while their context lasts.
     let context = ModelContext(container)
-    let rows: [StoredMeal]
-    let saved: Int
-    do {
-      let all = FetchDescriptor<StoredMeal>()
-      rows = try context.fetch(all)
-      saved = try context.fetchCount(all)
-    } catch { throw .cannotRead }
-    // A row with a required value missing is left out of a fetch without an error.
-    guard rows.count == saved else { throw .unreadableData }
     var meals: [Meal] = []
-    for row in rows {
+    for row in try Self.every(StoredMeal.self, in: context) {
       meals.append(try row.meal())
     }
-    return TrackerData(meals: meals)
+    let profile: Result<SavedProfile?, StoreError>
+    do {
+      profile = .success(try Self.savedProfile(in: context)?.value)
+    } catch {
+      profile = .failure(error)
+    }
+    let goal: Result<Goal, StoreError>
+    do {
+      goal = .success(try Self.openGoal(in: context)?.value ?? .notSet)
+    } catch {
+      goal = .failure(error)
+    }
+    let unit: Result<EnergyUnit, StoreError>
+    do {
+      unit = .success(try Self.savedUnit(in: context)?.value ?? .calories)
+    } catch {
+      unit = .failure(error)
+    }
+    return TrackerData(meals: meals, profile: profile, goal: goal, unit: unit)
+  }
+
+  func requiresUnlock() throws(StoreError) -> Bool {
+    let context = ModelContext(container)
+    let saved = try Self.setting(StoredLock.self, in: context) { ["on": true, "off": false][$0] }
+    return saved?.value ?? false
   }
 
   func commit(_ changes: [TrackerChange]) throws(StoreError) {
     // A context of its own, dropped if anything fails, so that no part of a set is saved later.
     let context = ModelContext(container)
     context.autosaveEnabled = false
+    // Only the last of a set is written, so that there is never more than one row.
+    var profile: SavedProfile?
+    var unit: EnergyUnit?
+    var requiresUnlock: Bool?
+    var moves: [Goal.Change] = []
+    // What the set has done to each meal so far, nil once deleted, as a fetch may not show what
+    // is not yet saved.
+    var meals: [UUID: StoredMeal?] = [:]
     do {
       for change in changes {
         switch change {
         case .addMeal(let meal):
-          let id = meal.id
-          let same = FetchDescriptor<StoredMeal>(predicate: #Predicate { $0.mealID == id })
-          guard try context.fetchCount(same) == 0 else { throw StoreError.alreadySaved }
-          context.insert(StoredMeal(meal))
+          let isThere: Bool
+          if let known = meals[meal.id] {
+            isThere = known != nil
+          } else {
+            let same = FetchDescriptor<StoredMeal>(predicate: Self.meal(with: meal.id))
+            isThere = try context.fetchCount(same) > 0
+          }
+          guard !isThere else { throw StoreError.alreadySaved }
+          let row = StoredMeal(meal)
+          context.insert(row)
+          meals[meal.id] = row
+        case .changeMeal(let meal):
+          let row = StoredMeal(meal)
+          Self.put(row, over: try Self.row(of: meal.id, after: meals, in: context), in: context)
+          meals[meal.id] = row
+        case .deleteMeal(let id):
+          context.delete(try Self.row(of: id, after: meals, in: context))
+          meals.updateValue(nil, forKey: id)
+        case .saveProfile(let saved):
+          profile = saved
+        case .saveGoal(let move):
+          moves.append(move)
+        case .saveUnit(let new):
+          unit = new
+        case .saveRequiresUnlock(let new):
+          requiresUnlock = new
         }
+      }
+      // Reading first refuses to write over what cannot be read. The old row is deleted and the
+      // new one inserted in the one save, so a failed save keeps the old.
+      if let profile {
+        let old = try Self.savedProfile(in: context)?.row
+        Self.put(StoredProfile(ProfileRecord(profile)), over: old, in: context)
+      }
+      try Self.write(moves, in: context)
+      if let unit {
+        try Self.replaceSetting(with: StoredUnit(unit), in: context)
+      }
+      if let requiresUnlock {
+        try Self.replaceSetting(with: StoredLock(requiresUnlock), in: context)
       }
       try context.save()
     } catch let refusal as StoreError {
       throw refusal
     } catch {
       throw .cannotSave
+    }
+  }
+
+  /// Every saved row of one kind, or those of it that are `wanted`. A row with a required value missing is left out of a fetch
+  /// without an error, so the rows are counted too.
+  private static func every<Row: PersistentModel>(
+    _: Row.Type, where wanted: Predicate<Row>? = nil, in context: ModelContext
+  ) throws(StoreError) -> [Row] {
+    let rows: [Row]
+    let saved: Int
+    do {
+      let all = FetchDescriptor<Row>(predicate: wanted)
+      rows = try context.fetch(all)
+      saved = try context.fetchCount(all)
+    } catch { throw .cannotRead }
+    guard rows.count == saved else { throw .unreadableData }
+    return rows
+  }
+
+  /// The only current row of a kind and what it says, or nil when there is none. More than one,
+  /// or one that fails its checks, is unreadable.
+  private static func only<Row, Value>(
+    _ rows: [Row], _ checked: (Row) throws(StoreError) -> Value
+  ) throws(StoreError) -> (row: Row, value: Value)? {
+    guard rows.count <= 1 else { throw .unreadableData }
+    guard let row = rows.first else { return nil }
+    return (row, try checked(row))
+  }
+
+  private static func meal(with id: UUID) -> Predicate<StoredMeal> {
+    #Predicate { $0.mealID == id }
+  }
+
+  /// The row of a meal as the set has it so far. One that cannot be read is refused, so that it
+  /// is left as it is.
+  private static func row(
+    of id: UUID, after meals: [UUID: StoredMeal?], in context: ModelContext
+  ) throws(StoreError) -> StoredMeal {
+    let found: StoredMeal?
+    if let known = meals[id] {
+      found = known
+    } else {
+      let rows = try every(StoredMeal.self, where: meal(with: id), in: context)
+      found = try only(rows) { (row) throws(StoreError) in try row.meal() }?.row
+    }
+    guard let found else { throw .notFound }
+    return found
+  }
+
+  /// The one row of details and what it says, or nil when none is saved.
+  private static func savedProfile(in context: ModelContext) throws(StoreError)
+    -> (row: StoredProfile, value: SavedProfile)?
+  {
+    try only(every(StoredProfile.self, in: context)) { (row) throws(StoreError) in
+      try row.record.checked()
+    }
+  }
+
+  private static func savedUnit(in context: ModelContext) throws(StoreError)
+    -> (row: StoredUnit, value: EnergyUnit)?
+  {
+    try setting(StoredUnit.self, in: context) { EnergyUnit(rawValue: $0) }
+  }
+
+  /// The one row of a setting and what it says, or nil when none is saved.
+  private static func setting<Row: SettingRow, Value>(
+    _: Row.Type, in context: ModelContext, _ read: (String) -> Value?
+  ) throws(StoreError) -> (row: Row, value: Value)? {
+    try only(every(Row.self, in: context)) { (row) throws(StoreError) in
+      guard let value = row.name.flatMap(read) else { throw .unreadableData }
+      return value
+    }
+  }
+
+  /// Takes the place of a saved setting, even one that cannot be read, as it holds nothing to
+  /// keep. The old rows are deleted one by one, which is certain to wait for the save.
+  private static func replaceSetting<Row: SettingRow>(
+    with new: Row, in context: ModelContext
+  ) throws(StoreError) {
+    for old in try every(Row.self, in: context) {
+      context.delete(old)
+    }
+    context.insert(new)
+  }
+
+  private static func put<Row: PersistentModel>(
+    _ new: Row, over old: Row?, in context: ModelContext
+  ) {
+    if let old {
+      context.delete(old)
+    }
+    context.insert(new)
+  }
+
+  /// The row of the goal being worked on and what it says, or nil when there is none.
+  private static func openGoal(in context: ModelContext) throws(StoreError)
+    -> (row: StoredGoal, value: Goal)?
+  {
+    let rows = try every(StoredGoal.self, in: context)
+    // A state that cannot be told apart could be the open goal, so it is not passed over.
+    guard rows.allSatisfy({ GoalRecord.knows($0.state) }) else { throw .unreadableData }
+    return try only(rows.filter { GoalRecord.isOpen($0.state) }) { (row) throws(StoreError) in
+      guard let record = row.record else { throw .unreadableData }
+      return try record.checked()
+    }
+  }
+
+  /// Writes the moves in turn: the open goal's row is replaced, and each goal that starts or ends
+  /// has a row. All in the one save, so a failed save keeps the old.
+  private static func write(_ moves: [Goal.Change], in context: ModelContext) throws(StoreError) {
+    guard !moves.isEmpty else { return }
+    var open = try openGoal(in: context)?.row
+    for move in moves {
+      for goal in [move.goal, move.next].compactMap({ $0 }) {
+        // Only no goal has no record, and no move leads there.
+        guard let record = GoalRecord(goal) else { continue }
+        if let old = open {
+          context.delete(old)
+        }
+        let row = StoredGoal(record)
+        context.insert(row)
+        open = GoalRecord.isOpen(record.state) ? row : nil
+      }
     }
   }
 
@@ -108,11 +289,115 @@ extension SwiftDataStore {
     }
   }
 
+  /// Adds the person's details, goals, unit and lock switch. It may be changed only until a build holds real
+  /// meals. After that it stays as it is, and new fields need a version 3.
+  enum SchemaV2: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
+    static var models: [any PersistentModel.Type] {
+      [StoredMeal.self, StoredProfile.self, StoredGoal.self, StoredUnit.self, StoredLock.self]
+    }
+
+    /// The unit energy is shown in. Never more than one row.
+    @Model final class StoredUnit {
+      // Optional, as for the switch below.
+      var name: String?
+
+      init(_ unit: EnergyUnit) {
+        name = unit.rawValue
+      }
+    }
+
+    /// The "Require Face ID" switch, "on" or "off". Never more than one row.
+    @Model final class StoredLock {
+      // Optional, so that a row with nothing in it is still fetched: it reads as unreadable, and
+      // can be deleted within a save.
+      var name: String?
+
+      init(_ isOn: Bool) {
+        name = isOn ? "on" : "off"
+      }
+    }
+
+    @Model final class StoredProfile {
+      var age: Int
+      var centimetres: Double
+      var gender: String
+      var kilograms: Double
+      var activity: String
+      /// The day the weight was given.
+      var year: Int
+      var month: Int
+      var day: Int
+
+      init(_ record: ProfileRecord) {
+        age = record.age
+        centimetres = record.centimetres
+        gender = record.gender
+        kilograms = record.kilograms
+        activity = record.activity
+        year = record.year
+        month = record.month
+        day = record.day
+      }
+    }
+
+    /// A row for each goal. Ended ones are kept.
+    @Model final class StoredGoal {
+      var startKilograms: Double
+      var goalKilograms: Double
+      var targetKilojoules: Int
+      // Optional, as SwiftData reads a missing number as 0, which is a count of its own. The other
+      // numbers here and in the details are refused at 0.
+      var quarters: Int?
+      var state: String
+
+      init(_ record: GoalRecord) {
+        startKilograms = record.startKilograms
+        goalKilograms = record.goalKilograms
+        targetKilojoules = record.targetKilojoules
+        quarters = record.quarters
+        state = record.state
+      }
+    }
+  }
+
   typealias StoredMeal = SchemaV1.StoredMeal
+  typealias StoredProfile = SchemaV2.StoredProfile
+  typealias StoredGoal = SchemaV2.StoredGoal
+  typealias StoredUnit = SchemaV2.StoredUnit
+  typealias StoredLock = SchemaV2.StoredLock
 
   enum Plan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self] }
-    static var stages: [MigrationStage] { [] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+    static var stages: [MigrationStage] {
+      [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)]
+    }
+  }
+}
+
+/// A setting kept as one word in a row of its own.
+private protocol SettingRow: PersistentModel {
+  var name: String? { get }
+}
+
+extension SwiftDataStore.StoredUnit: SettingRow {}
+extension SwiftDataStore.StoredLock: SettingRow {}
+
+extension SwiftDataStore.StoredProfile {
+  var record: ProfileRecord {
+    ProfileRecord(
+      age: age, centimetres: centimetres, gender: gender, kilograms: kilograms,
+      activity: activity, year: year, month: month, day: day)
+  }
+}
+
+extension SwiftDataStore.StoredGoal {
+  /// Nil when the count of quarters passed is missing.
+  var record: GoalRecord? {
+    guard let quarters else { return nil }
+    return GoalRecord(
+      startKilograms: startKilograms, goalKilograms: goalKilograms,
+      targetKilojoules: targetKilojoules, quarters: quarters, state: state)
   }
 }
 

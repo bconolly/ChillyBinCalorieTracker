@@ -1,0 +1,56 @@
+import Foundation
+
+/// Every tunable number of the tracking rules. None of them is medical advice.
+public enum Rules {
+  /// Only adults set goals. The upper ends here and below are outer limits that no real adult is
+  /// likely to pass, so that they catch a slip without turning anyone away.
+  public static let ages = 18...120
+  /// In centimetres. Low enough for adults of very short stature.
+  public static let heights = 90.0...250.0
+  /// In kilograms.
+  public static let weights = 25.0...350.0
+
+  /// Where the height and weight wheels rest before anything is chosen, so that a usual figure
+  /// is a short spin away. They are not chosen for the person and are never saved unless picked.
+  public static let heightWheelStart = 170
+  public static let weightWheelStart = 70
+
+  /// No target is suggested or saved below this, however it was reached.
+  public static let lowestTarget = Energy(calories: 1200)!
+  /// Only to catch a slipped finger, so it is the same outer limit as for a meal. It is above
+  /// anything that can be suggested.
+  public static let highestTarget = Energy.mostPerMeal
+  /// In kg per square metre. No goal weight below this is saved.
+  static let lowestBMIForAGoal = 18.5
+
+  /// With the lock on, being away for longer than this, in seconds, locks the app.
+  static let longestAwayUnlocked: TimeInterval = 60
+
+  /// How many meals Today lists before "Show more".
+  public static let mealsFirstShown = 4
+
+  static let caloriesOffToLose = 500.0
+  static let caloriesExtraToGain = 300.0
+  static let targetStepCalories = 50.0
+
+  /// What minus and plus change a daily energy figure by, in the unit shown. Suggestions are
+  /// rounded to the Cal one, so a step away from one and back lands on it again. The kJ one is a
+  /// round figure of about the same size.
+  public static func targetStep(in unit: EnergyUnit) -> Int {
+    switch unit {
+    case .calories: Int(targetStepCalories)
+    case .kilojoules: 200
+    }
+  }
+
+  /// NHMRC's activity levels in tenths, so 14 means 1.4. Whole numbers keep a figure that is
+  /// exactly halfway from being worked out as just under it.
+  static func activityTenths(for activity: ActivityLevel) -> Double {
+    switch activity {
+    case .mostlySitting: 14
+    case .someWalkingAndStanding: 16
+    case .mostlyOnFoot: 18
+    case .heavyWorkOrVeryActive: 20
+    }
+  }
+}
