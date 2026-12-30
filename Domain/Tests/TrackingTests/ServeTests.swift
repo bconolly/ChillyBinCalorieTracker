@@ -67,6 +67,12 @@ struct ServeTests {
     #expect(throws: Portion.Refusal.tooMuchEnergy) { try Portion(of: fat, .grams(2262)) }
   }
 
+  @Test func knowsWhatFitsAMeal() throws {
+    #expect(Energy.zero.fitsAMeal)
+    #expect(Energy.mostPerMeal.fitsAMeal)
+    #expect(try !#require(Energy(kilojoules: Energy.mostPerMeal.kilojoules + 1)).fitsAMeal)
+  }
+
   @Test func aPortionWithNoEnergyCanBeSaved() throws {
     let water = try #require(table.first { $0.name == "Water, tap" })
     let portion = try Portion(of: water, .serves(water.usualServe, count: 1))
@@ -99,14 +105,9 @@ struct ServePropertyTests {
       try checkProperty { random in
         let item = table.randomElement(using: &random)!
         let serve = item.serves.randomElement(using: &random)!
-        let counts = [
-          Int.random(in: Rules.serveCounts, using: &random), .random(in: 1...99, using: &random),
-        ]
-        .sorted()
-        let grams = [
-          Int.random(in: Rules.grams, using: &random), .random(in: 1...10_000, using: &random),
-        ]
-        .sorted()
+        let counts = [Rules.serveCounts, Rules.serveCounts]
+          .map { Int.random(in: $0, using: &random) }.sorted()
+        let grams = [Rules.grams, Rules.grams].map { Int.random(in: $0, using: &random) }.sorted()
         return try kilojoules(item, .serves(serve, count: counts[0]))
           <= kilojoules(item, .serves(serve, count: counts[1]))
           && kilojoules(item, .grams(grams[0])) <= kilojoules(item, .grams(grams[1]))

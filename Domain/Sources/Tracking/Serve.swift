@@ -27,7 +27,7 @@ public struct Portion: Hashable, Sendable {
     }
     // kJ per 100 g times tenths of a gram is in thousandths of a kJ. Rounded once, halves up.
     let kilojoules = (food.energyPer100g.kilojoules * tenthsOfAGram + 500) / 1000
-    guard let energy = Energy(kilojoules: kilojoules), energy <= .mostPerMeal else {
+    guard let energy = Energy(kilojoules: kilojoules), energy.fitsAMeal else {
       throw .tooMuchEnergy
     }
     self.food = food

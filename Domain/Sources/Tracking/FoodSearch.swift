@@ -19,19 +19,35 @@ public struct FoodSearch: Sendable {
       let parts = food.name.split(separator: ",").map { Self.words($0) }.filter { !$0.isEmpty }
       return Entry(
         food: food, parts: parts, words: parts.flatMap { $0 },
-        hasEverydayServe: food.usualServe.label != "100 g")
+        hasEverydayServe: food.hasEverydayServe)
     }
   }
 
-  /// Every food in which each typed word starts a word of the name, the likeliest first.
+  /// What one typed word finds: any word it starts, and any word that is a singular of it. A
+  /// singular has to be the whole word, or "cos" would find everything that starts with "co".
+  private struct Wanted: Sendable {
+    let typed: Word
+    let singulars: [Word]
+
+    func isWhole(_ word: Word) -> Bool { word == typed || singulars.contains(word) }
+
+    func starts(_ word: Word) -> Bool {
+      // `memcmp` rather than `starts(with:)` or `==`, which are slower in a debug build.
+      word.count >= typed.count && memcmp(word, typed, typed.count) == 0
+        || singulars.contains { word.count == $0.count && memcmp(word, $0, $0.count) == 0 }
+    }
+  }
+
+  /// Every food in which each typed word finds a word of the name, the likeliest first.
   public func matches(_ text: String) -> [Food] {
     let typed = String(String.UnicodeScalarView(text.unicodeScalars.prefix(Rules.longestSearch)))
-    let wanted = Set(Self.words(typed)).map(Self.forms)
+    let wanted = Set(Self.words(typed)).map { Wanted(typed: $0, singulars: Self.singulars(of: $0)) }
     guard !wanted.isEmpty else { return [] }
     let found = entries.enumerated().compactMap { index, entry in
-      let isMatch = wanted.allSatisfy { forms in
-        entry.words.contains { Self.starts($0, withAnyOf: forms) }
-      }
+      // A plain loop: this runs for every food, and walking a set generically is slow in a debug
+      // build.
+      var isMatch = true
+      for wanted in wanted where isMatch { isMatch = entry.words.contains(where: wanted.starts) }
       // The table's own order is the source's classification, which puts the usual foods first:
       // cow's milk before goat's, a hen's egg before an emu's.
       return isMatch
@@ -42,9 +58,9 @@ public struct FoodSearch: Sendable {
   }
 
   /// How well a matching name fits what was typed. Lower is closer.
-  private static func closeness(_ entry: Entry, _ wanted: [[Word]]) -> Int {
-    let isTyped = { (word: Word) in wanted.contains { $0.contains(word) } }
-    let isStarted = { (word: Word) in wanted.contains { starts(word, withAnyOf: $0) } }
+  private static func closeness(_ entry: Entry, _ wanted: [Wanted]) -> Int {
+    let isTyped = { (word: Word) in wanted.contains { $0.isWhole(word) } }
+    let isStarted = { (word: Word) in wanted.contains { $0.starts(word) } }
     if entry.words.allSatisfy(isTyped) { return 0 }
     if entry.parts[0].allSatisfy(isTyped) { return 1 }
     if isTyped(entry.words[0]) { return 2 }
@@ -54,30 +70,25 @@ public struct FoodSearch: Sendable {
     return 5
   }
 
-  private static func starts(_ word: Word, withAnyOf forms: [Word]) -> Bool {
-    // `memcmp` rather than `starts(with:)`, which is several times slower in a debug build.
-    forms.contains { word.count >= $0.count && memcmp(word, $0, $0.count) == 0 }
-  }
-
-  /// A typed word and the singulars it may stand for. Each singular is either an earlier stage of
-  /// typing the word or is already offered at one, so that typing more never adds a match.
-  private static func forms(of word: Word) -> [Word] {
-    var forms = [word]
+  /// The singulars a typed word may stand for. Each is either an earlier stage of typing the word
+  /// or is already offered at one, so that typing more never adds a match.
+  private static func singulars(of word: Word) -> [Word] {
+    var singulars: [Word] = []
     var stem = word[...]
     if stem.count > 1, stem.last == UInt8(ascii: "s") {
       stem = stem.dropLast()
-      forms.append(Array(stem))
+      singulars.append(Array(stem))
     }
     // "tomatoe", "peache", "radishe", "boxe", "glasse"
     if ["oe", "che", "she", "xe", "sse"].contains(where: { stem.ends(with: $0.utf8) }) {
-      forms.append(Array(stem.dropLast()))
+      singulars.append(Array(stem.dropLast()))
     }
     // "berri", "berrie" for "berry"
     let base = stem.ends(with: "ie".utf8) ? stem.dropLast(2) : stem.dropLast()
     if base.count >= 2, stem.ends(with: "i".utf8) || stem.ends(with: "ie".utf8) {
-      forms.append(base + [UInt8(ascii: "y")])
+      singulars.append(base + [UInt8(ascii: "y")])
     }
-    return forms
+    return singulars
   }
 
   /// Lower-case words without accents. An apostrophe or accent does not end a word.

@@ -67,6 +67,21 @@ struct FoodSearchTests {
     #expect(search.matches(plural).contains { $0.name.contains(singular) })
   }
 
+  @Test(arguments: [("peas", "pea"), ("eggs", "egg"), ("cos", "co")])
+  func aSingularWorkedOutFromTheTextHasToBeAWholeWord(text: String, singular: String) {
+    let others = names(text).filter { name in
+      !name.lowercased().split { !$0.isLetter }.contains {
+        $0 == singular || $0.hasPrefix(text)
+      }
+    }
+    #expect(others.isEmpty, "\(others.prefix(5))")
+  }
+
+  @Test func findsCosLettuceAndNoGarlicForGas() {
+    #expect(names("cos").first == "Lettuce, cos, raw")
+    #expect(names("gas").isEmpty)
+  }
+
   @Test func readsAnApostropheAsPartOfItsWord() {
     let foods = [food("F1", "Cheese, goat's milk")]
     for text in ["goat", "goats", "goat's", "goat’s"] {
@@ -77,8 +92,8 @@ struct FoodSearchTests {
   @Test func ordersByHowLikelyTheFoodIsMeant() {
     let foods = [
       food("F1", "Cake, with egg"), food("F2", "Salad, egg"), food("F3", "Eggplant"),
-      food("F4", "Egg white"), food("F5", "Egg, emu", serve: "100 g"), food("F6", "Egg, hen"),
-      food("F7", "Egg"),
+      food("F4", "Egg white"), food("F5", "Egg, emu", serve: Food.fallbackServeLabel),
+      food("F6", "Egg, hen"), food("F7", "Egg"),
     ]
     #expect(
       ordered("egg", foods) == [
@@ -100,31 +115,16 @@ struct FoodSearchTests {
   @Test func offersWhiteToastNearTheTop() {
     #expect(names("toast").prefix(5).contains("Bread, white, toasted"))
   }
-
-  @Test func showsWhatIsFirstForCommonWords() {
-    let words = [
-      "toast", "milk", "egg", "banana", "rice", "chicken breast", "tea", "coffee", "apple",
-      "cheese", "beer", "chips", "pasta", "yoghurt",
-    ]
-    for word in words {
-      print("first for \(word): \(names(word).prefix(5).joined(separator: " | "))")
-    }
-  }
-
-  @Test func saysHowLongASearchTakes() {
-    let texts = ["t", "toast", "chicken breast", "zzzz"]
-    // The table is read and its words worked out on first use, which is not part of a search.
-    _ = search.matches("a")
-    let taken = ContinuousClock().measure {
-      for text in texts { _ = search.matches(text) }
-    }
-    print("one search takes about \(taken / texts.count) in a test build")
-  }
 }
 
 struct FoodSearchPropertyTests {
-  @Test func everyFoodIsFoundByItsOwnFullName() {
-    let lost = table.filter { food in !search.matches(food.name).contains(food) }
+  private static let slices = 16
+
+  /// In slices, which run side by side.
+  @Test(arguments: 0..<slices)
+  func everyFoodIsFoundByItsOwnFullName(slice: Int) {
+    let lost = stride(from: slice, to: table.count, by: Self.slices).map { table[$0] }
+      .filter { food in !search.matches(food.name).contains(food) }
     #expect(lost.isEmpty, "\(lost.prefix(5).map(\.name))")
   }
 

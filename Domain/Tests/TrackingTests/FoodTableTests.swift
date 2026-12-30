@@ -175,12 +175,18 @@ struct BundledFoodTableTests {
     }
   }
 
+  @Test func tellsAnEverydayServeFromTheFallback() {
+    let plain = foods.values.filter { !$0.hasEverydayServe }
+    #expect(!plain.isEmpty && plain.count < foods.count)
+    #expect(plain.allSatisfy { $0.usualServe.label == Food.fallbackServeLabel })
+  }
+
   @Test func offersACupOfADrinkWithNoOtherServe() throws {
     let tea = try #require(foods.values.first { $0.name == "Tea, black" })
     #expect(
       tea.serves == [
         FoodServe(label: "1 cup (250 mL)", tenthsOfAGram: 2500),
-        FoodServe(label: "100 g", tenthsOfAGram: 1000),
+        FoodServe(label: Food.fallbackServeLabel, tenthsOfAGram: 1000),
       ])
   }
 
@@ -195,7 +201,7 @@ struct BundledFoodTableTests {
     #expect(beer.energyPer100g.kilojoules == 174)
     #expect(beer.serves.contains(FoodServe(label: "1 can (375 mL)", tenthsOfAGram: 3784)))
     let unmeasured = try #require(foods["F000997"])
-    #expect(unmeasured.serves == [FoodServe(label: "100 g", tenthsOfAGram: 1000)])
+    #expect(unmeasured.serves == [FoodServe(label: Food.fallbackServeLabel, tenthsOfAGram: 1000)])
   }
 
   @Test func creditsTheSourceAsItsLicenceAsks() {

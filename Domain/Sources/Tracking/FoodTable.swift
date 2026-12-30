@@ -16,6 +16,11 @@ public struct Food: Identifiable, Hashable, Sendable {
   public let serves: [FoodServe]
 
   public var usualServe: FoodServe { serves[0] }
+
+  /// The label `scripts/build-food-table.py` gives a food it has no serve for.
+  static let fallbackServeLabel = "100 g"
+
+  public var hasEverydayServe: Bool { usualServe.label != Self.fallbackServeLabel }
 }
 
 /// The foods that come with the app. Every row of a table that exists has passed the checks.

@@ -21,7 +21,7 @@ public struct Meal: Identifiable, Hashable, Sendable {
   public init(id: UUID, name: String, energy: Energy, day: LocalDay, loggedAt: Date)
     throws(Refusal)
   {
-    guard energy <= .mostPerMeal else { throw .tooMuchEnergy }
+    guard energy.fitsAMeal else { throw .tooMuchEnergy }
     // A store keeps a time that is not a number as no value at all.
     guard loggedAt.timeIntervalSince1970.isFinite else { throw .noTime }
     self.id = id

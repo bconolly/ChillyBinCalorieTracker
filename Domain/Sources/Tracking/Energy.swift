@@ -27,6 +27,9 @@ public struct Energy: Hashable, Comparable, Sendable {
   public static let zero = Energy(whole: 0)
   public static let mostPerMeal = Energy(calories: mostCaloriesPerMeal)!
 
+  /// Whether it is no more than one meal can have.
+  var fitsAMeal: Bool { self <= .mostPerMeal }
+
   private init(whole kilojoules: Int) {
     self.kilojoules = kilojoules
   }
