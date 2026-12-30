@@ -154,7 +154,7 @@ private func refuseToInsert(into table: String, when condition: String, in folde
   @Test(arguments: [
     "age = 17", "age = NULL", "kilograms = NULL", "centimetres = 0", "gender = 'other'",
     "kilograms = -1", "activity = NULL",
-    "month = 13",
+    "month = 13", "centimetres = NULL", "year = NULL", "month = NULL", "day = NULL",
   ])
   func badDetailsAreReportedAndKeptAndTheMealsStillRead(damage: String) async throws {
     let folder = newFolder()
@@ -262,7 +262,8 @@ private func refuseToInsert(into table: String, when condition: String, in folde
 
   @Test(arguments: [
     "quarters = 4", "quarters = NULL", "startkilograms = 0", "goalkilograms = NULL",
-    "targetkilojoules = 100", "state = 'other'", "state = NULL",
+    "targetkilojoules = 100", "state = 'other'", "state = NULL", "startkilograms = NULL",
+    "targetkilojoules = NULL",
   ])
   func aBadGoalIsReportedAndKeptAndTheRestStillReads(damage: String) async throws {
     let folder = newFolder()

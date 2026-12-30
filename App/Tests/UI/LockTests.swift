@@ -14,8 +14,7 @@ final class LockTests: XCTestCase {
     assertOnAboutYou(app)
     let row = app.switches["Require Face ID"]
     // Below the form, which may not all fit.
-    if !row.waitForExistence(timeout: 10) { app.swipeUp() }
-    XCTAssertTrue(row.waitForExistence(timeout: 10))
+    scroll(to: row, in: app)
     XCTAssertEqual(row.value as? String, "0")
     flip("Require Face ID", in: app)
     let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: row)

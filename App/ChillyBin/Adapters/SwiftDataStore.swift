@@ -225,7 +225,8 @@ actor SwiftDataStore: TrackerStore {
     // A state that cannot be told apart could be the open goal, so it is not passed over.
     guard rows.allSatisfy({ GoalRecord.knows($0.state) }) else { throw .unreadableData }
     return try only(rows.filter { GoalRecord.isOpen($0.state) }) { (row) throws(StoreError) in
-      try row.record.checked()
+      guard let record = row.record else { throw .unreadableData }
+      return try record.checked()
     }
   }
 
@@ -345,7 +346,9 @@ extension SwiftDataStore {
       var startKilograms: Double
       var goalKilograms: Double
       var targetKilojoules: Int
-      var quarters: Int
+      // Optional, as SwiftData reads a missing number as 0, which is a count of its own. The other
+      // numbers here and in the details are refused at 0.
+      var quarters: Int?
       var state: String
 
       init(_ record: GoalRecord) {
@@ -389,8 +392,10 @@ extension SwiftDataStore.StoredProfile {
 }
 
 extension SwiftDataStore.StoredGoal {
-  var record: GoalRecord {
-    GoalRecord(
+  /// Nil when the count of quarters passed is missing.
+  var record: GoalRecord? {
+    guard let quarters else { return nil }
+    return GoalRecord(
       startKilograms: startKilograms, goalKilograms: goalKilograms,
       targetKilojoules: targetKilojoules, quarters: quarters, state: state)
   }
