@@ -132,7 +132,10 @@ struct LabelToken {
     }
     var decimal = 0
     if parts.count == 2 {
-      guard let digit = parts[1].first, parts[1].allSatisfy({ "0"..."9" ~= $0 }) else { return nil }
+      // Three or more digits after a full stop may be thousands written the European way.
+      guard let digit = parts[1].first, parts[1].count <= 2,
+        parts[1].allSatisfy({ "0"..."9" ~= $0 })
+      else { return nil }
       decimal = Int(digit.value) - 48
     }
     return tenths * 10 + decimal

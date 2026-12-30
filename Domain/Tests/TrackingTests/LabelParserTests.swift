@@ -2,7 +2,7 @@ import Testing
 import Tracking
 
 /// A picture's text laid out as a table: each cell its own piece, `nil` cells left out.
-private func table(_ rows: [[String?]]) -> [LabelPiece] {
+func table(_ rows: [[String?]]) -> [LabelPiece] {
   rows.enumerated().flatMap { row, cells in
     cells.enumerated().compactMap { column, text in
       text.map {
@@ -13,11 +13,11 @@ private func table(_ rows: [[String?]]) -> [LabelPiece] {
   }
 }
 
-private func lines(_ texts: [String]) -> [LabelPiece] {
+func lines(_ texts: [String]) -> [LabelPiece] {
   table(texts.map { [$0] })
 }
 
-private func kilojoules(_ figure: Int) -> Energy { Energy(kilojoules: figure)! }
+func kilojoules(_ figure: Int) -> Energy { Energy(kilojoules: figure)! }
 
 private let sample: [[String?]] = [
   ["NUTRITION INFORMATION"], ["Serving size: 60 g (sample label)"],
