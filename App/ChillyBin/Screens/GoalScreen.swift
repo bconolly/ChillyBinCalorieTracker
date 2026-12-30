@@ -39,7 +39,7 @@ struct GoalScreen: View {
       if case .ready(.some) = model.state { return }
       model.sheet = nil
     }
-    .sheet(item: Bindable(model).sheet, onDismiss: { model.sheetClosed() }, content: sheet)
+    .sheet(item: Bindable(model).sheet, onDismiss: { model.sheetClosed() }, content: { sheet($0) })
   }
 
   private func note(_ advice: String) -> String {
