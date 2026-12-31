@@ -86,7 +86,7 @@
 			SWIFT_COMPILATION_MODE = wholemodule;
 		}; };
 		A000000000000000000000D1 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
-			PRODUCT_BUNDLE_IDENTIFIER = io.github.bconolly.chillybin;
+			PRODUCT_BUNDLE_IDENTIFIER = io.bconolly.chillybin;
 			INFOPLIST_KEY_NSCameraUsageDescription = "The camera takes a photo of a food label, to read its energy. The photo is not saved.";
 			INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID keeps your meals, weight and goal private when Require Face ID is on.";
 			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -94,7 +94,7 @@
 			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 		}; };
 		A000000000000000000000E1 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
-			PRODUCT_BUNDLE_IDENTIFIER = io.github.bconolly.chillybin;
+			PRODUCT_BUNDLE_IDENTIFIER = io.bconolly.chillybin;
 			INFOPLIST_KEY_NSCameraUsageDescription = "The camera takes a photo of a food label, to read its energy. The photo is not saved.";
 			INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID keeps your meals, weight and goal private when Require Face ID is on.";
 			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -102,23 +102,23 @@
 			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 		}; };
 		A000000000000000000000D2 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
-			PRODUCT_BUNDLE_IDENTIFIER = io.github.bconolly.chillybin.Tests;
+			PRODUCT_BUNDLE_IDENTIFIER = io.bconolly.chillybin.Tests;
 			TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ChillyBin.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ChillyBin";
 			BUNDLE_LOADER = "$(TEST_HOST)";
 			EXCLUDED_SOURCE_FILE_NAMES = "$(SRCROOT)/Tests/UI/*";
 		}; };
 		A000000000000000000000E2 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
-			PRODUCT_BUNDLE_IDENTIFIER = io.github.bconolly.chillybin.Tests;
+			PRODUCT_BUNDLE_IDENTIFIER = io.bconolly.chillybin.Tests;
 			TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ChillyBin.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ChillyBin";
 			BUNDLE_LOADER = "$(TEST_HOST)";
 			EXCLUDED_SOURCE_FILE_NAMES = "$(SRCROOT)/Tests/UI/*";
 		}; };
 		A000000000000000000000D3 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
-			PRODUCT_BUNDLE_IDENTIFIER = io.github.bconolly.chillybin.UITests;
+			PRODUCT_BUNDLE_IDENTIFIER = io.bconolly.chillybin.UITests;
 			TEST_TARGET_NAME = ChillyBin;
 		}; };
 		A000000000000000000000E3 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
-			PRODUCT_BUNDLE_IDENTIFIER = io.github.bconolly.chillybin.UITests;
+			PRODUCT_BUNDLE_IDENTIFIER = io.bconolly.chillybin.UITests;
 			TEST_TARGET_NAME = ChillyBin;
 		}; };
 	};
