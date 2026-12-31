@@ -189,7 +189,8 @@ struct MealPage<Adding: View, Extra: View>: View {
       VStack(alignment: .leading, spacing: 6) {
         CardNotes { Text("Add another food").accessibilityAddTraits(.isHeader) }
         MealWays(
-          search: { adding = .finding }, typeIt: { adding = .typing(name: "") })
+          scan: { adding = .scanning }, search: { adding = .finding },
+          typeIt: { adding = .typing(name: "") })
       }
       CardRows { MealTypeRow(type: taker.builder.type) }
       extra

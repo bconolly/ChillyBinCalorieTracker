@@ -3,6 +3,7 @@ import Tracking
 
 /// A way of getting a food.
 enum LogWay: Hashable {
+  case scanning
   case finding
   case typing(name: String)
 }
@@ -14,7 +15,7 @@ struct LogMealSheet: View {
   /// Nil while the panel is shown.
   @State private var way: LogWay?
   /// What the panel's content takes, which grows with large text. A guess until it is measured.
-  @State private var panelHeight: CGFloat = 230
+  @State private var panelHeight: CGFloat = 300
   @State private var builder: MealBuilder
   /// Set once a food is listed, from when "Your meal" is what the sheet shows.
   @State private var isListed = false
@@ -40,7 +41,7 @@ struct LogMealSheet: View {
         CancellableSheet(canCancel: !isSaving) { screen(way, isFirst: true) }
       } else {
         LogMealPanel(
-          library: library, height: $panelHeight,
+          library: library, height: $panelHeight, scan: { way = .scanning },
           search: { way = .finding }, typeIt: { way = .typing(name: "") })
       }
     }
@@ -97,9 +98,12 @@ struct LogWayScreen: View {
   let library: FoodLibrary
   /// Goes on to typing the food, with the name to start from.
   let typeIt: @MainActor (String) -> Void
+  @Environment(\.photoSource) private var photoSource
 
   var body: some View {
     switch way {
+    case .scanning:
+      CaptureScreen(source: photoSource) { typeIt("") }
     case .finding:
       FindFoodScreen(taker: taker, library: library, typeIt: typeIt)
     case .typing(let name):
@@ -112,6 +116,7 @@ struct LogWayScreen: View {
 private struct LogMealPanel: View {
   let library: FoodLibrary
   @Binding var height: CGFloat
+  let scan: @MainActor () -> Void
   let search: @MainActor () -> Void
   let typeIt: @MainActor () -> Void
   @State private var foods: Int?
@@ -125,9 +130,10 @@ private struct LogMealPanel: View {
           .accessibilityAddTraits(.isHeader)
         MealWays(
           notes: (
+            "From a packet",
             foods.map { "Pick from \($0.groupedText) foods" } ?? "Pick from the food list",
             "If you know the energy"
-          ), search: search, typeIt: typeIt)
+          ), scan: scan, search: search, typeIt: typeIt)
       }
       // Below the grabber.
       .padding(.top, 24)
@@ -147,12 +153,15 @@ private struct LogMealPanel: View {
 /// The ways of getting a food, on the panel and in "Your meal".
 struct MealWays: View {
   /// What each way is for, where the titles are not enough.
-  var notes: (search: String, typeIt: String)?
+  var notes: (scan: String, search: String, typeIt: String)?
+  let scan: @MainActor () -> Void
   let search: @MainActor () -> Void
   let typeIt: @MainActor () -> Void
 
   var body: some View {
     CardRows {
+      WayRow(image: "doc.text", title: "Scan a label", note: notes?.scan ?? "", action: scan)
+        .accessibilityIdentifier("scanLabel")
       WayRow(
         image: "magnifyingglass", title: "Search foods", note: notes?.search ?? "",
         action: search

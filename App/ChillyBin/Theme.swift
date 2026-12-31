@@ -90,14 +90,15 @@ struct PrimaryButtonStyle: ButtonStyle {
 }
 
 /// The second button at the foot of a screen, under the filled one.
-private struct AddAnotherButton: View {
-  let isEnabled: Bool
+struct SecondButton: View {
+  let title: String
+  var isEnabled = true
   let action: @MainActor () -> Void
 
   var body: some View {
     let pair: Theme.Pair = isEnabled ? .link : .mute
     Button(action: action) {
-      Text("Add another food")
+      Text(title)
         .font(.headline)
         .foregroundStyle(pair.text.color)
         .frame(maxWidth: .infinity, minHeight: 44)
@@ -151,7 +152,7 @@ extension View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
           if let addAnother {
-            AddAnotherButton(isEnabled: isEnabled, action: addAnother)
+            SecondButton(title: "Add another food", isEnabled: isEnabled, action: addAnother)
           }
         }
       }

@@ -13,6 +13,8 @@ struct ChillyBinApp: App {
   @State private var library = FoodLibrary()
   @State private var keeper: AppLockKeeper
   @State private var cover: LockCover
+  /// One for the app, so that its session is set up once.
+  @State private var camera: any PhotoSource
 
   init() {
     // One log for both tabs, so that the store is opened once.
@@ -28,6 +30,7 @@ struct ChillyBinApp: App {
     let keeper = AppLockKeeper(log: log, device: ChillyBinApp.deviceUnlock)
     _keeper = State(initialValue: keeper)
     _cover = State(initialValue: LockCover(keeper: keeper))
+    _camera = State(initialValue: ChillyBinApp.photoSource)
   }
 
   var body: some Scene {
@@ -54,6 +57,7 @@ struct ChillyBinApp: App {
         )
         .environment(keeper)
         .environment(goal)
+        .environment(\.photoSource, camera)
         // Inside the gate, so that the lock's own window covers this as it does every screen.
         .fullScreenCover(item: $goal.celebration) { celebration in
           CelebrationScreen(
@@ -84,15 +88,21 @@ struct ChillyBinApp: App {
     #if DEBUG
       // For tests of the screens, and only beside a temporary store, so that it never opens what
       // anyone has saved.
-      if ProcessInfo.processInfo.arguments.contains("-scriptedUnlock") {
-        let script = UserDefaults.standard.string(forKey: "scriptedUnlock")
-        guard testFolder != nil, script == "pass" || script == "failOnce" else {
-          fatalError("-scriptedUnlock needs pass or failOnce, and -temporaryStore")
-        }
+      if let script = script("scriptedUnlock", among: ["pass", "failOnce"]) {
         return ScriptedDeviceUnlock(failsFirst: script == "failOnce")
       }
     #endif
     return FaceIDUnlock()
+  }
+
+  private static var photoSource: any PhotoSource {
+    #if DEBUG
+      // For tests of the screens, as a simulator has no camera.
+      if let script = script("scriptedCamera", among: ["refused", "photo"]) {
+        return ScriptedCamera(isRefused: script == "refused")
+      }
+    #endif
+    return CameraPhotoSource()
   }
 
   #if DEBUG
@@ -112,6 +122,17 @@ struct ChillyBinApp: App {
       } catch {
         fatalError("-damagedMeal could not be saved")
       }
+    }
+
+    /// What a test of the screens asked to stand in for the phone. Only beside a temporary store,
+    /// so that it never opens what anyone has saved.
+    private static func script(_ name: String, among allowed: [String]) -> String? {
+      guard ProcessInfo.processInfo.arguments.contains("-\(name)") else { return nil }
+      let asked = UserDefaults.standard.string(forKey: name)
+      guard testFolder != nil, let asked, allowed.contains(asked) else {
+        fatalError("-\(name) needs one of \(allowed), and -temporaryStore")
+      }
+      return asked
     }
 
     /// The folder a test of the screens asked for. It can only name a new folder among the
@@ -142,6 +163,27 @@ struct ChillyBinApp: App {
     func check() -> Bool {
       defer { fails = false }
       return !fails
+    }
+  }
+
+  /// Stands in for the camera. It gives one photo, and a second one asked for ends the app, so
+  /// that a test sees it.
+  private actor ScriptedCamera: PhotoSource {
+    private nonisolated let isRefused: Bool
+    private var isTaken = false
+
+    init(isRefused: Bool) {
+      self.isRefused = isRefused
+    }
+
+    nonisolated func states() -> AsyncStream<CameraState> {
+      AsyncStream { $0.yield(isRefused ? .refused : .ready) }
+    }
+
+    func photo() -> Data {
+      precondition(!isTaken, "a second photo was asked for")
+      isTaken = true
+      return Data()
     }
   }
 #endif
