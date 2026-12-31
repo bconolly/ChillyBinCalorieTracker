@@ -248,3 +248,151 @@ beetroot | F001010 | Beetroot, canned, drained
 bok choy | F001302 | Bok choy or pak choy, boiled, microwaved or steamed, drained
 ginger | F004213 | Ginger, peeled, raw
 garlic | F004193 | Garlic, peeled, raw
+avocado | F000162 | Avocado, raw
+baked bean | F000243 | Baked beans, canned in tomato sauce
+white bean | F000423 | Bean, haricot or cannellini, canned, drained
+cannellini bean | F000423 | Bean, haricot or cannellini, canned, drained
+kidney bean | F000448 | Bean, red kidney, canned, drained
+red kidney bean | F000448 | Bean, red kidney, canned, drained
+chickpea | F002880 | Chickpea, canned, drained
+lentil | F005177 | Lentil, dried, cooked
+red lentil | F005177 | Lentil, dried, cooked
+cooked lentil | F005177 | Lentil, dried, cooked
+olive | F006198 | Olive, green or black, drained
+# Fruit
+apple | F000110 | Apple, red skin, unpeeled, raw
+green apple | F000098 | Apple, green skin, unpeeled, raw
+banana | F000262 | Banana, cavendish, peeled, raw
+orange | F006277 | Orange, peeled, raw
+mandarin | F005293 | Mandarin, peeled, raw
+pear | F006611 | Pear, unpeeled, raw
+peach | F006573 | Peach, yellow, unpeeled, raw
+nectarine | F006021 | Nectarine, yellow, unpeeled, raw
+plum | F006832 | Plum, raw
+apricot | F000134 | Apricot, raw
+cherry | F002522 | Cherry, raw
+grape | F004260 | Grape, green, seedless, raw
+green grape | F004260 | Grape, green, seedless, raw
+red grape | F004259 | Grape, red, raw
+strawberry | F008952 | Strawberry, raw
+blueberry | F001290 | Blueberry, raw
+raspberry | F007619 | Raspberry, raw
+watermelon | F005520 | Melon, watermelon, raw
+rockmelon | F005519 | Melon, rockmelon (cantaloupe), peeled, raw
+cantaloupe | F005519 | Melon, rockmelon (cantaloupe), peeled, raw
+pineapple | F006702 | Pineapple, peeled, raw
+mango | F005299 | Mango, peeled, raw
+kiwi fruit | F004816 | Kiwifruit, green (hayward), peeled, raw
+kiwi | F004816 | Kiwifruit, green (hayward), peeled, raw
+kiwifruit | F004816 | Kiwifruit, green (hayward), peeled, raw
+lemon | F005174 | Lemon, peeled, raw
+lime | F005199 | Lime, peeled, raw
+fruit salad | F004154 | Fruit salad, fresh
+sultana | F008983 | Sultana
+raisin | F008983 | Sultana
+# Dairy and drinks
+milk | F005634 | Milk, cow, fluid, regular fat (~3.5%)
+skim milk | F005637 | Milk, cow, fluid, skim (~0.1% fat)
+soy milk | F008717 | Soy beverage, regular fat (~3%)
+almond milk | F009971 | Almond beverage
+oat milk | F009979 | Oat beverage
+rice milk | F009981 | Rice beverage
+coconut milk | F002991 | Coconut, milk, canned
+coconut water | F009794 | Coconut, water or juice
+chocolate milk | F010107 | Flavoured milk, cow's, regular fat
+flavoured milk | F010107 | Flavoured milk, cow's, regular fat
+hot chocolate | F010018 | Beverage, chocolate flavour, made with drinking chocolate & cow's milk
+milkshake | F010121 | Milkshake, made with regular fat cow's milk
+iced coffee | F010119 | Iced coffee, commercially packaged
+coffee | F003081 | Coffee
+black coffee | F003017 | Coffee, black, from instant coffee powder
+espresso | F003041 | Coffee, espresso
+flat white | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk
+latte | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk
+cappuccino | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk
+coffee with milk | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk
+tea | F009125 | Tea, black
+black tea | F009125 | Tea, black
+green tea | F009117 | Tea, green
+water | F009527 | Water, tap
+orange juice | F004739 | Juice, orange
+apple juice | F004663 | Juice, apple
+grape juice | F004720 | Juice, grape
+pineapple juice | F004755 | Juice, pineapple
+tomato juice | F004763 | Juice, tomato
+cola | F008402 | Soft drink, cola flavour
+diet cola | F008404 | Soft drink, cola flavour, intense sweetened or diet
+beer | F001007 | Beer
+wine | F009571 | Wine, red
+red wine | F009571 | Wine, red
+white wine | F009588 | Wine, white
+cider | F010807 | Cider
+yoghurt | F009694 | Yoghurt, natural, regular fat (~4%)
+natural yoghurt | F009694 | Yoghurt, natural, regular fat (~4%)
+plain yoghurt | F009694 | Yoghurt, natural, regular fat (~4%)
+greek yoghurt | F009655 | Yoghurt, natural, greek style (~10% fat)
+cheese | F002414 | Cheese, cheddar, natural, plain
+cheddar | F002414 | Cheese, cheddar, natural, plain
+cheddar cheese | F002414 | Cheese, cheddar, natural, plain
+parmesan | F002479 | Cheese, parmesan, fresh
+parmesan cheese | F002479 | Cheese, parmesan, fresh
+feta | F002452 | Cheese, fetta (feta)
+feta cheese | F002452 | Cheese, fetta (feta)
+mozzarella | F002472 | Cheese, mozzarella
+haloumi | F002466 | Cheese, haloumi (halloumi)
+halloumi | F002466 | Cheese, haloumi (halloumi)
+cream | F003270 | Cream, thickened
+sour cream | F003269 | Cream, sour
+ice cream | F004508 | Ice cream, vanilla flavour
+vanilla ice cream | F004508 | Ice cream, vanilla flavour
+chocolate ice cream | F004444 | Ice cream, chocolate or coffee flavour
+custard | F003442 | Custard, dairy, vanilla
+# Sweets and snacks
+chocolate | F002929 | Chocolate, milk
+milk chocolate | F002929 | Chocolate, milk
+dark chocolate | F002921 | Chocolate, dark, high cocoa solids, <60% cocoa solids
+white chocolate | F002946 | Chocolate, white
+cheesecake | F002106 | Cake, cheesecake, biscuit base, plain
+chocolate cake | F002044 | Cake, chocolate, iced
+carrot cake | F002100 | Cake, carrot, iced
+lamington | F002159 | Cake, lamington, unfilled
+pavlova | F006526 | Pavlova, topped with whipped cream & fresh fruit
+brownie | F008273 | Brownie
+caramel slice | F008277 | Slice, caramel
+apple pie | F006679 | Pie, sweet, apple
+biscuit | F001182 | Biscuit, sweet, chocolate flavoured
+chocolate biscuit | F001182 | Biscuit, sweet, chocolate flavoured
+cracker | F001126 | Biscuit, savoury, wheat, plain cracker style
+rice cracker | F001152 | Biscuit, savoury, rice cracker, plain
+rice cake | F001147 | Biscuit, savoury, rice cake, plain
+popcorn | F006850 | Popcorn, plain, salted
+pretzel | F007456 | Pretzels, salted
+peanut | F006109 | Nut, peanut, roasted, salted
+almond | F006081 | Nut, almond, raw/natural, unsalted
+cashew | F006090 | Nut, cashew, roasted, salted
+walnut | F006116 | Nut, walnut, raw/natural, unsalted
+# Sauces and spreads
+olive oil | F006177 | Oil, olive
+butter | F001970 | Butter
+peanut butter | F006577 | Peanut butter, added sugar & salt
+jam | F004600 | Jam, berry
+honey | F004380 | Honey
+vegemite | F008785 | Spread, yeast, vegemite
+nutella | F008777 | Spread, hazelnut & chocolate flavoured
+maple syrup | F009052 | Syrup, maple, pure (100% maple)
+tomato sauce | F008083 | Sauce, tomato, regular
+ketchup | F008083 | Sauce, tomato, regular
+bbq sauce | F007987 | Sauce, barbecue
+barbecue sauce | F007987 | Sauce, barbecue
+soy sauce | F008065 | Sauce, soy
+satay sauce | F008058 | Sauce, satay
+peanut sauce | F008058 | Sauce, satay
+sweet chilli sauce | F008071 | Sauce, sweet chilli (chili)
+mayonnaise | F005441 | Mayonnaise, regular fat
+mayo | F005441 | Mayonnaise, regular fat
+dressing | F003612 | Dressing, creamy, regular fat
+gravy | F004268 | Gravy, purchased prepared
+pesto | F008029 | Sauce, basil pesto
+salsa | F008056 | Sauce, mexican, tomato based, salsa
+hummus | F003539 | Dip, hummus (hommus)
+guacamole | F003524 | Dip, avocado or guacamole, homemade
