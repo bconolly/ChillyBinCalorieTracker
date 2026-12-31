@@ -1,4 +1,5 @@
 import FamilySharing
+import Synchronization
 import TestSupport
 import Testing
 
@@ -72,6 +73,51 @@ private func wait(until holds: () async -> Bool) async {
     await wait { await work.started == 2 }
     await work.release()
     try await third.value
+  }
+
+  @Test func thoseWaitingGoInTheOrderTheyCame() async throws {
+    let (turn, work) = (OneAtATime(), Work())
+    let (order, record) = AsyncStream.makeStream(of: Int.self)
+    func call(_ number: Int) -> Task<Void, any Error> {
+      Task {
+        try await turn.run {
+          record.yield(number)
+          await work.hold()
+        }
+      }
+    }
+    let first = call(1)
+    await wait { await work.started == 1 }
+    let second = call(2)
+    await wait { await turn.waitingCount == 1 }
+    let third = call(3)
+    await wait { await turn.waitingCount == 2 }
+    for started in 1...3 {
+      await wait { await work.started == started }
+      await work.release()
+    }
+    for task in [first, second, third] { try await task.value }
+    record.finish()
+    var went: [Int] = []
+    for await number in order { went.append(number) }
+    #expect(went == [1, 2, 3])
+  }
+
+  /// Cancelled after the turn is handed to it and before it can run.
+  @Test func aCallerCancelledAsItIsHandedTheTurnRunsNothingAndPassesItOn() async throws {
+    let waiter = Mutex<Task<Void, any Error>?>(nil)
+    let turn = OneAtATime(handedOn: { waiter.withLock { $0?.cancel() } })
+    let work = Work()
+    let first = Task { try await turn.run { await work.hold() } }
+    await wait { await work.started == 1 }
+    // Ends at once if it runs, so that running it fails the test rather than holding it.
+    let second = Task { try await turn.run { _ = Issue.record("a cancelled caller ran") } }
+    waiter.withLock { $0 = second }
+    await wait { await turn.waitingCount == 1 }
+    await work.release()
+    try await first.value
+    await #expect(throws: CancellationError.self) { try await second.value }
+    #expect(try await turn.run { true })
   }
 
   @Test func workThatFailsGivesUpTheTurn() async throws {
