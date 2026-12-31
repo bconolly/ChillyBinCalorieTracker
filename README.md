@@ -12,19 +12,19 @@ An iPhone calorie tracker for adults, with a character the whole family can enjo
 
 ## Working now
 
-| Set a goal | Build a meal | Scan a label | Celebrate | Keep it locked |
-|:---:|:---:|:---:|:---:|:---:|
-| <img src="docs/readme/goal.png" alt="Setting a goal weight and daily calories" width="150"> | <img src="docs/readme/your-meal.png" alt="A meal of toast and jam, with the calories of each food and the total" width="150"> | <img src="docs/readme/label.png" alt="A nutrition label that was read, with its energy, servings and Save meal" width="150"> | <img src="docs/readme/celebration.png" alt="Sprig celebrating progress towards a goal weight" width="150"> | <img src="docs/readme/locked.png" alt="Lock screen with Sprig and an Unlock button" width="150"> |
+| Set a goal | Snap a meal | Build a meal | Scan a label | Celebrate | Keep it locked |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/readme/goal.png" alt="Setting a goal weight and daily calories" width="150"> | <img src="docs/readme/photo.png" alt="A photographed meal split into foods, with estimated calories and Save meal" width="150"> | <img src="docs/readme/your-meal.png" alt="A meal of toast and jam, with the calories of each food and the total" width="150"> | <img src="docs/readme/label.png" alt="A nutrition label that was read, with its energy, servings and Save meal" width="150"> | <img src="docs/readme/celebration.png" alt="Sprig celebrating progress towards a goal weight" width="150"> | <img src="docs/readme/locked.png" alt="Lock screen with Sprig and an Unlock button" width="150"> |
 
-Pick foods from the Australian food list, scan a nutrition label or type them in. You can also switch to kilojoules, change or delete a meal, and choose whether to use the Face ID lock.
+Photograph a meal, pick foods from the Australian food list, scan a nutrition label or type them in. Amounts from a photo are estimates, and you check them before saving. You can also switch to kilojoules, change or delete a meal, and choose whether to use the Face ID lock.
 
 ## Coming next
 
-These are design mock-ups, not the finished app.
+This is a design mock-up, not the finished app.
 
-| Food photos | Family fun |
-|:---:|:---:|
-| <img src="docs/plan/mockups/photo-result.png" alt="Mock-up: a photographed meal split into foods with estimated calories" width="180"> | <img src="docs/plan/mockups/family-child.png" alt="Mock-up: a child's view, with Sprig and play buttons only" width="180"> |
+| Family fun |
+|:---:|
+| <img src="docs/plan/mockups/family-child.png" alt="Mock-up: a child's view, with Sprig and play buttons only" width="180"> |
 
 | Stage | Status |
 |---|---|
@@ -34,7 +34,7 @@ These are design mock-ups, not the finished app.
 | Sprig grows | ✅ Done |
 | Several foods in one meal | ✅ Done |
 | Food labels | ✅ Done |
-| Food photos | ⬜ Planned |
+| Food photos | ✅ Done |
 | Family sharing | ⬜ Planned |
 
 ## Private by design
@@ -50,7 +50,7 @@ flowchart LR
   photo["📷 Food photo"] -->|Apple's AI only| health
 ```
 
-This is the full design; photos and family sharing aren't built yet. The app has no server and no accounts of its own. Meals, weight and goals stay out of what family sees, and are included in your iPhone's own backup.
+This is the full design; family sharing isn't built yet. Food photos are read on the phone and never saved. The app has no server and no accounts of its own. Meals, weight and goals stay out of what family sees, and are included in your iPhone's own backup.
 
 ## Run it
 
