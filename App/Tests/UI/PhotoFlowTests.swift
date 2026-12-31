@@ -106,6 +106,9 @@ final class PhotoFlowTests: XCTestCase {
     assertTotal("About 559 calories", in: app)
     XCTAssertFalse(save.isEnabled)
     XCTAssertFalse(app.buttons["More House sauce"].exists)
+    // The meal's type is all above the line pinned over the button.
+    let words = app.staticTexts["Choose a food for House sauce, or remove it."]
+    XCTAssertLessThanOrEqual(element("meal-type", in: app).frame.maxY, words.frame.minY)
     try saveProof("photo-result-unknown")
     let another = app.buttons["Add another food"]
     if !another.isHittable { app.swipeUp() }
@@ -146,6 +149,9 @@ final class PhotoFlowTests: XCTestCase {
     // Going back changes nothing.
     openFood(weighed, in: app)
     XCTAssertEqual(weight.value as? String, "200")
+    XCTAssertFalse(app.keyboards.firstMatch.exists)
+    app.buttons["Grams"].tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
     app.buttons["1 cup (250 mL), 190 g"].tap()
     app.navigationBars.buttons["Check your meal"].tap()
     assertShown([weighed], in: app)
@@ -213,6 +219,15 @@ final class PhotoFlowTests: XCTestCase {
       food.tap()
       let remove = app.buttons["Remove from meal"]
       XCTAssertTrue(remove.waitForExistence(timeout: 10))
+      // A food given by weight has no number pad over the screen.
+      XCTAssertFalse(app.keyboards.firstMatch.exists, name)
+      XCTAssertTrue(remove.isHittable, name)
+      if name == "Chicken" {
+        let grams = app.buttons["Grams"]
+        XCTAssertTrue(grams.isHittable)
+        XCTAssertLessThanOrEqual(
+          grams.frame.maxY, app.textFields["Weight in grams"].frame.minY)
+      }
       remove.tap()
     }
     XCTAssertTrue(app.staticTexts["No foods left"].waitForExistence(timeout: 10))
@@ -289,6 +304,15 @@ final class PhotoFlowTests: XCTestCase {
     }
     XCTAssertTrue(more.isHittable)
     let name = "Rice, white, cooked, 1 cup, about 299 calories"
+    // Its plus is lower in the row than its name, which may now be behind the title bar.
+    let food = app.buttons[name]
+    let top = app.navigationBars.firstMatch.frame.maxY
+    for _ in 0..<10 where food.frame.minY < top {
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(
+        forDuration: 0.1,
+        thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+    }
+    XCTAssertGreaterThanOrEqual(food.frame.minY, top)
     openFood(name, in: app)
     XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.buttons["Done"].isHittable)

@@ -49,6 +49,8 @@ private struct ServeChange<Actions: View>: View {
   let actions: Actions
   @State private var draft: PortionDraft
   @FocusState private var isWeighing: Bool
+  /// A food given by weight opens with no number pad over the rest of the screen.
+  @State private var holdsPad: Bool
 
   init(
     portion: Portion, unit: EnergyUnit, done: @escaping @MainActor (Portion) -> Void,
@@ -57,15 +59,19 @@ private struct ServeChange<Actions: View>: View {
     self.unit = unit
     self.done = done
     self.actions = actions()
-    _draft = State(initialValue: PortionDraft(portion))
+    let draft = PortionDraft(portion)
+    _draft = State(initialValue: draft)
+    _holdsPad = State(initialValue: draft.choice == .grams)
   }
 
   var body: some View {
     let portion = try? draft.portion()
-    ServePage(draft: $draft) { actions }
+    ServePage(draft: $draft, gramsAgain: { isWeighing = true }) { actions }
       .footer(
         "Done", isEnabled: portion != nil,
         action: { if let portion { done(portion) } },
-        above: { ServeFoot(draft: $draft, isWeighing: $isWeighing, unit: unit) })
+        above: {
+          ServeFoot(draft: $draft, isWeighing: $isWeighing, unit: unit, holdsPad: $holdsPad)
+        })
   }
 }

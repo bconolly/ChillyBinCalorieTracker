@@ -6,12 +6,14 @@ import Tracking
 /// The food's name and serves, what else its screen has, and the credit at the foot.
 struct ServePage<Middle: View>: View {
   @Binding var draft: PortionDraft
+  /// Called when "Grams" is tapped while it is already chosen.
+  var gramsAgain: @MainActor () -> Void = {}
   @ViewBuilder let middle: Middle
 
   var body: some View {
     Page {
       NameHeading(name: draft.food.name)
-      ServeChoices(draft: $draft)
+      ServeChoices(draft: $draft, gramsAgain: gramsAgain)
       middle
       Spacer(minLength: 0)
       FoodCredit()
@@ -22,6 +24,7 @@ struct ServePage<Middle: View>: View {
 /// The food's own serves, and by weight.
 private struct ServeChoices: View {
   @Binding var draft: PortionDraft
+  let gramsAgain: @MainActor () -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
@@ -37,7 +40,10 @@ private struct ServeChoices: View {
   }
 
   private func choice(_ title: String, _ choice: PortionDraft.Choice) -> some View {
-    ChoiceRow(title: title, isChosen: draft.choice == choice) { draft.choice = choice }
+    ChoiceRow(title: title, isChosen: draft.choice == choice) {
+      if choice == .grams && draft.choice == .grams { gramsAgain() }
+      draft.choice = choice
+    }
   }
 }
 
@@ -51,6 +57,9 @@ struct ServeFoot: View {
   var failure: String?
   /// The type of the meal, where it is chosen here.
   var mealType: Binding<MealType>?
+  /// True while the weight shown is one the food already had, which brings up no number pad
+  /// until it is tapped.
+  var holdsPad: Binding<Bool> = .constant(false)
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
@@ -69,6 +78,7 @@ struct ServeFoot: View {
         if let problem = draft.problemWords { PinnedNote(words: problem) }
       }
     }
+    .onChange(of: draft.choice) { holdsPad.wrappedValue = false }
     // Capped, so that the largest text leaves room for the field and what is above.
     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
   }
@@ -86,7 +96,7 @@ struct ServeFoot: View {
             .keyboardType(.numberPad)
             .focused(isWeighing)
             // Asked here, as the field is not there yet when "Grams" is tapped.
-            .onAppear { isWeighing.wrappedValue = true }
+            .onAppear { if !holdsPad.wrappedValue { isWeighing.wrappedValue = true } }
             .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
             .frame(maxWidth: .infinity, minHeight: 44)
         }

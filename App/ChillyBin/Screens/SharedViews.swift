@@ -343,6 +343,8 @@ struct StepControl: View {
       step(steps)
     } label: {
       Image(systemName: image)
+        // Capped, so that the sign stays inside the button at the largest text.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(width: 47, height: 44)
         .contentShape(.rect)
         .opacity(isEnabled ? 1 : 0.35)

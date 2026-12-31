@@ -108,6 +108,13 @@ import Tracking
         == "Check your meal. About 5 calories. Choose a food.")
   }
 
+  @Test func removingTheLastFoodAlsoReadsOutWhatTheScreenThenSays() {
+    #expect(PhotoResultScreen.removalWords("Rice", left: nil) == "Removed Rice")
+    #expect(
+      PhotoResultScreen.removalWords("Rice", left: .allRemoved)
+        == "Removed Rice. No foods left. Type in what you ate, or take another photo.")
+  }
+
   private func taker(_ builder: MealBuilder, isFirst: Bool) -> FoodTaker {
     let log = TodayLog(clock: SystemClock()) { () throws(StoreError) -> any TrackerStore in
       throw .cannotOpen

@@ -124,7 +124,8 @@ struct FoodMatches<Blank: View>: View {
       Text("No match")
         .font(.title2.bold())
         .accessibilityAddTraits(.isHeader)
-      Text("No food in the list matches “\(searched)”.")
+      // As it is, as the name may be one seen in a photo.
+      Text(verbatim: "No food in the list matches “\(searched)”.")
       Text(noMatchNote)
         .font(.subheadline)
         .foregroundStyle(Theme.Pair.mute.text.color)

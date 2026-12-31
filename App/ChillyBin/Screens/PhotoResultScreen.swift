@@ -26,6 +26,9 @@ struct PhotoResultScreen: View {
   private static let estimateWords = "An estimate from your photo. Change any portion."
   /// The longest side the photo is decoded at, enough to fill its box on the largest phone.
   private static let shownSide = 1600
+  /// The same while the photo is checked, so that nothing moves far. Low enough that the foot
+  /// does not cover the meal's type under an ordinary meal.
+  private static let photoHeight: CGFloat = 150
   /// So that the foods of an ordinary meal and its type fit on one screen. The food's own screen
   /// shows all of a name.
   private static let nameLines = 2
@@ -57,7 +60,7 @@ struct PhotoResultScreen: View {
     if photo.rows != nil {
       unsaid.readOut(Self.arrivalWords(total: spokenTotal, problem: problem), behind: lock)
     } else if case .unavailable(let reason) = photo.draft.state {
-      unsaid.readOut("\(reason.title). \(reason.words)", behind: lock)
+      unsaid.readOut(reason.spoken, behind: lock)
     }
     taken.used()
   }
@@ -65,6 +68,11 @@ struct PhotoResultScreen: View {
   /// What is read out when the foods arrive.
   static func arrivalWords(total: String, problem: String?) -> String {
     ["Check your meal", total, problem].compactMap(\.self).joined(separator: ". ")
+  }
+
+  /// What is read out when a food is taken out, with what the screen says where none is left.
+  static func removalWords(_ name: String, left reason: PhotoMeal.Reason?) -> String {
+    ["Removed \(name)", reason?.spoken].compactMap(\.self).joined(separator: ". ")
   }
 
   private var spokenTotal: String { "About \(photo.total.spoken(in: unit))" }
@@ -86,7 +94,7 @@ struct PhotoResultScreen: View {
 
   private var checking: some View {
     Page(spacing: 12) {
-      box(height: 170)
+      box(height: Self.photoHeight)
       TitleRow(
         title: Self.checkingWords, note: "This can take a moment.", hasGear: false, colours: .mute)
       PlaceholderRows(isFirst: taker.isFirst)
@@ -96,7 +104,7 @@ struct PhotoResultScreen: View {
 
   private func result(_ rows: [PhotoMeal.Row]) -> some View {
     Page(spacing: 12) {
-      box(height: 170)
+      box(height: Self.photoHeight)
       TitleRow(
         title: "About \(photo.total.text(in: unit))", note: Self.estimateWords, hasGear: false
       )
@@ -184,7 +192,9 @@ struct PhotoResultScreen: View {
     close { $0.remove(row.id) }
     // With no food left there is no foot to see the change, and another photo may follow.
     submission.clear()
-    announce("Removed \(row.name)")
+    let left: PhotoMeal.Reason? =
+      if case .unavailable(let reason) = photo.draft.state { reason } else { nil }
+    announce(Self.removalWords(row.name, left: left))
   }
 
   private var problem: String? { photo.draft.problem?.words(in: unit) }
@@ -299,6 +309,8 @@ extension PhotoMeal.Reason {
     case .allRemoved: "No foods left"
     }
   }
+
+  fileprivate var spoken: String { "\(title). \(words)" }
 
   fileprivate var words: String {
     self == .notAvailable
