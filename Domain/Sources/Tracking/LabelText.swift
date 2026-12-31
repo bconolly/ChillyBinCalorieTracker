@@ -174,6 +174,8 @@ struct LabelToken {
 
   /// Words that say nothing of the panel, which short scraps and figures are not.
   static func isOtherPrint(_ tokens: [LabelToken]) -> Bool {
+    // A claim's number can come apart from its unit.
+    if tokens.last(where: { !$0.isMark })?.isNumber == true { return false }
     let words = tokens.compactMap(\.word)
     // A unit that was misread or run into the next word still marks a figure as the panel's.
     let isOfPanel = words.contains { word in

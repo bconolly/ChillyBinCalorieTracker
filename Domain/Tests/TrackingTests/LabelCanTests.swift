@@ -71,6 +71,15 @@ func turned(_ pieces: [LabelPiece], degrees: Double) -> [LabelPiece] {
   }
 }
 
+/// Whether `tilted` read the same figures as `level`, and is no surer of its offer.
+func readsAs(_ tilted: LabelReading, _ level: LabelReading) -> Bool {
+  tilted.servingSize == level.servingSize && tilted.perServing == level.perServing
+    && tilted.per100 == level.per100 && tilted.per100Unit == level.per100Unit
+    && tilted.offered?.energy == level.offered?.energy
+    && tilted.offered?.basis == level.offered?.basis
+    && (tilted.offered?.needsChecking != false || level.offered?.needsChecking == false)
+}
+
 private func canPieces(heading: String = "PER 190 ML") -> [LabelPiece] {
   can.map {
     LabelPiece(
@@ -96,11 +105,13 @@ struct LabelCanTests {
     #expect(reading.per100 == nil)
   }
 
+  /// The can was photographed about 3 degrees askew, so turned by as much it lies level.
   @Test(arguments: [0.0, 3, -3])
-  func confirmsTheCanLabelWithItsDirtGone(degrees: Double) {
+  func confirmsTheCanWithItsDirtGoneOnlyWhereItLiesLevel(degrees: Double) {
     let reading = LabelReading(turned(canPieces(heading: "PER 100 mL"), degrees: degrees))
+    #expect(reading.servingSize == LabelAmount(tenths: 3750, unit: .millilitres))
     #expect(reading.per100 == kilojoules(10))
-    #expect(reading.offered == offered(needsChecking: false))
+    #expect(reading.offered == offered(needsChecking: degrees != 3))
   }
 
   @Test(arguments: ["PER 190 ML", "Per 30 g", "PER 1OO0 mL"])
@@ -159,17 +170,22 @@ struct LabelCanTests {
   }
 
   /// A level panel with bare figures under its "Energy (kJ)", and print that slants elsewhere.
-  private func besideSlantedPrint(from top: Double, energyRead: Bool = true) -> [LabelPiece] {
+  private func besideSlantedPrint(
+    from top: Double, energyRead: Bool = true,
+    row: [String] = ["Sodium (mg)", "120", "200"],
+    words: [String] = [
+      "Crisp", "Sunny", "Meadow", "Bright", "Harvest", "Golden", "Fresh", "Valley",
+    ]
+  ) -> [LabelPiece] {
     var pieces = [
       at("Serving size 60 g", 0.15, 0.01, 0.2),
       at("Per serve", 0.50, 0.10, 0.07), at("Per 100 g", 0.58, 0.10, 0.07),
-      at("Sodium (mg)", 0.125, 0.20, 0.15), at("120", 0.50, 0.20, 0.07),
-      at("200", 0.58, 0.20, 0.07), at("Energy (kJ)", 0.125, 0.15, 0.15),
+      at(row[0], 0.125, 0.20, 0.15), at(row[1], 0.50, 0.20, 0.07),
+      at(row[2], 0.58, 0.20, 0.07), at("Energy (kJ)", 0.125, 0.15, 0.15),
     ]
     if energyRead {
       pieces += [at("1050", 0.50, 0.15, 0.07), at("1750", 0.58, 0.15, 0.07)]
     }
-    let words = ["Crisp", "Sunny", "Meadow", "Bright", "Harvest", "Golden", "Fresh", "Valley"]
     return pieces
       + words.enumerated().map { index, word in
         let across = 0.05 + 0.1 * Double(index)
@@ -182,10 +198,84 @@ struct LabelCanTests {
   func readsALevelPanelBesideSlantedPrint(top: Double) {
     let offer = LabelReading(besideSlantedPrint(from: top)).offered
     #expect(offer?.energy == kilojoules(1050) && offer?.basis == .serving)
+    // Near, levelling reads other figures, so even the right one is checked.
+    #expect(offer?.needsChecking == (top < 0.5))
   }
 
-  @Test func neverTrustsBareFiguresThatOnlyALevellingFinds() {
-    let pieces = besideSlantedPrint(from: 0.22, energyRead: false)
+  @Test(arguments: [["Sodium (mg)", "120", "200"], ["From fat", "120 kJ", "200 kJ"]])
+  func neverTrustsFiguresThatOnlyALevellingFinds(row: [String]) {
+    let pieces = besideSlantedPrint(from: 0.22, energyRead: false, row: row)
+    #expect(LabelReading(pieces).offered?.needsChecking != false)
+  }
+
+  @Test func prefersTheFigureAsPlacedToBareOnesThatOnlyALevellingFinds() {
+    // Without its other column, the figure as placed is not proven.
+    let pieces = besideSlantedPrint(from: 0.22).filter { $0.text != "1750" }
+    #expect(LabelReading(pieces).offered?.energy == kilojoules(1050))
+  }
+
+  @Test func checksOneFigureReadForTwoDifferentColumns() {
+    // Levelled, it is read per 100 g. The slanted words are too short to be left out.
+    let pieces = besideSlantedPrint(
+      from: 0.22, row: ["From fat", "*", "1050 kJ (251 Cal)"],
+      words: ["Oat", "Soy", "Rye", "Fig", "Pea", "Nut", "Yam", "Egg"])
+    #expect(
+      LabelReading(pieces).offered
+        == LabelReading.Offered(energy: kilojoules(1050), basis: .serving, needsChecking: true))
+  }
+
+  /// Levelled, the figure of the other column is offered, close enough to pass for the same one.
+  @Test func confirmsNoFigureButTheOneAsPlaced() {
+    let table: [(String, Double, Double)] = [
+      ("Serving size: 95.4 g", 0.016, -0.009), ("Per 100 g", 0.414, 0.048),
+      ("Per serve", 0.614, 0.052), ("Energy", 0.013, 0.091), ("2,347 kJ", 0.412, 0.098),
+      ("2,266 kJ", 0.612, 0.102), ("Protein", 0.009, 0.191), ("6.0 g", 0.409, 0.198),
+      ("10.0 g", 0.609, 0.202), ("2347 kJ (561 Cal)", 0.753, 0.204), ("per 100 g", 0.752, 0.239),
+    ]
+    var pieces = table.map {
+      LabelPiece(
+        $0.0, left: $0.1, top: $0.2, width: $0.0 == "per 100 g" ? 0.101 : 0.181, height: 0.033)
+    }
+    pieces += [0, 1, 2, 3, 4, 5, 7].map { (index: Int) in
+      LabelPiece(
+        "Meadow", left: 0.01 + 0.0894 * Double(index), top: 0.178 + 0.0145 * Double(index),
+        width: 0.061, height: 0.031)
+    }
+    let offer = LabelReading(pieces).offered
+    #expect(offer?.needsChecking != false || offer?.energy == kilojoules(2266))
+  }
+
+  @Test func aSlightTiltKeepsWhatThePiecesAsPlacedConfirm() {
+    let pieces = [
+      at("Serving size 60 g", 0.15, 0.05, 0.2), at("Per serve", 0.5, 0.1, 0.07),
+      at("Per 100 g", 0.7, 0.1, 0.07), at("Energy (kJ)", 0.125, 0.15, 0.15),
+      at("1050", 0.5, 0.15, 0.07), at("1750", 0.7, 0.15, 0.07),
+    ]
+    let offer = LabelReading(turned(pieces, degrees: 1.5)).offered
+    #expect(offer?.energy == kilojoules(1050) && offer?.needsChecking == false)
+  }
+
+  /// A column per 100 g and one per serve, with a claim in kJ below, and print that slants up to it.
+  @Test func neverConfirmsTheClaimThatOnlyALevellingPutsInAColumn() {
+    let table: [(String, Double, Double, Double, Double)] = [
+      ("NUTRITION INFORMATION", 0.095, 0.234, 0.330, 0.036),
+      ("Serving size: 30 g", 0.095, 0.324, 0.250, 0.037),
+      ("Per 100 g", 0.380, 0.366, 0.103, 0.035), ("Per serve", 0.557, 0.368, 0.103, 0.037),
+      ("Energy (kJ)", 0.095, 0.410, 0.100, 0.036), ("2119", 0.380, 0.411, 0.046, 0.035),
+      ("636", 0.557, 0.411, 0.035, 0.037), ("19", 0.380, 0.455, 0.050, 0.036),
+      ("47", 0.380, 0.499, 0.050, 0.035), ("48", 0.557, 0.499, 0.050, 0.037),
+      ("2119 kJ (506 Cal)", 0.634, 0.574, 0.180, 0.030), ("per 100 g", 0.634, 0.609, 0.100, 0.028),
+    ]
+    var pieces = table.map {
+      LabelPiece($0.0, left: $0.1, top: $0.2, width: $0.3, height: $0.4)
+    }
+    let words = ["Crisp", "Sunny", "Meadow", "Bright", "Harvest", "Golden", "Fresh", "Valley"]
+    pieces += words.enumerated().map { index, word in
+      let (column, down) = index < 6 ? (index, 0.599) : (index - 6, 0.649)
+      return LabelPiece(
+        word, left: 0.227 + 0.09 * Double(column), top: down + 0.0108 * Double(column),
+        width: 0.06, height: 0.03)
+    }
     #expect(LabelReading(pieces).offered?.needsChecking != false)
   }
 
@@ -216,12 +306,15 @@ struct LabelCanTests {
         == LabelReading.Offered(energy: kilojoules(1050), basis: .serving, needsChecking: false))
   }
 
-  @Test func aClaimsAmountIsNotPrintBesideThePanel() {
-    let pieces = [
-      at("Protein 5 g", 0.08, 0.10, 0.12), at("per serve", 0.67, 0.10, 0.1),
-      at("Per 100 g", 0.87, 0.10, 0.1), at("Energy", 0.45, 0.15, 0.1),
-      at("1750 kJ (418 Cal)", 0.675, 0.15, 0.15),
-    ]
+  @Test(arguments: [["Protein 5 g"], ["Caffeine 5 g"], ["Caffeine 5", "g"]])
+  func aClaimsAmountIsNotPrintBesideThePanel(claim: [String]) {
+    let unit = claim.dropFirst().map { at($0, 0.2, 0.10, 0.02) }
+    let pieces =
+      unit + [
+        at(claim[0], 0.08, 0.10, 0.12), at("per serve", 0.67, 0.10, 0.1),
+        at("Per 100 g", 0.87, 0.10, 0.1), at("Energy", 0.45, 0.15, 0.1),
+        at("1750 kJ (418 Cal)", 0.675, 0.15, 0.15),
+      ]
     #expect(LabelReading(pieces).offered?.needsChecking != false)
   }
 
@@ -235,6 +328,12 @@ struct LabelCanTests {
     #expect(
       LabelReading(pieces).offered
         == LabelReading.Offered(energy: kilojoules(1750), basis: .serving, needsChecking: true))
+  }
+
+  @Test(arguments: ["High protein", "Low sugar"])
+  func aNutrientAfterTheHeadingsAsksForNoCheck(boast: String) {
+    let beside = LabelPiece(boast, left: 0.9, top: 0.05, width: 0.09, height: 0.03)
+    #expect(LabelReading(panel() + [beside]).offered == offered(needsChecking: false))
   }
 
   @Test(arguments: ["1750 kJ", "2 FL"])
@@ -255,7 +354,7 @@ struct LabelCanTests {
         at("Per serve", 0.45, 0.1, 0.34), at("Per 100 g", 0.85, 0.1, 0.34),
       ]
       + row(["Energy", "1050 kJ (251 Cal)", "1750 kJ (418 Cal)"], 0.12)
-    #expect(LabelReading(turned(pieces, degrees: 5)) == LabelReading(pieces))
+    #expect(readsAs(LabelReading(turned(pieces, degrees: 5)), LabelReading(pieces)))
   }
 
   private func timed(_ pieces: [LabelPiece]) -> Duration {
@@ -286,6 +385,6 @@ struct LabelCanTests {
 
   @Test(arguments: [5.0, -5])
   func readsATiltedPanel(degrees: Double) {
-    #expect(LabelReading(turned(panel(), degrees: degrees)) == LabelReading(panel()))
+    #expect(readsAs(LabelReading(turned(panel(), degrees: degrees)), LabelReading(panel())))
   }
 }

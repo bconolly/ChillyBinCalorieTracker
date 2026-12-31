@@ -170,11 +170,14 @@ struct LabelPanel {
         }
       if isShare || isClaim(at: index, of: row, headingsEnd: after) { continue }
       after = end + 1
-      found.append(heading)
+      var kept = heading
+      // Only a nutrient before it: "Low sugar" to the right of a panel claims nothing.
+      kept.isByNutrient = row[..<index].contains {
+        $0.word.map(LabelToken.nutrientWords.contains) ?? false
+      }
+      found.append(kept)
     }
-    let isByNutrient = row.contains { $0.word.map(LabelToken.nutrientWords.contains) ?? false }
     for index in found.indices {
-      found[index].isByNutrient = isByNutrient
       found[index].isAlone = found.filter { $0.piece == found[index].piece }.count == 1
       if found[index].isAlone, let token = row.first(where: { $0.piece == found[index].piece }) {
         found[index].span = token.pieceSpan
