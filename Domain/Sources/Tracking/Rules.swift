@@ -55,6 +55,8 @@ public enum Rules {
   /// this has too high a box when tilted.
   static let leastTiltRun = 0.1
   static let widestTiltPiece = 0.4
+  /// How far above or below the energy, as a share of the picture's height, the tilt is judged.
+  static let tiltReach = 0.2
   /// How far past the panel's columns, as a share of the picture's width, print is still its own.
   static let besidePanel = 0.05
   /// How much of the narrower of two neighbours may overlap before one is above the other.

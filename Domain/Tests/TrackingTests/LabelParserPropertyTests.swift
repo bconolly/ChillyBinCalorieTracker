@@ -193,6 +193,30 @@ struct LabelParserPropertyTests {
     #expect(confirmedAlone > 10)
   }
 
+  /// The tilt and the print's slant are each their own, so either can outvote the other. A number
+  /// that fails a check may be confirmed only where the level panel alone confirms it too.
+  @Test func tiltAndSlantedPrintConfirmNoNumberThatFailsACheck() {
+    var confirmed = 0
+    #expect(
+      checkProperty(cases: 2000) { random in
+        let panel = doubtfulPanel(&random)
+        let slope = Double.random(in: -0.15...0.15, using: &random)
+        let top = Double.random(in: 0.4...0.8, using: &random)
+        let print = (0..<Int.random(in: 0...10, using: &random)).map { index in
+          let left = 0.08 * Double(index)
+          return LabelPiece(
+            "Meadow", left: left, top: top + slope * left, width: 0.05, height: 0.03)
+        }
+        let degrees = Double.random(in: -5...5, using: &random)
+        let reading = LabelReading(turned(panel.pieces() + print, degrees: degrees))
+        guard reading.offered?.needsChecking == false else { return true }
+        confirmed += 1
+        return mayBeConfirmed(reading, of: panel)
+          || reading.offered == LabelReading(panel.pieces()).offered
+      })
+    #expect(confirmed > 100)
+  }
+
   @Test func aTiltOfUpToFiveDegreesChangesNothing() {
     #expect(
       checkProperty { random in

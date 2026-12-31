@@ -33,6 +33,8 @@ struct LabelPanel {
     let piece: Int
     /// Whether it came in a piece of its own, apart from any words.
     let isCell: Bool
+    /// Whether no unit was printed by it, only by the row's name.
+    var isBare = false
   }
 
   private var headings: [Heading] = []
@@ -80,6 +82,10 @@ struct LabelPanel {
   /// Its place is then a guess, and another figure lost from the row leaves no gap.
   var hasWholeLines: Bool {
     figures.values.joined().contains { !$0.isCell }
+  }
+
+  var hasBareFigures: Bool {
+    figures.values.joined().contains(where: \.isBare)
   }
 
   /// A unit whose figures cannot each be put under a heading of their own is not used, and
@@ -254,7 +260,7 @@ struct LabelPanel {
       let named = Set(row.prefix { !$0.isNumber }.compactMap(Self.energyUnit))
       guard isNamed, named.count == 1, let only = named.first else { return }
       for index in numbers where isBare(index) {
-        take(at: index, of: row, in: only, to: index)
+        take(at: index, of: row, in: only, to: index, isBare: true)
       }
       return
     }
@@ -281,8 +287,9 @@ struct LabelPanel {
     }
   }
 
-  private mutating func take(at index: Int, of row: [LabelToken], in unit: EnergyUnit, to end: Int)
-  {
+  private mutating func take(
+    at index: Int, of row: [LabelToken], in unit: EnergyUnit, to end: Int, isBare: Bool = false
+  ) {
     let token = row[index]
     let previous = index > 0 ? row[index - 1] : nil
     var energy: Energy?
@@ -295,7 +302,8 @@ struct LabelPanel {
     let isCell =
       words.first { !$0.isMark }?.word != "calories" && Self.isOnlyUnits(words)
     let span = isCell ? token.pieceSpan : LabelSpan(from: token.span.from, to: row[end].span.to)
-    let figure = Figure(energy: energy, span: span, piece: token.piece, isCell: isCell)
+    let figure = Figure(
+      energy: energy, span: span, piece: token.piece, isCell: isCell, isBare: isBare)
     figures[unit, default: []].append(figure)
   }
 

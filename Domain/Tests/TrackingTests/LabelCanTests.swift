@@ -26,7 +26,7 @@ private let can: [(String, Double, Double, Double, Double)] = [
   ("PROTEIN", 0.235, 0.500, 0.120, 0.033),
   ("0g", 0.511, 0.494, 0.052, 0.032),
   ("0g", 0.687, 0.489, 0.052, 0.032),
-  ("3043, AUST", 0.879, 0.496, 0.118, 0.030),
+  ("7777, NOPE", 0.879, 0.496, 0.118, 0.030),
   ("FAT, TOTAL", 0.232, 0.529, 0.145, 0.035),
   ("0g", 0.514, 0.524, 0.052, 0.030),
   ("0g", 0.690, 0.519, 0.052, 0.030),
@@ -47,12 +47,12 @@ private let can: [(String, Double, Double, Double, Double)] = [
   ("DIETARY FIBRE", 0.252, 0.637, 0.188, 0.029),
   ("0 g", 0.523, 0.633, 0.049, 0.028),
   ("0 g", 0.693, 0.631, 0.052, 0.028),
-  ("1800 244 0", 0.879, 0.638, 0.118, 0.024),
-  ("963", 0.000, 0.659, 0.144, 0.041),
+  ("7000 555 1", 0.879, 0.638, 0.118, 0.024),
+  ("417", 0.000, 0.659, 0.144, 0.041),
   ("SODIUM", 0.255, 0.663, 0.109, 0.030),
   ("90 mg", 0.503, 0.659, 0.089, 0.026),
   ("24 mg", 0.672, 0.655, 0.089, 0.026),
-  ("30018614 10c REFUNDAT COLLECTION DEPOTS/POINTS IN www", -0.002, 0.675, 0.998, 0.083),
+  ("70000001 10c PADDINGS WORDINESS FILLER/SCRAPS IN abc", -0.002, 0.675, 0.998, 0.083),
   ("PARTICIPATING STATE TERRITORY OF PURCHASE", 0.370, 0.707, 0.563, 0.042),
 ]
 
@@ -151,6 +151,125 @@ struct LabelCanTests {
   func aFigureBesideThePanelStillCounts(figure: String) {
     let beside = LabelPiece(figure, left: 0.9, top: 0.1, width: 0.09, height: 0.03)
     #expect(LabelReading(panel() + [beside]).offered?.needsChecking != false)
+  }
+
+  /// A piece by the middle of it.
+  private func at(_ text: String, _ across: Double, _ down: Double, _ width: Double) -> LabelPiece {
+    LabelPiece(text, left: across - width / 2, top: down - 0.015, width: width, height: 0.03)
+  }
+
+  /// A level panel with bare figures under its "Energy (kJ)", and print that slants elsewhere.
+  private func besideSlantedPrint(from top: Double, energyRead: Bool = true) -> [LabelPiece] {
+    var pieces = [
+      at("Serving size 60 g", 0.15, 0.01, 0.2),
+      at("Per serve", 0.50, 0.10, 0.07), at("Per 100 g", 0.58, 0.10, 0.07),
+      at("Sodium (mg)", 0.125, 0.20, 0.15), at("120", 0.50, 0.20, 0.07),
+      at("200", 0.58, 0.20, 0.07), at("Energy (kJ)", 0.125, 0.15, 0.15),
+    ]
+    if energyRead {
+      pieces += [at("1050", 0.50, 0.15, 0.07), at("1750", 0.58, 0.15, 0.07)]
+    }
+    let words = ["Crisp", "Sunny", "Meadow", "Bright", "Harvest", "Golden", "Fresh", "Valley"]
+    return pieces
+      + words.enumerated().map { index, word in
+        let across = 0.05 + 0.1 * Double(index)
+        return at(word, across, top + 0.12 * across, 0.05)
+      }
+  }
+
+  /// The print far from the panel, and near enough to it to be taken for its tilt.
+  @Test(arguments: [0.5, 0.22])
+  func readsALevelPanelBesideSlantedPrint(top: Double) {
+    let offer = LabelReading(besideSlantedPrint(from: top)).offered
+    #expect(offer?.energy == kilojoules(1050) && offer?.basis == .serving)
+  }
+
+  @Test func neverTrustsBareFiguresThatOnlyALevellingFinds() {
+    let pieces = besideSlantedPrint(from: 0.22, energyRead: false)
+    #expect(LabelReading(pieces).offered?.needsChecking != false)
+  }
+
+  @Test func printFarFromTheEnergyTiltsNothing() {
+    #expect(LabelReading(besideSlantedPrint(from: 0.5, energyRead: false)).offered == nil)
+  }
+
+  /// The figures' boxes sit a fifth of the text's height low, and each a little off besides.
+  @Test func readsALevelLabelWithUnevenBoxes() {
+    let rows: [(Double, [(String, Double)])] = [
+      (0, [("Serving size: 60 g", 0)]),
+      (0, [("Per serve", 0.0542), ("Per 100 g", 0.0487)]),
+      (0.1019, [("Energy", 0.1019), ("1050 kJ", 0.1024), ("1750 kJ", 0.1024)]),
+      (0.1455, [("Protein", 0.1455), ("6.0 g", 0.1532), ("10.0 g", 0.1592)]),
+      (0.1991, [("Fat", 0.1991), ("3 g", 0.2040), ("5 g", 0.2099)]),
+      (0.2539, [("Sodium", 0.2539), ("120 mg", 0.2579), ("200 mg", 0.2526)]),
+    ]
+    let pieces = rows.flatMap { _, cells in
+      cells.enumerated().map { index, cell in
+        let column = cells.count == 2 ? index + 1 : index
+        return LabelPiece(
+          cell.0, left: [0.05, 0.3, 0.5][column], top: cell.1, width: cells.count == 1 ? 0.3 : 0.14,
+          height: 0.03)
+      }
+    }
+    #expect(
+      LabelReading(pieces).offered
+        == LabelReading.Offered(energy: kilojoules(1050), basis: .serving, needsChecking: false))
+  }
+
+  @Test func aClaimsAmountIsNotPrintBesideThePanel() {
+    let pieces = [
+      at("Protein 5 g", 0.08, 0.10, 0.12), at("per serve", 0.67, 0.10, 0.1),
+      at("Per 100 g", 0.87, 0.10, 0.1), at("Energy", 0.45, 0.15, 0.1),
+      at("1750 kJ (418 Cal)", 0.675, 0.15, 0.15),
+    ]
+    #expect(LabelReading(pieces).offered?.needsChecking != false)
+  }
+
+  @Test(arguments: ["1750 kJ", "2 FL"])
+  func printBesideTheEnergyStillCounts(text: String) {
+    // The figure on the row under the energy, and the scrap on its own row.
+    let top = text == "1750 kJ" ? 0.15 : 0.1
+    let beside = LabelPiece(text, left: 0.92, top: top, width: 0.08, height: 0.03)
+    #expect(LabelReading(panel() + [beside]).offered?.needsChecking != false)
+  }
+
+  /// Turned, the box round a wide piece reaches into the rows beside its own.
+  @Test func keepsTheRowsOfWidePiecesApartWhenTilted() {
+    let row = { (texts: [String], down: Double) in
+      zip(texts, [0.07, 0.45, 0.85]).map { at($0, $1, down, 0.34) }
+    }
+    let pieces =
+      row(["Serving size: 60 g"], 0.08) + [
+        at("Per serve", 0.45, 0.1, 0.34), at("Per 100 g", 0.85, 0.1, 0.34),
+      ]
+      + row(["Energy", "1050 kJ (251 Cal)", "1750 kJ (418 Cal)"], 0.12)
+    #expect(LabelReading(turned(pieces, degrees: 5)) == LabelReading(pieces))
+  }
+
+  private func timed(_ pieces: [LabelPiece]) -> Duration {
+    ContinuousClock().measure { _ = LabelReading(pieces) }
+  }
+
+  @Test func spendsNoTimeOnPiecesPastTheLimits() {
+    let long = String(repeating: "word ", count: 20_000)
+    let tooLong = (0..<200).map { _ in
+      LabelPiece(long, left: 0.92, top: 0.1, width: 0.08, height: 0.03)
+    }
+    #expect(LabelReading(panel() + tooLong) == LabelReading(panel()))
+    let tooMany = (0..<200_000).map { _ in
+      LabelPiece("BEVERAG", left: 0.92, top: 0.1, width: 0.08, height: 0.03)
+    }
+    #expect(timed(panel() + tooLong) < .seconds(2))
+    #expect(timed(panel() + tooMany) < .seconds(2))
+  }
+
+  @Test func levelsTallSpreadOutPiecesInTime() {
+    let pieces = (0..<400).map { index in
+      LabelPiece(
+        "kJ", left: Double(index % 8) * 0.12, top: Double(index / 8) * 0.004, width: 0.02,
+        height: 1)
+    }
+    #expect(timed(pieces) < Rules.labelReadingLimit)
   }
 
   @Test(arguments: [5.0, -5])

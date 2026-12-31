@@ -64,16 +64,23 @@ struct LabelToken {
     if case .number = kind { true } else { false }
   }
 
-  /// The rows of a label from the top down, each from left to right. Only so much is read, and a
-  /// piece or row too long to be part of a panel is left out whole, as a cut could change a number.
-  static func rows(of pieces: [LabelPiece]) -> [[LabelToken]] {
-    let upright = pieces.prefix(Rules.mostLabelPieces)
+  /// The pieces that are read. Only so much is, and a piece too long to be part of a panel is left
+  /// out whole, as a cut could change a number.
+  static func readable(_ pieces: [LabelPiece]) -> [LabelPiece] {
+    pieces.prefix(Rules.mostLabelPieces)
       .filter { $0.text.unicodeScalars.count <= Rules.longestLabelPiece }
-      .map { piece in
-        let height = max(0, finite(piece.height))
-        return (piece: piece, middle: finite(piece.top) + height / 2, height: height)
-      }
-    let slope = tilt(of: upright)
+  }
+
+  /// The rows of a label from the top down, each from left to right, and whether the pieces were
+  /// levelled to find them. A row too long to be part of a panel is left out whole.
+  static func rows(
+    of pieces: [LabelPiece], levelling: Bool
+  ) -> (rows: [[LabelToken]], isLevelled: Bool) {
+    let upright = pieces.map { piece in
+      let height = max(0, finite(piece.height))
+      return (piece: piece, middle: finite(piece.top) + height / 2, height: height)
+    }
+    let slope = levelling ? tilt(of: upright) : 0
     let placed =
       upright.map { piece, middle, height in
         // The box round a tilted piece is as much higher as its text climbs across it.
@@ -97,20 +104,28 @@ struct LabelToken {
         rows.append([(number, next.piece, next.middle, next.height)])
       }
     }
-    return rows.map { row in
+    let read = rows.map { row in
       row.sorted { finite($0.piece.left) < finite($1.piece.left) }.flatMap {
         tokens(in: $0.piece, number: $0.number)
       }
     }.filter { $0.count <= Rules.mostRowTokens }
+    return (read, slope != 0)
   }
 
   /// How far text climbs or falls, as a share of the picture's height over its width, going by
-  /// the slope that best lines up pieces set apart from one another. None without clear evidence,
+  /// the slope that best lines up pieces set apart from one another. Only pieces near the energy
+  /// count, as print elsewhere on a pack can slant its own way. None without clear evidence,
   /// so that a level label is read just as it is placed.
   private static func tilt(of pieces: [(piece: LabelPiece, middle: Double, height: Double)])
     -> Double
   {
-    let short = pieces.map { piece, middle, height in
+    let energy = pieces.filter { piece, _, _ in
+      tokens(in: piece, number: 0).contains { $0.word.map(energyWords.contains) ?? false }
+    }.map(\.middle)
+    let near = pieces.filter { piece in
+      energy.contains { abs($0 - piece.middle) <= Rules.tiltReach }
+    }
+    let short = near.map { piece, middle, height in
       let width = max(0, finite(piece.width))
       return (across: finite(piece.left) + width / 2, middle: middle, height: height, width: width)
     }.filter {
@@ -124,15 +139,16 @@ struct LabelToken {
       for second in short.dropFirst(index + 1) {
         let run = abs(second.across - first.across)
         let rise = (second.middle - first.middle) * (second.across < first.across ? -1 : 1)
-        let near = min(first.height, second.height) / 8
-        guard run >= Rules.leastTiltRun, near > 0, abs(rise) <= Rules.mostTilt * run + near else {
+        let within = min(first.height, second.height) / 8
+        guard run >= Rules.leastTiltRun, within > 0, abs(rise) <= Rules.mostTilt * run + within
+        else {
           continue
         }
-        let from = max(-steps, Int(((rise - near) / run / Rules.tiltStep).rounded(.up)))
-        let to = min(steps, Int(((rise + near) / run / Rules.tiltStep).rounded(.down)))
+        let from = max(-steps, Int(((rise - within) / run / Rules.tiltStep).rounded(.up)))
+        let to = min(steps, Int(((rise + within) / run / Rules.tiltStep).rounded(.down)))
         for step in stride(from: from, through: to, by: 1) {
           let miss = abs(rise - Double(step) * Rules.tiltStep * run)
-          scores[step + steps] += max(0, 1 - miss / near)
+          scores[step + steps] += max(0, 1 - miss / within)
         }
       }
     }
@@ -163,8 +179,14 @@ struct LabelToken {
     let isOfPanel = words.contains { word in
       panelWords.contains(word) || ["kj", "kil", "cal"].contains(where: word.hasPrefix)
     }
-    return !isOfPanel && words.contains { $0.count >= 4 }
+    // As in the claim "Protein 5 g": without it, the "per serve" after would head a column.
+    let hasAmount = zip(tokens, tokens.dropFirst()).contains {
+      $0.isNumber && ["g", "mg", "ml"].contains($1.word)
+    }
+    return !isOfPanel && !hasAmount && words.contains { $0.count >= 4 }
   }
+
+  private static let energyWords: Set = ["energy", "calories", "kj", "kcal", "cal"]
 
   private static let panelWords: Set = [
     "energy", "kcal", "per", "serve", "serving", "servings", "size",

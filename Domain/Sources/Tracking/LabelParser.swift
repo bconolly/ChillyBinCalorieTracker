@@ -41,14 +41,56 @@ public struct LabelReading: Equatable, Sendable {
   public let per100: Energy?
   /// Whether `per100` is per 100 g or per 100 mL.
   public let per100Unit: LabelAmount.Unit?
-  public let offered: Offered?
+  public private(set) var offered: Offered?
+  /// Whether nothing that was read speaks against anything else.
+  private let agrees: Bool
 
   public init(_ pieces: [LabelPiece]) {
-    var rows = LabelToken.rows(of: pieces)
+    // Once, so that the limits hold for every read, the one that finds the panel included.
+    let pieces = LabelToken.readable(pieces)
+    let (levelled, isLevelled) = Self.read(pieces, levelling: true)
+    self =
+      isLevelled
+      ? Self.settled(levelled, against: Self.read(pieces, levelling: false).reading) : levelled
+  }
+
+  private static func read(
+    _ pieces: [LabelPiece], levelling: Bool
+  ) -> (reading: LabelReading, isLevelled: Bool) {
+    var (rows, isLevelled) = LabelToken.rows(of: pieces, levelling: levelling)
     // Read again without the print beside the panel, which can sit in one of its rows.
     if let span = LabelPanel.span(of: rows) {
-      rows = LabelToken.rows(of: pieces.filter { !LabelToken.isBeside(span, $0) })
+      let kept = pieces.filter { !LabelToken.isBeside(span, $0) }
+      (rows, isLevelled) = LabelToken.rows(of: kept, levelling: levelling)
     }
+    return (LabelReading(rows: rows, isLevelled: isLevelled), isLevelled)
+  }
+
+  /// Print that slants, and boxes that are uneven, can pass for a tilt, so a levelled reading is
+  /// held against the pieces as placed. Where their energies differ, the number is checked, and
+  /// it is that of the surer of the two, or of two alike the one as placed.
+  private static func settled(
+    _ levelled: LabelReading, against placed: LabelReading
+  ) -> LabelReading {
+    guard let ours = levelled.offered else { return placed }
+    guard let theirs = placed.offered else { return levelled }
+    // One figure reads a little differently where only its Cal one was found.
+    let isSameFigure = theirs.energy.kilojoules.isWithin(
+      percent: Rules.unitAgreementPercent, of: ours.energy.kilojoules)
+    if isSameFigure && ours.basis == theirs.basis {
+      return ours.needsChecking && !theirs.needsChecking ? placed : levelled
+    }
+    func sureness(_ reading: LabelReading) -> Int {
+      reading.offered?.needsChecking == false ? 2 : reading.agrees ? 1 : 0
+    }
+    var chosen = sureness(levelled) > sureness(placed) ? levelled : placed
+    chosen.offered = chosen.offered.map {
+      Offered(energy: $0.energy, basis: $0.basis, needsChecking: true)
+    }
+    return chosen
+  }
+
+  private init(rows: [[LabelToken]], isLevelled: Bool) {
     let panel = LabelPanel(rows)
     let serving = panel.column(.serving)
     let hundred = panel.column(.per100)
@@ -75,7 +117,9 @@ public struct LabelReading: Equatable, Sendable {
     // Two columns vouch only for each other: kJ and Cal can agree in the wrong column.
     let isAlone = serving.energy == nil || hundred.energy == nil
     let isProven = isAlone ? column.hasBothUnits && !panel.hasWholeLines : doColumnsAgree
-    let isConfirmed = !isFailed && isProven && !panel.hasUnknownHeading
+    // A wrong tilt can put another row's bare figures, as of sodium, on the energy's row.
+    agrees = !isFailed && !(isLevelled && panel.hasBareFigures)
+    let isConfirmed = agrees && isProven && !panel.hasUnknownHeading
     offered = column.energy.map {
       Offered(
         energy: $0, basis: serving.energy == nil ? .per100 : .serving,
