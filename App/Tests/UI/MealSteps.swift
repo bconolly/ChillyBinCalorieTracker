@@ -13,6 +13,32 @@ extension XCTestCase {
     XCTAssertTrue(app.buttons["Log a meal"].waitForExistence(timeout: 30))
   }
 
+  /// Starts the app on an empty store of its own, with what the camera and the model do scripted.
+  @MainActor
+  func launch(camera: String, with extra: [String] = []) -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments =
+      ["-temporaryStore", UUID().uuidString, "-scriptedCamera", camera] + extra
+    app.launch()
+    return app
+  }
+
+  /// Presses "Take photo", once the camera is ready.
+  @MainActor
+  func takePhoto(_ app: XCUIApplication) {
+    let take = app.buttons["Take photo"]
+    XCTAssertTrue(take.waitForExistence(timeout: 10))
+    waitUntilEnabled(take)
+    take.tap()
+  }
+
+  @MainActor
+  func waitUntilEnabled(_ element: XCUIElement) {
+    let enabled = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "isEnabled == true"), object: element)
+    XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
+  }
+
   /// Opens the panel of ways to log a meal.
   @MainActor
   func openLog(_ app: XCUIApplication) {
