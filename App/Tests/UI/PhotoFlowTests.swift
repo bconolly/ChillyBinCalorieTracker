@@ -117,6 +117,112 @@ final class PhotoFlowTests: XCTestCase {
   }
 
   @MainActor
+  func testAFoodIsGivenAnotherServeOrWeight() throws {
+    continueAfterFailure = false
+    let app = try openPhoto(camera: "meal")
+    let cup = "Rice, white, cooked, 1 cup, about 299 calories"
+    openFood(cup, in: app)
+    assertShown(["Serve size", "Choose a different food", "Remove from meal"], in: app)
+    XCTAssertFalse(element("meal-type", in: app).exists)
+    let done = app.buttons["Done"]
+    for button in [done, app.buttons["Choose a different food"], app.buttons["Remove from meal"]] {
+      assertTouchSize(button.frame.height)
+    }
+    try saveProof("photo-food")
+    app.buttons["1 tablespoon (20 mL), 15.2 g"].tap()
+    done.tap()
+    let spoon = "Rice, white, cooked, 1 tbsp, about 24 calories"
+    assertShown([spoon], in: app)
+    assertTotal("About 355 calories", in: app)
+    openFood(spoon, in: app)
+    app.buttons["Grams"].tap()
+    let weight = app.textFields["Weight in grams"]
+    XCTAssertTrue(weight.waitForExistence(timeout: 10))
+    weight.typeText("200")
+    done.tap()
+    let weighed = "Rice, white, cooked, 200 g, about 315 calories"
+    assertShown([weighed], in: app)
+    assertTotal("About 646 calories", in: app)
+    // Going back changes nothing.
+    openFood(weighed, in: app)
+    XCTAssertEqual(weight.value as? String, "200")
+    app.buttons["1 cup (250 mL), 190 g"].tap()
+    app.navigationBars.buttons["Check your meal"].tap()
+    assertShown([weighed], in: app)
+    assertTotal("About 646 calories", in: app)
+  }
+
+  @MainActor
+  func testADifferentFoodIsChosenForARow() throws {
+    continueAfterFailure = false
+    let app = try openPhoto(camera: "meal")
+    openFood("Rice, white, cooked, 1 cup, about 299 calories", in: app)
+    app.buttons["Choose a different food"].tap()
+    try chooseSatay(insteadOf: "Rice", in: app)
+    assertShown(["Sauce, satay, 1 tbsp, about 60 calories"], in: app)
+    assertTotal("About 391 calories", in: app)
+  }
+
+  @MainActor
+  func testAFoodIsChosenForOneNotInTheList() throws {
+    continueAfterFailure = false
+    let app = try openPhoto(camera: "unknown")
+    let choose = app.buttons["Choose a food for House sauce"]
+    XCTAssertTrue(choose.waitForExistence(timeout: 30))
+    assertTouchSize(choose.frame.height)
+    openFood("House sauce, not in the food list", in: app)
+    XCTAssertTrue(app.buttons["Choose a food"].waitForExistence(timeout: 10))
+    assertShown(["House sauce", "Not in the food list", "Remove from meal"], in: app)
+    XCTAssertFalse(app.buttons["Done"].exists)
+    try saveProof("photo-food-unknown")
+    app.navigationBars.buttons["Check your meal"].tap()
+    XCTAssertTrue(choose.waitForExistence(timeout: 10))
+    choose.tap()
+    try chooseSatay(insteadOf: "House sauce", proof: "photo-choose", in: app)
+    assertTotal("About 619 calories", in: app)
+    let save = app.buttons["Save meal"]
+    waitUntilEnabled(save)
+    save.tap()
+    assertShown(["Total today, 619 calories"], in: app)
+  }
+
+  @MainActor
+  func testAFoodNotInTheListIsRemovedAndTheRestSaved() throws {
+    continueAfterFailure = false
+    let app = try openPhoto(camera: "unknown")
+    openFood("House sauce, not in the food list", in: app)
+    app.buttons["Remove from meal"].tap()
+    let save = app.buttons["Save meal"]
+    XCTAssertTrue(save.waitForExistence(timeout: 10))
+    waitUntilEnabled(save)
+    XCTAssertFalse(app.buttons["Choose a food for House sauce"].exists)
+    assertTotal("About 559 calories", in: app)
+    save.tap()
+    assertShown(["Total today, 559 calories"], in: app)
+  }
+
+  @MainActor
+  func testRemovingEveryFoodLeavesNothingToCheck() throws {
+    continueAfterFailure = false
+    let app = try openPhoto(camera: "meal")
+    for name in ["Chicken", "Rice", "Broccoli", "Dressing"] {
+      let food = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name), "))
+        .firstMatch
+      XCTAssertTrue(food.waitForExistence(timeout: 30), name)
+      assertTouchSize(food.frame.height)
+      food.tap()
+      let remove = app.buttons["Remove from meal"]
+      XCTAssertTrue(remove.waitForExistence(timeout: 10))
+      remove.tap()
+    }
+    XCTAssertTrue(app.staticTexts["No foods left"].waitForExistence(timeout: 10))
+    assertShown(["Type in what you ate, or take another photo."], in: app)
+    XCTAssertTrue(app.buttons["captureTypeIt"].exists)
+    XCTAssertTrue(app.buttons["Retake photo"].exists)
+    XCTAssertFalse(app.buttons["Save meal"].exists)
+  }
+
+  @MainActor
   func testAPhotoTakenFromYourMealAddsItsFoodsToIt() throws {
     continueAfterFailure = false
     let app = launch(camera: "meal")
@@ -182,6 +288,40 @@ final class PhotoFlowTests: XCTestCase {
       app.swipeUp()
     }
     XCTAssertTrue(more.isHittable)
+    let name = "Rice, white, cooked, 1 cup, about 299 calories"
+    openFood(name, in: app)
+    XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Done"].isHittable)
+  }
+
+  /// Opens a food of the photo by its name, which says the words of its row.
+  @MainActor
+  private func openFood(_ said: String, in app: XCUIApplication) {
+    let food = app.buttons[said]
+    XCTAssertTrue(food.waitForExistence(timeout: 30), said)
+    assertTouchSize(food.frame.height)
+    food.tap()
+  }
+
+  /// On "Choose a food", which starts with what was seen, and ends back on the meal.
+  @MainActor
+  private func chooseSatay(
+    insteadOf seen: String, proof: String? = nil, in app: XCUIApplication
+  ) throws {
+    XCTAssertTrue(app.navigationBars["Choose a food"].waitForExistence(timeout: 10))
+    let search = app.textFields["Search foods"]
+    XCTAssertEqual(search.value as? String, seen)
+    XCTAssertFalse(app.buttons["Type it in"].exists)
+    XCTAssertFalse(app.staticTexts["Recent"].exists)
+    app.buttons["Clear search"].tap()
+    search.typeText("satay sauce")
+    let first = app.buttons.matching(identifier: "food").firstMatch
+    XCTAssertTrue(first.waitForExistence(timeout: 30))
+    XCTAssertTrue(first.label.hasPrefix("Sauce, satay, "), first.label)
+    assertTouchSize(first.frame.height)
+    if let proof { try saveProof(proof) }
+    first.tap()
+    XCTAssertTrue(app.navigationBars["Check your meal"].waitForExistence(timeout: 10))
   }
 
   /// From Today to the photo of a meal, just taken. With `proof`, the panel of ways and the camera
