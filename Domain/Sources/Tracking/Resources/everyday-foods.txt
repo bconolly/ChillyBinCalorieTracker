@@ -41,6 +41,7 @@ egg | F003721 | Egg, chicken, whole, hard-boiled
 boiled egg | F003721 | Egg, chicken, whole, hard-boiled
 hard boiled egg | F003721 | Egg, chicken, whole, hard-boiled
 fried egg | F003718 | Egg, chicken, whole, fried, no fat added
+egg fried | F003718 | Egg, chicken, whole, fried, no fat added
 poached egg | F003725 | Egg, chicken, whole, poached, no added fat
 scrambled egg | F003732 | Egg, chicken, scrambled, with cow's milk, no fat added
 omelette | F006211 | Omelette, chicken egg, no added fat
@@ -121,6 +122,7 @@ dumpling | F003652 | Dumpling, savoury, meat, steamed, boiled or microwaved
 fried dumpling | F003651 | Dumpling, savoury, meat, fried
 sushi | F009009 | Sushi, salmon
 salmon sushi | F009009 | Sushi, salmon
+salmon nigiri | F009010 | Sushi, nigiri or aburi, salmon
 chicken sushi | F008997 | Sushi, chicken
 tuna sushi | F009013 | Sushi, tuna
 california roll | F008992 | Sushi, california roll
@@ -150,6 +152,7 @@ green curry | F003344 | Curry, chicken, coconut milk sauce
 chicken green curry | F003344 | Curry, chicken, coconut milk sauce
 butter chicken | F003345 | Curry, chicken, dairy based sauce
 beef curry | F003342 | Curry, beef, tomato based sauce
+beef stew | F010688 | Casserole, beef, gravy sauce
 stir fry | F008844 | Stir-fry, beef
 caesar salad | F007735 | Salad, caesar, made with lettuce, bacon, parmesan, croutons & egg, no added dressing
 coleslaw | F007742 | Salad, coleslaw, added dressing
@@ -169,6 +172,7 @@ bbq chicken | F002568 | Chicken, barbecued, with skin
 chicken thigh | F002804 | Chicken, thigh, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
 chicken drumstick | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat
 drumstick | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat
+chicken leg | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat
 chicken wing | F002850 | Chicken, wing, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat
 fried chicken | F002800 | Chicken, thigh, lean, coated, cooked
 chicken schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked
@@ -232,6 +236,7 @@ cabbage | F001987 | Cabbage, cooked
 celery | F002390 | Celery, raw
 eggplant | F003753 | Eggplant, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat
 roast potato | F007341 | Potato, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat
+roasted potato | F007341 | Potato, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat
 mashed potato | F007335 | Potato, mashed, with cow's milk & butter or dairy blend
 mash | F007335 | Potato, mashed, with cow's milk & butter or dairy blend
 sweet potato | F009033 | Sweet potato, orange flesh, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat
@@ -265,6 +270,7 @@ beetroot | F001010 | Beetroot, canned, drained
 bok choy | F001302 | Bok choy or pak choy, boiled, microwaved or steamed, drained
 ginger | F004213 | Ginger, peeled, raw
 garlic | F004193 | Garlic, peeled, raw
+garlic clove | F004193 | Garlic, peeled, raw
 avocado | F000162 | Avocado, raw
 baked bean | F000243 | Baked beans, canned in tomato sauce
 white bean | F000423 | Bean, haricot or cannellini, canned, drained
@@ -321,7 +327,10 @@ flavoured milk | F010107 | Flavoured milk, cow's, regular fat
 hot chocolate | F010018 | Beverage, chocolate flavour, made with drinking chocolate & cow's milk
 milkshake | F010121 | Milkshake, made with regular fat cow's milk
 iced coffee | F010119 | Iced coffee, commercially packaged
-coffee | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk
+coffee | F003017 | Coffee, black, from instant coffee powder
+milk coffee | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk
+milky coffee | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk
+white coffee | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk
 black coffee | F003017 | Coffee, black, from instant coffee powder
 espresso | F003041 | Coffee, espresso
 flat white | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk
@@ -400,10 +409,12 @@ sugar | F008976 | Sugar, white, granulated or lump
 margarine | F005404 | Margarine spread, regular fat & salt
 cream cheese | F002444 | Cheese, cream, plain
 jam | F004600 | Jam, berry
+strawberry jam | F004600 | Jam, berry
 honey | F004380 | Honey
 vegemite | F008785 | Spread, yeast, vegemite
 nutella | F008777 | Spread, hazelnut & chocolate flavoured
 maple syrup | F009052 | Syrup, maple, pure (100% maple)
+syrup | F009052 | Syrup, maple, pure (100% maple)
 tomato sauce | F008083 | Sauce, tomato, regular
 ketchup | F008083 | Sauce, tomato, regular
 bbq sauce | F007987 | Sauce, barbecue
