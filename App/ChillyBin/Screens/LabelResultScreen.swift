@@ -149,7 +149,10 @@ private struct LabelCheck: View {
       label: "Name", focus: { isNaming = true },
       field: {
         TextField(
-          "", text: Binding(get: { proposal.name }, set: { label.draft.rename($0) }),
+          "",
+          // Read where it is kept, as `proposal` lags a keystroke behind until the next redraw.
+          text: Binding(
+            get: { label.proposal?.name ?? proposal.name }, set: { label.draft.rename($0) }),
           prompt: Text("Name this food").foregroundStyle(Theme.Pair.muteOnCard.text.color)
         )
         .focused($isNaming)
