@@ -21,11 +21,14 @@ struct ChillyBinApp: App {
   init() {
     // One log for both tabs, so that the store is opened once.
     let log = TodayLog(clock: SystemClock()) { () throws(StoreError) in
-      let store = try SwiftDataStore(folder: ChillyBinApp.storeFolder)
+      let folder = ChillyBinApp.storeFolder
+      let store = try SwiftDataStore(folder: folder)
       #if DEBUG
         ChillyBinApp.addDamage(to: store)
+        return ChillyBinApp.reportingProtection(of: store, in: folder)
+      #else
+        return store
       #endif
-      return store
     }
     _today = State(initialValue: TodayModel(log: log))
     _goal = State(initialValue: GoalModel(log: log))
@@ -129,6 +132,20 @@ struct ChillyBinApp: App {
     private static var cameraScript: ScriptedCamera.Script? {
       script("scriptedCamera", among: ScriptedCamera.Script.allCases.map(\.rawValue))
         .flatMap(ScriptedCamera.Script.init(rawValue:))
+    }
+
+    /// Prints to Xcode's console what protects the store's files, now and after each save.
+    private static func reportingProtection(
+      of store: SwiftDataStore, in folder: URL
+    ) -> any TrackerStore {
+      #if targetEnvironment(simulator)
+        print("Data protection: can't be checked in the simulator")
+        return store
+      #else
+        let report: @Sendable () -> Void = { print(ProtectionCheck.report(of: folder)) }
+        report()
+        return CommitWatch(store: store, committed: report)
+      #endif
     }
 
     /// For a test of the screens, and only in a temporary store: leaves a meal of today with no

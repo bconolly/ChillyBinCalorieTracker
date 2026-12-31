@@ -397,9 +397,7 @@ actor SwiftDataStore: TrackerStore {
   /// Makes the files unreadable while the phone is locked. SwiftData has no setting for it, and
   /// the files it makes are readable from the first unlock on.
   private static func lockAway(_ folder: URL, using files: FileManager) throws {
-    // Everything under it too, as a file in a subfolder may not take the folder's protection.
-    let under = try files.subpathsOfDirectory(atPath: folder.path(percentEncoded: false))
-    for item in [folder] + under.map({ folder.appending(path: $0) }) {
+    for item in try files.folderAndItems(at: folder) {
       do {
         try files.setAttributes(
           [.protectionKey: FileProtectionType.complete],
