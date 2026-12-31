@@ -1,6 +1,7 @@
 import Foundation
 import TestSupport
 import Testing
+
 @testable import Tracking
 
 private let noon = FixedClock(
@@ -93,5 +94,16 @@ struct MealNameTests {
         return try! Meal(name: name, energy: .zero, clock: noon, type: .lunch).name == name
           && Meal.name(from: name) == name
       })
+  }
+}
+
+struct ShortNameTests {
+  @Test func isHeldToAsManyScalarsAsItsLimitAllows() {
+    // Five scalars to a character, and four allowed for each of the five characters.
+    let marked = "e" + String(repeating: "\u{301}", count: 4)
+    let name = Meal.name(from: String(repeating: marked, count: 10), longest: 5)
+    #expect(name.count == 4 && name.unicodeScalars.count == 20)
+    #expect(!Meal.cutName(from: name, longest: 5).isCut)
+    #expect(Meal.cutName(from: name + marked, longest: 5).isCut)
   }
 }

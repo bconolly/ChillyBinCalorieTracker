@@ -114,9 +114,11 @@ struct FoodMatcherTests {
   }
 
   @Test func matchesNoNameThatWasCut() {
-    let name = "rice " + String(repeating: "a", count: 40)
-    let matched = matcher.matched(SeenFoods([SeenFood(name: name, grams: 1)]))
-    #expect(matched.map(\.food) == [nil])
+    let name = "rice" + String(repeating: " ", count: 40) + "pudding"
+    let seen = SeenFoods([SeenFood(name: name, grams: 1)])
+    #expect(seen.foods.map(\.name) == ["rice"])
+    #expect(matcher.match("rice") != nil)
+    #expect(matcher.matched(seen).map(\.food) == [nil])
   }
 
   @Test func matchesEachFoodSeenInOrder() {

@@ -6,13 +6,14 @@ extension Portion {
   /// close to it, and otherwise a weight.
   static func first(of food: Food, grams: Int) -> Portion {
     // Held to what can be seen, which is never more energy than a meal can have.
-    let grams = min(max(grams, 1), Rules.seenGrams.upperBound)
+    let grams = Rules.seenGrams.holding(grams)
     // A food with no usual serve is offered by weight, rather than as so many times 100 g.
     if food.hasEverydayServe {
       let serve = food.usualServe
       let count = max(1, (grams * 10 + serve.tenthsOfAGram / 2) / serve.tenthsOfAGram)
-      if (serve.tenthsOfAGram * count).isWithin(
-        percent: Rules.firstServeAgreementPercent, of: grams * 10),
+      if count <= Rules.mostFirstServes,
+        (serve.tenthsOfAGram * count).isWithin(
+          percent: Rules.firstServeAgreementPercent, of: grams * 10),
         let portion = try? Portion(of: food, .serves(serve, count: count))
       {
         return portion

@@ -37,7 +37,7 @@ struct FirstPortionTests {
   @Test(arguments: [
     (190, "1 cup, 190 g"), (159, "1 cup, 190 g"), (237, "1 cup, 190 g"), (158, "160 g"),
     (238, "240 g"), (380, "2 × 1 cup, 190 g"), (95, "100 g"), (1, "10 g"), (4, "10 g"),
-    (15, "20 g"), (2000, "11 × 1 cup, 190 g"),
+    (15, "20 g"), (1900, "10 × 1 cup, 190 g"), (2000, "2000 g"),
   ])
   func isWholeServesWithinAFifthOrElseAWeight(grams: Int, text: String) {
     #expect(Portion.first(of: rice, grams: grams).amountText == text)

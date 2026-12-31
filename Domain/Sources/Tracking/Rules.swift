@@ -78,11 +78,17 @@ public enum Rules {
   static let mostFoodsSeen = 12
   static let longestSeenName = 40
   static let seenGrams = 1...2_000
+  /// How much of an answer is read before it is cut to those, so that the work does not grow with
+  /// the answer: its first entries, and the start of each name.
+  static let mostAnswerEntries = 4 * mostFoodsSeen
+  static let mostAnswerNameScalars = 1_000
 
   /// How far whole serves may be from the grams seen in a photo and still be offered for them.
   static let firstServeAgreementPercent = 20
   /// What minus and plus change a weighed portion of a photo by. A first weight is rounded to it.
   static let photoGramStep = 10
+  /// More serves than this of one food are offered as a weight, as nobody counts so many.
+  static let mostFirstServes = 10
 
   /// The hours of the day, from 0 to 23, at which each meal is filled in. Any other hour is a
   /// snack.
@@ -150,5 +156,12 @@ public enum Rules {
     case .mostlyOnFoot: 18
     case .heavyWorkOrVeryActive: 20
     }
+  }
+}
+
+extension ClosedRange<Int> {
+  /// `value`, or the end of the range it is past.
+  func holding(_ value: Int) -> Int {
+    Swift.min(Swift.max(value, lowerBound), upperBound)
   }
 }

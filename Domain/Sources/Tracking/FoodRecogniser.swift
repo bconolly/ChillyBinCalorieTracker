@@ -38,22 +38,26 @@ public struct SeenFoods: Equatable, Sendable {
   public let foods: [Food]
 
   /// A food with no usable name is dropped. One named again, in any letter case, has its grams
-  /// added to the first. Grams are held to the range, and only the first names are kept.
+  /// added to the first, unless words were lost from either name. Grams are held to the range, and
+  /// only the first names are kept.
   public init(_ answer: [SeenFood]) {
     var foods: [Food] = []
     var places: [String: Int] = [:]
-    let held = { min(max($0, Rules.seenGrams.lowerBound), Rules.seenGrams.upperBound) }
-    for seen in answer {
-      let name = Meal.name(from: seen.name, longest: Rules.longestSeenName)
+    for seen in answer.prefix(Rules.mostAnswerEntries) {
+      let scalars = seen.name.unicodeScalars
+      let start = scalars.prefix(Rules.mostAnswerNameScalars)
+      let (name, isCut) = Meal.cutName(
+        from: String(String.UnicodeScalarView(start)), longest: Rules.longestSeenName)
       guard !name.isEmpty else { continue }
-      let grams = held(seen.grams)
-      let key = name.lowercased()
-      if let place = places[key] {
-        foods[place].grams = held(foods[place].grams + grams)
+      let grams = Rules.seenGrams.holding(seen.grams)
+      let isLost = isCut || start.endIndex != scalars.endIndex
+      // A cut name may have been any food, so nothing is added to it or from it.
+      let key = isLost ? nil : name.lowercased()
+      if let key, let place = places[key] {
+        foods[place].grams = Rules.seenGrams.holding(foods[place].grams + grams)
       } else if foods.count < Rules.mostFoodsSeen {
-        places[key] = foods.count
-        let isCut = name != Meal.name(from: seen.name)
-        foods.append(Food(name: name, isCut: isCut, grams: grams))
+        if let key { places[key] = foods.count }
+        foods.append(Food(name: name, isCut: isLost, grams: grams))
       }
     }
     self.foods = foods

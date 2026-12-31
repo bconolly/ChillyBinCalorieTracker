@@ -12,6 +12,17 @@ private func kept(_ answer: [(String, Int)]) -> [String] {
   seen(answer).map { "\($0.name) \($0.grams)" }
 }
 
+private let marked = "a" + String(repeating: "\u{301}", count: 4)
+
+/// Names that lose a word to a limit: to the characters, to the scalars of one character, to the
+/// scalars of them all, and to the length read at all.
+private let lossyNames: [String] = [
+  "rice" + String(repeating: " ", count: 200) + "pudding",
+  "rice " + String(repeating: "\u{301}", count: 700) + " pudding",
+  "rice " + String(repeating: marked, count: 33),
+  "rice" + String(repeating: " ", count: 2000) + "pudding",
+]
+
 struct SeenFoodsTests {
   @Test func keepsAnOrdinaryAnswerInOrder() {
     #expect(kept([("Chicken", 150), ("white rice", 190)]) == ["Chicken 150", "white rice 190"])
@@ -29,6 +40,25 @@ struct SeenFoodsTests {
     let foods = seen([(String(repeating: "a", count: 41), 5), ("Egg", 5)])
     #expect(foods.map(\.name) == [String(repeating: "a", count: 40), "Egg"])
     #expect(foods.map(\.isCut) == [true, false])
+  }
+
+  @Test(arguments: lossyNames)
+  func saysWhenWordsWereLostHoweverTheyWereLost(name: String) {
+    #expect(seen([(name, 5)]).map(\.isCut) == [true])
+  }
+
+  @Test func neverAddsACutNameToAnother() {
+    let cut = "rice" + String(repeating: " ", count: 60) + "pudding"
+    let foods = seen([("rice", 100), (cut, 50), (cut, 20), ("Rice", 1)])
+    #expect(foods.map(\.name) == ["rice", "rice", "rice"])
+    #expect(foods.map(\.grams) == [101, 50, 20])
+    #expect(foods.map(\.isCut) == [false, true, true])
+  }
+
+  @Test func readsOnlySoMuchOfAnAnswer() {
+    let repeated = Array(repeating: ("egg", 1), count: 100)
+    #expect(seen(repeated).map(\.grams) == [48])
+    #expect(seen([(String(repeating: " ", count: 1000) + "egg", 1)]).isEmpty)
   }
 
   @Test(arguments: [
@@ -63,7 +93,8 @@ struct SeenFoodsTests {
         answer.append(SeenFood(name: name, grams: grams.randomElement(using: &random)!))
       }
       let foods = SeenFoods(answer).foods
-      return foods.count <= 12 && Set(foods.map { $0.name.lowercased() }).count == foods.count
+      let whole = foods.filter { !$0.isCut }.map { $0.name.lowercased() }
+      return foods.count <= 12 && Set(whole).count == whole.count
         && foods.allSatisfy { food in
           (1...2000).contains(food.grams) && food.name.count <= 40
             && (try? Meal.checked(food.name, longest: 40)) == food.name
