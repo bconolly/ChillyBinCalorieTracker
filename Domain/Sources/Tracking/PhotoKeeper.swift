@@ -6,7 +6,8 @@ import Observation
   public var draft = PhotoMeal()
   var given: [PhotoMeal.Row]?
   private let recogniser: any FoodRecogniser
-  private let library: FoodLibrary
+  /// Also searched when a food is chosen by hand.
+  public let library: FoodLibrary
 
   public init(recogniser: any FoodRecogniser, library: FoodLibrary) {
     self.recogniser = recogniser

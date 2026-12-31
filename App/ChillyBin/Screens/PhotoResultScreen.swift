@@ -18,7 +18,9 @@ struct PhotoResultScreen: View {
   /// What was found, until it can be read out.
   @State private var unsaid = HeldWords()
   @State private var submission = Submission()
+  @State private var opened: Opened?
   @Environment(AppLockKeeper.self) private var lock
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   static let checkingWords = "Checking photo"
   private static let estimateWords = "An estimate from your photo. Change any portion."
@@ -41,6 +43,7 @@ struct PhotoResultScreen: View {
         checking
       }
     }
+    .navigationDestination(item: $opened) { screen(for: $0) }
     .task { await read() }
     .onChange(of: lock.lock.isCovered) { unsaid.readOut(nil, behind: lock) }
   }
@@ -123,20 +126,68 @@ struct PhotoResultScreen: View {
         lowerLabel: "Less \(row.name)", raiseLabel: "More \(row.name)",
         canLower: row.canLower, canRaise: row.canRaise,
         spoken: "\(row.name), \(amount), about \(portion.energy.spoken(in: unit))",
-        nameLines: Self.nameLines
-      ) { step(row.id, $0) }
+        nameLines: Self.nameLines, open: { opened = Opened(row: row, isChoosing: false) },
+        step: { step(row.id, $0) })
     } else {
-      // Built first, as a literal would be looked up as words to translate.
-      let spoken = "\(row.name), not in the food list"
+      unlistedRow(row)
+    }
+  }
+
+  private func unlistedRow(_ row: PhotoMeal.Row) -> some View {
+    // Built first, as a literal would be looked up as words to translate.
+    let spoken = "\(row.name), not in the food list"
+    let chooser = "Choose a food for \(row.name)"
+    let layout = typeSize.rowLayout
+    return layout {
       NameAndNote(
         name: row.name, note: "Not in the food list", noteColours: .problem,
         nameLines: Self.nameLines
       )
-      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      .cardRow()
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(spoken)
+      .opening(saying: spoken) { opened = Opened(row: row, isChoosing: false) }
+      Button {
+        opened = Opened(row: row, isChoosing: true)
+      } label: {
+        Text("Choose a food")
+          .foregroundStyle(Theme.Pair.linkOnCard.text.color)
+          .frame(minWidth: 44, minHeight: 44)
+          .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(chooser)
     }
+    .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+    .cardRow(verticalPadding: 4)
+  }
+
+  @ViewBuilder private func screen(for opened: Opened) -> some View {
+    let row = opened.row
+    Group {
+      if opened.isChoosing {
+        ChooseFoodScreen(seen: row.seenName, library: photo.library, unit: unit) { food in
+          close { $0.choose(food, for: row.id) }
+        }
+      } else {
+        PhotoFoodScreen(
+          row: row, library: photo.library, unit: unit,
+          done: { portion in close { $0.set(portion, for: row.id) } },
+          choose: { food in close { $0.choose(food, for: row.id) } },
+          remove: { remove(row) })
+      }
+    }
+    .toolbar(.hidden, for: .tabBar)
+  }
+
+  /// Makes a change to the meal and goes back to it.
+  private func close(_ change: (inout PhotoMeal) -> Void) {
+    change(&photo.draft)
+    opened = nil
+  }
+
+  private func remove(_ row: PhotoMeal.Row) {
+    close { $0.remove(row.id) }
+    // With no food left there is no foot to see the change, and another photo may follow.
+    submission.clear()
+    announce("Removed \(row.name)")
   }
 
   private var problem: String? { photo.draft.problem?.words(in: unit) }
@@ -179,6 +230,22 @@ struct PhotoResultScreen: View {
         .padding(.horizontal, 16)
     }
     .padding(.bottom, 8)
+  }
+}
+
+/// A food of the photo that is open: its own screen, or the search for what it is. The row is as
+/// it was opened.
+private struct Opened: Hashable {
+  let row: PhotoMeal.Row
+  let isChoosing: Bool
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.row.id == rhs.row.id && lhs.isChoosing == rhs.isChoosing
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine(row.id)
+    hasher.combine(isChoosing)
   }
 }
 

@@ -353,27 +353,27 @@ struct CountRow: View {
   var spoken: String?
   /// The most lines the name is shown on, where it is to be cut.
   var nameLines: Int?
+  /// Where the row is of a food that can be opened, by its name.
+  var open: (@MainActor () -> Void)?
   /// Given -1 or 1.
   let step: @MainActor (Int) -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     let layout = typeSize.rowLayout
+    let words = spoken ?? [label, count, note].compactMap(\.self).joined(separator: ", ")
+    let name = NameAndNote(name: label, note: note ?? "", nameLines: nameLines)
     layout {
-      VStack(alignment: .leading, spacing: 0) {
-        Text(label).cutName(after: nameLines)
-        if let note {
-          Text(note)
-            .font(.subheadline)
-            .foregroundStyle(Theme.Pair.muteOnCard.text.color)
-        }
+      // The words of the row are said once: by the name where it opens, and else by the count.
+      if let open {
+        name.opening(saying: words, open)
+      } else {
+        name.accessibilityHidden(true)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .accessibilityHidden(true)
       Text(count)
         .bold()
-        .accessibilityLabel(
-          spoken ?? [label, count, note].compactMap(\.self).joined(separator: ", "))
+        .accessibilityLabel(words)
+        .accessibilityHidden(open != nil)
       StepControl(
         lowerLabel: lowerLabel, raiseLabel: raiseLabel, canLower: canLower, canRaise: canRaise,
         step: step)
@@ -580,10 +580,20 @@ struct NameAndNote: View {
   var noteColours = Theme.Pair.muteOnCard
   /// The most lines the name is shown on, where it is to be cut.
   var nameLines: Int?
+  /// Marks a name that opens its food.
+  var hasChevron = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Text(name).cutName(after: nameLines)
+      HStack(alignment: .firstTextBaseline, spacing: 6) {
+        Text(name).cutName(after: nameLines)
+        if hasChevron {
+          Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+            .accessibilityHidden(true)
+        }
+      }
       if !note.isEmpty {
         Text(note)
           .font(.subheadline)
@@ -593,6 +603,20 @@ struct NameAndNote: View {
     // A button centres lines that wrap unless told otherwise.
     .multilineTextAlignment(.leading)
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+extension NameAndNote {
+  /// The name on a food's row as the button that opens the food, saying the words of the row.
+  func opening(saying words: String, _ open: @escaping @MainActor () -> Void) -> some View {
+    var marked = self
+    marked.hasChevron = true
+    return Button(action: open) {
+      marked.frame(minHeight: 44).contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(words)
+    .accessibilityHint("Opens the food, to change it")
   }
 }
 
