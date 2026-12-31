@@ -24,7 +24,9 @@ final class CameraPhotoSource: PhotoSource, @unchecked Sendable {
     observe(AVCaptureSession.wasInterruptedNotification) { camera, _ in
       camera.tell(.unavailable)
     }
-    observe(AVCaptureSession.interruptionEndedNotification) { camera, _ in camera.tell(.ready) }
+    observe(AVCaptureSession.interruptionEndedNotification) { camera, _ in
+      camera.queue.async { camera.startAgain() }
+    }
     observe(AVCaptureSession.runtimeErrorNotification) { camera, error in
       camera.recover(from: error)
     }
@@ -51,8 +53,10 @@ final class CameraPhotoSource: PhotoSource, @unchecked Sendable {
   }
 
   private func shoot(_ continuation: CheckedContinuation<Data, any Error>) {
-    // Asking for a photo with no live connection ends the app.
-    guard session.isRunning, let connection = output.connection(with: .video), connection.isActive
+    // Asking for a photo with no live connection ends the app. A photo that was given up on is
+    // still being taken, and another is not asked for over it.
+    guard shots.isEmpty, session.isRunning, let connection = output.connection(with: .video),
+      connection.isActive
     else { return continuation.resume(throwing: NoPhoto()) }
     // The way up the phone is held, which may be on its side for a wide packet.
     if let angle = rotation?.videoRotationAngleForHorizonLevelCapture,
@@ -75,7 +79,19 @@ final class CameraPhotoSource: PhotoSource, @unchecked Sendable {
     guard isAllowed else { return tell(.refused) }
     if !isConfigured { isConfigured = configure() }
     if isConfigured { session.startRunning() }
+    tellWhetherReady()
+  }
+
+  /// The one judge of whether a photo can be taken.
+  private func tellWhetherReady() {
     tell(session.isRunning && !session.isInterrupted ? .ready : .unavailable)
+  }
+
+  /// Does nothing when nobody is listening, so that the camera stays off.
+  private func startAgain() {
+    guard listener != nil else { return }
+    session.startRunning()
+    tellWhetherReady()
   }
 
   private func stop(_ id: UUID) {
@@ -91,11 +107,8 @@ final class CameraPhotoSource: PhotoSource, @unchecked Sendable {
   private func recover(from error: AVError.Code?) {
     queue.async {
       // Only this one passes by itself. Starting again after others could go round for ever.
-      guard error == .mediaServicesWereReset, self.listener != nil else {
-        return self.tell(.unavailable)
-      }
-      self.session.startRunning()
-      self.tell(self.session.isRunning ? .ready : .unavailable)
+      guard error == .mediaServicesWereReset else { return self.tell(.unavailable) }
+      self.startAgain()
     }
   }
 

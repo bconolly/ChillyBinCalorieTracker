@@ -119,6 +119,60 @@ private let picture = Data([1, 2, 3])
     #expect(keeper.phase == .taken(picture))
   }
 
+  @Test(arguments: [CameraState.unavailable, .refused])
+  func theLastFailureIsForgottenOnceTheCameraStops(state: CameraState) async {
+    let source = ScriptedPhotoSource([.failure])
+    let (keeper, watching) = await watched(source)
+    defer { watching.cancel() }
+    await keeper.take()
+    source.camera.yield(state)
+    await wait { keeper.phase == state.phase }
+    #expect(!keeper.failed)
+  }
+
+  @Test func theLastFailureIsForgottenOnceTheCameraIsListenedToAgain() async {
+    let source = ScriptedPhotoSource([.failure])
+    let (keeper, watching) = await watched(source)
+    await keeper.take()
+    watching.cancel()
+    await watching.value
+    source.reopen()
+    let again = Task { await keeper.watch() }
+    defer { again.cancel() }
+    await wait { !keeper.failed }
+  }
+
+  @Test func theBytesOfATakenPictureCanBeDroppedAndItStaysTaken() async {
+    let source = ScriptedPhotoSource([.picture(picture)])
+    let (keeper, watching) = await watched(source)
+    defer { watching.cancel() }
+    keeper.dropPicture()
+    #expect(keeper.phase == .ready)
+    await keeper.take()
+    keeper.dropPicture()
+    #expect(keeper.phase == .taken(Data()))
+    #expect(!keeper.needsCamera)
+  }
+
+  @Test func retakingGoesBackToTheCamera() async {
+    let source = ScriptedPhotoSource([.picture(picture), .picture(Data([4]))])
+    let (keeper, watching) = await watched(source)
+    await keeper.take()
+    watching.cancel()
+    await watching.value
+    keeper.retake()
+    // Nothing the camera said before still holds.
+    #expect(keeper.phase == .starting)
+    #expect(keeper.needsCamera)
+    source.reopen()
+    let again = Task { await keeper.watch() }
+    defer { again.cancel() }
+    source.camera.yield(.ready)
+    await wait { keeper.phase == .ready }
+    await keeper.take()
+    #expect(keeper.phase == .taken(Data([4])))
+  }
+
   @Test func onePictureAtMostHoweverTheTapsAndStatesFall() async {
     let holds = await checkAsyncProperty(cases: 100) { random in
       let answers = (0..<6).map { _ in

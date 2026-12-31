@@ -7,6 +7,9 @@ import os
 
 /// Vision's text recognition, which runs on the phone. The picture is held only while it is read.
 struct VisionLabelReader: LabelTextReader {
+  /// One for the app, so that two pictures are never in Vision at once. A read that has timed
+  /// out keeps it until Vision is done.
+  private static let turn = OneAtATime()
   private let limit: TimeLimit
 
   init(limit: Duration = Rules.labelReadingLimit) {
@@ -14,7 +17,7 @@ struct VisionLabelReader: LabelTextReader {
   }
 
   func read(_ picture: Data) async throws -> [LabelPiece] {
-    try await limit.run { try await Self.recognise(picture) }
+    try await limit.run { try await Self.turn.run { try await Self.recognise(picture) } }
   }
 
   /// `beforeVision` is called once the picture is decoded, so that a test can cancel there.

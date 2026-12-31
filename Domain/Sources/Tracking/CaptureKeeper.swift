@@ -35,7 +35,7 @@ import Observation
     }
   }
 
-  /// No more once there is a picture, so that only one is ever read at a time.
+  /// No more once there is a picture, until it is to be taken again.
   public var needsCamera: Bool { picture == nil }
 
   /// Runs the camera until cancelled.
@@ -43,7 +43,23 @@ import Observation
     guard needsCamera else { return }
     // What it last said may no longer hold.
     camera = nil
-    for await state in source.states() { camera = state }
+    failed = false
+    for await state in source.states() {
+      // The last try says nothing once the camera has stopped or come back.
+      if state != camera { failed = false }
+      camera = state
+    }
+  }
+
+  /// Lets go of the picture's bytes once they have been used. It stays taken.
+  public func dropPicture() {
+    if picture != nil { picture = Data() }
+  }
+
+  /// Back to the camera for another picture.
+  public func retake() {
+    picture = nil
+    camera = nil
   }
 
   /// Does nothing unless the camera is ready, so that a second tap takes no second photo.
