@@ -12,19 +12,19 @@ An iPhone calorie tracker for adults, with a character the whole family can enjo
 
 ## Working now
 
-| Set a goal | Build a meal | Celebrate | Keep it locked |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/readme/goal.png" alt="Setting a goal weight and daily calories" width="180"> | <img src="docs/readme/your-meal.png" alt="A meal of toast and jam, with the calories of each food and the total" width="180"> | <img src="docs/readme/celebration.png" alt="Sprig celebrating progress towards a goal weight" width="180"> | <img src="docs/readme/locked.png" alt="Lock screen with Sprig and an Unlock button" width="180"> |
+| Set a goal | Build a meal | Scan a label | Celebrate | Keep it locked |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/readme/goal.png" alt="Setting a goal weight and daily calories" width="150"> | <img src="docs/readme/your-meal.png" alt="A meal of toast and jam, with the calories of each food and the total" width="150"> | <img src="docs/readme/label.png" alt="A nutrition label that was read, with its energy, servings and Save meal" width="150"> | <img src="docs/readme/celebration.png" alt="Sprig celebrating progress towards a goal weight" width="150"> | <img src="docs/readme/locked.png" alt="Lock screen with Sprig and an Unlock button" width="150"> |
 
-Pick foods from the Australian food list or type them in. You can also switch to kilojoules, change or delete a meal, and choose whether to use the Face ID lock.
+Pick foods from the Australian food list, scan a nutrition label or type them in. You can also switch to kilojoules, change or delete a meal, and choose whether to use the Face ID lock.
 
 ## Coming next
 
 These are design mock-ups, not the finished app.
 
-| Food photos | Food labels | Family fun |
-|:---:|:---:|:---:|
-| <img src="docs/plan/mockups/photo-result.png" alt="Mock-up: a photographed meal split into foods with estimated calories" width="180"> | <img src="docs/plan/mockups/label-result.png" alt="Mock-up: energy read from a nutrition label" width="180"> | <img src="docs/plan/mockups/family-child.png" alt="Mock-up: a child's view, with Sprig and play buttons only" width="180"> |
+| Food photos | Family fun |
+|:---:|:---:|
+| <img src="docs/plan/mockups/photo-result.png" alt="Mock-up: a photographed meal split into foods with estimated calories" width="180"> | <img src="docs/plan/mockups/family-child.png" alt="Mock-up: a child's view, with Sprig and play buttons only" width="180"> |
 
 | Stage | Status |
 |---|---|
@@ -33,7 +33,7 @@ These are design mock-ups, not the finished app.
 | Food list to search | ✅ Done |
 | Sprig grows | ✅ Done |
 | Several foods in one meal | ✅ Done |
-| Food labels | 🔨 In progress |
+| Food labels | ✅ Done |
 | Food photos | ⬜ Planned |
 | Family sharing | ⬜ Planned |
 

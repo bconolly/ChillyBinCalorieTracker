@@ -59,7 +59,7 @@ private struct FoodForm: View {
     MealForm(
       typed: $typed, saveTitle: taker.saveTitle, saving: saving, focusesName: focusesName,
       heading: heading, refusal: refusal, check: check,
-      save: { submit($0, taker.take) },
+      save: { put($0, .saveMeal) },
       addAnother: addAnother
     ) {
       if taker.isFirst {
@@ -71,14 +71,12 @@ private struct FoodForm: View {
   }
 
   private var addAnother: (@MainActor (MealFood) -> Void)? {
-    guard taker.isFirst else { return nil }
-    return { submit($0, taker.list) }
+    let add: @MainActor (MealFood) -> Void = { put($0, .addAnother) }
+    return taker.ifFirst(add)
   }
 
-  private func submit(
-    _ food: MealFood, _ use: @MainActor ([MealFood], Saving) throws(Meal.FoodsRefusal) -> Void
-  ) {
-    refusal = refusalWords { () throws(Meal.FoodsRefusal) in try use([food], saving) }
+  private func put(_ food: MealFood, _ way: FoodTaker.Way) {
+    refusal = taker.put(food, way, with: saving)
   }
 }
 
@@ -103,8 +101,6 @@ struct MealForm<Made, Extra: View>: View {
   @ViewBuilder let extra: Extra
   @State private var problems: TypedMeal.Problems?
   @FocusState private var focus: Field?
-  @ScaledMetric private var labelWidth: CGFloat = 84
-  @Environment(\.dynamicTypeSize) private var typeSize
 
   private var nameProblem: String? {
     problems?.name.map { $0.words(in: typed.unit) }
@@ -126,9 +122,7 @@ struct MealForm<Made, Extra: View>: View {
         row("Name", $typed.name, .name, nameProblem)
         row(typed.unit.name, $typed.energy, .energy, energyProblem)
       }
-      let failed =
-        saving.failed
-        ? "That didn't save. What you typed is still here, so try \(saveTitle) again." : nil
+      let failed = saving.failureWords("What you typed is", again: saveTitle)
       if let words = refusal ?? failed {
         CardNotes {
           Text(words)
@@ -146,30 +140,13 @@ struct MealForm<Made, Extra: View>: View {
   private func row(
     _ label: String, _ text: Binding<String>, _ field: Field, _ problem: String?
   ) -> some View {
-    let layout = typeSize.rowLayout
-    return VStack(alignment: .leading, spacing: 0) {
-      layout {
-        Text(label)
-          .frame(minWidth: labelWidth, alignment: .leading)
-          .accessibilityHidden(true)
+    FieldRow(
+      label: label, problem: problem, focus: { focus = field },
+      field: {
         TextField("", text: text)
-          .accessibilityLabel(label)
-          .accessibilityHint(problem ?? "")
           .keyboardType(field == .energy ? .numberPad : .default)
           .focused($focus, equals: field)
-          .frame(minHeight: 52)
-      }
-      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      .contentShape(.rect)
-      .onTapGesture { focus = field }
-      if let problem {
-        Text(problem)
-          .font(.subheadline)
-          .foregroundStyle(Theme.Pair.problem.text.color)
-          .padding(.bottom, 8)
-      }
-    }
-    .padding(.trailing, 12)
+      })
   }
 
   private func submit(_ use: @MainActor (Made) -> Void) {

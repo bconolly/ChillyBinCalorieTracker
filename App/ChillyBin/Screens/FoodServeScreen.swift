@@ -31,7 +31,7 @@ struct FoodServeScreen: View {
     }
     .footer(
       taker.saveTitle, isEnabled: portion != nil, addAnother: addAnother,
-      action: { submit(taker.take) },
+      action: { submit(.saveMeal) },
       above: { pinned(portion?.energy) }
     )
     .disabled(saving.isRunning)
@@ -40,17 +40,15 @@ struct FoodServeScreen: View {
   }
 
   private var addAnother: (@MainActor () -> Void)? {
-    guard taker.isFirst else { return nil }
-    return { submit(taker.list) }
+    let add: @MainActor () -> Void = { submit(.addAnother) }
+    return taker.ifFirst(add)
   }
 
   /// Always in sight above "Save meal", so that the number pad scrolls nothing.
   private func pinned(_ energy: Energy?) -> some View {
     VStack(spacing: 4) {
       amount
-      let failed =
-        saving.failed
-        ? "That didn't save. Your choices are still here, so try Save meal again." : nil
+      let failed = saving.failureWords("Your choices are", again: taker.saveTitle)
       if let words = refusal ?? failed { PinnedNote(words: words) }
       // With no portion the reason takes the figure's room, so that nothing above it moves.
       ZStack {
@@ -82,24 +80,7 @@ struct FoodServeScreen: View {
   }
 
   private func choice(_ title: String, _ choice: PortionDraft.Choice) -> some View {
-    let isChosen = draft.choice == choice
-    return Button {
-      draft.choice = choice
-    } label: {
-      HStack(spacing: 10) {
-        Text(title)
-          .multilineTextAlignment(.leading)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        Image(systemName: "checkmark")
-          .foregroundStyle(Theme.Pair.linkOnCard.text.color)
-          .opacity(isChosen ? 1 : 0)
-          .accessibilityHidden(true)
-      }
-      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      .cardRow()
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(isChosen ? .isSelected : [])
+    ChoiceRow(title: title, isChosen: draft.choice == choice) { draft.choice = choice }
   }
 
   private var amount: some View {
@@ -122,21 +103,11 @@ struct FoodServeScreen: View {
         .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
         .cardRow(verticalPadding: 4)
       } else {
-        layout {
-          Text("Serves")
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityHidden(true)
-          Text("\(draft.count)")
-            .bold()
-            .accessibilityLabel("Serves, \(draft.count)")
-          StepControl(
-            lowerLabel: "Fewer serves", raiseLabel: "More serves",
-            canLower: draft.count > Rules.serveCounts.lowerBound,
-            canRaise: draft.count < Rules.serveCounts.upperBound
-          ) { draft.count += $0 }
-        }
-        .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-        .cardRow(verticalPadding: 4)
+        CountRow(
+          label: "Serves", count: "\(draft.count)", lowerLabel: "Fewer serves",
+          raiseLabel: "More serves", canLower: draft.count > Rules.serveCounts.lowerBound,
+          canRaise: draft.count < Rules.serveCounts.upperBound
+        ) { draft.count += $0 }
       }
       if taker.isFirst && !isWeighing {
         MealTypeRow(type: taker.builder.type)
@@ -183,9 +154,7 @@ struct FoodServeScreen: View {
     }
   }
 
-  private func submit(
-    _ use: @MainActor ([MealFood], Saving) throws(Meal.FoodsRefusal) -> Void
-  ) {
+  private func submit(_ way: FoodTaker.Way) {
     // What is on screen now, so that the energy stored is the energy shown.
     guard let portion = try? draft.portion() else { return }
     saving.clear()
@@ -198,6 +167,6 @@ struct FoodServeScreen: View {
       announce(words)
       return
     }
-    refusal = refusalWords { () throws(Meal.FoodsRefusal) in try use([food], saving) }
+    refusal = taker.put(food, way, with: saving)
   }
 }

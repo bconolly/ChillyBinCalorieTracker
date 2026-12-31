@@ -95,15 +95,15 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T8.1-sec-4 | T8.1 | App/Tests/UI/LockTests.swift no screen test checks the lock cover over an open Settings page | inquisitor | open |
 | S8-fix1-code-3 | S8-fix1 | App/ChillyBin/SettingsForm.swift:46 "Try the switch again" also shows under the two unit choices, where there is no switch | commissar | open |
 | T4.1-code-7 | T4.1 | Domain/Sources/Tracking/LabelPanel.swift:101 a heading row with any other word, such as "Typical values" on UK packets, offers nothing: judge each piece on its own | commissar | fixed in T4.3 |
-| T4.1-code-8 | T4.1 | known limit: rows that arrive as whole lines, with one heading and one figure of different columns both lost, could be confirmed by kJ with Cal; check against real Vision output | commissar | planned in T4.5 |
-| T4.1-sec-7 | T4.1 | nothing acts on needsChecking yet, so the draft and the label screen must refuse to save an unchecked number | inquisitor | planned in T4.5 |
+| T4.1-code-8 | T4.1 | known limit: rows that arrive as whole lines, with one heading and one figure of different columns both lost, could be confirmed by kJ with Cal; the known cases are fixed in T4.5, so check against real packets, also ones that say only "Per 60 g" | commissar | planned in T2.1 |
+| T4.1-sec-7 | T4.1 | nothing acts on needsChecking yet, so the draft and the label screen must refuse to save an unchecked number | inquisitor | fixed in T4.5 |
 | T4.1-sec-8 | T4.1 | Domain/Sources/Tracking/LabelPanel.swift:179 looks at the whole row again for every figure, so a made-up picture with one huge row could stall: work it out once a row, or cap the row | inquisitor | fixed in T4.3 |
 | T4.1-sec-9 | T4.1 | Domain/Sources/Tracking/LabelPanel.swift:160 a row such as "kJ: 1050 Cal: 251" gives 1050 the wrong unit, though it asks for a check: skip marks when looking back | inquisitor | fixed in T4.3 |
-| T4.3-code-7 | T4.3 | Domain/Sources/Tracking/LabelPanel.swift:125 a claim split into the cells "Protein", "5 g" and "per serve" still counts as a per serve heading: refuse an amount just before "per" whatever its piece | commissar | planned in T4.5 |
+| T4.3-code-7 | T4.3 | Domain/Sources/Tracking/LabelPanel.swift:125 a claim split into the cells "Protein", "5 g" and "per serve" still counts as a per serve heading: refuse an amount just before "per" whatever its piece | commissar | fixed in T4.5 |
 | T4.3-code-8 | T4.3 | App/Tests/VisionLabelReaderTests.swift:47 the small print test sits at the smallest text height, so if it fails on the Mac lower Rules.smallestLabelText, not the test | commissar | open |
 | T4.3-sec-4 | T4.3 | Domain/Sources/Tracking/Rules.swift the comment on longestPictureSide claims more than is shown: ImageIO's own memory use on a huge file is unknown; refuse by stated size before any photo library or file import | inquisitor | open |
-| T4.3-sec-5 | T4.3 | Domain/Sources/Tracking/LabelPanel.swift:240 a whole line starting with "Calories" passes as a cell, so a lone column may be confirmed (rest of T4.1-code-8) | inquisitor | planned in T4.5 |
-| T4.3-sec-6 | T4.3 | a read that timed out can hold its picture for a while, so the capture screen must allow one read at a time | inquisitor | planned in T4.4 |
+| T4.3-sec-5 | T4.3 | Domain/Sources/Tracking/LabelPanel.swift:240 a whole line starting with "Calories" passes as a cell, so a lone column may be confirmed (rest of T4.1-code-8) | inquisitor | fixed in T4.5 |
+| T4.3-sec-6 | T4.3 | a read that timed out can hold its picture for a while, so the capture screen must allow one read at a time | inquisitor | fixed in T4.5 |
 | T4.3-sec-7 | T4.3 | no test shows that a real read ends within the 5 seconds allowed: check on a real iPhone | inquisitor | planned in T2.1 |
 | T9.1-code-1 | T9.1 | Domain/Sources/Tracking/Meal.swift:66 leaving out a meal's type is silent and falls back to the time of day in the phone's zone: make the type required | commissar | fixed in T9.2 |
 | T9.1-code-2 | T9.1 | Domain/Sources/Tracking/EditMeal.swift:17 an untouched edit of a meal of several foods turns it into one food, and so does logging it again | commissar | fixed in T9.2 |
@@ -124,3 +124,10 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T9.4-sec-1 | T9.4 | App/Tests/UI/YourMealTests.swift no test swipes down on a screen opened over "Your meal" | inquisitor | fixed in T9.5 |
 | T9.5-code-5 | T9.5 | App/Tests/UI/TodayTests.swift:66 choosing Lunch from the menu can tap the food named Lunch instead: open the other meal there | commissar | fixed in S9-fix1 |
 | S9-fix1-sec-1 | S9-fix1 | App/Tests/UI/TodayTests.swift the "Discard changes" step does not check that the meal's type stayed as it was: compare the row's whole label before and after | inquisitor | open |
+| T4.2-sec-1 | T4.2 | the draft stays open while a food is being saved, so the label screen must hold edits, Cancel and a second tap until the save ends, and use a new draft for a new picture | inquisitor | fixed in T4.5 |
+| T4.4-code-1 | T4.4 | App/ChillyBin/Adapters/CameraPhotoSource.swift:98 whether the camera is ready is judged in three places that differ: one helper, and start again when an interruption ends | commissar | fixed in T4.5 |
+| T4.4-code-2 | T4.4 | Domain/Sources/Tracking/CaptureKeeper.swift:38 the limit of one picture is per screen, so one read at a time must be held where the read happens (T4.3-sec-6) | commissar | fixed in T4.5 |
+| T4.4-code-3 | T4.4 | Domain/Sources/Tracking/CaptureKeeper.swift:45 "That didn't work" stays after the camera stops or comes back: clear it | commissar | fixed in T4.5 |
+| T4.4-sec-1 | T4.4 | App/ChillyBin/Screens/CaptureScreen.swift the camera would run if the lock were missing from the environment: make it required | inquisitor | fixed in T4.5 |
+| T4.4-sec-2 | T4.4 | App/ChillyBin/Adapters/CameraPhotoSource.swift a photo that timed out is not cancelled, so a retry can overlap it: refuse while one is running | inquisitor | fixed in T4.5 |
+| T4.4-sec-3 | T4.4 | the camera needs checking on a real iPhone: light off on Cancel, "Type it in", after a photo, on leaving and behind the lock; the app switcher picture; focus, zoom, orientation and size | inquisitor | planned in T2.1 |

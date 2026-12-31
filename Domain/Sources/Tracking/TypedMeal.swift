@@ -2,7 +2,7 @@ import Foundation
 
 /// A food as typed, before it is checked.
 public struct TypedMeal: Sendable {
-  public enum EnergyProblem: Equatable, Sendable {
+  public enum EnergyProblem: Error, Equatable, Sendable {
     case missing, notAllowed
   }
 
@@ -41,18 +41,12 @@ public struct TypedMeal: Sendable {
     self.name == name && self.energy == String(energy.figure(in: unit))
   }
 
-  /// What to store when a form filled in from `old` reads as `read`. A figure is rounded when
-  /// shown, so one left as it was keeps what is stored.
-  func energy(_ read: Energy, over old: Energy) -> Energy {
-    read.figure(in: unit) == old.figure(in: unit) ? old : read
-  }
-
   /// The form as one food of a meal. Over `old`, the food the form was filled with, what was left
   /// as shown keeps what is stored.
   public func food(over old: MealFood? = nil) throws(Problems) -> MealFood {
     if let old, isLeft(as: old.name, old.energy) { return old }
     return try checked { (name, read) throws(Meal.Refusal) in
-      let kept = old.map { energy(read, over: $0.energy) } ?? read
+      let kept = old.map { read.keeping($0.energy, shownIn: unit) } ?? read
       let food = try MealFood(named: name, energy: kept)
       // The words for an amount no longer go with another figure.
       guard let old, kept == old.energy else { return food }
@@ -60,16 +54,22 @@ public struct TypedMeal: Sendable {
     }
   }
 
+  /// An energy figure as typed, or what is wrong with it.
+  static func read(_ text: String, in unit: EnergyUnit) throws(EnergyProblem) -> Energy {
+    if let read = Energy(typed: text, in: unit) { return read }
+    throw Meal.isBlank(text) ? .missing : .notAllowed
+  }
+
   /// Checks both fields, so that everything wrong is said at once. `make` builds the food from
   /// what was typed.
   func checked<Made>(_ make: (String, Energy) throws(Meal.Refusal) -> Made) throws(Problems) -> Made
   {
-    let read = Energy(typed: energy, in: unit)
+    var read: Energy?
     var problem: EnergyProblem?
-    if energy.allSatisfy(\.isWhitespace) {
-      problem = .missing
-    } else if read == nil {
-      problem = .notAllowed
+    do {
+      read = try Self.read(energy, in: unit)
+    } catch {
+      problem = error
     }
     do {
       // With no usable energy, it is still made to find what is wrong with the name.

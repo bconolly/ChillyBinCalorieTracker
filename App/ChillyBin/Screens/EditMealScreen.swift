@@ -70,10 +70,11 @@ struct EditMealScreen: View {
 
   private var problem: String? {
     if let refusal { return refusal }
-    if saving.failed {
-      return isDeleting
-        ? "That didn't delete. The meal is still here, so try Delete meal again."
-        : "That didn't save. What you typed is still here, so try Save changes again."
+    if saving.failed && isDeleting {
+      return "That didn't delete. The meal is still here, so try Delete meal again."
+    }
+    if let failed = saving.failureWords("What you typed is", again: "Save changes") {
+      return failed
     }
     return builder.canSave ? nil : Meal.FoodsRefusal.noFoods.words
   }

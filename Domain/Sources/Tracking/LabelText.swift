@@ -49,6 +49,10 @@ struct LabelToken {
     if case .number(let tenths) = kind { tenths } else { nil }
   }
 
+  var isMark: Bool {
+    if case .mark = kind { true } else { false }
+  }
+
   var isNumber: Bool {
     if case .number = kind { true } else { false }
   }

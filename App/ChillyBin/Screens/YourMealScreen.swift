@@ -10,10 +10,44 @@ import Tracking
   let isSaving: Binding<Bool>
   /// False for a food added from "Your meal".
   let isFirst: Bool
-  let onSaved: @MainActor () -> Void
-  let onListed: @MainActor () -> Void
+  var onSaved: @MainActor () -> Void
+  var onListed: @MainActor () -> Void
 
   var saveTitle: String { isFirst ? "Save meal" : "Add to meal" }
+
+  /// The two things done with a food: the button that keeps it, and "Add another food".
+  enum Way {
+    case saveMeal, addAnother
+  }
+
+  /// Puts the food where the button pressed says, and gives why it was refused.
+  func put(_ food: MealFood, _ way: Way, with saving: Saving) -> String? {
+    refusalWords { () throws(Meal.FoodsRefusal) in
+      switch way {
+      case .saveMeal: try take([food], with: saving)
+      case .addAnother: try list([food], with: saving)
+      }
+    }
+  }
+
+  /// `value` where "Add another food" is offered, which is not for a food added to a meal.
+  func ifFirst<Value>(_ value: Value) -> Value? {
+    isFirst ? value : nil
+  }
+
+  /// The same, and `done` is called once a food is saved or listed, before anything closes.
+  func after(_ done: @escaping @MainActor () -> Void) -> FoodTaker {
+    var taker = self
+    taker.onSaved = { [onSaved] in
+      done()
+      onSaved()
+    }
+    taker.onListed = { [onListed] in
+      done()
+      onListed()
+    }
+    return taker
+  }
 
   /// Saves a meal of these, or lists them when the meal is being put together.
   func take(_ foods: [MealFood], with saving: Saving) throws(Meal.FoodsRefusal) {
@@ -97,8 +131,15 @@ extension TypedMeal.EnergyProblem {
   func words(in unit: EnergyUnit) -> String {
     switch self {
     case .missing: "Enter the \(unit.name.lowercased())."
-    case .notAllowed: "Use a whole number from 0 to \(Energy.mostPerMeal.figureText(in: unit))."
+    case .notAllowed: Energy.mostPerMeal.rangeWords(in: unit)
     }
+  }
+}
+
+extension Energy {
+  /// What is said of a figure that is to be no more than this.
+  func rangeWords(in unit: EnergyUnit) -> String {
+    "Use a whole number from 0 to \(figureText(in: unit))."
   }
 }
 
@@ -150,9 +191,7 @@ struct YourMealScreen<Adding: View>: View {
   }
 
   private var problem: String? {
-    let failed =
-      saving.failed ? "That didn't save. Your foods are still here, so try Save meal again." : nil
-    return refusal ?? failed
+    refusal ?? saving.failureWords("Your foods are", again: "Save meal")
   }
 
   private func save() {
@@ -189,7 +228,8 @@ struct MealPage<Adding: View, Extra: View>: View {
       VStack(alignment: .leading, spacing: 6) {
         CardNotes { Text("Add another food").accessibilityAddTraits(.isHeader) }
         MealWays(
-          search: { adding = .finding }, typeIt: { adding = .typing(name: "") })
+          scan: { adding = .scanning }, search: { adding = .finding },
+          typeIt: { adding = .typing(name: "") })
       }
       CardRows { MealTypeRow(type: taker.builder.type) }
       extra

@@ -208,4 +208,98 @@ struct LabelColumnsTests {
   func aWordAfterTheLastFigureDoesNotMoveTheUnits(row: String) {
     #expect(LabelReading(lines(["Per serve", row])).offered == nil)
   }
+
+  @Test(arguments: ["5 g", "5g", "500 mL"])
+  func anAmountInTheCellBeforeAHeadingMakesItAClaim(amount: String) {
+    let reading = LabelReading(
+      table([["Protein", amount, "per serve"], ["Energy", nil, "1750 kJ (418 Cal)"]]))
+    #expect(reading.offered == nil)
+  }
+
+  @Test func theAmountOfTheHeadingBeforeIsNoClaim() {
+    let reading = LabelReading(lines(["Per 100 g Per serving", "Energy 1550 kJ 465 kJ"]))
+    #expect(reading.perServing == kilojoules(465))
+    #expect(reading.per100 == kilojoules(1550))
+  }
+
+  @Test(arguments: [
+    ["Calories 418 Cal 1750 kJ"], ["Calories 1750 kJ (418 Cal)"],
+    ["CALORIES: 418 Cal / 1750 kJ"], ["Energy", "(Calories) 418 Cal 1750 kJ"],
+  ])
+  func aLineNamedCaloriesIsNotACellOfFigures(rows: [String]) {
+    // The per 100 g heading and the figure per serve are both lost.
+    let reading = LabelReading(lines(["Per serve"] + rows))
+    #expect(reading.offered?.needsChecking != false)
+  }
+
+  @Test(arguments: [["90 mg"], ["5 g*"], ["5 g", "*"], ["(5 g)"]])
+  func anAmountOfAnythingBeforeAHeadingMakesItAClaim(cells: [String]) {
+    let reading = LabelReading(
+      table([["Sodium"] + cells + ["per serve"], ["Energy", nil, "1750 kJ (418 Cal)"]]))
+    #expect(reading.offered == nil)
+  }
+
+  /// Rows of headings above a figure per serve and one per 100 g, and whether the number per
+  /// serve then has to be checked.
+  @Test(arguments: [
+    HeadingRow("Serving size 60 g", [nil, "Per serve 60 g", "Per 100 g"]),
+    HeadingRow(
+      "Serving size 60 g", [nil, "Per serve 60 g", "Per 100 g"],
+      [nil, "1050 kJ (251 Cal)", "1750 kJ (418 Cal)"]),
+    HeadingRow(nil, [nil, "Per serve 60g", "Per 100g"], check: true),
+    HeadingRow(
+      "Serving size 250 mL", [nil, "Per serving 250 mL", "Per 100 mL"],
+      [nil, "450 kJ", "180 kJ"], serve: 450, hundred: 180),
+    HeadingRow(
+      "Serving size 60 g", [nil, "Per serve", "60 g", "Per 100 g"],
+      [nil, "1050 kJ", nil, "1750 kJ"]),
+    HeadingRow("Serving size 60 g", [nil, "Per serve 60 g Per 100 g"]),
+    HeadingRow(nil, ["Serving size: 60 g", "Per serve", "Per 100 g"], check: true),
+    HeadingRow(
+      nil, ["Serving size:", "60 g", "Per serve"], [nil, nil, "1050 kJ (251 Cal)"],
+      hundred: nil),
+    HeadingRow(
+      nil, ["Serve size 2 biscuits (60g)", "Per serve", "Per 100 g"], check: true),
+    HeadingRow("Serving size 60 g", [nil, "Per serve (60 g)", "Per 100 g"]),
+    HeadingRow("Serving size 60 g", [nil, "Per 60 g serve", "Per 100 g"]),
+    HeadingRow(
+      "Serving size 60 g", [nil, "Quantity per serving 60 g", "Quantity per 100 g"]),
+    HeadingRow(
+      "Serving size 60 g", [nil, "Per 100 g", "Per serve 60 g"], [nil, "1750 kJ", "1050 kJ"]),
+  ])
+  func aServeWeightByAHeadingIsNoClaim(row: HeadingRow) {
+    let size = row.size.map { [[$0] as [String?]] } ?? []
+    let reading = LabelReading(table(size + [row.headings, ["Energy"] + row.energy.dropFirst()]))
+    #expect(reading.perServing == kilojoules(row.serve))
+    #expect(reading.per100 == row.hundred.map(kilojoules))
+    #expect(reading.offered?.energy == kilojoules(row.serve))
+    #expect(reading.offered?.needsChecking == row.check)
+  }
+
+  @Test func theAmountOfAnEarlierPerIsNoClaim() {
+    let reading = LabelReading(
+      table([[nil, "Per 30 g", "Per 100 g"], ["Energy", nil, "1750 kJ (418 Cal)"]]))
+    #expect(reading.per100 == kilojoules(1750))
+  }
+}
+
+struct HeadingRow: Sendable {
+  let size: String?
+  let headings: [String?]
+  let energy: [String?]
+  let serve: Int
+  let hundred: Int?
+  let check: Bool
+
+  init(
+    _ size: String?, _ headings: [String?], _ energy: [String?] = [nil, "1050 kJ", "1750 kJ"],
+    serve: Int = 1050, hundred: Int? = 1750, check: Bool = false
+  ) {
+    self.size = size
+    self.headings = headings
+    self.energy = energy
+    self.serve = serve
+    self.hundred = hundred
+    self.check = check
+  }
 }

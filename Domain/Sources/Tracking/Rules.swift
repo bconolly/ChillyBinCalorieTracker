@@ -46,6 +46,11 @@ public enum Rules {
 
   /// How long reading the text of a picture may take.
   public static let labelReadingLimit = Duration.seconds(5)
+  /// What is kept round a label's words when its picture is cut to them, as a share of the
+  /// picture's width and height.
+  static let labelCropMargin = 0.05
+  /// How long the camera may take to give a photo.
+  public static let photoTakingLimit = Duration.seconds(10)
   /// The longest side a picture is decoded at, in pixels, so that no file can use up the memory.
   /// A 12 megapixel photo is kept whole.
   public static let longestPictureSide = 4096
@@ -55,6 +60,8 @@ public enum Rules {
 
   /// How many of one serve can be saved at once.
   public static let serveCounts = 1...99
+  /// Servings of a label, counted in halves: from half a serve to as many as can be saved.
+  static let servingHalves = 1...serveCounts.upperBound * 2
   /// What can be weighed in as one portion of a food.
   public static let grams = 1...10_000
   /// In Unicode scalars. More than any name can have, so that searching stays quick whatever is

@@ -45,6 +45,48 @@ import Tracking
     #expect(!held.isSaving)
     await first?.value
   }
+
+  @Test func aFailedSaveSaysWhatIsStillThereAndWhichButtonTriesAgain() async {
+    struct Refused: Error {}
+    let saving = Saving()
+    #expect(saving.failureWords("Your choices are", again: "Save") == nil)
+    await saving.start { throw Refused() }?.value
+    #expect(
+      saving.failureWords("Your choices are", again: "Save")
+        == "That didn't save. Your choices are still here, so try Save again.")
+  }
+
+  @Test(arguments: [FoodTaker.Way.saveMeal, .addAnother])
+  func aFoodThatCannotGoIntoTheMealGivesWhy(way: FoodTaker.Way) throws {
+    let most = try MealFood(name: "Feast", energy: .mostPerMeal)
+    var builder = MealBuilder(clock: SystemClock(), logged: [])
+    try builder.add(most)
+    // Saving is of this meal and one more, as for a food added to it.
+    let taker = taker(builder, isFirst: true)
+    #expect(taker.put(most, way, with: Saving()) == Meal.FoodsRefusal.tooMuchEnergy.words)
+  }
+
+  @Test func onlyTheFirstFoodIsOfferedAnother() {
+    let builder = MealBuilder(clock: SystemClock(), logged: [])
+    #expect(taker(builder, isFirst: true).ifFirst(1) == 1)
+    #expect(taker(builder, isFirst: false).ifFirst(1) == nil)
+  }
+
+  /// What is wrong with the food now comes before what was said of an earlier try.
+  @Test func theReasonItCannotBeSavedNowIsShownFirst() {
+    #expect(LabelResultScreen.note(problem: "a", refusal: "b", failure: "c") == "a")
+    #expect(LabelResultScreen.note(problem: nil, refusal: "b", failure: "c") == "b")
+    #expect(LabelResultScreen.note(problem: nil, refusal: nil, failure: "c") == "c")
+  }
+
+  private func taker(_ builder: MealBuilder, isFirst: Bool) -> FoodTaker {
+    let log = TodayLog(clock: SystemClock()) { () throws(StoreError) -> any TrackerStore in
+      throw .cannotOpen
+    }
+    return FoodTaker(
+      model: TodayModel(log: log), builder: .constant(builder), isSaving: .constant(false),
+      isFirst: isFirst, onSaved: {}, onListed: {})
+  }
 }
 
 @MainActor private final class Held {

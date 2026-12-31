@@ -11,6 +11,12 @@ import Tracking
     failed = false
   }
 
+  /// What to say once a save has failed, where `kept` says what is still on screen and `button`
+  /// tries again. Nil when none has.
+  func failureWords(_ kept: String, again button: String) -> String? {
+    failed ? "That didn't save. \(kept) still here, so try \(button) again." : nil
+  }
+
   /// Does nothing, and gives nil, while a save is running. `isRunning` stays on after a save
   /// that works, as the screen is then left.
   @discardableResult
@@ -330,6 +336,105 @@ struct StepControl: View {
   }
 }
 
+/// A count on a card, changed with minus and plus.
+struct CountRow: View {
+  let label: String
+  /// A smaller line under the name.
+  var note: String?
+  let count: String
+  let lowerLabel: String
+  let raiseLabel: String
+  let canLower: Bool
+  let canRaise: Bool
+  /// Given -1 or 1.
+  let step: @MainActor (Int) -> Void
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let layout = typeSize.rowLayout
+    layout {
+      VStack(alignment: .leading, spacing: 0) {
+        Text(label)
+        if let note {
+          Text(note)
+            .font(.subheadline)
+            .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityHidden(true)
+      Text(count)
+        .bold()
+        .accessibilityLabel([label, count, note].compactMap(\.self).joined(separator: ", "))
+      StepControl(
+        lowerLabel: lowerLabel, raiseLabel: raiseLabel, canLower: canLower, canRaise: canRaise,
+        step: step)
+    }
+    .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+    .cardRow(verticalPadding: 4)
+  }
+}
+
+/// A row of a card that is one of several to choose from, ticked when chosen.
+struct ChoiceRow: View {
+  let title: String
+  let isChosen: Bool
+  let choose: @MainActor () -> Void
+
+  var body: some View {
+    Button(action: choose) {
+      HStack(spacing: 10) {
+        Text(title)
+          .multilineTextAlignment(.leading)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        Image(systemName: "checkmark")
+          .foregroundStyle(Theme.Pair.linkOnCard.text.color)
+          .opacity(isChosen ? 1 : 0)
+          .accessibilityHidden(true)
+      }
+      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      .cardRow()
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(isChosen ? .isSelected : [])
+  }
+}
+
+/// A name and its field on a card, which is tapped anywhere to type, with what is wrong under it.
+struct FieldRow<Field: View>: View {
+  let label: String
+  var problem: String?
+  let focus: @MainActor () -> Void
+  @ViewBuilder let field: Field
+  @ScaledMetric private var labelWidth: CGFloat = 84
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let layout = typeSize.rowLayout
+    VStack(alignment: .leading, spacing: 0) {
+      layout {
+        Text(label)
+          .frame(minWidth: labelWidth, alignment: .leading)
+          .accessibilityHidden(true)
+        field
+          .accessibilityLabel(label)
+          .accessibilityHint(problem ?? "")
+          .frame(minHeight: 52)
+      }
+      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      .contentShape(.rect)
+      .onTapGesture(perform: focus)
+      if let problem {
+        Text(problem)
+          .font(.subheadline)
+          .foregroundStyle(Theme.Pair.problem.text.color)
+          .padding(.bottom, 8)
+      }
+    }
+    .padding(.trailing, 12)
+  }
+}
+
 /// A name and its value on a card. It is read as one, so the value is never cut from its name.
 struct DetailRow: View {
   let label: String
@@ -340,6 +445,8 @@ struct DetailRow: View {
   var canPick = false
   /// What is read out for the value, where that differs from what is shown.
   var spokenValue: String?
+  /// A smaller line under the value, which `spokenValue` is to include.
+  var valueNote: String?
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
@@ -355,13 +462,20 @@ struct DetailRow: View {
             .foregroundStyle(Theme.Pair.muteOnCard.text.color)
         }
       }
-      HStack(spacing: 6) {
-        Text(value)
-        if canPick {
-          Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+      VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 0) {
+        HStack(spacing: 6) {
+          Text(value)
+          if canPick {
+            Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+          }
+        }
+        .foregroundStyle(pair.text.color)
+        if let valueNote {
+          Text(valueNote)
+            .font(.subheadline)
+            .foregroundStyle(Theme.Pair.muteOnCard.text.color)
         }
       }
-      .foregroundStyle(pair.text.color)
       .frame(maxWidth: .infinity, alignment: typeSize.isAccessibilitySize ? .leading : .trailing)
     }
     .cardRow()
@@ -480,6 +594,26 @@ struct PinnedNote: View {
       .font(.subheadline)
       .multilineTextAlignment(.center)
       .keepsItsHeight()
+  }
+}
+
+/// Words where the camera's view or its photo would be, which scroll where large text does not
+/// fit.
+struct Notice: View {
+  let words: String
+
+  var body: some View {
+    GeometryReader { space in
+      ScrollView {
+        Text(words)
+          .multilineTextAlignment(.center)
+          .foregroundStyle(Theme.Pair.field.text.color)
+          .padding(16)
+          .frame(maxWidth: .infinity, minHeight: space.size.height)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+    }
+    .background(Theme.Pair.field.background.color)
   }
 }
 
