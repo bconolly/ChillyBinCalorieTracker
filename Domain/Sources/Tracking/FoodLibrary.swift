@@ -14,6 +14,12 @@
     return await Self.matches(text, in: search)
   }
 
+  /// What each food seen is in the table, in the order seen. Nil when the table cannot be read.
+  public func matched(_ seen: SeenFoods) async -> [MatchedFood]? {
+    guard let search = await built() else { return nil }
+    return await Self.matched(seen, in: search)
+  }
+
   /// Nil when the table cannot be read.
   public func count() async -> Int? {
     await built()?.count
@@ -31,5 +37,11 @@
 
   @concurrent private static func matches(_ text: String, in search: FoodSearch) async -> [Food] {
     search.matches(text)
+  }
+
+  @concurrent private static func matched(
+    _ seen: SeenFoods, in search: FoodSearch
+  ) async -> [MatchedFood] {
+    FoodMatcher(search: search).matched(seen)
   }
 }
