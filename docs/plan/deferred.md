@@ -141,4 +141,4 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T5.5-code-7 | T5.5 | Domain/Tests/TrackingTests/PhotoMealTests.swift:333 the property for the capital repeats the code: check that the rest is unchanged and that doing it again changes nothing | commissar | fixed in T5.7 |
 | T5.7-code-1 | T5.7 | App/ChillyBin/Screens/ServeParts.swift:89 a food given by weight opens with the number pad up, which hides "Remove from meal" | commissar | fixed in S5-fix1 |
 | T5.7-code-2 | T5.7 | App/ChillyBin/Screens/PhotoResultScreen.swift:187 removing the last food doesn't read out "No foods left" | commissar | fixed in S5-fix1 |
-| S5-fix2-code-3 | S5-fix2 | App/Tests/UI/ScrollTests.swift:44 the panel may stay where the slow drag left it, so the quick one could fail with nothing wrong: bring the row back to where it started | commissar | planned in S5-fix3 |
+| S5-fix2-code-3 | S5-fix2 | App/Tests/UI/ScrollTests.swift:44 the panel may stay where the slow drag left it, so the quick one could fail with nothing wrong: bring the row back to where it started | commissar | fixed in S5-fix3 |
