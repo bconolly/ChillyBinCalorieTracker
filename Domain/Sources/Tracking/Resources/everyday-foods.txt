@@ -1,148 +1,152 @@
+# Each line is: name | food id | the food's name | one serve of it.
+# A serve is one of the food's own serves by its label, or a weight written as "= 250 g" where the
+# table has none that fits. The weights are estimates of ordinary Australian serves. One serve is
+# one piece of what is counted in pieces, and otherwise one plate, bowl, glass or cup.
 # Rice, pasta and noodles
-rice | F007661 | Rice, white, cooked
-white rice | F007661 | Rice, white, cooked
-steamed rice | F007661 | Rice, white, cooked
-steamed white rice | F007661 | Rice, white, cooked
-boiled rice | F007661 | Rice, white, cooked
-brown rice | F007641 | Rice, brown, cooked
-fried rice | F007666 | Fried rice
-sushi rice | F007649 | Rice, cooked, for making sushi
-pasta | F006456 | Pasta, white, plain, boiled, no added salt
-spaghetti | F006456 | Pasta, white, plain, boiled, no added salt
-penne | F006456 | Pasta, white, plain, boiled, no added salt
-fettuccine | F006456 | Pasta, white, plain, boiled, no added salt
-spaghetti bolognese | F006346 | Pasta dish, bolognese sauce
-pasta bolognese | F006346 | Pasta dish, bolognese sauce
-carbonara | F010931 | Pasta dish, carbonara sauce
-spaghetti carbonara | F010931 | Pasta dish, carbonara sauce
-lasagne | F005146 | Lasagne (Lasagna), beef, homemade
-lasagna | F005146 | Lasagne (Lasagna), beef, homemade
-beef lasagne | F005146 | Lasagne (Lasagna), beef, homemade
-macaroni cheese | F005259 | Macaroni & cheese, homemade
-mac and cheese | F005259 | Macaroni & cheese, homemade
-gnocchi | F004227 | Gnocchi, commercial, boiled
-noodle | F006048 | Noodle, wheat, Asian style, cooked
-instant noodle | F006053 | Noodle, wheat, instant, flavoured, boiled, drained
-egg noodles | F006044 | Noodle, wheat with egg, boiled, drained
-rice noodles | F006038 | Noodle, rice stick, boiled, drained
-couscous | F003235 | Couscous, cooked
-quinoa | F007596 | Quinoa, cooked
-risotto | F007694 | Risotto, plain
+rice | F007661 | Rice, white, cooked | 1 cup (250 mL)
+white rice | F007661 | Rice, white, cooked | 1 cup (250 mL)
+steamed rice | F007661 | Rice, white, cooked | 1 cup (250 mL)
+steamed white rice | F007661 | Rice, white, cooked | 1 cup (250 mL)
+boiled rice | F007661 | Rice, white, cooked | 1 cup (250 mL)
+brown rice | F007641 | Rice, brown, cooked | 1 cup (250 mL)
+fried rice | F007666 | Fried rice | = 250 g
+sushi rice | F007649 | Rice, cooked, for making sushi | = 150 g
+pasta | F006456 | Pasta, white, plain, boiled, no added salt | = 250 g
+spaghetti | F006456 | Pasta, white, plain, boiled, no added salt | = 250 g
+penne | F006456 | Pasta, white, plain, boiled, no added salt | = 250 g
+fettuccine | F006456 | Pasta, white, plain, boiled, no added salt | = 250 g
+spaghetti bolognese | F006346 | Pasta dish, bolognese sauce | = 400 g
+pasta bolognese | F006346 | Pasta dish, bolognese sauce | = 400 g
+carbonara | F010931 | Pasta dish, carbonara sauce | = 350 g
+spaghetti carbonara | F010931 | Pasta dish, carbonara sauce | = 350 g
+lasagne | F005146 | Lasagne (Lasagna), beef, homemade | = 300 g
+lasagna | F005146 | Lasagne (Lasagna), beef, homemade | = 300 g
+beef lasagne | F005146 | Lasagne (Lasagna), beef, homemade | = 300 g
+macaroni cheese | F005259 | Macaroni & cheese, homemade | = 300 g
+mac and cheese | F005259 | Macaroni & cheese, homemade | = 300 g
+gnocchi | F004227 | Gnocchi, commercial, boiled | = 250 g
+noodle | F006048 | Noodle, wheat, Asian style, cooked | = 250 g
+instant noodle | F006053 | Noodle, wheat, instant, flavoured, boiled, drained | = 250 g
+egg noodles | F006044 | Noodle, wheat with egg, boiled, drained | = 200 g
+rice noodles | F006038 | Noodle, rice stick, boiled, drained | = 200 g
+couscous | F003235 | Couscous, cooked | 1 cup (250 mL)
+quinoa | F007596 | Quinoa, cooked | 1 cup (250 mL)
+risotto | F007694 | Risotto, plain | = 300 g
 # Breakfast
-porridge | F007164 | Porridge, rolled oats, made with water
-oatmeal | F007164 | Porridge, rolled oats, made with water
-oats | F007164 | Porridge, rolled oats, made with water
-muesli | F005839 | Muesli, untoasted or natural, dried fruit & nuts
-cornflakes | F001699 | Breakfast cereal, corn, flakes, added vitamins B1, B2, B3 & folate & Fe
-weet-bix | F001844 | Breakfast cereal, whole wheat, biscuit, added vitamins B1, B2, B3 & folate & Fe
-weetbix | F001844 | Breakfast cereal, whole wheat, biscuit, added vitamins B1, B2, B3 & folate & Fe
-corn flakes | F001699 | Breakfast cereal, corn, flakes, added vitamins B1, B2, B3 & folate & Fe
-egg | F003721 | Egg, chicken, whole, hard-boiled
-boiled egg | F003721 | Egg, chicken, whole, hard-boiled
-hard boiled egg | F003721 | Egg, chicken, whole, hard-boiled
-fried egg | F003718 | Egg, chicken, whole, fried, no fat added
-egg fried | F003718 | Egg, chicken, whole, fried, no fat added
-poached egg | F003725 | Egg, chicken, whole, poached, no added fat
-scrambled egg | F003732 | Egg, chicken, scrambled, with cow's milk, no fat added
-omelette | F006211 | Omelette, chicken egg, no added fat
-bacon | F000231 | Bacon, shortcut, cooked
-hash brown | F007295 | Potato, hash brown, purchased frozen, cooked
-pancake | F003281 | Crepe or pancake, plain
-waffle | F010475 | Waffle, plain
-crumpet | F003313 | Crumpet, white, toasted
-french toast | F004026 | French toast, plain
+porridge | F007164 | Porridge, rolled oats, made with water | = 250 g
+oatmeal | F007164 | Porridge, rolled oats, made with water | = 250 g
+oats | F007164 | Porridge, rolled oats, made with water | = 250 g
+muesli | F005839 | Muesli, untoasted or natural, dried fruit & nuts | 1 cup or sachet, single serve
+cornflakes | F001699 | Breakfast cereal, corn, flakes, added vitamins B1, B2, B3 & folate & Fe | 1 cup (250 mL)
+weet-bix | F001844 | Breakfast cereal, whole wheat, biscuit, added vitamins B1, B2, B3 & folate & Fe | 1 biscuit
+weetbix | F001844 | Breakfast cereal, whole wheat, biscuit, added vitamins B1, B2, B3 & folate & Fe | 1 biscuit
+corn flakes | F001699 | Breakfast cereal, corn, flakes, added vitamins B1, B2, B3 & folate & Fe | 1 cup (250 mL)
+egg | F003721 | Egg, chicken, whole, hard-boiled | 1 egg
+boiled egg | F003721 | Egg, chicken, whole, hard-boiled | 1 egg
+hard boiled egg | F003721 | Egg, chicken, whole, hard-boiled | 1 egg
+fried egg | F003718 | Egg, chicken, whole, fried, no fat added | 1 egg
+egg fried | F003718 | Egg, chicken, whole, fried, no fat added | 1 egg
+poached egg | F003725 | Egg, chicken, whole, poached, no added fat | 1 egg
+scrambled egg | F003732 | Egg, chicken, scrambled, with cow's milk, no fat added | = 100 g
+omelette | F006211 | Omelette, chicken egg, no added fat | = 150 g
+bacon | F000231 | Bacon, shortcut, cooked | 1 rasher
+hash brown | F007295 | Potato, hash brown, purchased frozen, cooked | 1 hash brown
+pancake | F003281 | Crepe or pancake, plain | 1 pancake, regular
+waffle | F010475 | Waffle, plain | 1 waffle
+crumpet | F003313 | Crumpet, white, toasted | 1 crumpet, round
+french toast | F004026 | French toast, plain | 1 slice
 # Bread and bakery
-bread | F001463 | Bread, white
-white bread | F001463 | Bread, white
-toast | F001541 | Bread, white, toasted
-white toast | F001541 | Bread, white, toasted
-wholemeal bread | F001553 | Bread, wholemeal
-brown bread | F001553 | Bread, wholemeal
-wholemeal toast | F001597 | Bread, wholemeal, toasted
-brown toast | F001597 | Bread, wholemeal, toasted
-multigrain bread | F001621 | Bread, mixed grain
-multigrain toast | F001644 | Bread, mixed grain, toasted
-sourdough | F001537 | Bread, sour dough
-sourdough bread | F001537 | Bread, sour dough
-sourdough toast | F001538 | Bread, sour dough, toasted
-bread roll | F001353 | Bread roll, white
-bun | F001353 | Bread roll, white
-turkish bread | F001671 | Bread, Turkish, plain
-tortilla | F001669 | Bread, flat, tortilla, white
-wrap bread | F001669 | Bread, flat, tortilla, white
-bagel | F000233 | Bagel, from white flour
-croissant | F003305 | Croissant, plain, unfilled
-english muffin | F005898 | Muffin, English style, white, toasted
-muffin | F005877 | Muffin, cake-style, berry
-blueberry muffin | F005877 | Muffin, cake-style, berry
-chocolate muffin | F005882 | Muffin, cake-style, chocolate or choc-chip
-banana muffin | F005875 | Muffin, cake-style, banana
-scone | F008173 | Scone, plain
-doughnut | F003573 | Doughnut (donut), unfilled, with cinnamon & sugar dusting
-donut | F003573 | Doughnut (donut), unfilled, with cinnamon & sugar dusting
-danish | F010173 | Danish, sweet, all types
-danish pastry | F010173 | Danish, sweet, all types
+bread | F001463 | Bread, white | 1 slice, regular
+white bread | F001463 | Bread, white | 1 slice, regular
+toast | F001541 | Bread, white, toasted | 1 slice, regular
+white toast | F001541 | Bread, white, toasted | 1 slice, regular
+wholemeal bread | F001553 | Bread, wholemeal | 1 slice, regular
+brown bread | F001553 | Bread, wholemeal | 1 slice, regular
+wholemeal toast | F001597 | Bread, wholemeal, toasted | 1 slice, regular
+brown toast | F001597 | Bread, wholemeal, toasted | 1 slice, regular
+multigrain bread | F001621 | Bread, mixed grain | 1 slice, regular
+multigrain toast | F001644 | Bread, mixed grain, toasted | 1 slice, regular
+sourdough | F001537 | Bread, sour dough | 1 sourdough, slice
+sourdough bread | F001537 | Bread, sour dough | 1 sourdough, slice
+sourdough toast | F001538 | Bread, sour dough, toasted | 1 sourdough, slice
+bread roll | F001353 | Bread roll, white | 1 bun or roll, regular
+bun | F001353 | Bread roll, white | 1 bun or roll, regular
+turkish bread | F001671 | Bread, Turkish, plain | 1 bun or roll, regular
+tortilla | F001669 | Bread, flat, tortilla, white | 1 tortilla, regular
+wrap bread | F001669 | Bread, flat, tortilla, white | 1 tortilla, regular
+bagel | F000233 | Bagel, from white flour | 1 bagel, regular
+croissant | F003305 | Croissant, plain, unfilled | 1 croissant, regular
+english muffin | F005898 | Muffin, English style, white, toasted | 1 muffin, whole
+muffin | F005877 | Muffin, cake-style, berry | 1 muffin, regular
+blueberry muffin | F005877 | Muffin, cake-style, berry | 1 muffin, regular
+chocolate muffin | F005882 | Muffin, cake-style, chocolate or choc-chip | 1 muffin, regular
+banana muffin | F005875 | Muffin, cake-style, banana | 1 muffin, regular
+scone | F008173 | Scone, plain | 1 scone
+doughnut | F003573 | Doughnut (donut), unfilled, with cinnamon & sugar dusting | 1 doughnut, regular
+donut | F003573 | Doughnut (donut), unfilled, with cinnamon & sugar dusting | 1 doughnut, regular
+danish | F010173 | Danish, sweet, all types | 1 danish, regular
+danish pastry | F010173 | Danish, sweet, all types | 1 danish, regular
 # Sandwiches and takeaway
-cheese sandwich | F007888 | Sandwich or roll, cheese
-ham sandwich | F007893 | Sandwich or roll, ham
-ham and cheese sandwich | F007894 | Sandwich or roll, ham & cheese
-chicken sandwich | F007890 | Sandwich or roll, chicken
-egg sandwich | F007892 | Sandwich or roll, egg
-salad sandwich | F007901 | Sandwich or roll, salad
-vegemite sandwich | F007904 | Sandwich or roll, vegemite
-cheese toastie | F007889 | Sandwich or roll, cheese, toasted
-toasted cheese sandwich | F007889 | Sandwich or roll, cheese, toasted
-ham and cheese toastie | F007895 | Sandwich or roll, ham & cheese, toasted
-ham cheese toastie | F007895 | Sandwich or roll, ham & cheese, toasted
-burger | F010484 | Hamburger, beef patty & salad, homemade
-hamburger | F010484 | Hamburger, beef patty & salad, homemade
-beef burger | F010484 | Hamburger, beef patty & salad, homemade
-cheeseburger | F004357 | Hamburger, beef patty, with cheese & lettuce, fast food chain
-chicken burger | F010469 | Chicken burger, takeaway
-fish burger | F010470 | Fish burger, takeaway
-hot chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted
-fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted
-french fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted
-potato wedge | F007409 | Potato, wedges, takeaway outlet, deep fried, salted
-potato chips | F007193 | Potato crisps or chips, plain, salted
-potato crisps | F007193 | Potato crisps or chips, plain, salted
-crisps | F007193 | Potato crisps or chips, plain, salted
-corn chips | F003198 | Corn chips, plain, salted
-pizza | F006801 | Pizza, meat & vegetable (e.g. supreme), homemade
-supreme pizza | F006801 | Pizza, meat & vegetable (e.g. supreme), homemade
-cheese pizza | F006730 | Pizza, cheese, homemade
-margherita pizza | F006730 | Pizza, cheese, homemade
-pepperoni pizza | F006776 | Pizza, meat (e.g. meat lovers, pepperoni), homemade
-pie | F006665 | Pie, savoury, meat
-meat pie | F006665 | Pie, savoury, meat
-sausage roll | F008098 | Sausage roll
-spring roll | F008794 | Spring roll, meat & vegetable, takeaway, deep fried
-samosa | F007885 | Samosa, meat & vegetable, deep fried
-dumpling | F003652 | Dumpling, savoury, meat, steamed, boiled or microwaved
-fried dumpling | F003651 | Dumpling, savoury, meat, fried
-sushi | F009009 | Sushi, salmon
-salmon sushi | F009009 | Sushi, salmon
-salmon nigiri | F009010 | Sushi, nigiri or aburi, salmon
-chicken sushi | F008997 | Sushi, chicken
-tuna sushi | F009013 | Sushi, tuna
-california roll | F008992 | Sushi, california roll
-taco | F005539 | Taco, hard shell, beef
-beef taco | F005539 | Taco, hard shell, beef
-nachos | F005530 | Nachos, with cheese & salsa
-burrito bowl | F010547 | Burrito bowl
-quiche | F007577 | Quiche, lorraine
-quiche lorraine | F007577 | Quiche, lorraine
-battered fish | F003951 | Fish, white flesh, battered, takeaway outlet, deep fried
-crumbed fish | F003955 | Fish, white flesh, crumbed, takeaway outlet, deep fried
-fish finger | F003896 | Fish finger, crumbed, purchased frozen, cooked
-fish stick | F003896 | Fish finger, crumbed, purchased frozen, cooked
-calamari | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat
-fried calamari | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat
-calamari ring | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat
-squid | F008825 | Squid or calamari, cooked
+cheese sandwich | F007888 | Sandwich or roll, cheese | 1 sandwich
+ham sandwich | F007893 | Sandwich or roll, ham | 1 sandwich
+ham and cheese sandwich | F007894 | Sandwich or roll, ham & cheese | 1 sandwich
+chicken sandwich | F007890 | Sandwich or roll, chicken | 1 sandwich
+egg sandwich | F007892 | Sandwich or roll, egg | 1 sandwich
+salad sandwich | F007901 | Sandwich or roll, salad | 1 sandwich
+vegemite sandwich | F007904 | Sandwich or roll, vegemite | 1 sandwich
+cheese toastie | F007889 | Sandwich or roll, cheese, toasted | 1 sandwich
+toasted cheese sandwich | F007889 | Sandwich or roll, cheese, toasted | 1 sandwich
+ham and cheese toastie | F007895 | Sandwich or roll, ham & cheese, toasted | 1 sandwich
+ham cheese toastie | F007895 | Sandwich or roll, ham & cheese, toasted | 1 sandwich
+burger | F010484 | Hamburger, beef patty & salad, homemade | 1 burger
+hamburger | F010484 | Hamburger, beef patty & salad, homemade | 1 burger
+beef burger | F010484 | Hamburger, beef patty & salad, homemade | 1 burger
+cheeseburger | F004357 | Hamburger, beef patty, with cheese & lettuce, fast food chain | 1 burger
+chicken burger | F010469 | Chicken burger, takeaway | 1 burger
+fish burger | F010470 | Fish burger, takeaway | 1 burger
+hot chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium
+fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium
+french fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium
+potato wedge | F007409 | Potato, wedges, takeaway outlet, deep fried, salted | 1 takeaway serve, medium
+potato chips | F007193 | Potato crisps or chips, plain, salted | 1 packet, single serve
+potato crisps | F007193 | Potato crisps or chips, plain, salted | 1 packet, single serve
+crisps | F007193 | Potato crisps or chips, plain, salted | 1 packet, single serve
+corn chips | F003198 | Corn chips, plain, salted | 1 packet, single serve
+pizza | F006801 | Pizza, meat & vegetable (e.g. supreme), homemade | 1 slice
+supreme pizza | F006801 | Pizza, meat & vegetable (e.g. supreme), homemade | 1 slice
+cheese pizza | F006730 | Pizza, cheese, homemade | 1 slice
+margherita pizza | F006730 | Pizza, cheese, homemade | 1 slice
+pepperoni pizza | F006776 | Pizza, meat (e.g. meat lovers, pepperoni), homemade | 1 slice
+pie | F006665 | Pie, savoury, meat | 1 pie, individual
+meat pie | F006665 | Pie, savoury, meat | 1 pie, individual
+sausage roll | F008098 | Sausage roll | 1 sausage roll, individual
+spring roll | F008794 | Spring roll, meat & vegetable, takeaway, deep fried | 1 spring roll, regular
+samosa | F007885 | Samosa, meat & vegetable, deep fried | 1 samosa, regular
+dumpling | F003652 | Dumpling, savoury, meat, steamed, boiled or microwaved | 1 dumpling, small
+fried dumpling | F003651 | Dumpling, savoury, meat, fried | 1 dumpling, small
+sushi | F009009 | Sushi, salmon | 1 piece
+salmon sushi | F009009 | Sushi, salmon | 1 piece
+salmon nigiri | F009010 | Sushi, nigiri or aburi, salmon | 1 piece
+chicken sushi | F008997 | Sushi, chicken | 1 piece
+tuna sushi | F009013 | Sushi, tuna | 1 piece
+california roll | F008992 | Sushi, california roll | 1 piece
+taco | F005539 | Taco, hard shell, beef | 1 taco
+beef taco | F005539 | Taco, hard shell, beef | 1 taco
+nachos | F005530 | Nachos, with cheese & salsa | = 300 g
+burrito bowl | F010547 | Burrito bowl | = 400 g
+quiche | F007577 | Quiche, lorraine | 1 quiche, individual
+quiche lorraine | F007577 | Quiche, lorraine | 1 quiche, individual
+battered fish | F003951 | Fish, white flesh, battered, takeaway outlet, deep fried | 1 fillet, medium
+crumbed fish | F003955 | Fish, white flesh, crumbed, takeaway outlet, deep fried | 1 fillet, medium
+fish finger | F003896 | Fish finger, crumbed, purchased frozen, cooked | 1 fish finger
+fish stick | F003896 | Fish finger, crumbed, purchased frozen, cooked | 1 fish finger
+calamari | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat | = 150 g
+fried calamari | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat | = 150 g
+calamari ring | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat | 1 calamari ring
+squid | F008825 | Squid or calamari, cooked | = 150 g
 # Meals
-laksa | F008588 | Soup, laksa, beef, chicken or pork, with noodles, made with coconut milk
-tomato soup | F008655 | Soup, tomato, homemade
+laksa | F008588 | Soup, laksa, beef, chicken or pork, with noodles, made with coconut milk | = 500 g
+tomato soup | F008655 | Soup, tomato, homemade | = 300 g
 pumpkin soup | F008639 | Soup, pumpkin, homemade
 vegetable soup | F008669 | Soup, vegetable, homemade
 chicken soup | F008520 | Soup, chicken & vegetable, homemade
