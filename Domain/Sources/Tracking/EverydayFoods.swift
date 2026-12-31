@@ -51,10 +51,12 @@ enum EverydayFoods {
 
   static let bundled: [EverydayFood] = text.split(separator: "\n").compactMap { line in
     let fields = line.split(separator: " | ").map(String.init)
-    guard !line.hasPrefix("#"), (4...5).contains(fields.count) else { return nil }
+    guard !line.hasPrefix("#"), fields.count == 5, ["one", "many"].contains(fields[4]) else {
+      return nil
+    }
     return EverydayFood(
       name: fields[0], id: fields[1], foodName: fields[2], serve: ListedServe(fields[3]),
-      isOnePiece: fields.count == 5 && fields[4] == "one")
+      isOnePiece: fields[4] == "one")
   }
 
   /// The serve of the first line that names this food, or else its usual one.

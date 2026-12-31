@@ -28,6 +28,8 @@ struct EverydayFoodsTests {
         #expect(foods[listed.id]?.serves.contains { $0.label == label } == true, "\(listed.name)")
       case .weighed(let grams):
         #expect((3...600).contains(grams), "\(listed.name)")
+      case .usual:
+        Issue.record("\(listed.name) has a weight that no portion can have")
       }
     }
   }
@@ -46,6 +48,64 @@ struct EverydayFoodsTests {
     let food = try #require(matched.food)
     let portion = Portion.first(of: food, count: count, serve: matched.serve)
     #expect(portion.amountText == amount)
+  }
+
+  @Test(arguments: [
+    ("fries", 15, 1), ("potato wedges", 6, 1), ("almonds", 10, 1), ("crisps", 10, 1),
+    ("grapes", 10, 1), ("calamari", 8, 1), ("tofu", 5, 1), ("eggs", 6, 6), ("toast", 5, 5),
+    ("sushi", 8, 8), ("calamari rings", 8, 8),
+  ])
+  func countsPiecesOnlyWhereAServeIsOnePiece(name: String, seen: Int, serves: Int) throws {
+    let matcher = FoodMatcher(search: FoodSearch(foods: table))
+    let matched = try #require(matcher.matched(SeenFoods([SeenFood(name: name, count: 1)])).first)
+    let food = try #require(matched.food)
+    let one = Portion.first(of: food, count: 1, serve: matched.serve)
+    let all = Portion.first(of: food, count: seen, serve: matched.serve)
+    #expect(all.tenthsOfAGram == one.tenthsOfAGram * serves, "\(all.amountText)")
+  }
+
+  @Test(arguments: [
+    ("grilled cheese", "F007889"), ("steamed bun", "F008836"), ("grilled calamari", "F008825"),
+    ("baked potato wedges", "F007411"), ("roasted pumpkin", "F007548"),
+    ("roasted lamb", "F010340"), ("roasted pork", "F010358"), ("roasted chicken", "F002568"),
+    ("barbecued chicken", "F002568"), ("roasted tomato", "F009193"),
+    ("roast tomato", "F009193"), ("barbecued sausages", "F008106"), ("chips", "F007238"),
+    ("hot chips", "F007238"), ("potato chips", "F007238"), ("packet of chips", "F007193"),
+    ("crisps", "F007193"),
+  ])
+  func takesEachNameAsTheFoodMeant(name: String, id: String) {
+    #expect(FoodMatcher(search: FoodSearch(foods: table)).match(name)?.id == id)
+  }
+
+  /// Each of these is over 100 g and comes by the piece, so that several can really be meant.
+  private static let bigPieces: Set = [
+    "burger", "hamburger", "beef burger", "cheeseburger", "chicken burger", "fish burger", "pie",
+    "meat pie", "apple pie", "sausage roll", "muffin", "blueberry muffin", "chocolate muffin",
+    "banana muffin", "bagel", "danish", "danish pastry", "samosa", "fried chicken",
+  ]
+
+  @Test func aBigServeMultipliesAboveThreeOnlyWhereNamedHere() throws {
+    let foods = Dictionary(uniqueKeysWithValues: table.map { ($0.id, $0) })
+    var multiplied: Set<String> = []
+    for listed in EverydayFoods.bundled {
+      let food = try #require(foods[listed.id])
+      let serve = listed.firstServe(of: food)
+      let one = Portion.first(of: food, count: 1, serve: serve).tenthsOfAGram
+      for count in 4...20 where one > 1000 {
+        if Portion.first(of: food, count: count, serve: serve).tenthsOfAGram != one {
+          multiplied.insert(listed.name)
+        }
+      }
+    }
+    #expect(multiplied == Self.bigPieces)
+  }
+
+  @Test(arguments: [
+    "= 9223372036854775807 g", "= -9223372036854775808 g", "= 0 g", "= 10001 g",
+  ])
+  func takesNoWeightThatCannotBeAPortion(text: String) {
+    #expect(ListedServe(text) == .usual)
+    #expect(ListedServe("= 10000 g") == .weighed(grams: 10_000))
   }
 
   @Test func eachNameFindsItsOwnFoodAndNoTwoNamesAreAlike() {
@@ -67,7 +127,7 @@ private let expected: [(String, Int?)] = [
   ("wholemeal toast", 1150), ("sourdough", 1000), ("croissant", 1600), ("bagel", 1100),
   ("muffin", 1500), ("pancakes", 900), ("cheese sandwich", 1250), ("ham sandwich", 1000),
   ("toasted cheese sandwich", 1350), ("burger", 750), ("cheeseburger", 1050), ("hot chips", 1000),
-  ("fries", 1000), ("french fries", 1000), ("potato chips", 2150), ("pizza", 1100),
+  ("fries", 1000), ("french fries", 1000), ("potato chips", 1000), ("pizza", 1100),
   ("meat pie", 950), ("sausage roll", 1150), ("dumplings", 750), ("sushi", 620), ("laksa", 400),
   ("chicken curry", 580), ("butter chicken", 620), ("chicken breast", 650),
   ("grilled chicken", 650), ("cooked chicken", 650), ("roast chicken", 750),
@@ -95,7 +155,7 @@ private let expected: [(String, Int?)] = [
   ("ketchup", 450), ("tomato sauce", 450), ("bbq sauce", 750), ("soy sauce", 200), ("salsa", 140),
   ("hummus", 1200), ("a slice of white bread", 1050), ("a glass of milk", 270), ("a cup of tea", 2),
   ("half an avocado", 800), ("2 eggs", 600), ("a lemon wedge", 115), ("salmon fillet", 1050),
-  ("a bowl of porridge", 380), ("sauce", nil), ("salad", nil), ("chips", nil), ("meat", nil),
+  ("a bowl of porridge", 380), ("sauce", nil), ("salad", nil), ("chips", 1000), ("meat", nil),
   ("vegetables", nil), ("soup", nil), ("curry", nil), ("dressing", 1500), ("juice", nil),
   ("sandwich", nil), ("toasted sandwich", nil), ("custard pie", nil), ("flat", nil), ("white", nil),
   ("toasted", nil), ("fried", nil), ("sweet", nil), ("green", nil), ("cake", nil), ("beans", nil),
@@ -130,7 +190,7 @@ private let heard: [(String, Int?)] = [
   ("toast", 1250), ("butter", 3050), ("bacon", 1100), ("egg", 600), ("egg, fried", 600),
   ("eggs", 600), ("pancake", 900), ("syrup", 1100), ("spaghetti bolognese", 550),
   ("spaghetti", 600), ("beef mince", 850), ("peas", 280), ("sausages", 1000), ("fries", 1000),
-  ("chips", nil), ("potato chips", 2150), ("fish", 600), ("lemon", 115), ("sauce", nil),
+  ("chips", 1000), ("potato chips", 1000), ("fish", 600), ("lemon", 115), ("sauce", nil),
   ("porridge", 380), ("milk", 270), ("ham sandwich", 1000), ("ham and cheese", nil),
   ("strawberry jam", 1100), ("curry", nil), ("rice", 650), ("apple", 230), ("orange juice", 150),
   ("cake", nil), ("chocolate cake", 1500), ("ice cream", 850), ("coffee", 8), ("latte", 200),
@@ -140,7 +200,15 @@ private let heard: [(String, Int?)] = [
   ("salmon nigiri", 690), ("chicken breast", 650), ("roasted potatoes", 600),
   ("grilled prawns", 420), ("steamed peas", 280), ("baked fish", 600), ("sliced tomato", 75),
   ("cooked rice", 650), ("chopped cooked carrots", 150), ("barbecued sausages", 1000),
-  ("diced boiled potato", 280), ("fried carrot", nil), ("crumbed prawns", nil),
+  ("diced boiled potato", 280), ("hot chips", 1000), ("crisps", 2150), ("packet of chips", 2150),
+  ("spinach", 70), ("meat", nil), ("beef", 700), ("beans", nil), ("shrimp", 420), ("crab", 370),
+  ("tuna", 700), ("eel", nil), ("squid", 400), ("salmon", 1050), ("white fish", 600),
+  ("shellfish", nil), ("jam", 1100), ("cream", 1400), ("strawberry", 130), ("berries", 180),
+  ("fried egg", 650), ("grilled cheese", 1350), ("steamed bun", 1100), ("grilled calamari", 400),
+  ("baked potato wedges", 750), ("roasted pumpkin", 380), ("roast pumpkin", 380),
+  ("roasted lamb", 700), ("roasted pork", 750), ("roasted chicken", 800),
+  ("barbecued chicken", 800), ("barbecue chicken", 800), ("roast tomato", 75),
+  ("roasted tomato", 75), ("roasted beetroot", 180), ("fried carrot", nil), ("crumbed prawns", nil),
   ("dried sliced tomato", nil), ("raw sliced potato", nil), ("mashed pumpkin", nil),
 ]
 
