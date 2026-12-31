@@ -1,0 +1,250 @@
+# Rice, pasta and noodles
+rice | F007661 | Rice, white, cooked
+white rice | F007661 | Rice, white, cooked
+steamed rice | F007661 | Rice, white, cooked
+steamed white rice | F007661 | Rice, white, cooked
+boiled rice | F007661 | Rice, white, cooked
+brown rice | F007641 | Rice, brown, cooked
+fried rice | F007666 | Fried rice
+sushi rice | F007649 | Rice, cooked, for making sushi
+pasta | F006456 | Pasta, white, plain, boiled, no added salt
+spaghetti | F006456 | Pasta, white, plain, boiled, no added salt
+penne | F006456 | Pasta, white, plain, boiled, no added salt
+fettuccine | F006456 | Pasta, white, plain, boiled, no added salt
+spaghetti bolognese | F006346 | Pasta dish, bolognese sauce
+pasta bolognese | F006346 | Pasta dish, bolognese sauce
+carbonara | F010931 | Pasta dish, carbonara sauce
+spaghetti carbonara | F010931 | Pasta dish, carbonara sauce
+lasagne | F005146 | Lasagne (Lasagna), beef, homemade
+lasagna | F005146 | Lasagne (Lasagna), beef, homemade
+beef lasagne | F005146 | Lasagne (Lasagna), beef, homemade
+macaroni cheese | F005259 | Macaroni & cheese, homemade
+mac and cheese | F005259 | Macaroni & cheese, homemade
+gnocchi | F004227 | Gnocchi, commercial, boiled
+noodle | F006048 | Noodle, wheat, Asian style, cooked
+egg noodles | F006044 | Noodle, wheat with egg, boiled, drained
+rice noodles | F006038 | Noodle, rice stick, boiled, drained
+couscous | F003235 | Couscous, cooked
+quinoa | F007596 | Quinoa, cooked
+risotto | F007694 | Risotto, plain
+# Breakfast
+porridge | F007164 | Porridge, rolled oats, made with water
+oatmeal | F007164 | Porridge, rolled oats, made with water
+oats | F007164 | Porridge, rolled oats, made with water
+muesli | F005839 | Muesli, untoasted or natural, dried fruit & nuts
+cornflakes | F001699 | Breakfast cereal, corn, flakes, added vitamins B1, B2, B3 & folate & Fe
+corn flakes | F001699 | Breakfast cereal, corn, flakes, added vitamins B1, B2, B3 & folate & Fe
+egg | F003721 | Egg, chicken, whole, hard-boiled
+boiled egg | F003721 | Egg, chicken, whole, hard-boiled
+hard boiled egg | F003721 | Egg, chicken, whole, hard-boiled
+fried egg | F003718 | Egg, chicken, whole, fried, no fat added
+poached egg | F003725 | Egg, chicken, whole, poached, no added fat
+scrambled egg | F003732 | Egg, chicken, scrambled, with cow's milk, no fat added
+omelette | F006211 | Omelette, chicken egg, no added fat
+bacon | F000231 | Bacon, shortcut, cooked
+hash brown | F007295 | Potato, hash brown, purchased frozen, cooked
+pancake | F003281 | Crepe or pancake, plain
+waffle | F010475 | Waffle, plain
+crumpet | F003313 | Crumpet, white, toasted
+french toast | F004026 | French toast, plain
+# Bread and bakery
+bread | F001463 | Bread, white
+white bread | F001463 | Bread, white
+toast | F001541 | Bread, white, toasted
+white toast | F001541 | Bread, white, toasted
+wholemeal bread | F001553 | Bread, wholemeal
+brown bread | F001553 | Bread, wholemeal
+wholemeal toast | F001597 | Bread, wholemeal, toasted
+brown toast | F001597 | Bread, wholemeal, toasted
+multigrain bread | F001621 | Bread, mixed grain
+multigrain toast | F001644 | Bread, mixed grain, toasted
+sourdough | F001537 | Bread, sour dough
+sourdough bread | F001537 | Bread, sour dough
+sourdough toast | F001538 | Bread, sour dough, toasted
+bread roll | F001353 | Bread roll, white
+bun | F001353 | Bread roll, white
+turkish bread | F001671 | Bread, Turkish, plain
+tortilla | F001669 | Bread, flat, tortilla, white
+wrap bread | F001669 | Bread, flat, tortilla, white
+bagel | F000233 | Bagel, from white flour
+croissant | F003305 | Croissant, plain, unfilled
+english muffin | F005898 | Muffin, English style, white, toasted
+muffin | F005877 | Muffin, cake-style, berry
+blueberry muffin | F005877 | Muffin, cake-style, berry
+chocolate muffin | F005882 | Muffin, cake-style, chocolate or choc-chip
+banana muffin | F005875 | Muffin, cake-style, banana
+scone | F008173 | Scone, plain
+doughnut | F003573 | Doughnut (donut), unfilled, with cinnamon & sugar dusting
+donut | F003573 | Doughnut (donut), unfilled, with cinnamon & sugar dusting
+danish | F010173 | Danish, sweet, all types
+danish pastry | F010173 | Danish, sweet, all types
+# Sandwiches and takeaway
+cheese sandwich | F007888 | Sandwich or roll, cheese
+ham sandwich | F007893 | Sandwich or roll, ham
+ham and cheese sandwich | F007894 | Sandwich or roll, ham & cheese
+chicken sandwich | F007890 | Sandwich or roll, chicken
+egg sandwich | F007892 | Sandwich or roll, egg
+salad sandwich | F007901 | Sandwich or roll, salad
+vegemite sandwich | F007904 | Sandwich or roll, vegemite
+cheese toastie | F007889 | Sandwich or roll, cheese, toasted
+toasted cheese sandwich | F007889 | Sandwich or roll, cheese, toasted
+ham and cheese toastie | F007895 | Sandwich or roll, ham & cheese, toasted
+ham cheese toastie | F007895 | Sandwich or roll, ham & cheese, toasted
+burger | F010484 | Hamburger, beef patty & salad, homemade
+hamburger | F010484 | Hamburger, beef patty & salad, homemade
+beef burger | F010484 | Hamburger, beef patty & salad, homemade
+cheeseburger | F004357 | Hamburger, beef patty, with cheese & lettuce, fast food chain
+chicken burger | F010469 | Chicken burger, takeaway
+fish burger | F010470 | Fish burger, takeaway
+hot chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted
+fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted
+french fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted
+potato wedge | F007409 | Potato, wedges, takeaway outlet, deep fried, salted
+potato chips | F007193 | Potato crisps or chips, plain, salted
+potato crisps | F007193 | Potato crisps or chips, plain, salted
+crisps | F007193 | Potato crisps or chips, plain, salted
+corn chips | F003198 | Corn chips, plain, salted
+pizza | F006801 | Pizza, meat & vegetable (e.g. supreme), homemade
+supreme pizza | F006801 | Pizza, meat & vegetable (e.g. supreme), homemade
+cheese pizza | F006730 | Pizza, cheese, homemade
+margherita pizza | F006730 | Pizza, cheese, homemade
+pepperoni pizza | F006776 | Pizza, meat (e.g. meat lovers, pepperoni), homemade
+pie | F006665 | Pie, savoury, meat
+meat pie | F006665 | Pie, savoury, meat
+sausage roll | F008098 | Sausage roll
+spring roll | F008794 | Spring roll, meat & vegetable, takeaway, deep fried
+samosa | F007885 | Samosa, meat & vegetable, deep fried
+dumpling | F003652 | Dumpling, savoury, meat, steamed, boiled or microwaved
+fried dumpling | F003651 | Dumpling, savoury, meat, fried
+sushi | F009009 | Sushi, salmon
+salmon sushi | F009009 | Sushi, salmon
+chicken sushi | F008997 | Sushi, chicken
+tuna sushi | F009013 | Sushi, tuna
+california roll | F008992 | Sushi, california roll
+taco | F005539 | Taco, hard shell, beef
+beef taco | F005539 | Taco, hard shell, beef
+nachos | F005530 | Nachos, with cheese & salsa
+burrito bowl | F010547 | Burrito bowl
+quiche | F007577 | Quiche, lorraine
+quiche lorraine | F007577 | Quiche, lorraine
+battered fish | F003951 | Fish, white flesh, battered, takeaway outlet, deep fried
+crumbed fish | F003955 | Fish, white flesh, crumbed, takeaway outlet, deep fried
+fish finger | F003896 | Fish finger, crumbed, purchased frozen, cooked
+fish stick | F003896 | Fish finger, crumbed, purchased frozen, cooked
+calamari | F008825 | Squid or calamari, cooked
+squid | F008825 | Squid or calamari, cooked
+# Meals
+laksa | F008588 | Soup, laksa, beef, chicken or pork, with noodles, made with coconut milk
+tomato soup | F008655 | Soup, tomato, homemade
+pumpkin soup | F008639 | Soup, pumpkin, homemade
+vegetable soup | F008669 | Soup, vegetable, homemade
+chicken soup | F008520 | Soup, chicken & vegetable, homemade
+minestrone | F008605 | Soup, minestrone, homemade
+chicken curry | F003344 | Curry, chicken, coconut milk sauce
+green curry | F003344 | Curry, chicken, coconut milk sauce
+chicken green curry | F003344 | Curry, chicken, coconut milk sauce
+butter chicken | F003345 | Curry, chicken, dairy based sauce
+beef curry | F003342 | Curry, beef, tomato based sauce
+stir fry | F008844 | Stir-fry, beef
+caesar salad | F007735 | Salad, caesar, made with lettuce, bacon, parmesan, croutons & egg, no added dressing
+coleslaw | F007742 | Salad, coleslaw, added dressing
+garden salad | F007779 | Salad, garden, no added dressing
+green salad | F007779 | Salad, garden, no added dressing
+# Meat and fish
+chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+chicken breast | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+grilled chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+grilled chicken breast | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+cooked chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+roast chicken | F002568 | Chicken, barbecued, with skin
+bbq chicken | F002568 | Chicken, barbecued, with skin
+chicken thigh | F002804 | Chicken, thigh, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+chicken drumstick | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat
+drumstick | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat
+chicken wing | F002847 | Chicken, wing, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+fried chicken | F002800 | Chicken, thigh, lean, coated, cooked
+chicken schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked
+schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked
+chicken parmigiana | F002607 | Chicken, schnitzel, breadcrumb coating, topped with tomato sauce & cheese (parmigiana)
+chicken parmi | F002607 | Chicken, schnitzel, breadcrumb coating, topped with tomato sauce & cheese (parmigiana)
+beef schnitzel | F000768 | Beef, schnitzel, breadcrumb coating, cooked
+chicken nugget | F002755 | Chicken, nugget, purchased frozen, cooked
+nugget | F002755 | Chicken, nugget, purchased frozen, cooked
+steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+beef steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+grilled steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+beef fillet | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+eye fillet | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+beef | F010336 | Beef, roast, lean, baked or roasted, added fat
+roast beef | F010336 | Beef, roast, lean, baked or roasted, added fat
+mince | F000637 | Beef, mince, cooked, no added fat
+beef mince | F000637 | Beef, mince, cooked, no added fat
+meatball | F005481 | Meatball or rissole, beef mince, homemade, cooked
+pork | F007017 | Pork, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+pork chop | F007017 | Pork, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+pork sausage | F008143 | Sausage, pork, cooked
+lamb | F004860 | Lamb, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+lamb chop | F004860 | Lamb, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+sausage | F008106 | Sausage, beef, cooked
+beef sausage | F008106 | Sausage, beef, cooked
+ham | F004299 | Ham, leg, lean
+salami | F007818 | Salami
+salmon | F007834 | Salmon, baked, roasted, fried, grilled or BBQ'd, no added fat
+grilled salmon | F007834 | Salmon, baked, roasted, fried, grilled or BBQ'd, no added fat
+smoked salmon | F007864 | Salmon, smoked, sliced
+tuna | F009289 | Tuna, canned
+fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat
+grilled fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat
+prawn | F007443 | Prawn, king or medium, flesh, boiled, microwaved, steamed or poached
+shrimp | F007443 | Prawn, king or medium, flesh, boiled, microwaved, steamed or poached
+tofu | F009176 | Tofu (soy bean curd), firm, as purchased
+# Vegetables
+broccoli | F001900 | Broccoli, fresh, boiled, microwaved or steamed, drained
+steamed broccoli | F001900 | Broccoli, fresh, boiled, microwaved or steamed, drained
+cauliflower | F002377 | Cauliflower, boiled, microwaved or steamed, drained
+green bean | F000430 | Bean, green, boiled, microwaved or steamed, drained
+pea | F006538 | Pea, green, cooked, no added fat
+green pea | F006538 | Pea, green, cooked, no added fat
+carrot | F002276 | Carrot, raw
+cooked carrot | F002275 | Carrot, boiled, microwaved or steamed, drained
+steamed carrot | F002275 | Carrot, boiled, microwaved or steamed, drained
+corn | F003200 | Corn, boiled, microwaved or steamed, drained
+corn on the cob | F003200 | Corn, boiled, microwaved or steamed, drained
+sweet corn | F003220 | Corn, canned, kernels, drained
+corn kernel | F003220 | Corn, canned, kernels, drained
+potato | F007393 | Potato, unpeeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat
+boiled potato | F007353 | Potato, peeled, boiled, microwaved or steamed, drained
+roast potato | F007341 | Potato, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat
+mashed potato | F007335 | Potato, mashed, with cow's milk & butter or dairy blend
+mash | F007335 | Potato, mashed, with cow's milk & butter or dairy blend
+sweet potato | F009033 | Sweet potato, orange flesh, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat
+pumpkin | F007553 | Pumpkin, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat
+spinach | F008749 | Spinach, baby, fresh, raw
+lettuce | F005192 | Lettuce, iceberg, raw
+tomato | F009193 | Tomato, common, raw
+cherry tomato | F009190 | Tomato, cherry or grape, raw
+cucumber | F003323 | Cucumber, raw
+capsicum | F002234 | Capsicum, raw
+bell pepper | F002234 | Capsicum, raw
+red capsicum | F002247 | Capsicum, red, raw
+red pepper | F002247 | Capsicum, red, raw
+red bell pepper | F002247 | Capsicum, red, raw
+green capsicum | F002239 | Capsicum, green, raw
+green pepper | F002239 | Capsicum, green, raw
+green bell pepper | F002239 | Capsicum, green, raw
+yellow capsicum | F010259 | Capsicum, yellow, raw
+yellow pepper | F010259 | Capsicum, yellow, raw
+yellow bell pepper | F010259 | Capsicum, yellow, raw
+onion | F006225 | Onion, mature, brown skinned, peeled, raw
+brown onion | F006225 | Onion, mature, brown skinned, peeled, raw
+red onion | F009800 | Onion, mature, red skinned, peeled, raw
+green onion | F006250 | Onion, spring, raw
+spring onion | F006250 | Onion, spring, raw
+scallion | F006250 | Onion, spring, raw
+mushroom | F005945 | Mushroom, common, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat
+zucchini | F009774 | Zucchini, green skin, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat
+asparagus | F000153 | Asparagus, green, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat
+beetroot | F001010 | Beetroot, canned, drained
+bok choy | F001302 | Bok choy or pak choy, boiled, microwaved or steamed, drained
+ginger | F004213 | Ginger, peeled, raw
+garlic | F004193 | Garlic, peeled, raw
