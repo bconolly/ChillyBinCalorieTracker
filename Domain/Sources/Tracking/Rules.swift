@@ -46,6 +46,14 @@ public enum Rules {
 
   /// How long reading the text of a picture may take.
   public static let labelReadingLimit = Duration.seconds(5)
+
+  /// How long the phone's own model may take over a photo.
+  public static let photoRecognitionLimit = Duration.seconds(10)
+  /// The longest side of a photo as the model is given it: enough to tell foods apart, and small
+  /// enough to leave the time limit to the model, which scales pictures itself.
+  public static let longestModelPictureSide = 1024
+  /// Room for a full answer of foods, and no more.
+  public static let mostAnswerTokens = 800
   /// What is kept round a label's words when its picture is cut to them, as a share of the
   /// picture's width and height.
   static let labelCropMargin = 0.05
@@ -75,9 +83,9 @@ public enum Rules {
 
   /// A food recogniser's answer is untrusted, so it is cut to these: how many foods, how long a
   /// name, and what one food can weigh in grams.
-  static let mostFoodsSeen = 12
+  public static let mostFoodsSeen = 12
   static let longestSeenName = 40
-  static let seenGrams = 1...2_000
+  public static let seenGrams = 1...2_000
   /// How much of an answer is read before it is cut to those, so that the work does not grow with
   /// the answer: its first entries, and the start of each name.
   static let mostAnswerEntries = 4 * mostFoodsSeen
