@@ -73,6 +73,7 @@ private let everyday: [(String, String?)] = [
   ("tuna", "Tuna, cooked"), ("tomato sauce", "Sauce, tomato, regular"),
   ("beef", "Beef, roast, lean, baked or roasted, added fat"), ("salad dressing", nil),
   ("dumplings", nil), ("sushi", nil), ("chicken sushi", "Sushi, chicken"),
+  ("coleslaw", "Salad, coleslaw, added dressing"),
   ("sauce", nil), ("salad", nil), ("green salad", nil), ("chips", nil), ("hot chips", nil),
   ("french fries", nil), ("meat", nil), ("vegetables", nil), ("soup", nil), ("curry", nil),
   ("pizza", nil), ("muffin", nil), ("oatmeal", nil), ("white toast", nil), ("spaghetti", nil),

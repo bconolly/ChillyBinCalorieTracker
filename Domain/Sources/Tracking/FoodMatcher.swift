@@ -117,7 +117,7 @@ public struct FoodMatcher: Sendable {
   /// First parts of a name that people leave out, as in "steak" for "Beef, steak".
   private static let unsaid = [
     "beef", "bread", "cheese", "dip", "fish", "melon", "nut", "potato",
-    "soft drink",
+    "salad", "soft drink",
   ].map(list)
   /// As in "Pasta dish", "greek style" and "cola flavour".
   private static let unsaidInAPart = list("dish style flavour")
