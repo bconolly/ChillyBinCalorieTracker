@@ -123,6 +123,37 @@ struct FoodMatcherTests {
     #expect(match("rice", in: [other, food("Rice, white, cooked")]) == "Rice, white, cooked")
   }
 
+  /// "Pie" alone may be sweet or savoury, so it is for the person to say which.
+  @Test func aPlainPieIsNoOneFood() {
+    for said in [
+      "pie", "pies", "a pie", "a slice of pie", "2 pies", "half a pie", "baked pie",
+      "a plate of pie",
+    ] {
+      #expect(matcher.match(said)?.name == nil, "\(said)")
+    }
+    #expect(matcher.match("meat pie")?.name == "Pie, savoury, meat")
+    #expect(matcher.match("apple pie")?.name == "Pie, sweet, apple")
+  }
+
+  @Test func noAmountOrFillerAroundPieEverGivesItAFood() {
+    let around = [
+      "a", "an", "the", "some", "of", "fresh", "half", "one", "two", "3", "12", "slice of",
+      "wedges", "piece of", "serving", "portion of", "scoop", "handful of", "plate of",
+      "bowl of", "cups of",
+    ]
+    #expect(
+      checkProperty { random in
+        func some(_ random: inout SeededGenerator) -> [String] {
+          (0..<Int.random(in: 0...3, using: &random)).map { _ in
+            around.randomElement(using: &random)!
+          }
+        }
+        let pie = ["pie", "pies", "Pie"].randomElement(using: &random)!
+        let said = (some(&random) + [pie] + some(&random)).joined(separator: " ")
+        return matcher.match(said) == nil
+      })
+  }
+
   @Test func matchesNoNameThatWasCut() {
     let name = "rice" + String(repeating: " ", count: 40) + "pudding"
     let seen = SeenFoods([SeenFood(name: name, count: 1)])
