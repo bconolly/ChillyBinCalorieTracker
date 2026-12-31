@@ -9,7 +9,8 @@ import os
 
 /// A plate of something round and something green.
 private func plate() throws -> Data {
-  let picture = drawnPicture(CGSize(width: 600, height: 600)) { context in
+  let size = CGSize(width: 600, height: 600)
+  let picture = VisionLabelReaderTests.renderer(size).image { context in
     UIColor.white.setFill()
     context.fill(CGRect(x: 0, y: 0, width: 600, height: 600))
     UIColor.brown.setFill()
@@ -84,9 +85,56 @@ struct FoodRecogniserTests {
     await #expect(throws: TimedOut.self) { try await model.foods(in: plate()) }
   }
 
-  @Test func passesOnAnyOtherError() async {
+  /// Such as an answer that cannot be read, so that the screen offers a retake.
+  @Test func findsNoFoodAfterAnyOtherError() async throws {
     let model = recogniser { _ in throw OtherError() }
-    await #expect(throws: OtherError.self) { try await model.foods(in: plate()) }
+    #expect(try await model.foods(in: plate()) == [])
+  }
+
+  @Test func passesOnAPictureTheModelCannotRead() async {
+    let model = recogniser { _ in throw UnreadablePicture() }
+    await #expect(throws: UnreadablePicture.self) { try await model.foods(in: plate()) }
+  }
+
+  /// Stored on its side, as a camera held upright stores it, and larger than the model is given.
+  @Test func givesTheModelThePictureUprightAndNoLargerThanItsLimit() async throws {
+    let longest = Rules.longestModelPictureSide
+    let size = CGSize(width: longest + 1000, height: 800)
+    let tall = VisionLabelReaderTests.renderer(size).image { context in
+      UIColor.white.setFill()
+      context.fill(CGRect(origin: .zero, size: size))
+    }
+    let photo = try VisionLabelReaderTests.jpeg(tall, orientation: .right)
+    let given = OSAllocatedUnfairLock(initialState: (width: 0, height: 0))
+    let model = recogniser { image in
+      given.withLock { $0 = (image.width, image.height) }
+      return rice
+    }
+    _ = try await model.foods(in: photo)
+    let (width, height) = given.withLock { $0 }
+    #expect(height == longest)
+    // Turned the right way up.
+    #expect(width > 0 && width < height)
+  }
+
+  @Test func countsTheWaitForItsTurnInItsTimeLimit() async throws {
+    let turn = OneAtATime()
+    let slow = SlowModel()
+    let picture = try plate()
+    let first = OnDeviceFoodRecogniser(
+      limit: .seconds(600), turn: turn, canBeAsked: { true }, ask: slow.ask)
+    let holding = Task { try await first.foods(in: picture) }
+    var started = slow.started.stream.makeAsyncIterator()
+    _ = await started.next()
+    let outOfTurn: OnDeviceFoodRecogniser.Ask = { _ in
+      Issue.record("The model was asked out of turn")
+      return rice
+    }
+    let second = OnDeviceFoodRecogniser(
+      limit: .milliseconds(200), turn: turn, canBeAsked: { true }, ask: outOfTurn)
+    await #expect(throws: TimedOut.self) { try await second.foods(in: picture) }
+    holding.cancel()
+    await #expect(throws: CancellationError.self) { try await holding.value }
   }
 
   @Test func givesUpAtItsTimeLimit() async {
@@ -107,9 +155,10 @@ struct FoodRecogniserTests {
     _ = await stopped.next()
   }
 
-  @Test func asksOneAtATime() async throws {
+  /// No turn is given, so these share the app's own.
+  @Test func twoRecognisersAskOneAtATime() async throws {
     let asked = OSAllocatedUnfairLock(initialState: (now: 0, most: 0))
-    let model = recogniser { _ in
+    let ask: OnDeviceFoodRecogniser.Ask = { _ in
       asked.withLock {
         $0.now += 1
         $0.most = max($0.most, $0.now)
@@ -119,8 +168,10 @@ struct FoodRecogniserTests {
       return rice
     }
     let picture = try plate()
-    async let first = model.foods(in: picture)
-    async let second = model.foods(in: picture)
+    let one = OnDeviceFoodRecogniser(limit: .seconds(60), canBeAsked: { true }, ask: ask)
+    let other = OnDeviceFoodRecogniser(limit: .seconds(60), canBeAsked: { true }, ask: ask)
+    async let first = one.foods(in: picture)
+    async let second = other.foods(in: picture)
     _ = try await (first, second)
     #expect(asked.withLock { $0.most } == 1)
   }
