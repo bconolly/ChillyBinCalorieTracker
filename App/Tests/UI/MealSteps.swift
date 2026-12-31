@@ -7,6 +7,23 @@ extension XCTestCase {
     app.descendants(matching: .any).matching(identifier: identifier).firstMatch
   }
 
+  /// Launch arguments for the largest text the phone offers.
+  var largestText: [String] {
+    ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+  }
+
+  /// Drags the screen down until `element`, scrolled past, is clear of the title bar.
+  @MainActor
+  func dragBelowTitleBar(_ element: XCUIElement, in app: XCUIApplication) {
+    let top = app.navigationBars.firstMatch.frame.maxY
+    for _ in 0..<10 where element.frame.minY < top {
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(
+        forDuration: 0.1,
+        thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+    }
+    XCTAssertGreaterThanOrEqual(element.frame.minY, top)
+  }
+
   @MainActor
   func openToday(_ app: XCUIApplication) {
     app.tabBars.buttons["Today"].tap()
@@ -64,8 +81,26 @@ extension XCTestCase {
 
   @MainActor
   func type(_ text: String, into field: String, of app: XCUIApplication) {
-    app.textFields[field].tap()
-    app.textFields[field].typeText(text)
+    let box = app.textFields[field]
+    box.tap()
+    let held = box.value as? String ?? ""
+    let before = held == box.placeholderValue ? "" : held
+    box.typeText(text)
+    let typed = before + text.trimmingCharacters(in: .newlines)
+    // The simulator, not the app, at times drops a letter it is given to type, so what did not
+    // all arrive is typed once more.
+    if !holds(box, typed) {
+      retype(typed + (text.hasSuffix("\n") ? "\n" : ""), over: field, of: app)
+      XCTAssertTrue(holds(box, typed), "\(field): \(String(describing: box.value))")
+    }
+  }
+
+  /// Waits a little for the field to hold `text`.
+  @MainActor
+  private func holds(_ box: XCUIElement, _ text: String) -> Bool {
+    let shown = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "value == %@", text), object: box)
+    return XCTWaiter.wait(for: [shown], timeout: 5) == .completed
   }
 
   /// Clears what the field holds first. The tap is at its end, so that the cursor goes there.

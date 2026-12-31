@@ -149,6 +149,7 @@ private struct LogMealPanel: View {
       } action: { measured in
         height = measured
       }
+      .scrollsWithoutPressing()
     }
     .scrollBounceBehavior(.basedOnSize)
     .themed()

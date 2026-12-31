@@ -279,11 +279,7 @@ final class PhotoFlowTests: XCTestCase {
   @MainActor
   func testTheCameraAndResultCanBeUsedAtTheLargestTextSize() throws {
     continueAfterFailure = false
-    let app = launch(
-      camera: "meal",
-      with: [
-        "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
-      ])
+    let app = launch(camera: "meal", with: largestText)
     openLog(app)
     app.buttons["takePhoto"].tap()
     let take = app.buttons["Take photo"]
@@ -306,13 +302,7 @@ final class PhotoFlowTests: XCTestCase {
     let name = "Rice, white, cooked, 1 cup, about 299 calories"
     // Its plus is lower in the row than its name, which may now be behind the title bar.
     let food = app.buttons[name]
-    let top = app.navigationBars.firstMatch.frame.maxY
-    for _ in 0..<10 where food.frame.minY < top {
-      app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(
-        forDuration: 0.1,
-        thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
-    }
-    XCTAssertGreaterThanOrEqual(food.frame.minY, top)
+    dragBelowTitleBar(food, in: app)
     openFood(name, in: app)
     XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.buttons["Done"].isHittable)
