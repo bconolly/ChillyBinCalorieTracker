@@ -50,6 +50,7 @@
 | S5-fix2 | done | 2 | base: 36e78ec49a1c5326444616ec8602f6fb753efb33, head: 21abe5f14ce0fe93d11ca4cf0f693e9ac862e090, code: PASS, sec: PASS, 1 deferred, closed: code-1@2f, code-2@2f, code-3@2d |
 | S5-fix3 | done | 1 | base: 7e0708e896450c5380c62cb63c82cf5c7cd76b52, head: 480fe66c3e7eaa3986a2c42c9805596326b5ec99, code: PASS, sec: PASS, 0 deferred, closed: none |
 | S5-fix4 | done | 1 | base: c4f95d1cbdd918fb28979bdbe59f396c07ad0784, head: abcc276df423b1f1271658a4bda5abc66927cabb, code: PASS, sec: PASS, 2 deferred, closed: code-1@1d, code-2@1w, sec-1@1d |
+| T2.1 | done | 1 | base: 38773f478aa2658e7d3974641b0b5167f408355c, head: 3a3a7abd2c03d49b8bdbad7317b4f75661b1f191, code: PASS, sec: PASS, 4 deferred, closed: code-1@1d, sec-1@1d, sec-2@1d, sec-3@1d |
 
 S3 per task from here
 
@@ -62,3 +63,5 @@ S9 app tests, with T4.1 and T4.3, on the same Mac and simulator, 31/12/2026: 110
 S4 app tests, with T4.2, T4.4 and T4.5, on the same Mac and simulator, 31/12/2026: 115 of 116 passed at f768b17. The one failure was a test swipe that landed on a button. After that fix, the review fixes and the new bundle ID, 120 of 120 passed at b99ebf6.
 
 S5 app tests (T5.3, T5.4, T5.5, T5.7 and the four fixes), on the same Mac and simulator, 31/12/2026: 148 of 150 passed at 843bd12, 153 of 153 at 6186ab4. New scroll tests then found that a short drag also opened the food under the finger. With that fixed, 156 of 156 passed at abcc276.
+
+T2.1 file protection check, on the same Mac and simulator, 31/12/2026: the affected tests passed at 3a3a7ab, 52 of 52, and Debug and Release both built without warnings. The simulator cannot report file protection, so the result still has to come from the owner's iPhone.
