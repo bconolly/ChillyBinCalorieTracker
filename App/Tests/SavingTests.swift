@@ -79,6 +79,26 @@ import Tracking
     #expect(LabelResultScreen.note(problem: nil, refusal: nil, failure: "c") == "c")
   }
 
+  /// Finishing the draft before then would leave nothing to try again with.
+  @Test func aPhotosFoodsAreFinishedWithOnlyOnceTheyAreInTheMeal() async throws {
+    let foods = try ["Rice", "Peas"].map { try MealFood(name: $0, energy: .mostPerMeal) }
+    let held = Held()
+    let submission = Submission()
+    let taker = FoodTaker(
+      model: taker(MealBuilder(clock: SystemClock(), logged: []), isFirst: false).model,
+      builder: Binding(get: { held.builder }, set: { held.builder = $0 }),
+      isSaving: .constant(false), isFirst: false, onSaved: {}, onListed: {})
+    let done: @MainActor () -> Void = { held.finished += 1 }
+    submission.submit(taker, done: done, keep: { $0.put(foods, .saveMeal, with: $1) })
+    #expect(submission.refusal == Meal.FoodsRefusal.tooMuchEnergy.words)
+    #expect(held.finished == 0 && held.builder.items.isEmpty)
+    submission.submit(
+      taker, done: done, keep: { $0.put([foods[0]], .addAnother, with: $1) })
+    #expect(submission.refusal == nil)
+    while held.finished == 0 { await Task.yield() }
+    #expect(held.builder.items.map(\.food.name) == ["Rice"])
+  }
+
   private func taker(_ builder: MealBuilder, isFirst: Bool) -> FoodTaker {
     let log = TodayLog(clock: SystemClock()) { () throws(StoreError) -> any TrackerStore in
       throw .cannotOpen
@@ -91,4 +111,6 @@ import Tracking
 
 @MainActor private final class Held {
   var isSaving = false
+  var builder = MealBuilder(clock: SystemClock(), logged: [])
+  var finished = 0
 }

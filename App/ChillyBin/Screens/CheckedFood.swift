@@ -1,0 +1,73 @@
+import SwiftUI
+import Tracking
+import UIKit
+
+/// A screen's tries at keeping the food that was checked on it.
+@MainActor @Observable final class Submission {
+  let saving = Saving()
+  private(set) var refusal: String?
+
+  /// What was said of the food as it was no longer stands.
+  func clear() {
+    refusal = nil
+    saving.clear()
+  }
+
+  /// Keeps the food by `keep`, which gives why it was refused. `done` is called only once it is
+  /// saved or listed.
+  func submit(
+    _ taker: FoodTaker, done: @escaping @MainActor () -> Void,
+    keep: (FoodTaker, Saving) -> String?
+  ) {
+    saving.clear()
+    refusal = keep(taker.after(done), saving)
+  }
+
+  /// The line above the button, where `problem` is what is wrong with the food now.
+  func note(problem: String?, again button: String) -> String? {
+    LabelResultScreen.note(
+      problem: problem, refusal: refusal,
+      failure: saving.failureWords("Your choices are", again: button))
+  }
+}
+
+extension View {
+  /// The foot of a screen of checked food: what is wrong, then the button that keeps it, which a
+  /// problem turns off. `shown` is the food as it stands.
+  func checkedFooter(
+    _ taker: FoodTaker, _ submission: Submission, problem: String?, shown: some Equatable,
+    addAnother: (@MainActor () -> Void)? = nil, save: @escaping @MainActor () -> Void
+  ) -> some View {
+    let note = submission.note(problem: problem, again: taker.saveTitle)
+    return footer(
+      taker.saveTitle, isEnabled: problem == nil, addAnother: addAnother, action: save,
+      above: { if let note { PinnedNote(words: note) } }
+    )
+    .onChange(of: shown) { submission.clear() }
+    // Refusals are read out where they are made.
+    .onChange(of: note) { _, new in
+      if let new, new != submission.refusal { announce(new) }
+    }
+    .disabled(submission.saving.isRunning)
+    .heldWhile(submission.saving.isRunning)
+  }
+}
+
+extension UIImage {
+  /// A photo to show, cut to `crop` and no bigger than is needed, decoded away from the main
+  /// thread. It is held in memory only.
+  static func shown(
+    _ data: Data, longestSide: Int, cropped crop: LabelCrop = .whole
+  ) async -> UIImage? {
+    await Task.detached(priority: .userInitiated) { () -> UIImage? in
+      guard let whole = try? UprightPicture.decode(data, longestSide: longestSide) else {
+        return nil
+      }
+      let (width, height) = (Double(whole.width), Double(whole.height))
+      let part = CGRect(
+        x: crop.left * width, y: crop.top * height, width: crop.width * width,
+        height: crop.height * height)
+      return UIImage(cgImage: whole.cropping(to: part.integral) ?? whole)
+    }.value
+  }
+}

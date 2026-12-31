@@ -81,26 +81,11 @@ struct LabelResultScreen: View {
     guard label.draft.state != .analysing else { return }
     if let proposal = label.proposal {
       say(proposal.arrivalWords)
-      photo = await Self.photo(picture, cropped: label.crop)
+      photo = await UIImage.shown(picture, longestSide: Self.shownSide, cropped: label.crop)
     } else if case .unavailable(let reason) = label.draft.state {
       say(reason.words)
     }
     used()
-  }
-
-  /// The label cut out of the photo, and no bigger than is needed to show it.
-  private static func photo(_ data: Data, cropped crop: LabelCrop) async -> UIImage? {
-    let side = shownSide
-    return await Task.detached(priority: .userInitiated) { () -> UIImage? in
-      guard let whole = try? UprightPicture.decode(data, longestSide: side) else {
-        return nil
-      }
-      let (width, height) = (Double(whole.width), Double(whole.height))
-      let part = CGRect(
-        x: crop.left * width, y: crop.top * height, width: crop.width * width,
-        height: crop.height * height)
-      return UIImage(cgImage: whole.cropping(to: part.integral) ?? whole)
-    }.value
   }
 }
 
@@ -118,8 +103,7 @@ private struct LabelCheck: View {
   let label: LabelKeeper
   let proposal: LabelProposal
   let photo: UIImage?
-  @State private var saving = Saving()
-  @State private var refusal: String?
+  @State private var submission = Submission()
   @State private var isFixing = false
   @FocusState private var isNaming: Bool
 
@@ -138,22 +122,10 @@ private struct LabelCheck: View {
         LinkRow(title: "Fix the label number") { isFixing = true }
       }
     }
-    .footer(
-      taker.saveTitle, isEnabled: proposal.problem == nil, addAnother: addAnother,
-      action: { submit(.saveMeal) },
-      above: { if let note { PinnedNote(words: note) } }
+    .checkedFooter(
+      taker, submission, problem: proposal.problem.map { $0.words(for: proposal, in: unit) },
+      shown: proposal, addAnother: addAnother, save: { submit(.saveMeal) }
     )
-    // What was said of the food as it was no longer stands.
-    .onChange(of: proposal) {
-      refusal = nil
-      saving.clear()
-    }
-    // Refusals are read out where they are made.
-    .onChange(of: note) { _, new in
-      if let new, new != refusal { announce(new) }
-    }
-    .disabled(saving.isRunning)
-    .heldWhile(saving.isRunning)
     .navigationDestination(isPresented: $isFixing) {
       FixNumberScreen(label: label, unit: unit) { isFixing = false }
     }
@@ -230,17 +202,10 @@ private struct LabelCheck: View {
     return taker.ifFirst(add)
   }
 
-  private var note: String? {
-    LabelResultScreen.note(
-      problem: proposal.problem.map { $0.words(for: proposal, in: unit) }, refusal: refusal,
-      failure: saving.failureWords("Your choices are", again: taker.saveTitle))
-  }
-
   private func submit(_ way: FoodTaker.Way) {
     guard let food = try? label.draft.food() else { return }
-    saving.clear()
-    // The draft is finished only once the food is saved or listed.
-    refusal = taker.after { label.finish() }.put(food, way, with: saving)
+    submission.submit(
+      taker, done: { label.finish() }, keep: { $0.put(food, way, with: $1) })
   }
 }
 
