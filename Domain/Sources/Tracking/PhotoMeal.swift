@@ -66,11 +66,11 @@ extension Portion {
 
 /// The meal got from a photo, as it is checked before being added to a meal. Its states and moves
 /// are those of `DraftProgress`.
-public struct PhotoMeal: Sendable {
+public struct PhotoMeal: PictureDraft, Sendable {
   public typealias Attempt = DraftAttempt
   public typealias State = DraftState<[Row], Reason>
 
-  /// One food of the photo, or one the person added.
+  /// One food of the photo.
   public struct Row: Identifiable, Equatable, Sendable {
     public let id = UUID()
     /// Nil for a food that is not in the food list.
@@ -143,13 +143,15 @@ public struct PhotoMeal: Sendable {
     progress.discard()
   }
 
-  /// In the order seen, with any added after.
+  /// In the order seen.
   public var rows: [Row] {
     if case .proposed(let rows) = state { rows } else { [] }
   }
 
   /// The energy of the foods that are in the list.
-  public var total: Energy {
+  public var total: Energy { Self.total(of: rows) }
+
+  static func total(of rows: [Row]) -> Energy {
     rows.compactMap(\.energy).reduce(.zero, +)
   }
 
@@ -175,16 +177,6 @@ public struct PhotoMeal: Sendable {
 
   public mutating func remove(_ row: Row.ID) {
     progress.change { $0.removeAll { $0.id == row } }
-  }
-
-  public mutating func add(_ portion: Portion) {
-    let count: Int =
-      switch portion.amount {
-      case .serves(_, let count): count
-      case .grams: 1
-      }
-    let row = Row(portion: portion, seenName: portion.food.name, count: count)
-    progress.change { $0.append(row) }
   }
 
   /// Nil while nothing is proposed.
@@ -213,6 +205,11 @@ public struct PhotoMeal: Sendable {
   public mutating func finish() {
     guard (try? foods()) != nil else { return }
     progress.give()
+  }
+
+  /// Whether an answer for `attempt` is still wanted.
+  func isAwaiting(_ attempt: Attempt) -> Bool {
+    progress.isAwaiting(attempt)
   }
 
   private static func foods(of rows: [Row]) throws(Problem) -> [MealFood] {

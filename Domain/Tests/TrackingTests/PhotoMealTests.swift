@@ -112,7 +112,10 @@ struct PhotoMealTests {
     var meal = proposed()
     meal.remove(meal.rows[0].id)
     #expect(meal.problem == .meal(.noFoods))
-    for _ in 0...30 { meal.add(Portion.first(of: rice, count: 1)) }
+    // Matched three times over, as one photo names no more than a meal can have.
+    meal = PhotoMeal()
+    let twelve = matched((1...12).map { ("rice \($0)", 1, rice) })
+    meal.found(twelve + twelve + twelve, for: meal.attempt)
     #expect(meal.problem == .meal(.tooManyFoods))
     meal = proposed([("oil", 9, oil), ("more oil", 9, oil)])
     #expect(meal.problem == .meal(.tooMuchEnergy))
@@ -154,12 +157,12 @@ struct PhotoMealTests {
     // The count seen is still what a different food starts from.
     meal.choose(rice, for: sauce)
     #expect(amounts(meal) == ["1 cup, 190 g", "2 × 1 cup, 190 g"])
-    meal.add(try Portion(of: rice, .serves(cup, count: 3)))
-    meal.choose(loose, for: meal.rows[2].id)
-    #expect(amounts(meal).last == "300 g")
-    meal.add(try Portion(of: loose, .grams(70)))
-    meal.choose(rice, for: meal.rows[3].id)
-    #expect(amounts(meal).last == "1 cup, 190 g")
+    // A food given by weight had a count all the same, which the next one chosen takes up.
+    var weighed = proposed([("rice", 3, rice)])
+    let row = weighed.rows[0].id
+    weighed.set(try Portion(of: loose, .grams(70)), for: row)
+    weighed.choose(loose, for: row)
+    #expect(amounts(weighed) == ["300 g"])
   }
 
   @Test func isUnavailableWithNoFoodOrAFailedRead() {
@@ -183,7 +186,7 @@ struct PhotoMealTests {
     let first = meal.attempt
     meal.retake()
     #expect(meal.state == .analysing && meal.attempt != first)
-    meal.add(Portion.first(of: rice, count: 1))
+    meal.set(Portion.first(of: rice, count: 1), for: UUID())
     #expect(meal.rows.isEmpty && meal.problem == nil)
     meal.discard()
     meal.found(matched(dinner), for: meal.attempt)
@@ -198,14 +201,12 @@ private func edit(_ meal: inout PhotoMeal, _ random: inout SeededGenerator) thro
   let id = meal.rows.randomElement(using: &random)?.id ?? UUID()
   let dish = dishes.randomElement(using: &random)!
   let grams = Int.random(in: 1...10_000, using: &random)
-  let count = Int.random(in: 1...20, using: &random)
-  switch Int.random(in: 0..<6, using: &random) {
+  switch Int.random(in: 0..<5, using: &random) {
   case 0: meal.raise(id)
   case 1: meal.lower(id)
   case 2: meal.choose(dish, for: id)
   case 3: if let portion = try? Portion(of: dish, .grams(grams)) { meal.set(portion, for: id) }
-  case 4: meal.remove(id)
-  default: meal.add(Portion.first(of: dish, count: count))
+  default: meal.remove(id)
   }
 }
 

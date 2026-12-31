@@ -108,7 +108,7 @@ extension LabelAmount {
 
 /// A food being got from a picture. It ends by giving one food to the meal being built, or by
 /// being discarded. Its states and moves are those of `DraftProgress`.
-public struct MealDraft: Sendable {
+public struct MealDraft: PictureDraft, Sendable {
   public typealias Attempt = DraftAttempt
   public typealias State = DraftState<LabelProposal, Reason>
 
