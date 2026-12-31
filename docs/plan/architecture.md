@@ -39,7 +39,7 @@ The first three hold or derive from health data and share one package target, `T
 |---|---|---|---|
 | `TrackerStore` | read; commit a set of changes, all or nothing | SwiftData | in memory |
 | `PhotoSource` | get one photo | camera | fixed image |
-| `FoodRecogniser` | image to proposed foods and grams | on-device model, and PCC | scripted answers |
+| `FoodRecogniser` | image to proposed foods and counts | on-device model, and PCC | scripted answers |
 | `LabelTextReader` | image to lines of text | Vision | scripted lines |
 | `FamilyShare` | publish, fetch, invite, remove, cheer | CloudKit | in memory |
 | `DeviceUnlock` | can this phone check its owner; check now | Face ID with the passcode as fallback | scripted answers |
@@ -169,13 +169,14 @@ There is no end state. The app starts Locked. Its contents are covered whenever 
 
 ## Photos to calories
 
-**Recommendation: the model names the foods and estimates grams, and a food table on the phone supplies the energy.**
+**Recommendation: the model names the foods and counts the pieces or serves of each, and a food table on the phone supplies the weight and energy.**
 
 | | Food table on the phone (recommended) | Model estimates calories |
 |---|---|---|
 | For | Each figure can be traced. The same food always gives the same number. Portion changes are plain arithmetic. | Copes with any dish. No data to bundle or license. |
 | Against | Mixed dishes match poorly. Needs a licence and a list to maintain. | Cannot be explained or checked. May vary between photos of the same meal. |
 
+- The model counts pieces or serves rather than estimating grams. In a try-out its grams were mostly the same guess of 150 g, while about 9 in 10 counts were right (`research.md`). `everyday-foods.txt` holds what one serve of each everyday food weighs. Where the table has no fitting serve, that weight is our own estimate.
 - Portion size is likely to be the larger error either way, so correcting a portion must be quick.
 - The table also supplies the food list (S7), so it is built there, in T7.1.
 - Source: FSANZ's AUSNUT 2023, under CC BY 4.0, which allows commercial use with credit (`research.md`, Food data). Every food is kept except two just over 3,700 kJ per 100 g, with energy per 100 g and its usual serves.
@@ -194,7 +195,7 @@ There is no end state. The app starts Locked. Its contents are covered whenever 
 | No network | On-device only |
 | Not entitled or not supported | On-device only |
 
-The model's answer is untrusted: at most 12 foods, names up to 40 characters, 1 to 2,000 g each, no tools, plain text only. Photos are never stored, on the phone or elsewhere. A saved meal is names, portions and energy.
+The model's answer is untrusted: at most 12 foods, names up to 40 characters, a count of 1 to 20 each, no tools, plain text only. Photos are never stored, on the phone or elsewhere. A saved meal is names, portions and energy.
 
 ## Reading labels
 
