@@ -44,7 +44,11 @@ public struct LabelReading: Equatable, Sendable {
   public let offered: Offered?
 
   public init(_ pieces: [LabelPiece]) {
-    let rows = LabelToken.rows(of: pieces)
+    var rows = LabelToken.rows(of: pieces)
+    // Read again without the print beside the panel, which can sit in one of its rows.
+    if let span = LabelPanel.span(of: rows) {
+      rows = LabelToken.rows(of: pieces.filter { !LabelToken.isBeside(span, $0) })
+    }
     let panel = LabelPanel(rows)
     let serving = panel.column(.serving)
     let hundred = panel.column(.per100)
@@ -71,7 +75,7 @@ public struct LabelReading: Equatable, Sendable {
     // Two columns vouch only for each other: kJ and Cal can agree in the wrong column.
     let isAlone = serving.energy == nil || hundred.energy == nil
     let isProven = isAlone ? column.hasBothUnits && !panel.hasWholeLines : doColumnsAgree
-    let isConfirmed = !isFailed && isProven
+    let isConfirmed = !isFailed && isProven && !panel.hasUnknownHeading
     offered = column.energy.map {
       Offered(
         energy: $0, basis: serving.energy == nil ? .per100 : .serving,

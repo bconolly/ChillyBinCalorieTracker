@@ -192,4 +192,45 @@ struct LabelParserPropertyTests {
     #expect(confirmed > 100)
     #expect(confirmedAlone > 10)
   }
+
+  @Test func aTiltOfUpToFiveDegreesChangesNothing() {
+    #expect(
+      checkProperty { random in
+        let pieces = soundPanel(&random).pieces()
+        let degrees = Double.random(in: -5...5, using: &random)
+        return LabelReading(turned(pieces, degrees: degrees)) == LabelReading(pieces)
+      })
+  }
+
+  @Test func printBesideThePanelChangesNothing() {
+    #expect(
+      checkProperty { random in
+        let pieces = soundPanel(&random).pieces()
+        let print = (0..<Int.random(in: 1...6, using: &random)).map { _ in
+          LabelPiece(
+            ["2 BEVERAG", "MADE IN AI", "FL", "3043, AUST", "10 c REFUND", "1800 244 MARKS"]
+              .randomElement(using: &random)!,
+            left: .random(in: 0.85...0.9, using: &random),
+            top: .random(in: 0...0.35, using: &random), width: 0.1, height: 0.03)
+        }
+        return LabelReading(pieces + print) == LabelReading(pieces)
+      })
+  }
+
+  @Test func aHeadingNotUnderstoodAlwaysNeedsChecking() {
+    #expect(
+      checkProperty { random in
+        let panel = soundPanel(&random)
+        let tenths = Int.random(in: 10...9990, using: &random)
+        guard tenths != 1000 else { return true }
+        let heading = "Per \(tenths / 10).\(tenths % 10) g"
+        let pieces = panel.pieces().map { piece in
+          LabelPiece(
+            piece.text.replacingOccurrences(of: "Per 100 g", with: heading), left: piece.left,
+            top: piece.top, width: piece.width, height: piece.height)
+        }
+        let reading = LabelReading(pieces)
+        return reading.per100 == nil && reading.offered?.needsChecking != false
+      })
+  }
 }

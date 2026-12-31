@@ -15,7 +15,8 @@ struct LabelColumn {
 /// The column headings, and the energy figures in the order printed.
 struct LabelPanel {
   private struct Heading {
-    let basis: LabelReading.Basis
+    /// Nil when what the column is per was not understood. It still holds its place.
+    let basis: LabelReading.Basis?
     let unit: LabelAmount.Unit?
     var span: LabelSpan
     let piece: Int
@@ -47,6 +48,26 @@ struct LabelPanel {
     headings = Self.headings(above: rows.prefix { !Self.startsEnergy($0) })
   }
 
+  /// From the leftmost to the rightmost of the headings, the energy's name and its figures.
+  /// Nil without headings, when the panel's columns are not known.
+  static func span(of rows: [[LabelToken]]) -> LabelSpan? {
+    let above = headings(above: rows.prefix { !startsEnergy($0) })
+    guard !above.isEmpty else { return nil }
+    let ofEnergy = rows.filter(startsEnergy).flatMap { row in
+      Dictionary(grouping: row, by: \.piece).values.filter { piece in
+        !LabelToken.isOtherPrint(piece)
+          && piece.contains { $0.isNumber || $0.word == "energy" || energyUnit($0) != nil }
+      }.compactMap { $0.first?.pieceSpan }
+    }
+    let spans = above.map(\.span) + ofEnergy
+    guard let from = spans.map(\.from).min(), let to = spans.map(\.to).max() else { return nil }
+    return LabelSpan(from: from, to: to)
+  }
+
+  var hasUnknownHeading: Bool {
+    headings.contains { $0.basis == nil }
+  }
+
   var per100Unit: LabelAmount.Unit? {
     headings.lazy.compactMap(\.unit).first
   }
@@ -76,20 +97,28 @@ struct LabelPanel {
 
   /// Which column each figure is in: by where it is, or, where one piece holds several headings
   /// or figures and their places in it are only guesses, by their order. Nil when unclear.
-  private func columns(of figures: [Figure]) -> [LabelReading.Basis: Energy]? {
+  private func columns(of figures: [Figure]) -> [LabelReading.Basis?: Energy]? {
     let isPlaced =
       headings.allSatisfy(\.isAlone) && Set(figures.map(\.piece)).count == figures.count
     let inOrder = headings.sorted { $0.span.from < $1.span.from }
     guard !headings.isEmpty, isPlaced || figures.count == headings.count else { return nil }
-    var columns: [LabelReading.Basis: Energy] = [:]
+    var columns: [LabelReading.Basis?: Energy] = [:]
     for (index, figure) in figures.enumerated() {
-      let under = isPlaced ? headings.filter { $0.span.overlaps(figure.span) } : [inOrder[index]]
+      let under = isPlaced ? headingsOver(figure.span) : [inOrder[index]]
       guard let energy = figure.energy, under.count == 1, columns[under[0].basis] == nil else {
         return nil
       }
       columns[under[0].basis] = energy
     }
     return columns
+  }
+
+  /// The headings that a figure so placed is under. A neighbour's heading that it only just
+  /// reaches does not count against its own.
+  private func headingsOver(_ span: LabelSpan) -> [Heading] {
+    let touched = headings.filter { $0.span.overlaps(span) }
+    let own = touched.filter { $0.span.crowds(span) }
+    return own.isEmpty ? touched : own
   }
 
   /// The headings of the nearest rows above the energy that have any. None when one is given
@@ -103,7 +132,7 @@ struct LabelPanel {
     }
     let isUnclear = found.indices.contains { index in
       found[..<index].contains {
-        $0.basis == found[index].basis || $0.span.overlaps(found[index].span)
+        $0.basis == found[index].basis || $0.span.crowds(found[index].span)
       }
     }
     return isUnclear ? [] : found
@@ -185,7 +214,7 @@ struct LabelPanel {
     func isServe(_ offset: Int) -> Bool {
       ["serve", "serving"].contains(token(offset)?.word)
     }
-    let basis: LabelReading.Basis
+    let basis: LabelReading.Basis?
     let length: Int
     var unit: LabelAmount.Unit?
     var amount: LabelAmount?
@@ -195,6 +224,11 @@ struct LabelPanel {
       (basis, unit, length) = (.per100, measure, 2)
     } else if let tenths = token(1)?.tenths, let measure = LabelReading.unit(token(2)), isServe(3) {
       (basis, amount, length) = (.serving, LabelAmount(tenths: tenths, unit: measure), 3)
+    } else if token(1)?.isNumber == true, LabelReading.unit(token(2)) != nil,
+      index == 0 || row[index - 1].kind != .mark("(")
+    {
+      // Some other amount, or dirt on "100". In brackets it only says what a serve weighs.
+      (basis, length) = (nil, 2)
     } else {
       return nil
     }

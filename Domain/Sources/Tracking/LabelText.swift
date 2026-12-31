@@ -24,6 +24,13 @@ struct LabelSpan: Equatable {
   func overlaps(_ other: LabelSpan) -> Bool {
     from < other.to && other.from < to
   }
+
+  /// Whether they overlap by more than the boxes of neighbours do.
+  func crowds(_ other: LabelSpan) -> Bool {
+    let shared = min(to, other.to) - max(from, other.from)
+    let narrower = min(to - from, other.to - other.from)
+    return overlaps(other) && shared >= Rules.neighbourOverlap * narrower
+  }
 }
 
 /// A word, number or mark of a label, and where it is.
@@ -60,11 +67,21 @@ struct LabelToken {
   /// The rows of a label from the top down, each from left to right. Only so much is read, and a
   /// piece or row too long to be part of a panel is left out whole, as a cut could change a number.
   static func rows(of pieces: [LabelPiece]) -> [[LabelToken]] {
-    let placed = pieces.prefix(Rules.mostLabelPieces)
+    let upright = pieces.prefix(Rules.mostLabelPieces)
       .filter { $0.text.unicodeScalars.count <= Rules.longestLabelPiece }
       .map { piece in
         let height = max(0, finite(piece.height))
         return (piece: piece, middle: finite(piece.top) + height / 2, height: height)
+      }
+    let slope = tilt(of: upright)
+    let placed =
+      upright.map { piece, middle, height in
+        // The box round a tilted piece is as much higher as its text climbs across it.
+        let width = max(0, finite(piece.width))
+        return (
+          piece: piece, middle: middle - slope * (finite(piece.left) + width / 2),
+          height: max(height - abs(slope) * width, height / 2)
+        )
       }
       .sorted {
         ($0.middle, finite($0.piece.left), $0.piece.text)
@@ -86,6 +103,72 @@ struct LabelToken {
       }
     }.filter { $0.count <= Rules.mostRowTokens }
   }
+
+  /// How far text climbs or falls, as a share of the picture's height over its width, going by
+  /// the slope that best lines up pieces set apart from one another. None without clear evidence,
+  /// so that a level label is read just as it is placed.
+  private static func tilt(of pieces: [(piece: LabelPiece, middle: Double, height: Double)])
+    -> Double
+  {
+    let short = pieces.map { piece, middle, height in
+      let width = max(0, finite(piece.width))
+      return (across: finite(piece.left) + width / 2, middle: middle, height: height, width: width)
+    }.filter {
+      // Anything far outside the picture is damaged data, and no evidence.
+      $0.width <= Rules.widestTiltPiece && abs($0.across) <= 2 && abs($0.middle) <= 2
+        && $0.height <= 1
+    }
+    let steps = Int((Rules.mostTilt / Rules.tiltStep).rounded())
+    var scores = [Double](repeating: 0, count: 2 * steps + 1)
+    for (index, first) in short.enumerated() {
+      for second in short.dropFirst(index + 1) {
+        let run = abs(second.across - first.across)
+        let rise = (second.middle - first.middle) * (second.across < first.across ? -1 : 1)
+        let near = min(first.height, second.height) / 8
+        guard run >= Rules.leastTiltRun, near > 0, abs(rise) <= Rules.mostTilt * run + near else {
+          continue
+        }
+        let from = max(-steps, Int(((rise - near) / run / Rules.tiltStep).rounded(.up)))
+        let to = min(steps, Int(((rise + near) / run / Rules.tiltStep).rounded(.down)))
+        for step in stride(from: from, through: to, by: 1) {
+          let miss = abs(rise - Double(step) * Rules.tiltStep * run)
+          scores[step + steps] += max(0, 1 - miss / near)
+        }
+      }
+    }
+    // The gentlest of equals.
+    let best = (-steps...steps).reduce(0) { best, step in
+      (scores[step + steps], -abs(step)) > (scores[best + steps], -abs(best)) ? step : best
+    }
+    let slope = Double(best) * Rules.tiltStep
+    let isClear = scores[best + steps] >= scores[steps] + Rules.leastTiltGain
+    return isClear && abs(slope) >= Rules.leastTilt ? slope : 0
+  }
+
+  /// Print to one side of the panel, whose columns run across `panel`. Never a figure in energy
+  /// units, a heading or a serving size, wherever it is.
+  static func isBeside(_ panel: LabelSpan, _ piece: LabelPiece) -> Bool {
+    let left = finite(piece.left)
+    let right = left + max(0, finite(piece.width))
+    guard left > panel.to + Rules.besidePanel || right < panel.from - Rules.besidePanel else {
+      return false
+    }
+    return isOtherPrint(tokens(in: piece, number: 0))
+  }
+
+  /// Words that say nothing of the panel, which short scraps and figures are not.
+  static func isOtherPrint(_ tokens: [LabelToken]) -> Bool {
+    let words = tokens.compactMap(\.word)
+    // A unit that was misread or run into the next word still marks a figure as the panel's.
+    let isOfPanel = words.contains { word in
+      panelWords.contains(word) || ["kj", "kil", "cal"].contains(where: word.hasPrefix)
+    }
+    return !isOfPanel && words.contains { $0.count >= 4 }
+  }
+
+  private static let panelWords: Set = [
+    "energy", "kcal", "per", "serve", "serving", "servings", "size",
+  ]
 
   private static func finite(_ value: Double) -> Double {
     value.isFinite ? value : 0

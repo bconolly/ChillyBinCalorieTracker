@@ -43,6 +43,22 @@ public enum Rules {
   /// Words, numbers and marks in one row of a label. Some of the reading takes longer than a row
   /// is long, many times over, and no panel's rows come near this.
   static let mostRowTokens = 150
+  /// The steepest tilt looked for, as climb over run in shares of the picture's height and width:
+  /// 6 degrees in a picture half as wide again as it is high.
+  static let mostTilt = 0.16
+  static let tiltStep = 0.002
+  /// A slighter slope than this is how far out the boxes of a level label are.
+  static let leastTilt = 0.01
+  /// How many more pairs of pieces a slope must line up than no slope does.
+  static let leastTiltGain = 1.0
+  /// Pairs of pieces closer across than this say too little of the slope, and a piece wider than
+  /// this has too high a box when tilted.
+  static let leastTiltRun = 0.1
+  static let widestTiltPiece = 0.4
+  /// How far past the panel's columns, as a share of the picture's width, print is still its own.
+  static let besidePanel = 0.05
+  /// How much of the narrower of two neighbours may overlap before one is above the other.
+  static let neighbourOverlap = 0.1
 
   /// How long reading the text of a picture may take.
   public static let labelReadingLimit = Duration.seconds(5)
