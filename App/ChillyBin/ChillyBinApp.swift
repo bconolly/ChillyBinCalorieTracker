@@ -15,7 +15,7 @@ struct ChillyBinApp: App {
   @State private var cover: LockCover
   /// One for the app, so that its session is set up once.
   @State private var camera: any PhotoSource
-  private let labelReader = ChillyBinApp.labelReader
+  private let labelReader: any LabelTextReader
 
   init() {
     // One log for both tabs, so that the store is opened once.
@@ -32,6 +32,7 @@ struct ChillyBinApp: App {
     _keeper = State(initialValue: keeper)
     _cover = State(initialValue: LockCover(keeper: keeper))
     _camera = State(initialValue: ChillyBinApp.photoSource)
+    labelReader = ChillyBinApp.labelReader
   }
 
   var body: some Scene {
