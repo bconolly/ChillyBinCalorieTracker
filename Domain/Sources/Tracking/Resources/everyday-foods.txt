@@ -22,6 +22,7 @@ macaroni cheese | F005259 | Macaroni & cheese, homemade
 mac and cheese | F005259 | Macaroni & cheese, homemade
 gnocchi | F004227 | Gnocchi, commercial, boiled
 noodle | F006048 | Noodle, wheat, Asian style, cooked
+instant noodle | F006053 | Noodle, wheat, instant, flavoured, boiled, drained
 egg noodles | F006044 | Noodle, wheat with egg, boiled, drained
 rice noodles | F006038 | Noodle, rice stick, boiled, drained
 couscous | F003235 | Couscous, cooked
@@ -33,6 +34,8 @@ oatmeal | F007164 | Porridge, rolled oats, made with water
 oats | F007164 | Porridge, rolled oats, made with water
 muesli | F005839 | Muesli, untoasted or natural, dried fruit & nuts
 cornflakes | F001699 | Breakfast cereal, corn, flakes, added vitamins B1, B2, B3 & folate & Fe
+weet-bix | F001844 | Breakfast cereal, whole wheat, biscuit, added vitamins B1, B2, B3 & folate & Fe
+weetbix | F001844 | Breakfast cereal, whole wheat, biscuit, added vitamins B1, B2, B3 & folate & Fe
 corn flakes | F001699 | Breakfast cereal, corn, flakes, added vitamins B1, B2, B3 & folate & Fe
 egg | F003721 | Egg, chicken, whole, hard-boiled
 boiled egg | F003721 | Egg, chicken, whole, hard-boiled
@@ -131,7 +134,9 @@ battered fish | F003951 | Fish, white flesh, battered, takeaway outlet, deep fri
 crumbed fish | F003955 | Fish, white flesh, crumbed, takeaway outlet, deep fried
 fish finger | F003896 | Fish finger, crumbed, purchased frozen, cooked
 fish stick | F003896 | Fish finger, crumbed, purchased frozen, cooked
-calamari | F008825 | Squid or calamari, cooked
+calamari | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat
+fried calamari | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat
+calamari ring | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat
 squid | F008825 | Squid or calamari, cooked
 # Meals
 laksa | F008588 | Soup, laksa, beef, chicken or pork, with noodles, made with coconut milk
@@ -157,11 +162,14 @@ grilled chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grille
 grilled chicken breast | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
 cooked chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
 roast chicken | F002568 | Chicken, barbecued, with skin
+roast turkey | F009310 | Turkey, lean, baked, roasted, fried, grilled or BBQ'd, added fat
+chicken salad | F007764 | Salad, garden, added chicken, no added dressing
+tuna sandwich | F007902 | Sandwich or roll, tuna
 bbq chicken | F002568 | Chicken, barbecued, with skin
 chicken thigh | F002804 | Chicken, thigh, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
 chicken drumstick | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat
 drumstick | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat
-chicken wing | F002847 | Chicken, wing, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
+chicken wing | F002850 | Chicken, wing, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat
 fried chicken | F002800 | Chicken, thigh, lean, coated, cooked
 chicken schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked
 schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked
@@ -177,6 +185,9 @@ beef fillet | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ
 eye fillet | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat
 beef | F010336 | Beef, roast, lean, baked or roasted, added fat
 roast beef | F010336 | Beef, roast, lean, baked or roasted, added fat
+corned beef | F000549 | Beef, corned, lean, cooked
+roast lamb | F010340 | Lamb, roast, lean, baked or roasted, added fat
+roast pork | F010358 | Pork, roast, lean, baked or roasted, added fat
 mince | F000637 | Beef, mince, cooked, no added fat
 beef mince | F000637 | Beef, mince, cooked, no added fat
 meatball | F005481 | Meatball or rissole, beef mince, homemade, cooked
@@ -214,6 +225,12 @@ sweet corn | F003220 | Corn, canned, kernels, drained
 corn kernel | F003220 | Corn, canned, kernels, drained
 potato | F007393 | Potato, unpeeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat
 boiled potato | F007353 | Potato, peeled, boiled, microwaved or steamed, drained
+baked potato | F007393 | Potato, unpeeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat
+roast pumpkin | F007548 | Pumpkin, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat
+mixed vegetables | F005813 | Mixed vegetables, carrot, corn & peas/beans, cooked
+cabbage | F001987 | Cabbage, cooked
+celery | F002390 | Celery, raw
+eggplant | F003753 | Eggplant, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat
 roast potato | F007341 | Potato, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat
 mashed potato | F007335 | Potato, mashed, with cow's milk & butter or dairy blend
 mash | F007335 | Potato, mashed, with cow's milk & butter or dairy blend
@@ -304,7 +321,7 @@ flavoured milk | F010107 | Flavoured milk, cow's, regular fat
 hot chocolate | F010018 | Beverage, chocolate flavour, made with drinking chocolate & cow's milk
 milkshake | F010121 | Milkshake, made with regular fat cow's milk
 iced coffee | F010119 | Iced coffee, commercially packaged
-coffee | F003081 | Coffee
+coffee | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk
 black coffee | F003017 | Coffee, black, from instant coffee powder
 espresso | F003041 | Coffee, espresso
 flat white | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk
@@ -321,6 +338,10 @@ grape juice | F004720 | Juice, grape
 pineapple juice | F004755 | Juice, pineapple
 tomato juice | F004763 | Juice, tomato
 cola | F008402 | Soft drink, cola flavour
+coke | F008402 | Soft drink, cola flavour
+soft drink | F008402 | Soft drink, cola flavour
+lemonade | F008438 | Soft drink, fruit flavours
+smoothie | F008319 | Smoothie, made with cow's milk & added fruit
 diet cola | F008404 | Soft drink, cola flavour, intense sweetened or diet
 beer | F001007 | Beer
 wine | F009571 | Wine, red
@@ -375,6 +396,9 @@ walnut | F006116 | Nut, walnut, raw/natural, unsalted
 olive oil | F006177 | Oil, olive
 butter | F001970 | Butter
 peanut butter | F006577 | Peanut butter, added sugar & salt
+sugar | F008976 | Sugar, white, granulated or lump
+margarine | F005404 | Margarine spread, regular fat & salt
+cream cheese | F002444 | Cheese, cream, plain
 jam | F004600 | Jam, berry
 honey | F004380 | Honey
 vegemite | F008785 | Spread, yeast, vegemite

@@ -22,12 +22,12 @@ public struct FoodMatcher: Sendable {
   }
 
   /// The listed food for the name as it is, or else without its words of amount and filler, or
-  /// else what `onlyLikely` finds for those.
+  /// else what `onlyLikely` finds for those. An id that no longer has the listed name is not taken.
   func match(_ name: String) -> Food? {
     let words = FoodSearch.words(name).map { Self.spellings[$0] ?? $0 }
     let trimmed = Self.trimmed(words)
     if let listed = EverydayFoods.named(words) ?? EverydayFoods.named(trimmed),
-      let food = search.food(id: listed.id)
+      let food = search.food(id: listed.id), food.name == listed.foodName
     {
       return food
     }

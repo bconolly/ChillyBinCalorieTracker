@@ -98,7 +98,7 @@ struct FoodMatcherTests {
     ] {
       #expect(match(said, in: foods) == "Guava", "\(said)")
     }
-    for said in ["green guava", "fried guava", "toasted guava", "guava cup", "guava glass"] {
+    for said in ["green guava", "fried guava", "toasted guava", "guava cup", "guava glass", "glass guava", "cup guava"] {
       #expect(match(said, in: foods) == nil, "\(said)")
     }
     #expect(match("a cup of", in: foods) == nil)
@@ -109,6 +109,15 @@ struct FoodMatcherTests {
     #expect(matcher.match("fish sticks")?.name.hasPrefix("Fish finger") == true)
     #expect(matcher.match("a slice of white bread")?.name == "Bread, white")
     #expect(matcher.match("greek yogurt")?.name == "Yoghurt, natural, greek style (~10% fat)")
+  }
+
+  @Test func aListedIdThatNamesAnotherFoodIsNotTaken() {
+    // The id the list gives for rice, on another food.
+    let other = Food(
+      id: "F007661", name: "Guava", energyPer100g: kilojoules(100),
+      serves: [FoodServe(label: "1 piece", tenthsOfAGram: 1000)])
+    #expect(match("rice", in: [other]) == nil)
+    #expect(match("rice", in: [other, food("Rice, white, cooked")]) == "Rice, white, cooked")
   }
 
   @Test func matchesNoNameThatWasCut() {

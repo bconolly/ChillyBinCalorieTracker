@@ -54,7 +54,7 @@ private let expected: [(String, Int?)] = [
   ("orange", 170), ("pear", 240), ("grapes", 270), ("strawberries", 120), ("watermelon", 130),
   ("mango", 250), ("milk", 270), ("skim milk", 145), ("soy milk", 250), ("rice milk", 220),
   ("chocolate milk", 340), ("hot chocolate", 330), ("coconut milk", 700), ("coconut water", 60),
-  ("coffee", 90), ("flat white", 200), ("latte", 200), ("cappuccino", 200), ("tea", 2),
+  ("coffee", 200), ("black coffee", 8), ("flat white", 200), ("latte", 200), ("cappuccino", 200), ("tea", 2),
   ("orange juice", 150), ("apple juice", 150), ("cola", 180), ("beer", 150), ("wine", 320),
   ("yoghurt", 320), ("greek yoghurt", 500), ("cheese", 1680), ("feta", 1100), ("ice cream", 850),
   ("cheesecake", 1350), ("lamington", 1300), ("crackers", 1900), ("walnuts", 2850),
@@ -66,7 +66,13 @@ private let expected: [(String, Int?)] = [
   ("vegetables", nil), ("soup", nil), ("curry", nil), ("dressing", 1500), ("juice", nil),
   ("sandwich", nil), ("toasted sandwich", nil), ("custard pie", nil), ("flat", nil), ("white", nil),
   ("toasted", nil), ("fried", nil), ("sweet", nil), ("green", nil), ("cake", nil), ("beans", nil),
-  ("cream cheese", nil), ("fish and chips", nil), ("unicorn", nil),
+  ("fish and chips", nil), ("unicorn", nil), ("cream cheese", 1400), ("calamari", 750),
+  ("fried calamari", 750), ("calamari rings", 750), ("squid", 400), ("chicken wing", 1100),
+  ("roast lamb", 750), ("roast pork", 800), ("corned beef", 500), ("instant noodles", 550),
+  ("chicken salad", 350), ("tuna sandwich", 900), ("baked potato", 380), ("roast pumpkin", 350),
+  ("mixed vegetables", 200), ("cabbage", 95), ("celery", 70), ("eggplant", 130),
+  ("lemonade", 170), ("coke", 180), ("soft drink", 180), ("smoothie", 280), ("sugar", 1650),
+  ("margarine", 2500), ("weet-bix", 1500), ("weetbix", 1500), ("roast turkey", 700),
 ]
 
 struct MatchedEnergyTests {
