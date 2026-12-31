@@ -62,6 +62,8 @@ struct LabelResultScreen: View {
   }
 
   static let readingWords = "Reading the label"
+  /// The longest side the photo is decoded at to be shown, which needs less than reading it.
+  private static let shownSide = 2048
 
   private func read() async {
     guard label.draft.state == .analysing else { return }
@@ -79,8 +81,9 @@ struct LabelResultScreen: View {
 
   /// The label cut out of the photo, and no bigger than is needed to show it.
   private static func photo(_ data: Data, cropped crop: LabelCrop) async -> UIImage? {
-    await Task.detached(priority: .userInitiated) { () -> UIImage? in
-      guard let whole = try? VisionLabelReader.picture(from: data, longestSide: 2048) else {
+    let side = shownSide
+    return await Task.detached(priority: .userInitiated) { () -> UIImage? in
+      guard let whole = try? VisionLabelReader.picture(from: data, longestSide: side) else {
         return nil
       }
       let (width, height) = (Double(whole.width), Double(whole.height))
@@ -123,6 +126,10 @@ private struct LabelCheck: View {
       action: { submit { $0.take } },
       above: { if let note { PinnedNote(words: note) } }
     )
+    // Refusals are read out where they are made.
+    .onChange(of: note) { _, new in
+      if refusal == nil, let new { announce(new) }
+    }
     .disabled(saving.isRunning)
     .heldWhile(saving.isRunning)
     .navigationDestination(isPresented: $isFixing) {
@@ -302,7 +309,7 @@ extension LabelProposal {
 extension LabelProposal.Problem {
   fileprivate func words(for proposal: LabelProposal, in unit: EnergyUnit) -> String {
     switch self {
-    case .tooHigh: "Fix the label number. \(proposal.limit.rangeWords(in: .kilojoules))"
+    case .tooHigh: "Fix the label number. \(proposal.limit.rangeWords(in: unit))"
     case .needsChecking: "Check this number against the packet."
     case .food(let refusal): refusal.words(in: unit)
     }
