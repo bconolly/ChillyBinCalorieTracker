@@ -46,6 +46,9 @@ public enum Rules {
 
   /// How long reading the text of a picture may take.
   public static let labelReadingLimit = Duration.seconds(5)
+  /// What is kept round a label's words when its picture is cut to them, as a share of the
+  /// picture's width and height.
+  static let labelCropMargin = 0.05
   /// How long the camera may take to give a photo.
   public static let photoTakingLimit = Duration.seconds(10)
   /// The longest side a picture is decoded at, in pixels, so that no file can use up the memory.

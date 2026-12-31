@@ -59,7 +59,8 @@ public struct LabelProposal: Equatable, Sendable {
     }
   }
 
-  private var limit: Energy {
+  /// The most the read number can be.
+  public var limit: Energy {
     basis == .per100 ? Rules.mostEnergyPer100g : .mostPerMeal
   }
 
