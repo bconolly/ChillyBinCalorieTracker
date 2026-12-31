@@ -12,6 +12,12 @@ public struct LabelProposal: Equatable, Sendable {
     case food(MealFood.Refusal)
   }
 
+  /// Why a typed number was not taken.
+  public enum CorrectionRefusal: Error, Equatable, Sendable {
+    case figure(TypedMeal.EnergyProblem)
+    case tooHigh
+  }
+
   /// What a food is called when it is left unnamed.
   public static let unnamed = "Packaged food"
 
@@ -36,6 +42,8 @@ public struct LabelProposal: Equatable, Sendable {
 
   private var servingsTenths: Int { halves * 5 }
   public var servingsText: String { servingsTenths.tenthsText }
+  public var canLower: Bool { halves > Rules.servingHalves.lowerBound }
+  public var canRaise: Bool { halves < Rules.servingHalves.upperBound }
 
   /// Servings times the read number, rounded once, halves up.
   public var total: Energy {
@@ -53,6 +61,21 @@ public struct LabelProposal: Equatable, Sendable {
 
   private var limit: Energy {
     basis == .per100 ? Rules.mostEnergyPer100g : .mostPerMeal
+  }
+
+  fileprivate mutating func correct(
+    _ typed: String, in unit: EnergyUnit
+  ) throws(CorrectionRefusal) {
+    let figure: Energy
+    do {
+      figure = try TypedMeal.read(typed, in: unit)
+    } catch {
+      throw .figure(error)
+    }
+    let kept = figure.keeping(read, shownIn: unit)
+    guard kept <= limit else { throw .tooHigh }
+    read = kept
+    needsChecking = false
   }
 
   fileprivate func food() throws(Problem) -> MealFood {
@@ -135,6 +158,25 @@ public struct MealDraft: Sendable {
   /// The person has looked at the read number and it is right.
   public mutating func confirm() {
     change { $0.needsChecking = false }
+  }
+
+  /// Half a serving up or down for each step, held within the limits.
+  public mutating func step(_ steps: Int) {
+    let most = Rules.servingHalves.upperBound
+    // Held first, so that no count of steps overflows.
+    let steps = min(max(steps, -most), most)
+    change {
+      $0.halves = min(max($0.halves + steps, Rules.servingHalves.lowerBound), most)
+    }
+  }
+
+  /// The number as the person typed it from the label. A refused one changes nothing.
+  public mutating func correct(
+    _ typed: String, in unit: EnergyUnit
+  ) throws(LabelProposal.CorrectionRefusal) {
+    guard case .proposed(var proposal) = state else { return }
+    try proposal.correct(typed, in: unit)
+    state = .proposed(proposal)
   }
 
   public mutating func rename(_ name: String) {

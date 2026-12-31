@@ -55,6 +55,8 @@ public enum Rules {
 
   /// How many of one serve can be saved at once.
   public static let serveCounts = 1...99
+  /// Servings of a label, counted in halves: from half a serve to as many as can be saved.
+  static let servingHalves = 1...serveCounts.upperBound * 2
   /// What can be weighed in as one portion of a food.
   public static let grams = 1...10_000
   /// In Unicode scalars. More than any name can have, so that searching stays quick whatever is

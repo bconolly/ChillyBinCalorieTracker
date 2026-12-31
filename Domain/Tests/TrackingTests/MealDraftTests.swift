@@ -137,4 +137,195 @@ struct MealDraftTests {
     #expect(try proposal(hidden).problem == .food(.name(.nameNotPlain)))
     #expect(try given(&hidden).isEmpty)
   }
+
+  @Test func servingsChangeInHalvesWithinTheLimits() throws {
+    var draft = proposed()
+    #expect(try proposal(draft).canLower && proposal(draft).canRaise)
+    draft.step(1)
+    let one = try proposal(draft)
+    #expect(one.servingsText == "1.5")
+    #expect(one.total == kilojoules(1575))
+    #expect(one.total.calories == 376)
+    draft.step(-9)
+    #expect(try proposal(draft).servingsText == "0.5")
+    #expect(try !proposal(draft).canLower)
+    draft.step(.max)
+    #expect(try proposal(draft).servingsText == "99")
+    #expect(try !proposal(draft).canRaise)
+    draft.step(.min)
+    draft.step(2)
+    #expect(try given(&draft).map(\.amount) == ["1.5 × 60 g"])
+  }
+
+  @Test func aTotalPastTheMostForAMealCannotBeAdded() throws {
+    var draft = proposed()
+    draft.step(.max)
+    #expect(try proposal(draft).problem == .food(.tooMuchEnergy))
+    #expect(try given(&draft).isEmpty)
+  }
+
+  @Test func theReadNumberCanBeCorrectedInEitherUnit() throws {
+    var draft = proposed(unsure)
+    try draft.correct("1,100", in: .kilojoules)
+    #expect(try proposal(draft).read == kilojoules(1100))
+    #expect(try proposal(draft).problem == nil)
+    try draft.correct("251", in: .calories)
+    #expect(try proposal(draft).read == Energy(calories: 251))
+  }
+
+  @Test func aFigureLeftAsShownKeepsWhatWasRead() throws {
+    var draft = proposed(LabelReading(lines(["Per serve", "Energy 1052 kJ"])))
+    try draft.correct("251", in: .calories)
+    #expect(try proposal(draft).read == kilojoules(1052))
+    #expect(try !proposal(draft).needsChecking)
+  }
+
+  @Test(arguments: [
+    ("", LabelProposal.CorrectionRefusal.figure(.missing)), ("  ", .figure(.missing)),
+    ("about 5", .figure(.notAllowed)), ("-1", .figure(.notAllowed)), ("3701", .tooHigh),
+    ("999999", .figure(.notAllowed)),
+  ])
+  func aCorrectionOutOfRangeIsRefused(typed: String, refusal: LabelProposal.CorrectionRefusal)
+    throws
+  {
+    var draft = proposed(LabelReading(lines(["Per 100 g", "Energy 1750 kJ"])))
+    let before = draft.state
+    #expect(throws: refusal) { try draft.correct(typed, in: .kilojoules) }
+    #expect(draft.state == before)
+    try draft.correct("3700", in: .kilojoules)
+    #expect(try proposal(draft).problem == nil)
+  }
+}
+
+/// Anything that can happen to a draft. An answer is for the latest attempt or an earlier one.
+private enum Event: CaseIterable {
+  case found, foundNothing, failed, retake, discard, confirm, rename, step, correct, give
+}
+
+private struct Run {
+  var draft = MealDraft()
+  private var earlier = [MealDraft().attempt]
+  private(set) var foods: [MealFood] = []
+
+  mutating func apply(_ event: Event, _ random: inout SeededGenerator) throws {
+    let asked = draft.attempt
+    let stale = earlier.randomElement(using: &random)!
+    let attempt = Int.random(in: 0..<4, using: &random) == 0 ? stale : asked
+    switch event {
+    case .found: draft.found(Bool.random(using: &random) ? sound : unsure, for: attempt)
+    case .foundNothing: draft.found(LabelReading([]), for: attempt)
+    case .failed: draft.failed(TimedOut(), for: attempt)
+    case .retake: draft.retake()
+    case .discard: draft.discard()
+    case .confirm: draft.confirm()
+    case .rename: draft.rename(["", "Bar", "a\nb"].randomElement(using: &random)!)
+    case .step: draft.step(.random(in: -300...300, using: &random))
+    case .correct:
+      let typed = String(Int.random(in: 0...99_999, using: &random))
+      try? draft.correct(typed, in: EnergyUnit.allCases.randomElement(using: &random)!)
+    case .give: foods += try given(&draft)
+    }
+    if draft.attempt != asked { earlier.append(asked) }
+  }
+}
+
+private enum Kind: Equatable {
+  case analysing, proposed, unavailable, discarded, given
+
+  init(_ state: MealDraft.State) {
+    self =
+      switch state {
+      case .analysing: .analysing
+      case .proposed: .proposed
+      case .unavailable: .unavailable
+      case .discarded: .discarded
+      case .given: .given
+      }
+  }
+}
+
+/// The state table: what each event can lead to, apart from leaving the draft as it is.
+private func moves(from state: Kind, on event: Event) -> Kind? {
+  switch (state, event) {
+  case (.analysing, .found): .proposed
+  case (.analysing, .foundNothing), (.analysing, .failed): .unavailable
+  case (.proposed, .confirm), (.proposed, .rename), (.proposed, .step), (.proposed, .correct):
+    .proposed
+  case (.proposed, .give): .given
+  case (.unavailable, .retake): .analysing
+  case (.analysing, .discard), (.proposed, .discard), (.unavailable, .discard),
+    (.discarded, .discard):
+    .discarded
+  default: nil
+  }
+}
+
+struct MealDraftPropertyTests {
+  @Test func onlyListedMovesArePossibleAndOnlyTheEndGivesAFood() throws {
+    let holds = try checkProperty { random in
+      var run = Run()
+      for _ in 0..<30 {
+        let before = run.draft.state
+        let attempt = run.draft.attempt
+        let event = Event.allCases.randomElement(using: &random)!
+        try run.apply(event, &random)
+        let after = run.draft.state
+        guard after == before || Kind(after) == moves(from: Kind(before), on: event),
+          run.draft.attempt == attempt || event == .retake,
+          run.foods.count == (after == .given ? 1 : 0)
+        else { return false }
+      }
+      return true
+    }
+    #expect(holds)
+  }
+
+  @Test func nothingChangesADiscardedDraft() throws {
+    let holds = try checkProperty { random in
+      var run = Run()
+      for _ in 0..<Int.random(in: 0..<6, using: &random) {
+        try run.apply(Event.allCases.randomElement(using: &random)!, &random)
+      }
+      run.draft.discard()
+      let before = (run.draft.state, run.draft.attempt, run.foods)
+      for _ in 0..<20 {
+        try run.apply(Event.allCases.randomElement(using: &random)!, &random)
+      }
+      return (run.draft.state, run.draft.attempt, run.foods) == before
+    }
+    #expect(holds)
+  }
+
+  @Test func theTotalIsServingsTimesTheReadNumberRoundedOnce() throws {
+    let holds = try checkProperty { random in
+      var draft = proposed()
+      let read = Int.random(in: 0...Energy.mostPerMeal.kilojoules, using: &random)
+      try draft.correct(String(read), in: .kilojoules)
+      let halves = Int.random(in: 1...Rules.serveCounts.upperBound * 2, using: &random)
+      // Two halves, one serving, to start with.
+      draft.step(halves - 2)
+      // Halves of a kJ, rounded up where one is left over.
+      let exact = read * halves
+      return try proposal(draft).total == kilojoules(exact / 2 + exact % 2)
+    }
+    #expect(holds)
+  }
+
+  @Test func anUncheckedNumberIsNeverUsed() throws {
+    let holds = try checkProperty { random in
+      var draft = proposed(unsure)
+      for _ in 0..<20 {
+        switch Int.random(in: 0..<3, using: &random) {
+        case 0: draft.rename(["", "Bar"].randomElement(using: &random)!)
+        case 1: draft.step(.random(in: -5...5, using: &random))
+        default: try? draft.correct("not a figure", in: .calories)
+        }
+        guard try given(&draft).isEmpty, try proposal(draft).problem == .needsChecking else {
+          return false
+        }
+      }
+      return true
+    }
+    #expect(holds)
+  }
 }

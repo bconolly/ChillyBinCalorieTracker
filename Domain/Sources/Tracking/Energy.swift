@@ -76,6 +76,12 @@ public struct Energy: Hashable, Comparable, Sendable {
     }
   }
 
+  /// What to store when this is typed over `old`. A figure is rounded when shown, so one left as
+  /// it was keeps what is stored.
+  func keeping(_ old: Energy, shownIn unit: EnergyUnit) -> Energy {
+    figure(in: unit) == old.figure(in: unit) ? old : self
+  }
+
   /// With a comma between thousands, whatever the phone's region.
   public func figureText(in unit: EnergyUnit) -> String {
     figure(in: unit).groupedText
