@@ -92,7 +92,7 @@ extension XCTestCase {
 
   /// Waits a little for the field to hold `text`.
   @MainActor
-  func holds(_ box: XCUIElement, _ text: String) -> Bool {
+  private func holds(_ box: XCUIElement, _ text: String) -> Bool {
     let shown = XCTNSPredicateExpectation(
       predicate: NSPredicate(format: "value == %@", text), object: box)
     return XCTWaiter.wait(for: [shown], timeout: 5) == .completed
