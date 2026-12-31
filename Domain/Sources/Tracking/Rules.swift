@@ -73,6 +73,12 @@ public enum Rules {
   /// Room for a count, the longest serve name of the food table and its weight.
   public static let longestAmount = 200
 
+  /// A food recogniser's answer is untrusted, so it is cut to these: how many foods, how long a
+  /// name, and what one food can weigh in grams.
+  static let mostFoodsSeen = 12
+  static let longestSeenName = 40
+  static let seenGrams = 1...2_000
+
   /// The hours of the day, from 0 to 23, at which each meal is filled in. Any other hour is a
   /// snack.
   static let breakfastHours = 4..<11

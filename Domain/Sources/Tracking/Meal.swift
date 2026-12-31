@@ -242,7 +242,7 @@ public struct Meal: Identifiable, Hashable, Sendable {
 
   /// As much of `text` as a meal can take as its name, or empty when none of it can be one. Line
   /// breaks and tabs become spaces, and other marks a name cannot hold are left out.
-  public static func name(from text: String) -> String {
+  public static func name(from text: String, longest: Int = longestName) -> String {
     var plain = String.UnicodeScalarView()
     for scalar in text.unicodeScalars {
       if isPlain(scalar) {
@@ -253,15 +253,16 @@ public struct Meal: Identifiable, Hashable, Sendable {
     }
     var name: [Unicode.Scalar] = []
     for character in String(plain).trimmingCharacters(in: .whitespacesAndNewlines)
-      .prefix(longestName)
+      .prefix(longest)
     {
-      guard name.count + character.unicodeScalars.count <= mostNameScalars else { break }
+      let most = mostScalarsPerCharacter * longest
+      guard name.count + character.unicodeScalars.count <= most else { break }
       name += character.unicodeScalars
     }
     // After the cut, which can leave a joiner with nothing to join.
     var fitted = String.UnicodeScalarView()
     fitted.append(contentsOf: fitting(name))
-    return (try? checked(String(fitted))) ?? ""
+    return (try? checked(String(fitted), longest: longest)) ?? ""
   }
 }
 
