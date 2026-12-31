@@ -110,25 +110,6 @@ struct CaptureScreen: View {
   }
 }
 
-/// Words where the camera's view would be, which scroll where large text does not fit.
-private struct Notice: View {
-  let words: String
-
-  var body: some View {
-    GeometryReader { space in
-      ScrollView {
-        Text(words)
-          .multilineTextAlignment(.center)
-          .foregroundStyle(Theme.Pair.field.text.color)
-          .padding(16)
-          .frame(maxWidth: .infinity, minHeight: space.size.height)
-      }
-      .scrollBounceBehavior(.basedOnSize)
-    }
-    .background(Theme.Pair.field.background.color)
-  }
-}
-
 /// The four corners to line the label up in, as in the mockup.
 private struct CornerMarks: View {
   var body: some View {

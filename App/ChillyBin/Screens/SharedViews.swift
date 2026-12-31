@@ -591,6 +591,26 @@ struct PinnedNote: View {
   }
 }
 
+/// Words where the camera's view or its photo would be, which scroll where large text does not
+/// fit.
+struct Notice: View {
+  let words: String
+
+  var body: some View {
+    GeometryReader { space in
+      ScrollView {
+        Text(words)
+          .multilineTextAlignment(.center)
+          .foregroundStyle(Theme.Pair.field.text.color)
+          .padding(16)
+          .frame(maxWidth: .infinity, minHeight: space.size.height)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+    }
+    .background(Theme.Pair.field.background.color)
+  }
+}
+
 /// The large figure of an energy, with its unit.
 struct EnergyFigure: View {
   let energy: Energy

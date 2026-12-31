@@ -59,11 +59,13 @@ struct VisionLabelReader: LabelTextReader {
 
   /// The picture the right way up, no larger than the limit. A camera stores its pixels as the
   /// sensor sees them, and says beside them which way is up.
-  static func picture(from data: Data) throws -> CGImage {
+  static func picture(
+    from data: Data, longestSide: Int = Rules.longestPictureSide
+  ) throws -> CGImage {
     let options: [CFString: Any] = [
       kCGImageSourceCreateThumbnailFromImageAlways: true,
       kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceThumbnailMaxPixelSize: Rules.longestPictureSide,
+      kCGImageSourceThumbnailMaxPixelSize: longestSide,
     ]
     guard let source = CGImageSourceCreateWithData(data as CFData, nil),
       let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
