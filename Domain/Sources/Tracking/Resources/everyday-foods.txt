@@ -157,159 +157,159 @@ pumpkin soup | F008639 | Soup, pumpkin, homemade | = 300 g | many
 vegetable soup | F008669 | Soup, vegetable, homemade | = 300 g | many
 chicken soup | F008520 | Soup, chicken & vegetable, homemade | = 300 g | many
 minestrone | F008605 | Soup, minestrone, homemade | = 300 g | many
-chicken curry | F003344 | Curry, chicken, coconut milk sauce | = 350 g
-green curry | F003344 | Curry, chicken, coconut milk sauce | = 350 g
-chicken green curry | F003344 | Curry, chicken, coconut milk sauce | = 350 g
-butter chicken | F003345 | Curry, chicken, dairy based sauce | = 350 g
-beef curry | F003342 | Curry, beef, tomato based sauce | = 350 g
-beef stew | F010688 | Casserole, beef, gravy sauce | = 350 g
-stir fry | F008844 | Stir-fry, beef | = 350 g
-caesar salad | F007735 | Salad, caesar, made with lettuce, bacon, parmesan, croutons & egg, no added dressing | 1 bowl, single serve
-coleslaw | F007742 | Salad, coleslaw, added dressing | 1 bowl, single serve
-garden salad | F007779 | Salad, garden, no added dressing | 1 bowl, single serve
-green salad | F007779 | Salad, garden, no added dressing | 1 bowl, single serve
+chicken curry | F003344 | Curry, chicken, coconut milk sauce | = 350 g | many
+green curry | F003344 | Curry, chicken, coconut milk sauce | = 350 g | many
+chicken green curry | F003344 | Curry, chicken, coconut milk sauce | = 350 g | many
+butter chicken | F003345 | Curry, chicken, dairy based sauce | = 350 g | many
+beef curry | F003342 | Curry, beef, tomato based sauce | = 350 g | many
+beef stew | F010688 | Casserole, beef, gravy sauce | = 350 g | many
+stir fry | F008844 | Stir-fry, beef | = 350 g | many
+caesar salad | F007735 | Salad, caesar, made with lettuce, bacon, parmesan, croutons & egg, no added dressing | 1 bowl, single serve | many
+coleslaw | F007742 | Salad, coleslaw, added dressing | 1 bowl, single serve | many
+garden salad | F007779 | Salad, garden, no added dressing | 1 bowl, single serve | many
+green salad | F007779 | Salad, garden, no added dressing | 1 bowl, single serve | many
 # Meat and fish
-chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g
-chicken breast | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 breast, small
-grilled chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g
-grilled chicken breast | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 breast, small
-cooked chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g
-roast chicken | F002568 | Chicken, barbecued, with skin | = 150 g
-roast turkey | F009310 | Turkey, lean, baked, roasted, fried, grilled or BBQ'd, added fat | = 100 g
-chicken salad | F007764 | Salad, garden, added chicken, no added dressing | 1 bowl, single serve
-tuna sandwich | F007902 | Sandwich or roll, tuna | 1 sandwich
-bbq chicken | F002568 | Chicken, barbecued, with skin | = 150 g
-chicken thigh | F002804 | Chicken, thigh, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 thigh, medium
-chicken drumstick | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 drumstick, medium
-drumstick | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 drumstick, medium
-chicken leg | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 drumstick, medium
-chicken wing | F002850 | Chicken, wing, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 wing, medium/large
-fried chicken | F002800 | Chicken, thigh, lean, coated, cooked | 1 thigh
-chicken schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g
-schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g
-chicken parmigiana | F002607 | Chicken, schnitzel, breadcrumb coating, topped with tomato sauce & cheese (parmigiana) | 1 parmigiana
-chicken parmi | F002607 | Chicken, schnitzel, breadcrumb coating, topped with tomato sauce & cheese (parmigiana) | 1 parmigiana
-beef schnitzel | F000768 | Beef, schnitzel, breadcrumb coating, cooked | = 150 g
-chicken nugget | F002755 | Chicken, nugget, purchased frozen, cooked | 1 nugget
-nugget | F002755 | Chicken, nugget, purchased frozen, cooked | 1 nugget
-steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium
-beef steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium
-grilled steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium
-beef fillet | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium
-eye fillet | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium
-beef | F010336 | Beef, roast, lean, baked or roasted, added fat | 1 slice
-roast beef | F010336 | Beef, roast, lean, baked or roasted, added fat | 1 slice
-corned beef | F000549 | Beef, corned, lean, cooked | 1 slice
-roast lamb | F010340 | Lamb, roast, lean, baked or roasted, added fat | 1 slice
-roast pork | F010358 | Pork, roast, lean, baked or roasted, added fat | 1 slice
-mince | F000637 | Beef, mince, cooked, no added fat | = 150 g
-beef mince | F000637 | Beef, mince, cooked, no added fat | = 150 g
-meatball | F005481 | Meatball or rissole, beef mince, homemade, cooked | 1 meatball
-pork | F007017 | Pork, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g
-pork chop | F007017 | Pork, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 chop, medium
-pork sausage | F008143 | Sausage, pork, cooked | 1 sausage, regular
-lamb | F004860 | Lamb, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g
-lamb chop | F004860 | Lamb, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 chop, forequarter
-sausage | F008106 | Sausage, beef, cooked | 1 sausage, regular
-beef sausage | F008106 | Sausage, beef, cooked | 1 sausage, regular
-ham | F004299 | Ham, leg, lean | 1 slice, regular
-salami | F007818 | Salami | 1 slice
-salmon | F007834 | Salmon, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium
-grilled salmon | F007834 | Salmon, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium
-smoked salmon | F007864 | Salmon, smoked, sliced | 1 slice
-tuna | F009289 | Tuna, canned | 1 can, individual serve
-fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium
-grilled fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium
-white fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium
-prawn | F007443 | Prawn, king or medium, flesh, boiled, microwaved, steamed or poached | 1 prawn/shrimp, medium/large
-shrimp | F007443 | Prawn, king or medium, flesh, boiled, microwaved, steamed or poached | 1 prawn/shrimp, medium/large
-crab | F003243 | Crab, flesh, purchased cooked | = 100 g
-tofu | F009176 | Tofu (soy bean curd), firm, as purchased | = 150 g
+chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g | many
+chicken breast | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 breast, small | many
+grilled chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g | many
+grilled chicken breast | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 breast, small | many
+cooked chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g | many
+roast chicken | F002568 | Chicken, barbecued, with skin | = 150 g | many
+roast turkey | F009310 | Turkey, lean, baked, roasted, fried, grilled or BBQ'd, added fat | = 100 g | many
+chicken salad | F007764 | Salad, garden, added chicken, no added dressing | 1 bowl, single serve | many
+tuna sandwich | F007902 | Sandwich or roll, tuna | 1 sandwich | many
+bbq chicken | F002568 | Chicken, barbecued, with skin | = 150 g | many
+chicken thigh | F002804 | Chicken, thigh, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 thigh, medium | many
+chicken drumstick | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 drumstick, medium | one
+drumstick | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 drumstick, medium | one
+chicken leg | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 drumstick, medium | one
+chicken wing | F002850 | Chicken, wing, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 wing, medium/large | one
+fried chicken | F002800 | Chicken, thigh, lean, coated, cooked | 1 thigh | one
+chicken schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+chicken parmigiana | F002607 | Chicken, schnitzel, breadcrumb coating, topped with tomato sauce & cheese (parmigiana) | 1 parmigiana | many
+chicken parmi | F002607 | Chicken, schnitzel, breadcrumb coating, topped with tomato sauce & cheese (parmigiana) | 1 parmigiana | many
+beef schnitzel | F000768 | Beef, schnitzel, breadcrumb coating, cooked | = 150 g | many
+chicken nugget | F002755 | Chicken, nugget, purchased frozen, cooked | 1 nugget | one
+nugget | F002755 | Chicken, nugget, purchased frozen, cooked | 1 nugget | one
+steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium | many
+beef steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium | many
+grilled steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium | many
+beef fillet | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium | many
+eye fillet | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium | many
+beef | F010336 | Beef, roast, lean, baked or roasted, added fat | 1 slice | many
+roast beef | F010336 | Beef, roast, lean, baked or roasted, added fat | 1 slice | one
+corned beef | F000549 | Beef, corned, lean, cooked | 1 slice | one
+roast lamb | F010340 | Lamb, roast, lean, baked or roasted, added fat | 1 slice | one
+roast pork | F010358 | Pork, roast, lean, baked or roasted, added fat | 1 slice | one
+mince | F000637 | Beef, mince, cooked, no added fat | = 150 g | many
+beef mince | F000637 | Beef, mince, cooked, no added fat | = 150 g | many
+meatball | F005481 | Meatball or rissole, beef mince, homemade, cooked | 1 meatball | one
+pork | F007017 | Pork, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g | many
+pork chop | F007017 | Pork, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 chop, medium | many
+pork sausage | F008143 | Sausage, pork, cooked | 1 sausage, regular | one
+lamb | F004860 | Lamb, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g | many
+lamb chop | F004860 | Lamb, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 chop, forequarter | one
+sausage | F008106 | Sausage, beef, cooked | 1 sausage, regular | one
+beef sausage | F008106 | Sausage, beef, cooked | 1 sausage, regular | one
+ham | F004299 | Ham, leg, lean | 1 slice, regular | one
+salami | F007818 | Salami | 1 slice | one
+salmon | F007834 | Salmon, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium | many
+grilled salmon | F007834 | Salmon, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium | many
+smoked salmon | F007864 | Salmon, smoked, sliced | 1 slice | one
+tuna | F009289 | Tuna, canned | 1 can, individual serve | many
+fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium | many
+grilled fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium | many
+white fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium | many
+prawn | F007443 | Prawn, king or medium, flesh, boiled, microwaved, steamed or poached | 1 prawn/shrimp, medium/large | one
+shrimp | F007443 | Prawn, king or medium, flesh, boiled, microwaved, steamed or poached | 1 prawn/shrimp, medium/large | one
+crab | F003243 | Crab, flesh, purchased cooked | = 100 g | many
+tofu | F009176 | Tofu (soy bean curd), firm, as purchased | = 150 g | many
 # Vegetables
-broccoli | F001900 | Broccoli, fresh, boiled, microwaved or steamed, drained | = 90 g
-steamed broccoli | F001900 | Broccoli, fresh, boiled, microwaved or steamed, drained | = 90 g
-cauliflower | F002377 | Cauliflower, boiled, microwaved or steamed, drained | = 90 g
-green bean | F000430 | Bean, green, boiled, microwaved or steamed, drained | = 90 g
-pea | F006538 | Pea, green, cooked, no added fat | = 90 g
-green pea | F006538 | Pea, green, cooked, no added fat | = 90 g
-carrot | F002276 | Carrot, raw | = 90 g
-cooked carrot | F002275 | Carrot, boiled, microwaved or steamed, drained | = 90 g
-steamed carrot | F002275 | Carrot, boiled, microwaved or steamed, drained | = 90 g
-corn | F003200 | Corn, boiled, microwaved or steamed, drained | 1 cob
-corn on the cob | F003200 | Corn, boiled, microwaved or steamed, drained | 1 cob
-sweet corn | F003220 | Corn, canned, kernels, drained | = 90 g
-corn kernel | F003220 | Corn, canned, kernels, drained | = 90 g
-potato | F007393 | Potato, unpeeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 potato, medium
-boiled potato | F007353 | Potato, peeled, boiled, microwaved or steamed, drained | 1 potato, small
-baked potato | F007393 | Potato, unpeeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 potato, medium
-roast pumpkin | F007548 | Pumpkin, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat | 1 piece, medium
-mixed vegetables | F005813 | Mixed vegetables, carrot, corn & peas/beans, cooked | = 150 g
-cabbage | F001987 | Cabbage, cooked | = 90 g
-celery | F002390 | Celery, raw | 1 stalk, small/medium
-eggplant | F003753 | Eggplant, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 100 g
-roast potato | F007341 | Potato, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat | 1 potato, small
-mashed potato | F007335 | Potato, mashed, with cow's milk & butter or dairy blend | = 150 g
-mash | F007335 | Potato, mashed, with cow's milk & butter or dairy blend | = 150 g
-sweet potato | F009033 | Sweet potato, orange flesh, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 150 g
-pumpkin | F007553 | Pumpkin, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 piece, medium
-spinach | F008749 | Spinach, baby, fresh, raw | = 30 g
-lettuce | F005192 | Lettuce, iceberg, raw | = 50 g
-tomato | F009193 | Tomato, common, raw | = 120 g
-cherry tomato | F009190 | Tomato, cherry or grape, raw | 1 tomato
-cucumber | F003323 | Cucumber, raw | = 50 g
-capsicum | F002234 | Capsicum, raw | = 60 g
-bell pepper | F002234 | Capsicum, raw | = 60 g
-red capsicum | F002247 | Capsicum, red, raw | = 60 g
-red pepper | F002247 | Capsicum, red, raw | = 60 g
-red bell pepper | F002247 | Capsicum, red, raw | = 60 g
-green capsicum | F002239 | Capsicum, green, raw | = 60 g
-green pepper | F002239 | Capsicum, green, raw | = 60 g
-green bell pepper | F002239 | Capsicum, green, raw | = 60 g
-yellow capsicum | F010259 | Capsicum, yellow, raw | = 60 g
-yellow pepper | F010259 | Capsicum, yellow, raw | = 60 g
-yellow bell pepper | F010259 | Capsicum, yellow, raw | = 60 g
-onion | F006225 | Onion, mature, brown skinned, peeled, raw | = 30 g
-brown onion | F006225 | Onion, mature, brown skinned, peeled, raw | = 30 g
-red onion | F009800 | Onion, mature, red skinned, peeled, raw | = 30 g
-green onion | F006250 | Onion, spring, raw | 1 spring onion
-spring onion | F006250 | Onion, spring, raw | 1 spring onion
-scallion | F006250 | Onion, spring, raw | 1 spring onion
-mushroom | F005945 | Mushroom, common, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 75 g
-zucchini | F009774 | Zucchini, green skin, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 75 g
-asparagus | F000153 | Asparagus, green, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 spear
-beetroot | F001010 | Beetroot, canned, drained | 1 slice
-bok choy | F001302 | Bok choy or pak choy, boiled, microwaved or steamed, drained | 1 bok choy
-ginger | F004213 | Ginger, peeled, raw | = 5 g
-garlic | F004193 | Garlic, peeled, raw | 1 clove
-garlic clove | F004193 | Garlic, peeled, raw | 1 clove
-avocado | F000162 | Avocado, raw | = 80 g
-baked bean | F000243 | Baked beans, canned in tomato sauce | 1 can, individual serve
-white bean | F000423 | Bean, haricot or cannellini, canned, drained | = 150 g
-cannellini bean | F000423 | Bean, haricot or cannellini, canned, drained | = 150 g
-kidney bean | F000448 | Bean, red kidney, canned, drained | = 150 g
-red kidney bean | F000448 | Bean, red kidney, canned, drained | = 150 g
-chickpea | F002880 | Chickpea, canned, drained | = 150 g
-lentil | F005177 | Lentil, dried, cooked | = 150 g
-red lentil | F005177 | Lentil, dried, cooked | = 150 g
-cooked lentil | F005177 | Lentil, dried, cooked | = 150 g
-olive | F006198 | Olive, green or black, drained | 1 olive
+broccoli | F001900 | Broccoli, fresh, boiled, microwaved or steamed, drained | = 90 g | many
+steamed broccoli | F001900 | Broccoli, fresh, boiled, microwaved or steamed, drained | = 90 g | many
+cauliflower | F002377 | Cauliflower, boiled, microwaved or steamed, drained | = 90 g | many
+green bean | F000430 | Bean, green, boiled, microwaved or steamed, drained | = 90 g | many
+pea | F006538 | Pea, green, cooked, no added fat | = 90 g | many
+green pea | F006538 | Pea, green, cooked, no added fat | = 90 g | many
+carrot | F002276 | Carrot, raw | = 90 g | many
+cooked carrot | F002275 | Carrot, boiled, microwaved or steamed, drained | = 90 g | many
+steamed carrot | F002275 | Carrot, boiled, microwaved or steamed, drained | = 90 g | many
+corn | F003200 | Corn, boiled, microwaved or steamed, drained | 1 cob | many
+corn on the cob | F003200 | Corn, boiled, microwaved or steamed, drained | 1 cob | many
+sweet corn | F003220 | Corn, canned, kernels, drained | = 90 g | many
+corn kernel | F003220 | Corn, canned, kernels, drained | = 90 g | many
+potato | F007393 | Potato, unpeeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 potato, medium | many
+boiled potato | F007353 | Potato, peeled, boiled, microwaved or steamed, drained | 1 potato, small | many
+baked potato | F007393 | Potato, unpeeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 potato, medium | many
+roast pumpkin | F007548 | Pumpkin, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat | 1 piece, medium | many
+mixed vegetables | F005813 | Mixed vegetables, carrot, corn & peas/beans, cooked | = 150 g | many
+cabbage | F001987 | Cabbage, cooked | = 90 g | many
+celery | F002390 | Celery, raw | 1 stalk, small/medium | one
+eggplant | F003753 | Eggplant, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 100 g | many
+roast potato | F007341 | Potato, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat | 1 potato, small | one
+mashed potato | F007335 | Potato, mashed, with cow's milk & butter or dairy blend | = 150 g | many
+mash | F007335 | Potato, mashed, with cow's milk & butter or dairy blend | = 150 g | many
+sweet potato | F009033 | Sweet potato, orange flesh, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 150 g | many
+pumpkin | F007553 | Pumpkin, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 piece, medium | many
+spinach | F008749 | Spinach, baby, fresh, raw | = 30 g | many
+lettuce | F005192 | Lettuce, iceberg, raw | = 50 g | many
+tomato | F009193 | Tomato, common, raw | = 120 g | many
+cherry tomato | F009190 | Tomato, cherry or grape, raw | 1 tomato | one
+cucumber | F003323 | Cucumber, raw | = 50 g | many
+capsicum | F002234 | Capsicum, raw | = 60 g | many
+bell pepper | F002234 | Capsicum, raw | = 60 g | many
+red capsicum | F002247 | Capsicum, red, raw | = 60 g | many
+red pepper | F002247 | Capsicum, red, raw | = 60 g | many
+red bell pepper | F002247 | Capsicum, red, raw | = 60 g | many
+green capsicum | F002239 | Capsicum, green, raw | = 60 g | many
+green pepper | F002239 | Capsicum, green, raw | = 60 g | many
+green bell pepper | F002239 | Capsicum, green, raw | = 60 g | many
+yellow capsicum | F010259 | Capsicum, yellow, raw | = 60 g | many
+yellow pepper | F010259 | Capsicum, yellow, raw | = 60 g | many
+yellow bell pepper | F010259 | Capsicum, yellow, raw | = 60 g | many
+onion | F006225 | Onion, mature, brown skinned, peeled, raw | = 30 g | many
+brown onion | F006225 | Onion, mature, brown skinned, peeled, raw | = 30 g | many
+red onion | F009800 | Onion, mature, red skinned, peeled, raw | = 30 g | many
+green onion | F006250 | Onion, spring, raw | 1 spring onion | one
+spring onion | F006250 | Onion, spring, raw | 1 spring onion | one
+scallion | F006250 | Onion, spring, raw | 1 spring onion | one
+mushroom | F005945 | Mushroom, common, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 75 g | many
+zucchini | F009774 | Zucchini, green skin, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 75 g | many
+asparagus | F000153 | Asparagus, green, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 spear | one
+beetroot | F001010 | Beetroot, canned, drained | 1 slice | one
+bok choy | F001302 | Bok choy or pak choy, boiled, microwaved or steamed, drained | 1 bok choy | many
+ginger | F004213 | Ginger, peeled, raw | = 5 g | many
+garlic | F004193 | Garlic, peeled, raw | 1 clove | one
+garlic clove | F004193 | Garlic, peeled, raw | 1 clove | one
+avocado | F000162 | Avocado, raw | = 80 g | many
+baked bean | F000243 | Baked beans, canned in tomato sauce | 1 can, individual serve | many
+white bean | F000423 | Bean, haricot or cannellini, canned, drained | = 150 g | many
+cannellini bean | F000423 | Bean, haricot or cannellini, canned, drained | = 150 g | many
+kidney bean | F000448 | Bean, red kidney, canned, drained | = 150 g | many
+red kidney bean | F000448 | Bean, red kidney, canned, drained | = 150 g | many
+chickpea | F002880 | Chickpea, canned, drained | = 150 g | many
+lentil | F005177 | Lentil, dried, cooked | = 150 g | many
+red lentil | F005177 | Lentil, dried, cooked | = 150 g | many
+cooked lentil | F005177 | Lentil, dried, cooked | = 150 g | many
+olive | F006198 | Olive, green or black, drained | 1 olive | one
 # Fruit
-apple | F000110 | Apple, red skin, unpeeled, raw | 1 apple, medium
-green apple | F000098 | Apple, green skin, unpeeled, raw | 1 apple, medium
-banana | F000262 | Banana, cavendish, peeled, raw | 1 banana, medium
-orange | F006277 | Orange, peeled, raw | 1 fruit, small/medium
-mandarin | F005293 | Mandarin, peeled, raw | 1 mandarin, medium
-pear | F006611 | Pear, unpeeled, raw | 1 pear, medium
-peach | F006573 | Peach, yellow, unpeeled, raw | 1 peach, small/medium
-nectarine | F006021 | Nectarine, yellow, unpeeled, raw | 1 nectarine
-plum | F006832 | Plum, raw | 1 plum
-apricot | F000134 | Apricot, raw | 1 apricot
-cherry | F002522 | Cherry, raw | 1 cherry
-grape | F004260 | Grape, green, seedless, raw | 1 container, single serve
-green grape | F004260 | Grape, green, seedless, raw | 1 container, single serve
-red grape | F004259 | Grape, red, raw | 1 container, single serve
-strawberry | F008952 | Strawberry, raw | 1 berry, medium
-blueberry | F001290 | Blueberry, raw | = 75 g
+apple | F000110 | Apple, red skin, unpeeled, raw | 1 apple, medium | many
+green apple | F000098 | Apple, green skin, unpeeled, raw | 1 apple, medium | many
+banana | F000262 | Banana, cavendish, peeled, raw | 1 banana, medium | many
+orange | F006277 | Orange, peeled, raw | 1 fruit, small/medium | many
+mandarin | F005293 | Mandarin, peeled, raw | 1 mandarin, medium | many
+pear | F006611 | Pear, unpeeled, raw | 1 pear, medium | many
+peach | F006573 | Peach, yellow, unpeeled, raw | 1 peach, small/medium | many
+nectarine | F006021 | Nectarine, yellow, unpeeled, raw | 1 nectarine | one
+plum | F006832 | Plum, raw | 1 plum | one
+apricot | F000134 | Apricot, raw | 1 apricot | one
+cherry | F002522 | Cherry, raw | 1 cherry | one
+grape | F004260 | Grape, green, seedless, raw | 1 container, single serve | many
+green grape | F004260 | Grape, green, seedless, raw | 1 container, single serve | many
+red grape | F004259 | Grape, red, raw | 1 container, single serve | many
+strawberry | F008952 | Strawberry, raw | 1 berry, medium | one
+blueberry | F001290 | Blueberry, raw | = 75 g | many
 berries | F005706 | Mixed berry, raw | = 75 g
 raspberry | F007619 | Raspberry, raw | = 75 g
 watermelon | F005520 | Melon, watermelon, raw | = 150 g
