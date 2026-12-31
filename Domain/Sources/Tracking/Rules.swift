@@ -46,6 +46,8 @@ public enum Rules {
 
   /// How long reading the text of a picture may take.
   public static let labelReadingLimit = Duration.seconds(5)
+  /// How long the camera may take to give a photo.
+  public static let photoTakingLimit = Duration.seconds(10)
   /// The longest side a picture is decoded at, in pixels, so that no file can use up the memory.
   /// A 12 megapixel photo is kept whole.
   public static let longestPictureSide = 4096
