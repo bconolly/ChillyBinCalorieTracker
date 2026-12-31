@@ -233,7 +233,7 @@ struct MealPage<Adding: View, Extra: View>: View {
       VStack(alignment: .leading, spacing: 6) {
         CardNotes { Text("Add another food").accessibilityAddTraits(.isHeader) }
         MealWays(
-          scan: { adding = .scanning }, search: { adding = .finding },
+          camera: { adding = .scanning($0) }, search: { adding = .finding },
           typeIt: { adding = .typing(name: "") })
       }
       CardRows { MealTypeRow(type: taker.builder.type) }

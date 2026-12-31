@@ -16,6 +16,7 @@ struct ChillyBinApp: App {
   /// One for the app, so that its session is set up once.
   @State private var camera: any PhotoSource
   private let labelReader: any LabelTextReader
+  private let foodRecogniser: any FoodRecogniser
 
   init() {
     // One log for both tabs, so that the store is opened once.
@@ -33,6 +34,7 @@ struct ChillyBinApp: App {
     _cover = State(initialValue: LockCover(keeper: keeper))
     _camera = State(initialValue: ChillyBinApp.photoSource)
     labelReader = ChillyBinApp.labelReader
+    foodRecogniser = ChillyBinApp.foodRecogniser
   }
 
   var body: some Scene {
@@ -61,6 +63,7 @@ struct ChillyBinApp: App {
         .environment(goal)
         .environment(\.photoSource, camera)
         .environment(\.labelReader, labelReader)
+        .environment(\.foodRecogniser, foodRecogniser)
         // Inside the gate, so that the lock's own window covers this as it does every screen.
         .fullScreenCover(item: $goal.celebration) { celebration in
           CelebrationScreen(
@@ -112,6 +115,14 @@ struct ChillyBinApp: App {
       if cameraScript != nil { return VisionLabelReader(limit: .seconds(60)) }
     #endif
     return VisionLabelReader()
+  }
+
+  private static var foodRecogniser: any FoodRecogniser {
+    #if DEBUG
+      // For tests of the screens, as a simulator cannot be relied on to have the model.
+      if let script = cameraScript { return ScriptedRecogniser(script: script) }
+    #endif
+    return OnDeviceFoodRecogniser()
   }
 
   #if DEBUG

@@ -3,7 +3,8 @@ import Tracking
 
 /// A way of getting a food.
 enum LogWay: Hashable {
-  case scanning
+  /// The camera, opened on a meal or on a label.
+  case scanning(CaptureSubject)
   case finding
   case typing(name: String)
 }
@@ -15,7 +16,7 @@ struct LogMealSheet: View {
   /// Nil while the panel is shown.
   @State private var way: LogWay?
   /// What the panel's content takes, which grows with large text. A guess until it is measured.
-  @State private var panelHeight: CGFloat = 300
+  @State private var panelHeight: CGFloat = 370
   @State private var builder: MealBuilder
   /// Set once a food is listed, from when "Your meal" is what the sheet shows.
   @State private var isListed = false
@@ -41,7 +42,7 @@ struct LogMealSheet: View {
         CancellableSheet(canCancel: !isSaving) { screen(way, isFirst: true) }
       } else {
         LogMealPanel(
-          library: library, height: $panelHeight, scan: { way = .scanning },
+          library: library, height: $panelHeight, camera: { way = .scanning($0) },
           search: { way = .finding }, typeIt: { way = .typing(name: "") })
       }
     }
@@ -100,11 +101,15 @@ struct LogWayScreen: View {
   let typeIt: @MainActor (String) -> Void
   @Environment(\.photoSource) private var photoSource
   @Environment(\.labelReader) private var labelReader
+  @Environment(\.foodRecogniser) private var foodRecogniser
 
   var body: some View {
     switch way {
-    case .scanning:
-      CaptureScreen(source: photoSource, reader: labelReader, taker: taker) { typeIt("") }
+    case .scanning(let subject):
+      CaptureScreen(
+        subject: subject, source: photoSource, reader: labelReader,
+        recogniser: foodRecogniser, library: library, taker: taker
+      ) { typeIt("") }
     case .finding:
       FindFoodScreen(taker: taker, library: library, typeIt: typeIt)
     case .typing(let name):
@@ -117,7 +122,7 @@ struct LogWayScreen: View {
 private struct LogMealPanel: View {
   let library: FoodLibrary
   @Binding var height: CGFloat
-  let scan: @MainActor () -> Void
+  let camera: @MainActor (CaptureSubject) -> Void
   let search: @MainActor () -> Void
   let typeIt: @MainActor () -> Void
   @State private var foods: Int?
@@ -131,10 +136,10 @@ private struct LogMealPanel: View {
           .accessibilityAddTraits(.isHeader)
         MealWays(
           notes: (
-            "From a packet",
+            "Of your meal", "From a packet",
             foods.map { "Pick from \($0.groupedText) foods" } ?? "Pick from the food list",
             "If you know the energy"
-          ), scan: scan, search: search, typeIt: typeIt)
+          ), camera: camera, search: search, typeIt: typeIt)
       }
       // Below the grabber.
       .padding(.top, 24)
@@ -154,15 +159,19 @@ private struct LogMealPanel: View {
 /// The ways of getting a food, on the panel and in "Your meal".
 struct MealWays: View {
   /// What each way is for, where the titles are not enough.
-  var notes: (scan: String, search: String, typeIt: String)?
-  let scan: @MainActor () -> Void
+  var notes: (photo: String, scan: String, search: String, typeIt: String)?
+  let camera: @MainActor (CaptureSubject) -> Void
   let search: @MainActor () -> Void
   let typeIt: @MainActor () -> Void
 
   var body: some View {
     CardRows {
-      WayRow(image: "doc.text", title: "Scan a label", note: notes?.scan ?? "", action: scan)
-        .accessibilityIdentifier("scanLabel")
+      WayRow(image: "camera", title: "Take a photo", note: notes?.photo ?? "") { camera(.food) }
+        .accessibilityIdentifier("takePhoto")
+      WayRow(image: "doc.text", title: "Scan a label", note: notes?.scan ?? "") {
+        camera(.label)
+      }
+      .accessibilityIdentifier("scanLabel")
       WayRow(
         image: "magnifyingglass", title: "Search foods", note: notes?.search ?? "",
         action: search
