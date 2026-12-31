@@ -79,6 +79,11 @@ public enum Rules {
   static let longestSeenName = 40
   static let seenGrams = 1...2_000
 
+  /// How far whole serves may be from the grams seen in a photo and still be offered for them.
+  static let firstServeAgreementPercent = 20
+  /// What minus and plus change a weighed portion of a photo by. A first weight is rounded to it.
+  static let photoGramStep = 10
+
   /// The hours of the day, from 0 to 23, at which each meal is filled in. Any other hour is a
   /// snack.
   static let breakfastHours = 4..<11
