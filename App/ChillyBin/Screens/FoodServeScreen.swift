@@ -18,15 +18,11 @@ struct FoodServeScreen: View {
 
   var body: some View {
     let portion = try? draft.portion()
-    Page {
-      NameHeading(name: draft.food.name)
-      ServeChoices(draft: $draft)
+    ServePage(draft: $draft) {
       // Off the pinned card while the number pad is up, which leaves it little room.
       if taker.isFirst && isWeighing {
         CardRows { MealTypeRow(type: taker.builder.type) }
       }
-      Spacer(minLength: 0)
-      FoodCredit()
     }
     .footer(
       taker.saveTitle, isEnabled: portion != nil, addAnother: addAnother,

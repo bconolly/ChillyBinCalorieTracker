@@ -147,10 +147,7 @@ struct PhotoResultScreen: View {
       Button {
         opened = Opened(row: row, isChoosing: true)
       } label: {
-        Text("Choose a food")
-          .foregroundStyle(Theme.Pair.linkOnCard.text.color)
-          .frame(minWidth: 44, minHeight: 44)
-          .contentShape(.rect)
+        LinkWords(title: "Choose a food", colours: .linkOnCard)
       }
       .buttonStyle(.plain)
       .accessibilityLabel(chooser)

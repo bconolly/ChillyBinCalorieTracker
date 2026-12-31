@@ -117,10 +117,7 @@ struct FindFoodScreen: View {
     Button {
       typeIt("")
     } label: {
-      Text("Type it in")
-        .foregroundStyle(Theme.Pair.link.text.color)
-        .frame(minWidth: 44, minHeight: 44)
-        .contentShape(.rect)
+      LinkWords(title: "Type it in")
     }
   }
 }

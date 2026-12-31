@@ -282,6 +282,19 @@ struct OpenFailure: View {
   }
 }
 
+/// The words of a link or plain button, in a space big enough to tap.
+struct LinkWords: View {
+  let title: String
+  var colours = Theme.Pair.link
+
+  var body: some View {
+    Text(title)
+      .foregroundStyle(colours.text.color)
+      .frame(minWidth: 44, minHeight: 44)
+      .contentShape(.rect)
+  }
+}
+
 /// A row of a card that does something when tapped.
 struct LinkRow: View {
   let title: String

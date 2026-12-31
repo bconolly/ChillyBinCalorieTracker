@@ -62,16 +62,10 @@ private struct ServeChange<Actions: View>: View {
 
   var body: some View {
     let portion = try? draft.portion()
-    Page {
-      NameHeading(name: draft.food.name)
-      ServeChoices(draft: $draft)
-      actions
-      Spacer(minLength: 0)
-      FoodCredit()
-    }
-    .footer(
-      "Done", isEnabled: portion != nil,
-      action: { if let portion { done(portion) } },
-      above: { ServeFoot(draft: $draft, isWeighing: $isWeighing, unit: unit) })
+    ServePage(draft: $draft) { actions }
+      .footer(
+        "Done", isEnabled: portion != nil,
+        action: { if let portion { done(portion) } },
+        above: { ServeFoot(draft: $draft, isWeighing: $isWeighing, unit: unit) })
   }
 }

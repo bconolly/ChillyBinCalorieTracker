@@ -3,8 +3,24 @@ import Tracking
 
 /// The parts of a screen on which it is chosen how much of one food was eaten.
 
+/// The food's name and serves, what else its screen has, and the credit at the foot.
+struct ServePage<Middle: View>: View {
+  @Binding var draft: PortionDraft
+  @ViewBuilder let middle: Middle
+
+  var body: some View {
+    Page {
+      NameHeading(name: draft.food.name)
+      ServeChoices(draft: $draft)
+      middle
+      Spacer(minLength: 0)
+      FoodCredit()
+    }
+  }
+}
+
 /// The food's own serves, and by weight.
-struct ServeChoices: View {
+private struct ServeChoices: View {
   @Binding var draft: PortionDraft
 
   var body: some View {
@@ -109,7 +125,7 @@ extension PortionDraft {
 }
 
 /// The wording and links the food data's licence asks for.
-struct FoodCredit: View {
+private struct FoodCredit: View {
   var body: some View {
     VStack(spacing: 0) {
       Text(FoodTable.credit)
@@ -127,10 +143,7 @@ struct FoodCredit: View {
 
   private func link(_ title: String, _ url: URL) -> some View {
     Link(destination: url) {
-      Text(title)
-        .foregroundStyle(Theme.Pair.link.text.color)
-        .frame(minWidth: 44, minHeight: 44)
-        .contentShape(.rect)
+      LinkWords(title: title)
     }
   }
 }
