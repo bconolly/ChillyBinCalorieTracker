@@ -31,9 +31,7 @@ final class CaptureTests: XCTestCase {
     XCTAssertTrue(take.waitForExistence(timeout: 10))
     XCTAssertTrue(app.buttons["Cancel"].exists)
     XCTAssertTrue(app.buttons["captureTypeIt"].isHittable)
-    let enabled = XCTNSPredicateExpectation(
-      predicate: NSPredicate(format: "isEnabled == true"), object: take)
-    XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
+    waitUntilEnabled(take)
     try saveProof("s4-capture")
     // The scripted camera ends the app if it is asked twice.
     take.doubleTap()
@@ -48,16 +46,18 @@ final class CaptureTests: XCTestCase {
 
   @MainActor
   private func openScan(camera: String) -> XCUIApplication {
-    let app = XCUIApplication()
-    app.launchArguments = [
-      "-temporaryStore", UUID().uuidString, "-scriptedCamera", camera,
-    ]
-    app.launch()
+    let app = launch(camera: camera)
     openLog(app)
     let scan = app.buttons["scanLabel"]
+    let photo = app.buttons["takePhoto"]
+    assertTouchSize(photo.frame.height)
+    XCTAssertLessThanOrEqual(photo.frame.maxY, scan.frame.minY)
     XCTAssertLessThanOrEqual(scan.frame.maxY, app.buttons["searchFoods"].frame.minY)
     scan.tap()
-    XCTAssertTrue(app.navigationBars["Scan a label"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.navigationBars["Log a meal"].waitForExistence(timeout: 10))
+    // "Scan a label" opens the camera set to Label, and "Take a photo" is listed above it.
+    XCTAssertTrue(app.segmentedControls.buttons["Label"].isSelected)
+    XCTAssertFalse(app.segmentedControls.buttons["Food"].isSelected)
     return app
   }
 }

@@ -42,6 +42,14 @@
 | T4.2 | done | 2 | base: 371a453d5a097c8c3cdd6fefee61df708545dd19, head: 24456086c815ce53ba48bd0cf91f96d65070c2d3, code: PASS, sec: PASS, 1 deferred, closed: code-1@2f, code-2@2f, code-3@2f, sec-1@2d |
 | T4.4 | done | 1 | base: 550c4997e65795a1573bc9e5bdce9e2b3d619d38, head: 31c6e80c1ee5258263e5afc13d1f2f3c3de89933, code: PASS, sec: PASS, 6 deferred, closed: code-1@1d, code-2@1d, code-3@1d, sec-1@1d, sec-2@1d, sec-3@1d |
 | T4.5 | done | 2 | base: f1cc26f79dc06671ea4f01dc614a0a940f23e37a, head: b99ebf6170e094c8a31b4f76520f795590c4f2d5, code: PASS, sec: PASS, 0 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2f, code-6@2f, code-7@2f, sec-1@2f, sec-2@2f |
+| T5.3 | done | 2 | base: c3c0381d60ade3088f8a1a03ac41d625314a8472, head: 32926b5dcc2fcde4934b04eb5c736ff579d78e83, code: PASS, sec: PASS, 4 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2f, code-6@2f, code-7@2f, code-8@2f, code-9@2f, code-10@2d, code-11@2d, code-12@2d, code-13@2d, sec-1@2f, sec-2@2f |
+| T5.4 | done | 3 | base: 5f332830ea66f84113f4c6c94c7713cbeb39444e, head: c29242a993d6b623a8b5c46dd45ad68c23eff625, code: PASS, sec: PASS, 2 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2f, code-6@3f, code-7@3f, code-8@3f, code-9@3f, code-10@3d, code-11@3d, sec-1@3f |
+| T5.5 | done | 2 | base: ed49eb418b11519d80b5270bf6dc58b7a21cd96e, head: 7b3fa2e3e70042a51d011e2963b11bf1cb98df2a, code: PASS, sec: PASS, 2 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2f, code-6@2d, code-7@2d |
+| T5.7 | done | 1 | base: 35d2fc74d2de96b1f520193f55a7dbd3c4d07d73, head: 843bd126a432742d6ad9c832a3953ed6cc11f9ed, code: PASS, sec: PASS, 2 deferred, closed: code-1@1d, code-2@1d |
+| S5-fix1 | done | 1 | base: c216fbaf3e4cec92d68a16d72c30811013275a49, head: 8e6864e555fdf66a89675cb0043d46f020f0f9ad, code: PASS, sec: PASS, 0 deferred, closed: none |
+| S5-fix2 | done | 2 | base: 36e78ec49a1c5326444616ec8602f6fb753efb33, head: 21abe5f14ce0fe93d11ca4cf0f693e9ac862e090, code: PASS, sec: PASS, 1 deferred, closed: code-1@2f, code-2@2f, code-3@2d |
+| S5-fix3 | done | 1 | base: 7e0708e896450c5380c62cb63c82cf5c7cd76b52, head: 480fe66c3e7eaa3986a2c42c9805596326b5ec99, code: PASS, sec: PASS, 0 deferred, closed: none |
+| S5-fix4 | done | 1 | base: c4f95d1cbdd918fb28979bdbe59f396c07ad0784, head: abcc276df423b1f1271658a4bda5abc66927cabb, code: PASS, sec: PASS, 2 deferred, closed: code-1@1d, code-2@1w, sec-1@1d |
 
 S3 per task from here
 
@@ -52,3 +60,5 @@ S8 app tests, on the same Mac and simulator, 30/12/2026: 93 of 93 passed at db32
 S9 app tests, with T4.1 and T4.3, on the same Mac and simulator, 31/12/2026: 110 of 111 passed at 2acff5f. The one failure was a button measured a rounding error under 44 points. After that fix the two changed test classes passed at a4a5116, 2 of 2.
 
 S4 app tests, with T4.2, T4.4 and T4.5, on the same Mac and simulator, 31/12/2026: 115 of 116 passed at f768b17. The one failure was a test swipe that landed on a button. After that fix, the review fixes and the new bundle ID, 120 of 120 passed at b99ebf6.
+
+S5 app tests (T5.3, T5.4, T5.5, T5.7 and the four fixes), on the same Mac and simulator, 31/12/2026: 148 of 150 passed at 843bd12, 153 of 153 at 6186ab4. New scroll tests then found that a short drag also opened the food under the finger. With that fixed, 156 of 156 passed at abcc276.

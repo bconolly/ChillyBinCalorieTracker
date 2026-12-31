@@ -39,11 +39,12 @@ import Tracking
 /// The large title at the top of a screen.
 struct ScreenTitle: View {
   let title: String
+  var colours = Theme.Pair.body
 
   var body: some View {
     Text(title)
       .font(.largeTitle.bold())
-      .foregroundStyle(Theme.Pair.body.text.color)
+      .foregroundStyle(colours.text.color)
       .keepsItsHeight()
       .accessibilityAddTraits(.isHeader)
   }
@@ -71,15 +72,17 @@ struct TitleRow: View {
   /// A smaller line under the title.
   var note: String?
   var hasGear = true
+  var colours = Theme.Pair.body
 
   var body: some View {
     GearRow(hasGear: hasGear) {
       VStack(alignment: .leading, spacing: 0) {
-        ScreenTitle(title: title)
+        ScreenTitle(title: title, colours: colours)
         if let note {
           Text(note)
             .font(.subheadline)
             .foregroundStyle(Theme.Pair.mute.text.color)
+            .keepsItsHeight()
         }
       }
     }
@@ -155,8 +158,19 @@ struct Page<Content: View, Below: View>: View {
         }
         .padding(.horizontal, pageMargin)
         .padding(.vertical, pageInset)
+        .scrollsWithoutPressing()
       }
     }
+  }
+}
+
+extension View {
+  /// For what a scroll view holds, so that a drag that scrolls presses nothing: see
+  /// `ScrollCancelsPress`. Simpler ways do not do: a tap gesture misses short drags, a drag of
+  /// high priority blocks quick swipes and wheels, and turning the content off drops the
+  /// keyboard.
+  func scrollsWithoutPressing() -> some View {
+    gesture(ScrollCancelsPress())
   }
 }
 
@@ -279,6 +293,19 @@ struct OpenFailure: View {
   }
 }
 
+/// The words of a link or plain button, in a space big enough to tap.
+struct LinkWords: View {
+  let title: String
+  var colours = Theme.Pair.link
+
+  var body: some View {
+    Text(title)
+      .foregroundStyle(colours.text.color)
+      .frame(minWidth: 44, minHeight: 44)
+      .contentShape(.rect)
+  }
+}
+
 /// A row of a card that does something when tapped.
 struct LinkRow: View {
   let title: String
@@ -327,6 +354,8 @@ struct StepControl: View {
       step(steps)
     } label: {
       Image(systemName: image)
+        // Capped, so that the sign stays inside the button at the largest text.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(width: 47, height: 44)
         .contentShape(.rect)
         .opacity(isEnabled ? 1 : 0.35)
@@ -346,26 +375,31 @@ struct CountRow: View {
   let raiseLabel: String
   let canLower: Bool
   let canRaise: Bool
+  /// What is read out for the row, where its words as shown would not do.
+  var spoken: String?
+  /// The most lines the name is shown on, where it is to be cut.
+  var nameLines: Int?
+  /// Where the row is of a food that can be opened, by its name.
+  var open: (@MainActor () -> Void)?
   /// Given -1 or 1.
   let step: @MainActor (Int) -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     let layout = typeSize.rowLayout
+    let words = spoken ?? [label, count, note].compactMap(\.self).joined(separator: ", ")
+    let name = NameAndNote(name: label, note: note ?? "", nameLines: nameLines)
     layout {
-      VStack(alignment: .leading, spacing: 0) {
-        Text(label)
-        if let note {
-          Text(note)
-            .font(.subheadline)
-            .foregroundStyle(Theme.Pair.muteOnCard.text.color)
-        }
+      // The words of the row are said once: by the name where it opens, and else by the count.
+      if let open {
+        name.opening(saying: words, open)
+      } else {
+        name.accessibilityHidden(true)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .accessibilityHidden(true)
       Text(count)
         .bold()
-        .accessibilityLabel([label, count, note].compactMap(\.self).joined(separator: ", "))
+        .accessibilityLabel(words)
+        .accessibilityHidden(open != nil)
       StepControl(
         lowerLabel: lowerLabel, raiseLabel: raiseLabel, canLower: canLower, canRaise: canRaise,
         step: step)
@@ -569,19 +603,65 @@ private struct LeaveQuestion: ViewModifier {
 struct NameAndNote: View {
   let name: String
   let note: String
+  var noteColours = Theme.Pair.muteOnCard
+  /// The most lines the name is shown on, where it is to be cut.
+  var nameLines: Int?
+  /// Marks a name that opens its food.
+  var hasChevron = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Text(name)
+      HStack(alignment: .firstTextBaseline, spacing: 6) {
+        Text(name).cutName(after: nameLines)
+        if hasChevron {
+          Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+            .accessibilityHidden(true)
+        }
+      }
       if !note.isEmpty {
         Text(note)
           .font(.subheadline)
-          .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+          .foregroundStyle(noteColours.text.color)
       }
     }
     // A button centres lines that wrap unless told otherwise.
     .multilineTextAlignment(.leading)
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+extension NameAndNote {
+  /// The name on a food's row as the button that opens the food, saying the words of the row.
+  func opening(saying words: String, _ open: @escaping @MainActor () -> Void) -> some View {
+    var marked = self
+    marked.hasChevron = true
+    return Button(action: open) {
+      marked.frame(minHeight: 44).contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(words)
+    .accessibilityHint("Opens the food, to change it")
+  }
+}
+
+/// Ends a long name with an ellipsis after `lines`, except at the accessibility text sizes, where
+/// too little of it would be left.
+private struct CutName: ViewModifier {
+  let lines: Int?
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  func body(content: Content) -> some View {
+    content
+      .lineLimit(typeSize.isAccessibilitySize ? nil : lines)
+      .truncationMode(.tail)
+  }
+}
+
+extension View {
+  fileprivate func cutName(after lines: Int?) -> some View {
+    modifier(CutName(lines: lines))
   }
 }
 

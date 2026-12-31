@@ -22,10 +22,15 @@ import Tracking
 
   /// Puts the food where the button pressed says, and gives why it was refused.
   func put(_ food: MealFood, _ way: Way, with saving: Saving) -> String? {
+    put([food], way, with: saving)
+  }
+
+  /// The same for several at once, such as the foods of a photo.
+  func put(_ foods: [MealFood], _ way: Way, with saving: Saving) -> String? {
     refusalWords { () throws(Meal.FoodsRefusal) in
       switch way {
-      case .saveMeal: try take([food], with: saving)
-      case .addAnother: try list([food], with: saving)
+      case .saveMeal: try take(foods, with: saving)
+      case .addAnother: try list(foods, with: saving)
       }
     }
   }
@@ -228,7 +233,7 @@ struct MealPage<Adding: View, Extra: View>: View {
       VStack(alignment: .leading, spacing: 6) {
         CardNotes { Text("Add another food").accessibilityAddTraits(.isHeader) }
         MealWays(
-          scan: { adding = .scanning }, search: { adding = .finding },
+          camera: { adding = .scanning($0) }, search: { adding = .finding },
           typeIt: { adding = .typing(name: "") })
       }
       CardRows { MealTypeRow(type: taker.builder.type) }

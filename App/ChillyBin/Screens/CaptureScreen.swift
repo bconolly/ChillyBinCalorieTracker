@@ -8,12 +8,35 @@ extension EnvironmentValues {
   @Entry var photoSource: any PhotoSource = CameraPhotoSource()
 }
 
-/// Takes a photo of a packet's label and shows what it reads, or goes on to typing the food.
+/// What the camera is taking a photo of.
+enum CaptureSubject: CaseIterable {
+  case food, label
+
+  var name: String {
+    switch self {
+    case .food: "Food"
+    case .label: "Label"
+    }
+  }
+
+  fileprivate var finderWords: String {
+    switch self {
+    case .food: "Camera view of your meal"
+    case .label: "Camera view of the label"
+    }
+  }
+}
+
+/// Takes a photo of a meal or of a packet's label and shows what is got from it, or goes on to
+/// typing the food.
 struct CaptureScreen: View {
   let taker: FoodTaker
   let typeIt: @MainActor () -> Void
   @State private var keeper: CaptureKeeper
   @State private var label: LabelKeeper
+  @State private var photo: PhotoKeeper
+  /// Kept while the screen is, so that another photo is of the same thing.
+  @State private var subject: CaptureSubject
   private let source: any PhotoSource
   /// The lock can cover the app once it is in front again, and then the camera stays off.
   @Environment(AppLockKeeper.self) private var lock
@@ -21,7 +44,8 @@ struct CaptureScreen: View {
   @Environment(\.openURL) private var openURL
 
   init(
-    source: any PhotoSource, reader: any LabelTextReader, taker: FoodTaker,
+    subject: CaptureSubject, source: any PhotoSource, reader: any LabelTextReader,
+    recogniser: any FoodRecogniser, library: FoodLibrary, taker: FoodTaker,
     typeIt: @escaping @MainActor () -> Void
   ) {
     self.source = source
@@ -29,6 +53,8 @@ struct CaptureScreen: View {
     self.typeIt = typeIt
     _keeper = State(initialValue: CaptureKeeper(source: source))
     _label = State(initialValue: LabelKeeper(reader: reader))
+    _photo = State(initialValue: PhotoKeeper(recogniser: recogniser, library: library))
+    _subject = State(initialValue: subject)
   }
 
   private var isCameraOn: Bool {
@@ -39,15 +65,18 @@ struct CaptureScreen: View {
     // Not a `Group`, which would start the task again with each thing shown.
     ZStack {
       if case .taken(let picture) = keeper.phase {
-        LabelResultScreen(
-          taker: taker, label: label, picture: picture, used: keeper.dropPicture,
-          retake: retake, typeIt: typeInstead)
+        let taken = TakenPhoto(
+          picture: picture, used: keeper.dropPicture, retake: retake, typeIt: typeInstead)
+        switch subject {
+        case .food: PhotoResultScreen(taker: taker, photo: photo, taken: taken)
+        case .label: LabelResultScreen(taker: taker, label: label, taken: taken)
+        }
       } else {
         camera
       }
     }
     .themed()
-    .navigationTitle(label.proposal == nil ? "Scan a label" : "Check the label")
+    .navigationTitle(title)
     .navigationBarTitleDisplayMode(.inline)
     .task(id: isCameraOn) { if isCameraOn { await keeper.watch() } }
     .onChange(of: keeper.phase) { old, new in say(new, after: old) }
@@ -56,8 +85,19 @@ struct CaptureScreen: View {
     }
   }
 
+  private var title: String {
+    if label.proposal != nil { return "Check the label" }
+    if case .taken = keeper.phase, subject == .food { return "Check your meal" }
+    return "Log a meal"
+  }
+
   private var camera: some View {
     VStack(spacing: 8) {
+      // Only the words change with it, so the camera runs on.
+      SubjectSwitch(subject: $subject)
+        .disabled(keeper.phase == .taking)
+        // More than between what is under it, as in the mockup.
+        .padding(.bottom, 6)
       // Gives way to large text, so that the buttons stay.
       finder
         .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
@@ -75,11 +115,13 @@ struct CaptureScreen: View {
 
   private func retake() {
     label.draft.retake()
+    photo.draft.retake()
     keeper.retake()
   }
 
   private func typeInstead() {
     label.draft.discard()
+    photo.draft.discard()
     typeIt()
   }
 
@@ -103,7 +145,7 @@ struct CaptureScreen: View {
       preview
         .overlay { CornerMarks().padding(16) }
         .accessibilityElement()
-        .accessibilityLabel("Camera view of the label")
+        .accessibilityLabel(subject.finderWords)
     case .starting:
       Notice(words: "Getting the camera ready")
     case .refused:
@@ -136,13 +178,60 @@ struct CaptureScreen: View {
     case .unavailable: announce(Self.unavailableWords)
     // Not again when the picture's bytes are dropped.
     case .taken:
-      if case .taken = old {} else { announce(LabelResultScreen.readingWords) }
+      if case .taken = old { break }
+      announce(
+        subject == .food ? PhotoResultScreen.checkingWords : LabelResultScreen.readingWords)
     case .starting, .ready, .taking: break
     }
   }
 }
 
-/// The four corners to line the label up in, as in the mockup.
+/// The switch between the two things a photo can be of. A segmented control of UIKit's, as a
+/// `Picker` of that style is too short to tap and cannot be made taller.
+private struct SubjectSwitch: UIViewRepresentable {
+  @Binding var subject: CaptureSubject
+
+  func makeUIView(context: Context) -> UISegmentedControl {
+    let control = UISegmentedControl(frame: .zero)
+    for (place, each) in CaptureSubject.allCases.enumerated() {
+      control.insertSegment(withTitle: each.name, at: place, animated: false)
+    }
+    control.addAction(
+      UIAction { [subject = $subject] action in
+        guard let control = action.sender as? UISegmentedControl else { return }
+        subject.wrappedValue = CaptureSubject.allCases[control.selectedSegmentIndex]
+      }, for: .valueChanged)
+    return control
+  }
+
+  func updateUIView(_ control: UISegmentedControl, context: Context) {
+    control.selectedSegmentIndex = CaptureSubject.allCases.firstIndex(of: subject) ?? 0
+    control.isEnabled = context.environment.isEnabled
+    // UIKit's own titles are small and do not grow with the phone's text size.
+    let body = font(context)
+    let chosen = UIFont.systemFont(ofSize: body.pointSize, weight: .semibold)
+    control.setTitleTextAttributes([.font: body], for: .normal)
+    control.setTitleTextAttributes([.font: chosen], for: .selected)
+  }
+
+  func sizeThatFits(
+    _ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context
+  ) -> CGSize? {
+    CGSize(
+      width: proposal.width ?? uiView.intrinsicContentSize.width,
+      height: max(44, font(context).lineHeight + 16))
+  }
+
+  /// The body font, held to a size at which both words still fit side by side.
+  private func font(_ context: Context) -> UIFont {
+    let size = min(context.environment.dynamicTypeSize, .accessibility3)
+    return .preferredFont(
+      forTextStyle: .body,
+      compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size)))
+  }
+}
+
+/// The four corners to line the photo up in, as in the mockup.
 private struct CornerMarks: View {
   var body: some View {
     GeometryReader { space in

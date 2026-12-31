@@ -28,7 +28,7 @@ final class LabelFlowTests: XCTestCase {
     XCTAssertTrue(ways.waitForExistence(timeout: 10))
     try saveProof("s4-your-meal")
     ways.tap()
-    take(app)
+    takePhoto(app)
     let add = app.buttons["Add to meal"]
     XCTAssertTrue(add.waitForExistence(timeout: 90))
     XCTAssertFalse(app.buttons["Save meal"].exists)
@@ -88,7 +88,7 @@ final class LabelFlowTests: XCTestCase {
     let app = launch(camera: "blank")
     openLog(app)
     app.buttons["scanLabel"].tap()
-    take(app)
+    takePhoto(app)
     let words = app.staticTexts["No energy figure was found on a label in this photo."]
     XCTAssertTrue(words.waitForExistence(timeout: 90))
     let retake = app.buttons["Retake photo"]
@@ -96,20 +96,33 @@ final class LabelFlowTests: XCTestCase {
     assertTouchSize(app.buttons["captureTypeIt"].frame.height)
     XCTAssertFalse(app.buttons["Save meal"].exists)
     retake.tap()
-    take(app)
+    takePhoto(app)
     XCTAssertTrue(words.waitForExistence(timeout: 90))
     app.buttons["captureTypeIt"].tap()
     XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10))
   }
 
   @MainActor
-  private func launch(camera: String) -> XCUIApplication {
-    let app = XCUIApplication()
-    app.launchArguments = [
-      "-temporaryStore", UUID().uuidString, "-scriptedCamera", camera,
-    ]
-    app.launch()
-    return app
+  func testTheCameraSwitchesBetweenFoodAndLabelAndStillReadsALabel() throws {
+    continueAfterFailure = false
+    let app = launch(camera: "label")
+    openLog(app)
+    app.buttons["takePhoto"].tap()
+    XCTAssertTrue(app.navigationBars["Log a meal"].waitForExistence(timeout: 10))
+    let food = app.segmentedControls.buttons["Food"]
+    let label = app.segmentedControls.buttons["Label"]
+    assertTouchSize(app.segmentedControls.firstMatch.frame.height)
+    XCTAssertTrue(food.isSelected)
+    assertShown(["Camera view of your meal"], in: app)
+    label.tap()
+    XCTAssertTrue(label.isSelected)
+    assertShown(["Camera view of the label"], in: app)
+    food.tap()
+    assertShown(["Camera view of your meal"], in: app)
+    label.tap()
+    takePhoto(app)
+    XCTAssertTrue(app.navigationBars["Check the label"].waitForExistence(timeout: 90))
+    assertShown(["Total, 1,050 kilojoules", "251 calories"], in: app)
   }
 
   /// From Today to "Check the label" for a meal of its own.
@@ -117,17 +130,7 @@ final class LabelFlowTests: XCTestCase {
   private func scan(_ app: XCUIApplication) {
     openLog(app)
     app.buttons["scanLabel"].tap()
-    take(app)
+    takePhoto(app)
     XCTAssertTrue(app.navigationBars["Check the label"].waitForExistence(timeout: 90))
-  }
-
-  @MainActor
-  private func take(_ app: XCUIApplication) {
-    let take = app.buttons["Take photo"]
-    XCTAssertTrue(take.waitForExistence(timeout: 10))
-    let enabled = XCTNSPredicateExpectation(
-      predicate: NSPredicate(format: "isEnabled == true"), object: take)
-    XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
-    take.tap()
   }
 }

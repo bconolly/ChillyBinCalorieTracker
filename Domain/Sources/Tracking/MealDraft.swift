@@ -107,12 +107,10 @@ extension LabelAmount {
 }
 
 /// A food being got from a picture. It ends by giving one food to the meal being built, or by
-/// being discarded. Only the moves listed for each state do anything.
-public struct MealDraft: Sendable {
-  /// One go at reading a picture, so that an answer that comes late is known for what it is.
-  public struct Attempt: Hashable, Sendable {
-    private let id = UUID()
-  }
+/// being discarded. Its states and moves are those of `DraftProgress`.
+public struct MealDraft: PictureDraft, Sendable {
+  public typealias Attempt = DraftAttempt
+  public typealias State = DraftState<LabelProposal, Reason>
 
   /// Why there is no food to give.
   public enum Refusal: Error, Equatable {
@@ -125,60 +123,48 @@ public struct MealDraft: Sendable {
     case noEnergyFound, unreadablePicture, tookTooLong
   }
 
-  public enum State: Equatable, Sendable {
-    case analysing
-    case proposed(LabelProposal)
-    case unavailable(Reason)
-    case discarded
-    /// The food is in the meal.
-    case given
-  }
+  private var progress = DraftProgress<LabelProposal, Reason>()
 
-  public private(set) var state = State.analysing
-  public private(set) var attempt = Attempt()
+  public var state: State { progress.state }
+  public var attempt: Attempt { progress.attempt }
 
   public init() {}
 
   public mutating func found(_ reading: LabelReading, for attempt: Attempt) {
-    guard isAwaiting(attempt) else { return }
     guard let offered = reading.offered else {
-      state = .unavailable(.noEnergyFound)
+      progress.answer(.unavailable(.noEnergyFound), for: attempt)
       return
     }
-    state = .proposed(LabelProposal(offered, from: reading))
+    progress.answer(.proposed(LabelProposal(offered, from: reading)), for: attempt)
   }
 
-  /// The read ended with an error, as a `LabelTextReader` throws. A cancelled one says nothing of
-  /// the picture, so the draft stays as it is for the read to be started again.
+  /// The read ended with an error, as a `LabelTextReader` throws.
   public mutating func failed(_ error: any Error, for attempt: Attempt) {
-    guard isAwaiting(attempt), !(error is CancellationError) else { return }
-    state = .unavailable(error is TimedOut ? .tookTooLong : .unreadablePicture)
+    progress.failed(
+      error, for: attempt, because: error is TimedOut ? .tookTooLong : .unreadablePicture)
   }
 
   public mutating func retake() {
-    guard case .unavailable = state else { return }
-    attempt = Attempt()
-    state = .analysing
+    progress.retake()
   }
 
   /// Cancelled, or left to type the food instead.
   public mutating func discard() {
-    guard state != .given else { return }
-    state = .discarded
+    progress.discard()
   }
 
   /// The person has looked at the read number and it is right.
   public mutating func confirm() {
-    change { $0.needsChecking = false }
+    progress.change { $0.needsChecking = false }
   }
 
   /// Half a serving up or down for each step, held within the limits.
   public mutating func step(_ steps: Int) {
     let most = Rules.servingHalves.upperBound
     // Held first, so that no count of steps overflows.
-    let steps = min(max(steps, -most), most)
-    change {
-      $0.halves = min(max($0.halves + steps, Rules.servingHalves.lowerBound), most)
+    let steps = (-most...most).holding(steps)
+    progress.change {
+      $0.halves = Rules.servingHalves.holding($0.halves + steps)
     }
   }
 
@@ -186,13 +172,13 @@ public struct MealDraft: Sendable {
   public mutating func correct(
     _ typed: String, in unit: EnergyUnit
   ) throws(LabelProposal.CorrectionRefusal) {
-    guard case .proposed(var proposal) = state else { return }
-    try proposal.correct(typed, in: unit)
-    state = .proposed(proposal)
+    try progress.change { (proposal) throws(LabelProposal.CorrectionRefusal) in
+      try proposal.correct(typed, in: unit)
+    }
   }
 
   public mutating func rename(_ name: String) {
-    change { $0.name = name }
+    progress.change { $0.name = name }
   }
 
   /// The food as it would be added to the meal. Reading it changes nothing, so that a save that
@@ -209,17 +195,11 @@ public struct MealDraft: Sendable {
   /// To be called once the food is saved or listed. Does nothing while there is no food to give.
   public mutating func finish() {
     guard (try? food()) != nil else { return }
-    state = .given
+    progress.give()
   }
 
   /// Whether an answer for `attempt` is still wanted.
   func isAwaiting(_ attempt: Attempt) -> Bool {
-    state == .analysing && attempt == self.attempt
-  }
-
-  private mutating func change(_ edit: (inout LabelProposal) -> Void) {
-    guard case .proposed(var proposal) = state else { return }
-    edit(&proposal)
-    state = .proposed(proposal)
+    progress.isAwaiting(attempt)
   }
 }

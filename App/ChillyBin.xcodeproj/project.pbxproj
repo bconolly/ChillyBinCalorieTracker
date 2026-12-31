@@ -87,7 +87,7 @@
 		}; };
 		A000000000000000000000D1 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
 			PRODUCT_BUNDLE_IDENTIFIER = io.bconolly.chillybin;
-			INFOPLIST_KEY_NSCameraUsageDescription = "The camera takes a photo of a food label, to read its energy. The photo is not saved.";
+			INFOPLIST_KEY_NSCameraUsageDescription = "The camera takes a photo of your food or a food label, to work out its energy. The photo is not saved.";
 			INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID keeps your meals, weight and goal private when Require Face ID is on.";
 			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 			INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -95,7 +95,7 @@
 		}; };
 		A000000000000000000000E1 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
 			PRODUCT_BUNDLE_IDENTIFIER = io.bconolly.chillybin;
-			INFOPLIST_KEY_NSCameraUsageDescription = "The camera takes a photo of a food label, to read its energy. The photo is not saved.";
+			INFOPLIST_KEY_NSCameraUsageDescription = "The camera takes a photo of your food or a food label, to work out its energy. The photo is not saved.";
 			INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID keeps your meals, weight and goal private when Require Face ID is on.";
 			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 			INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;

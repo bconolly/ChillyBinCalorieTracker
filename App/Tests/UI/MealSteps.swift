@@ -7,10 +7,53 @@ extension XCTestCase {
     app.descendants(matching: .any).matching(identifier: identifier).firstMatch
   }
 
+  /// Launch arguments for the largest text the phone offers.
+  var largestText: [String] {
+    ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+  }
+
+  /// Drags the screen down until `element`, scrolled past, is clear of the title bar.
+  @MainActor
+  func dragBelowTitleBar(_ element: XCUIElement, in app: XCUIApplication) {
+    let top = app.navigationBars.firstMatch.frame.maxY
+    for _ in 0..<10 where element.frame.minY < top {
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(
+        forDuration: 0.1,
+        thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+    }
+    XCTAssertGreaterThanOrEqual(element.frame.minY, top)
+  }
+
   @MainActor
   func openToday(_ app: XCUIApplication) {
     app.tabBars.buttons["Today"].tap()
     XCTAssertTrue(app.buttons["Log a meal"].waitForExistence(timeout: 30))
+  }
+
+  /// Starts the app on an empty store of its own, with what the camera and the model do scripted.
+  @MainActor
+  func launch(camera: String, with extra: [String] = []) -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments =
+      ["-temporaryStore", UUID().uuidString, "-scriptedCamera", camera] + extra
+    app.launch()
+    return app
+  }
+
+  /// Presses "Take photo", once the camera is ready.
+  @MainActor
+  func takePhoto(_ app: XCUIApplication) {
+    let take = app.buttons["Take photo"]
+    XCTAssertTrue(take.waitForExistence(timeout: 10))
+    waitUntilEnabled(take)
+    take.tap()
+  }
+
+  @MainActor
+  func waitUntilEnabled(_ element: XCUIElement) {
+    let enabled = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "isEnabled == true"), object: element)
+    XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
   }
 
   /// Opens the panel of ways to log a meal.
@@ -38,8 +81,30 @@ extension XCTestCase {
 
   @MainActor
   func type(_ text: String, into field: String, of app: XCUIApplication) {
-    app.textFields[field].tap()
-    app.textFields[field].typeText(text)
+    let box = app.textFields[field]
+    box.tap()
+    let held = box.value as? String ?? ""
+    let before = held == box.placeholderValue ? "" : held
+    box.typeText(text)
+    let typed = before + text.trimmingCharacters(in: .newlines)
+    // The simulator, not the app, at times drops a letter it is given to type, so what did not
+    // all arrive is typed once more.
+    if !holds(box, typed) {
+      // Named, so that the results show when it happens.
+      XCTContext.runActivity(named: "Typed again: \(field) held \(String(describing: box.value))") {
+        _ in
+        retype(typed + (text.hasSuffix("\n") ? "\n" : ""), over: field, of: app)
+        XCTAssertTrue(holds(box, typed), "\(field): \(String(describing: box.value))")
+      }
+    }
+  }
+
+  /// Waits a little for the field to hold `text`.
+  @MainActor
+  private func holds(_ box: XCUIElement, _ text: String) -> Bool {
+    let shown = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "value == %@", text), object: box)
+    return XCTWaiter.wait(for: [shown], timeout: 5) == .completed
   }
 
   /// Clears what the field holds first. The tap is at its end, so that the cursor goes there.

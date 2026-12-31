@@ -2,8 +2,8 @@
   import Tracking
   import UIKit
 
-  /// Stands in for the camera in tests of the screens. Its photos are of made-up labels drawn
-  /// here, or of nothing.
+  /// Stands in for the camera in tests of the screens. Its photos are of made-up labels or a
+  /// made-up plate drawn here, or of nothing.
   actor ScriptedCamera: PhotoSource {
     enum Script: String, CaseIterable {
       case refused
@@ -15,6 +15,14 @@
       case doubtful
       /// A picture with no words.
       case blank
+      /// A plate with four foods, all in the food list.
+      case meal
+      /// A plate with a food that is not in the list.
+      case unknown
+      /// A plate that nothing is found on.
+      case noFood
+      /// A plate that is still being checked when a test is done.
+      case checking
     }
 
     private let script: Script
@@ -41,7 +49,35 @@
         ])
       case .doubtful: Self.drawn([["", "Per serve"], ["Energy", "1050 kJ"]])
       case .blank: Self.drawn([])
+      case .meal, .unknown, .noFood, .checking: Self.plate()
       }
+    }
+
+    private static func plate() -> Data {
+      image(CGSize(width: 1200, height: 900)) { context in
+        UIColor.brown.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 1200, height: 900))
+        UIColor.white.setFill()
+        context.cgContext.fillEllipse(in: CGRect(x: 250, y: 100, width: 700, height: 700))
+        let foods: [(UIColor, CGRect)] = [
+          (.orange, CGRect(x: 600, y: 270, width: 230, height: 180)),
+          (.lightGray, CGRect(x: 380, y: 290, width: 190, height: 190)),
+          (.green, CGRect(x: 520, y: 520, width: 260, height: 140)),
+        ]
+        for (colour, place) in foods {
+          colour.setFill()
+          context.cgContext.fillEllipse(in: place)
+        }
+      }
+    }
+
+    private static func image(
+      _ size: CGSize, draw: (UIGraphicsImageRendererContext) -> Void
+    ) -> Data {
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = 1
+      format.opaque = true
+      return UIGraphicsImageRenderer(size: size, format: format).pngData(actions: draw)
     }
 
     /// Black on white, with the columns far enough apart to be read as cells.
@@ -50,10 +86,7 @@
       let style: [NSAttributedString.Key: Any] = [
         .font: UIFont.systemFont(ofSize: 40), .foregroundColor: UIColor.black,
       ]
-      let format = UIGraphicsImageRendererFormat()
-      format.scale = 1
-      format.opaque = true
-      return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+      return image(size) { context in
         UIColor.white.setFill()
         context.fill(CGRect(origin: .zero, size: size))
         for (row, cells) in rows.enumerated() {
@@ -62,6 +95,24 @@
             (text as NSString).draw(at: place, withAttributes: style)
           }
         }
+      }
+    }
+  }
+
+  /// Stands in for the model in the same tests, with what it would say of the plate.
+  struct ScriptedRecogniser: FoodRecogniser {
+    let script: ScriptedCamera.Script
+
+    func foods(in picture: Data) async throws -> [SeenFood] {
+      let meal = ["chicken", "rice", "broccoli"].map { SeenFood(name: $0, count: 1) }
+      switch script {
+      case .meal: return meal + [SeenFood(name: "dressing", count: 1)]
+      case .unknown: return meal + [SeenFood(name: "House sauce", count: 1)]
+      case .checking:
+        // Longer than any test waits, and ended when the screen is left.
+        try await Task.sleep(for: .seconds(600))
+        return []
+      case .refused, .photo, .label, .doubtful, .blank, .noFood: return []
       }
     }
   }

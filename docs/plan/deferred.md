@@ -64,7 +64,7 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | S2-fix1-code-5 | S2-fix1 | minor: the activity menu test reads the label the app sets, so it would not notice the description missing on screen; the screenshot shows it (AboutYouScreen.swift:115) | commissar | open |
 | T7.1-code-5 | T7.1 | scripts/build-food-table.py:128 no test covers a cooked food whose cup is already ahead of its tablespoon | commissar | fixed in T7.2 |
 | T7.1-code-6 | T7.1 | .github/workflows/ci.yml does not run scripts/tests/build-food-table.test.py; done on 30/12/2026 in pull request 9, which was not a task | commissar | open |
-| T7.1-sec-2 | T7.1 | Meal now takes names up to 160 characters, so the photo model's 40-character limit (architecture.md, Photos to calories) needs its own check | inquisitor | planned in T5.3 |
+| T7.1-sec-2 | T7.1 | Meal now takes names up to 160 characters, so the photo model's 40-character limit (architecture.md, Photos to calories) needs its own check | inquisitor | fixed in T5.3 |
 | T7.3-code-7 | T7.3 | App/ChillyBin/Screens/FoodServeScreen.swift not looked at with many serves, a long name, the largest text sizes or dark mode while the number pad is up | commissar | open |
 | T3.2-sec-3 | T3.2 | App/Tests/SwiftDataStoreTests.swift a saved energy of the wrong type may still read as 0 Cal without a note; look at what the Mac run gives | inquisitor | open |
 | T3.2-sec-4 | T3.2 | App/ChillyBin/Adapters/SwiftDataStore.swift a lost growth row reads as a new Sprig even when day records exist; no path in the app removes it alone | inquisitor | open |
@@ -130,4 +130,17 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T4.4-code-3 | T4.4 | Domain/Sources/Tracking/CaptureKeeper.swift:45 "That didn't work" stays after the camera stops or comes back: clear it | commissar | fixed in T4.5 |
 | T4.4-sec-1 | T4.4 | App/ChillyBin/Screens/CaptureScreen.swift the camera would run if the lock were missing from the environment: make it required | inquisitor | fixed in T4.5 |
 | T4.4-sec-2 | T4.4 | App/ChillyBin/Adapters/CameraPhotoSource.swift a photo that timed out is not cancelled, so a retry can overlap it: refuse while one is running | inquisitor | fixed in T4.5 |
-| T4.4-sec-3 | T4.4 | the camera needs checking on a real iPhone: light off on Cancel, "Type it in", after a photo, on leaving and behind the lock; the app switcher picture; focus, zoom, orientation and size | inquisitor | planned in T2.1 |
+| T4.4-sec-3 | T4.4 | the camera needs checking on a real iPhone: light off on Cancel, "Type it in", after a photo, on leaving and behind the lock; the app switcher picture, also with the photo's screens open; focus, zoom, orientation and size | inquisitor | planned in T2.1 |
+| T5.3-code-10 | T5.3 | Domain/Sources/Tracking/Resources/everyday-foods.txt:134 calamari points to plain cooked squid, about 40% low for the coated rings people usually eat; add fried calamari and calamari rings | commissar | fixed in T5.4 |
+| T5.3-code-11 | T5.3 | Domain/Sources/Tracking/Resources/everyday-foods.txt:164 chicken wing points to meat without skin, about 26% low: use the skin and fat one | commissar | fixed in T5.4 |
+| T5.3-code-12 | T5.3 | Domain/Tests/TrackingTests/FoodMatcherTests.swift:101 no test notices if a cup or glass is dropped without "of" after it | commissar | fixed in T5.4 |
+| T5.3-code-13 | T5.3 | Domain/Tests/TrackingTests/EverydayFoodsTests.swift:57 the figure expected for coffee is the table's own, so it checks nothing | commissar | fixed in T5.4 |
+| T5.4-code-10 | T5.4 | Domain/Sources/Tracking/Resources/everyday-foods.txt:245 boiled potato, beef, pumpkin, kiwi and mandarin are marked `many`, so a right count of 4 or more reads as one: mark them `one` | commissar | fixed in T5.5 |
+| T5.4-code-11 | T5.4 | Domain/Sources/Tracking/EverydayFoods.swift:64 no test notices if the name check for a food chosen by hand is removed | commissar | fixed in T5.5 |
+| T5.5-code-6 | T5.5 | App/ChillyBin/Screens/FoodServeScreen.swift:64 its own gap above the pinned card is now doubled by the shared footer: remove it | commissar | fixed in T5.7 |
+| T5.5-code-7 | T5.5 | Domain/Tests/TrackingTests/PhotoMealTests.swift:333 the property for the capital repeats the code: check that the rest is unchanged and that doing it again changes nothing | commissar | fixed in T5.7 |
+| T5.7-code-1 | T5.7 | App/ChillyBin/Screens/ServeParts.swift:89 a food given by weight opens with the number pad up, which hides "Remove from meal" | commissar | fixed in S5-fix1 |
+| T5.7-code-2 | T5.7 | App/ChillyBin/Screens/PhotoResultScreen.swift:187 removing the last food doesn't read out "No foods left" | commissar | fixed in S5-fix1 |
+| S5-fix2-code-3 | S5-fix2 | App/Tests/UI/ScrollTests.swift:44 the panel may stay where the slow drag left it, so the quick one could fail with nothing wrong: bring the row back to where it started | commissar | fixed in S5-fix3 |
+| S5-fix4-sec-1 | S5-fix4 | on a real iPhone, check that a drag starting on a food, "Remove from meal" or a panel row presses nothing, also with two fingers, and that swiping back, closing a sheet and closing the keyboard work after a scroll; try it again on each new iOS | inquisitor | planned in T2.1 |
+| S5-fix4-code-1 | S5-fix4 | App/ChillyBin/Screens/ScrollCancelsPress.swift:54 only the first finger is watched, so a row under a second finger that scrolls could still be pressed: watch every finger | commissar | open |

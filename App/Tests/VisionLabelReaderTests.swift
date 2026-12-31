@@ -27,7 +27,7 @@ private let australian = [
 
   /// Stored on its side, as a camera held upright stores it, with a note of which way is up.
   @Test func readsAPhotoStoredOnItsSide() async throws {
-    let photo = try jpeg(onItsSide(panel(australian)), orientation: .right)
+    let photo = try Self.jpeg(Self.onItsSide(panel(australian)), orientation: .right)
     let pieces = try await reader.read(photo)
     try checkReading(pieces)
   }
@@ -67,8 +67,8 @@ private let australian = [
 
   @Test func decodesALargePhotoNoLargerThanItsLimit() throws {
     let size = CGSize(width: Rules.longestPictureSide + 1000, height: 3000)
-    let large = try jpeg(panel([], size: size), orientation: .right)
-    let decoded = try VisionLabelReader.picture(from: large)
+    let large = try Self.jpeg(panel([], size: size), orientation: .right)
+    let decoded = try UprightPicture.decode(large, longestSide: Rules.longestPictureSide)
     #expect(decoded.height == Rules.longestPictureSide)
     // Turned the right way up.
     #expect(decoded.width < decoded.height)
@@ -121,7 +121,8 @@ private let australian = [
     #expect(pieces.allSatisfy { $0.left >= 0 && $0.top >= 0 && $0.width <= 1 && $0.height <= 1 })
   }
 
-  private func renderer(_ size: CGSize) -> UIGraphicsImageRenderer {
+  /// A picture drawn for a test, one pixel to the point, with no transparency.
+  nonisolated static func renderer(_ size: CGSize) -> UIGraphicsImageRenderer {
     let format = UIGraphicsImageRendererFormat()
     format.scale = 1
     format.opaque = true
@@ -137,7 +138,7 @@ private let australian = [
     let style: [NSAttributedString.Key: Any] = [
       .font: UIFont.systemFont(ofSize: fontSize), .foregroundColor: UIColor.black,
     ]
-    return renderer(size).image { context in
+    return Self.renderer(size).image { context in
       UIColor.white.setFill()
       context.fill(CGRect(origin: .zero, size: size))
       for (row, cells) in rows.enumerated() {
@@ -153,16 +154,18 @@ private let australian = [
   }
 
   /// The pixels turned a quarter anticlockwise.
-  private func onItsSide(_ image: UIImage) -> UIImage {
+  nonisolated static func onItsSide(_ image: UIImage) -> UIImage {
     let size = CGSize(width: image.size.height, height: image.size.width)
-    return renderer(size).image { context in
+    return Self.renderer(size).image { context in
       context.cgContext.translateBy(x: 0, y: size.height)
       context.cgContext.rotate(by: -.pi / 2)
       image.draw(at: .zero)
     }
   }
 
-  private func jpeg(_ image: UIImage, orientation: CGImagePropertyOrientation) throws -> Data {
+  nonisolated static func jpeg(_ image: UIImage, orientation: CGImagePropertyOrientation) throws
+    -> Data
+  {
     let data = NSMutableData()
     let destination = try #require(
       CGImageDestinationCreateWithData(

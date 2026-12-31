@@ -1,0 +1,447 @@
+# Each line is: name | food id | the food's name | one serve of it | one or many.
+# "one" means the serve is one piece that is counted, such as an egg. "many" means it holds many
+# pieces or cannot be counted, such as a plate, bowl, handful or packet.
+# A serve is one of the food's own serves by its label, or a weight written as "= 250 g" where the
+# table has none that fits. The weights are estimates of ordinary Australian serves. One serve is
+# one piece of what is counted in pieces, and otherwise one plate, bowl, glass or cup.
+# Rice, pasta and noodles
+rice | F007661 | Rice, white, cooked | 1 cup (250 mL) | many
+white rice | F007661 | Rice, white, cooked | 1 cup (250 mL) | many
+steamed rice | F007661 | Rice, white, cooked | 1 cup (250 mL) | many
+steamed white rice | F007661 | Rice, white, cooked | 1 cup (250 mL) | many
+boiled rice | F007661 | Rice, white, cooked | 1 cup (250 mL) | many
+brown rice | F007641 | Rice, brown, cooked | 1 cup (250 mL) | many
+fried rice | F007666 | Fried rice | = 250 g | many
+sushi rice | F007649 | Rice, cooked, for making sushi | = 150 g | many
+pasta | F006456 | Pasta, white, plain, boiled, no added salt | = 250 g | many
+spaghetti | F006456 | Pasta, white, plain, boiled, no added salt | = 250 g | many
+penne | F006456 | Pasta, white, plain, boiled, no added salt | = 250 g | many
+fettuccine | F006456 | Pasta, white, plain, boiled, no added salt | = 250 g | many
+spaghetti bolognese | F006346 | Pasta dish, bolognese sauce | = 400 g | many
+pasta bolognese | F006346 | Pasta dish, bolognese sauce | = 400 g | many
+carbonara | F010931 | Pasta dish, carbonara sauce | = 350 g | many
+spaghetti carbonara | F010931 | Pasta dish, carbonara sauce | = 350 g | many
+lasagne | F005146 | Lasagne (Lasagna), beef, homemade | = 300 g | many
+lasagna | F005146 | Lasagne (Lasagna), beef, homemade | = 300 g | many
+beef lasagne | F005146 | Lasagne (Lasagna), beef, homemade | = 300 g | many
+macaroni cheese | F005259 | Macaroni & cheese, homemade | = 300 g | many
+mac and cheese | F005259 | Macaroni & cheese, homemade | = 300 g | many
+gnocchi | F004227 | Gnocchi, commercial, boiled | = 250 g | many
+noodle | F006048 | Noodle, wheat, Asian style, cooked | = 250 g | many
+instant noodle | F006053 | Noodle, wheat, instant, flavoured, boiled, drained | = 250 g | many
+egg noodles | F006044 | Noodle, wheat with egg, boiled, drained | = 200 g | many
+rice noodles | F006038 | Noodle, rice stick, boiled, drained | = 200 g | many
+couscous | F003235 | Couscous, cooked | 1 cup (250 mL) | many
+quinoa | F007596 | Quinoa, cooked | 1 cup (250 mL) | many
+risotto | F007694 | Risotto, plain | = 300 g | many
+# Breakfast
+porridge | F007164 | Porridge, rolled oats, made with water | = 250 g | many
+oatmeal | F007164 | Porridge, rolled oats, made with water | = 250 g | many
+oats | F007164 | Porridge, rolled oats, made with water | = 250 g | many
+muesli | F005839 | Muesli, untoasted or natural, dried fruit & nuts | 1 cup or sachet, single serve | many
+cornflakes | F001699 | Breakfast cereal, corn, flakes, added vitamins B1, B2, B3 & folate & Fe | 1 cup (250 mL) | many
+weet-bix | F001844 | Breakfast cereal, whole wheat, biscuit, added vitamins B1, B2, B3 & folate & Fe | 1 biscuit | one
+weetbix | F001844 | Breakfast cereal, whole wheat, biscuit, added vitamins B1, B2, B3 & folate & Fe | 1 biscuit | one
+corn flakes | F001699 | Breakfast cereal, corn, flakes, added vitamins B1, B2, B3 & folate & Fe | 1 cup (250 mL) | many
+egg | F003721 | Egg, chicken, whole, hard-boiled | 1 egg | one
+boiled egg | F003721 | Egg, chicken, whole, hard-boiled | 1 egg | one
+hard boiled egg | F003721 | Egg, chicken, whole, hard-boiled | 1 egg | one
+fried egg | F003718 | Egg, chicken, whole, fried, no fat added | 1 egg | one
+egg fried | F003718 | Egg, chicken, whole, fried, no fat added | 1 egg | one
+poached egg | F003725 | Egg, chicken, whole, poached, no added fat | 1 egg | one
+scrambled egg | F003732 | Egg, chicken, scrambled, with cow's milk, no fat added | = 100 g | many
+omelette | F006211 | Omelette, chicken egg, no added fat | = 150 g | many
+bacon | F000231 | Bacon, shortcut, cooked | 1 rasher | one
+hash brown | F007295 | Potato, hash brown, purchased frozen, cooked | 1 hash brown | one
+pancake | F003281 | Crepe or pancake, plain | 1 pancake, regular | one
+waffle | F010475 | Waffle, plain | 1 waffle | one
+crumpet | F003313 | Crumpet, white, toasted | 1 crumpet, round | one
+french toast | F004026 | French toast, plain | 1 slice | one
+# Bread and bakery
+bread | F001463 | Bread, white | 1 slice, regular | one
+white bread | F001463 | Bread, white | 1 slice, regular | one
+toast | F001541 | Bread, white, toasted | 1 slice, regular | one
+white toast | F001541 | Bread, white, toasted | 1 slice, regular | one
+wholemeal bread | F001553 | Bread, wholemeal | 1 slice, regular | one
+brown bread | F001553 | Bread, wholemeal | 1 slice, regular | one
+wholemeal toast | F001597 | Bread, wholemeal, toasted | 1 slice, regular | one
+brown toast | F001597 | Bread, wholemeal, toasted | 1 slice, regular | one
+multigrain bread | F001621 | Bread, mixed grain | 1 slice, regular | one
+multigrain toast | F001644 | Bread, mixed grain, toasted | 1 slice, regular | one
+sourdough | F001537 | Bread, sour dough | 1 sourdough, slice | one
+sourdough bread | F001537 | Bread, sour dough | 1 sourdough, slice | one
+sourdough toast | F001538 | Bread, sour dough, toasted | 1 sourdough, slice | one
+bread roll | F001353 | Bread roll, white | 1 bun or roll, regular | one
+bun | F001353 | Bread roll, white | 1 bun or roll, regular | one
+steamed bun | F008836 | Steamed bun, savoury, plain | = 100 g | one
+turkish bread | F001671 | Bread, Turkish, plain | 1 bun or roll, regular | many
+tortilla | F001669 | Bread, flat, tortilla, white | 1 tortilla, regular | one
+wrap bread | F001669 | Bread, flat, tortilla, white | 1 tortilla, regular | one
+bagel | F000233 | Bagel, from white flour | 1 bagel, regular | one
+croissant | F003305 | Croissant, plain, unfilled | 1 croissant, regular | one
+english muffin | F005898 | Muffin, English style, white, toasted | 1 muffin, whole | one
+muffin | F005877 | Muffin, cake-style, berry | 1 muffin, regular | one
+blueberry muffin | F005877 | Muffin, cake-style, berry | 1 muffin, regular | one
+chocolate muffin | F005882 | Muffin, cake-style, chocolate or choc-chip | 1 muffin, regular | one
+banana muffin | F005875 | Muffin, cake-style, banana | 1 muffin, regular | one
+scone | F008173 | Scone, plain | 1 scone | one
+doughnut | F003573 | Doughnut (donut), unfilled, with cinnamon & sugar dusting | 1 doughnut, regular | one
+donut | F003573 | Doughnut (donut), unfilled, with cinnamon & sugar dusting | 1 doughnut, regular | one
+danish | F010173 | Danish, sweet, all types | 1 danish, regular | one
+danish pastry | F010173 | Danish, sweet, all types | 1 danish, regular | one
+# Sandwiches and takeaway
+cheese sandwich | F007888 | Sandwich or roll, cheese | 1 sandwich | many
+ham sandwich | F007893 | Sandwich or roll, ham | 1 sandwich | many
+ham and cheese sandwich | F007894 | Sandwich or roll, ham & cheese | 1 sandwich | many
+chicken sandwich | F007890 | Sandwich or roll, chicken | 1 sandwich | many
+egg sandwich | F007892 | Sandwich or roll, egg | 1 sandwich | many
+salad sandwich | F007901 | Sandwich or roll, salad | 1 sandwich | many
+vegemite sandwich | F007904 | Sandwich or roll, vegemite | 1 sandwich | many
+cheese toastie | F007889 | Sandwich or roll, cheese, toasted | 1 sandwich | many
+grilled cheese | F007889 | Sandwich or roll, cheese, toasted | 1 sandwich | many
+toasted cheese sandwich | F007889 | Sandwich or roll, cheese, toasted | 1 sandwich | many
+ham and cheese toastie | F007895 | Sandwich or roll, ham & cheese, toasted | 1 sandwich | many
+ham cheese toastie | F007895 | Sandwich or roll, ham & cheese, toasted | 1 sandwich | many
+burger | F010484 | Hamburger, beef patty & salad, homemade | 1 burger | one
+hamburger | F010484 | Hamburger, beef patty & salad, homemade | 1 burger | one
+beef burger | F010484 | Hamburger, beef patty & salad, homemade | 1 burger | one
+cheeseburger | F004357 | Hamburger, beef patty, with cheese & lettuce, fast food chain | 1 burger | one
+chicken burger | F010469 | Chicken burger, takeaway | 1 burger | one
+fish burger | F010470 | Fish burger, takeaway | 1 burger | one
+hot chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
+chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
+fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
+french fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
+potato wedge | F007409 | Potato, wedges, takeaway outlet, deep fried, salted | 1 takeaway serve, medium | many
+baked potato wedges | F007411 | Potato, wedges, purchased frozen, baked or roasted | = 150 g | many
+potato chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
+potato crisps | F007193 | Potato crisps or chips, plain, salted | 1 packet, single serve | many
+crisps | F007193 | Potato crisps or chips, plain, salted | 1 packet, single serve | many
+packet of chips | F007193 | Potato crisps or chips, plain, salted | 1 packet, single serve | many
+corn chips | F003198 | Corn chips, plain, salted | 1 packet, single serve | many
+pizza | F006801 | Pizza, meat & vegetable (e.g. supreme), homemade | 1 slice | one
+supreme pizza | F006801 | Pizza, meat & vegetable (e.g. supreme), homemade | 1 slice | one
+cheese pizza | F006730 | Pizza, cheese, homemade | 1 slice | one
+margherita pizza | F006730 | Pizza, cheese, homemade | 1 slice | one
+pepperoni pizza | F006776 | Pizza, meat (e.g. meat lovers, pepperoni), homemade | 1 slice | one
+pie | F006665 | Pie, savoury, meat | 1 pie, individual | one
+meat pie | F006665 | Pie, savoury, meat | 1 pie, individual | one
+sausage roll | F008098 | Sausage roll | 1 sausage roll, individual | one
+spring roll | F008794 | Spring roll, meat & vegetable, takeaway, deep fried | 1 spring roll, regular | one
+samosa | F007885 | Samosa, meat & vegetable, deep fried | 1 samosa, regular | one
+dumpling | F003652 | Dumpling, savoury, meat, steamed, boiled or microwaved | 1 dumpling, small | one
+fried dumpling | F003651 | Dumpling, savoury, meat, fried | 1 dumpling, small | one
+sushi | F009009 | Sushi, salmon | 1 piece | one
+salmon sushi | F009009 | Sushi, salmon | 1 piece | one
+salmon nigiri | F009010 | Sushi, nigiri or aburi, salmon | 1 piece | one
+chicken sushi | F008997 | Sushi, chicken | 1 piece | one
+tuna sushi | F009013 | Sushi, tuna | 1 piece | one
+california roll | F008992 | Sushi, california roll | 1 piece | one
+taco | F005539 | Taco, hard shell, beef | 1 taco | one
+beef taco | F005539 | Taco, hard shell, beef | 1 taco | one
+nachos | F005530 | Nachos, with cheese & salsa | = 300 g | many
+burrito bowl | F010547 | Burrito bowl | = 400 g | many
+quiche | F007577 | Quiche, lorraine | 1 quiche, individual | many
+quiche lorraine | F007577 | Quiche, lorraine | 1 quiche, individual | many
+battered fish | F003951 | Fish, white flesh, battered, takeaway outlet, deep fried | 1 fillet, medium | many
+crumbed fish | F003955 | Fish, white flesh, crumbed, takeaway outlet, deep fried | 1 fillet, medium | many
+fish finger | F003896 | Fish finger, crumbed, purchased frozen, cooked | 1 fish finger | one
+fish stick | F003896 | Fish finger, crumbed, purchased frozen, cooked | 1 fish finger | one
+calamari | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat | = 150 g | many
+fried calamari | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat | = 150 g | many
+calamari ring | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat | 1 calamari ring | one
+squid | F008825 | Squid or calamari, cooked | = 150 g | many
+grilled calamari | F008825 | Squid or calamari, cooked | = 150 g | many
+# Meals
+laksa | F008588 | Soup, laksa, beef, chicken or pork, with noodles, made with coconut milk | = 500 g | many
+tomato soup | F008655 | Soup, tomato, homemade | = 300 g | many
+pumpkin soup | F008639 | Soup, pumpkin, homemade | = 300 g | many
+vegetable soup | F008669 | Soup, vegetable, homemade | = 300 g | many
+chicken soup | F008520 | Soup, chicken & vegetable, homemade | = 300 g | many
+minestrone | F008605 | Soup, minestrone, homemade | = 300 g | many
+chicken curry | F003344 | Curry, chicken, coconut milk sauce | = 350 g | many
+green curry | F003344 | Curry, chicken, coconut milk sauce | = 350 g | many
+chicken green curry | F003344 | Curry, chicken, coconut milk sauce | = 350 g | many
+butter chicken | F003345 | Curry, chicken, dairy based sauce | = 350 g | many
+beef curry | F003342 | Curry, beef, tomato based sauce | = 350 g | many
+beef stew | F010688 | Casserole, beef, gravy sauce | = 350 g | many
+stir fry | F008844 | Stir-fry, beef | = 350 g | many
+caesar salad | F007735 | Salad, caesar, made with lettuce, bacon, parmesan, croutons & egg, no added dressing | 1 bowl, single serve | many
+coleslaw | F007742 | Salad, coleslaw, added dressing | 1 bowl, single serve | many
+garden salad | F007779 | Salad, garden, no added dressing | 1 bowl, single serve | many
+green salad | F007779 | Salad, garden, no added dressing | 1 bowl, single serve | many
+# Meat and fish
+chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g | many
+chicken breast | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 breast, small | many
+grilled chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g | many
+grilled chicken breast | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 breast, small | many
+cooked chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g | many
+roast chicken | F002568 | Chicken, barbecued, with skin | = 150 g | many
+roast turkey | F009310 | Turkey, lean, baked, roasted, fried, grilled or BBQ'd, added fat | = 100 g | many
+chicken salad | F007764 | Salad, garden, added chicken, no added dressing | 1 bowl, single serve | many
+tuna sandwich | F007902 | Sandwich or roll, tuna | 1 sandwich | many
+bbq chicken | F002568 | Chicken, barbecued, with skin | = 150 g | many
+chicken thigh | F002804 | Chicken, thigh, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 thigh, medium | many
+chicken drumstick | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 drumstick, medium | one
+drumstick | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 drumstick, medium | one
+chicken leg | F002648 | Chicken, drumstick, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 drumstick, medium | one
+chicken wing | F002850 | Chicken, wing, lean, skin & fat, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 wing, medium/large | one
+fried chicken | F002800 | Chicken, thigh, lean, coated, cooked | 1 thigh | one
+chicken schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+chicken parmigiana | F002607 | Chicken, schnitzel, breadcrumb coating, topped with tomato sauce & cheese (parmigiana) | 1 parmigiana | many
+chicken parmi | F002607 | Chicken, schnitzel, breadcrumb coating, topped with tomato sauce & cheese (parmigiana) | 1 parmigiana | many
+beef schnitzel | F000768 | Beef, schnitzel, breadcrumb coating, cooked | = 150 g | many
+chicken nugget | F002755 | Chicken, nugget, purchased frozen, cooked | 1 nugget | one
+nugget | F002755 | Chicken, nugget, purchased frozen, cooked | 1 nugget | one
+steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium | many
+beef steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium | many
+grilled steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium | many
+beef fillet | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium | many
+eye fillet | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium | many
+beef | F010336 | Beef, roast, lean, baked or roasted, added fat | 1 slice | one
+roast beef | F010336 | Beef, roast, lean, baked or roasted, added fat | 1 slice | one
+corned beef | F000549 | Beef, corned, lean, cooked | 1 slice | one
+roast lamb | F010340 | Lamb, roast, lean, baked or roasted, added fat | 1 slice | one
+roast pork | F010358 | Pork, roast, lean, baked or roasted, added fat | 1 slice | one
+mince | F000637 | Beef, mince, cooked, no added fat | = 150 g | many
+beef mince | F000637 | Beef, mince, cooked, no added fat | = 150 g | many
+meatball | F005481 | Meatball or rissole, beef mince, homemade, cooked | 1 meatball | one
+pork | F007017 | Pork, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g | many
+pork chop | F007017 | Pork, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 chop, medium | many
+pork sausage | F008143 | Sausage, pork, cooked | 1 sausage, regular | one
+lamb | F004860 | Lamb, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g | many
+lamb chop | F004860 | Lamb, chop, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 chop, forequarter | one
+sausage | F008106 | Sausage, beef, cooked | 1 sausage, regular | one
+beef sausage | F008106 | Sausage, beef, cooked | 1 sausage, regular | one
+ham | F004299 | Ham, leg, lean | 1 slice, regular | one
+salami | F007818 | Salami | 1 slice | one
+salmon | F007834 | Salmon, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium | many
+grilled salmon | F007834 | Salmon, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium | many
+smoked salmon | F007864 | Salmon, smoked, sliced | 1 slice | one
+tuna | F009289 | Tuna, canned | 1 can, individual serve | many
+fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium | many
+grilled fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium | many
+white fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium | many
+prawn | F007443 | Prawn, king or medium, flesh, boiled, microwaved, steamed or poached | 1 prawn/shrimp, medium/large | one
+shrimp | F007443 | Prawn, king or medium, flesh, boiled, microwaved, steamed or poached | 1 prawn/shrimp, medium/large | one
+crab | F003243 | Crab, flesh, purchased cooked | = 100 g | many
+tofu | F009176 | Tofu (soy bean curd), firm, as purchased | = 150 g | many
+# Vegetables
+broccoli | F001900 | Broccoli, fresh, boiled, microwaved or steamed, drained | = 90 g | many
+steamed broccoli | F001900 | Broccoli, fresh, boiled, microwaved or steamed, drained | = 90 g | many
+cauliflower | F002377 | Cauliflower, boiled, microwaved or steamed, drained | = 90 g | many
+green bean | F000430 | Bean, green, boiled, microwaved or steamed, drained | = 90 g | many
+pea | F006538 | Pea, green, cooked, no added fat | = 90 g | many
+green pea | F006538 | Pea, green, cooked, no added fat | = 90 g | many
+carrot | F002276 | Carrot, raw | = 90 g | many
+cooked carrot | F002275 | Carrot, boiled, microwaved or steamed, drained | = 90 g | many
+steamed carrot | F002275 | Carrot, boiled, microwaved or steamed, drained | = 90 g | many
+corn | F003200 | Corn, boiled, microwaved or steamed, drained | 1 cob | many
+corn on the cob | F003200 | Corn, boiled, microwaved or steamed, drained | 1 cob | many
+sweet corn | F003220 | Corn, canned, kernels, drained | = 90 g | many
+corn kernel | F003220 | Corn, canned, kernels, drained | = 90 g | many
+potato | F007393 | Potato, unpeeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 potato, medium | many
+boiled potato | F007353 | Potato, peeled, boiled, microwaved or steamed, drained | 1 potato, small | one
+baked potato | F007393 | Potato, unpeeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 potato, medium | many
+roast pumpkin | F007548 | Pumpkin, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat | 1 piece, medium | one
+mixed vegetables | F005813 | Mixed vegetables, carrot, corn & peas/beans, cooked | = 150 g | many
+cabbage | F001987 | Cabbage, cooked | = 90 g | many
+celery | F002390 | Celery, raw | 1 stalk, small/medium | one
+eggplant | F003753 | Eggplant, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 100 g | many
+roast potato | F007341 | Potato, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat | 1 potato, small | one
+mashed potato | F007335 | Potato, mashed, with cow's milk & butter or dairy blend | = 150 g | many
+mash | F007335 | Potato, mashed, with cow's milk & butter or dairy blend | = 150 g | many
+sweet potato | F009033 | Sweet potato, orange flesh, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 150 g | many
+pumpkin | F007553 | Pumpkin, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 piece, medium | one
+spinach | F008749 | Spinach, baby, fresh, raw | = 30 g | many
+lettuce | F005192 | Lettuce, iceberg, raw | = 50 g | many
+tomato | F009193 | Tomato, common, raw | = 120 g | many
+cherry tomato | F009190 | Tomato, cherry or grape, raw | 1 tomato | one
+cucumber | F003323 | Cucumber, raw | = 50 g | many
+capsicum | F002234 | Capsicum, raw | = 60 g | many
+bell pepper | F002234 | Capsicum, raw | = 60 g | many
+red capsicum | F002247 | Capsicum, red, raw | = 60 g | many
+red pepper | F002247 | Capsicum, red, raw | = 60 g | many
+red bell pepper | F002247 | Capsicum, red, raw | = 60 g | many
+green capsicum | F002239 | Capsicum, green, raw | = 60 g | many
+green pepper | F002239 | Capsicum, green, raw | = 60 g | many
+green bell pepper | F002239 | Capsicum, green, raw | = 60 g | many
+yellow capsicum | F010259 | Capsicum, yellow, raw | = 60 g | many
+yellow pepper | F010259 | Capsicum, yellow, raw | = 60 g | many
+yellow bell pepper | F010259 | Capsicum, yellow, raw | = 60 g | many
+onion | F006225 | Onion, mature, brown skinned, peeled, raw | = 30 g | many
+brown onion | F006225 | Onion, mature, brown skinned, peeled, raw | = 30 g | many
+red onion | F009800 | Onion, mature, red skinned, peeled, raw | = 30 g | many
+green onion | F006250 | Onion, spring, raw | 1 spring onion | one
+spring onion | F006250 | Onion, spring, raw | 1 spring onion | one
+scallion | F006250 | Onion, spring, raw | 1 spring onion | one
+mushroom | F005945 | Mushroom, common, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 75 g | many
+zucchini | F009774 | Zucchini, green skin, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 75 g | many
+asparagus | F000153 | Asparagus, green, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 spear | one
+beetroot | F001010 | Beetroot, canned, drained | 1 slice | one
+bok choy | F001302 | Bok choy or pak choy, boiled, microwaved or steamed, drained | 1 bok choy | many
+ginger | F004213 | Ginger, peeled, raw | = 5 g | many
+garlic | F004193 | Garlic, peeled, raw | 1 clove | one
+garlic clove | F004193 | Garlic, peeled, raw | 1 clove | one
+avocado | F000162 | Avocado, raw | = 80 g | many
+baked bean | F000243 | Baked beans, canned in tomato sauce | 1 can, individual serve | many
+white bean | F000423 | Bean, haricot or cannellini, canned, drained | = 150 g | many
+cannellini bean | F000423 | Bean, haricot or cannellini, canned, drained | = 150 g | many
+kidney bean | F000448 | Bean, red kidney, canned, drained | = 150 g | many
+red kidney bean | F000448 | Bean, red kidney, canned, drained | = 150 g | many
+chickpea | F002880 | Chickpea, canned, drained | = 150 g | many
+lentil | F005177 | Lentil, dried, cooked | = 150 g | many
+red lentil | F005177 | Lentil, dried, cooked | = 150 g | many
+cooked lentil | F005177 | Lentil, dried, cooked | = 150 g | many
+olive | F006198 | Olive, green or black, drained | 1 olive | one
+# Fruit
+apple | F000110 | Apple, red skin, unpeeled, raw | 1 apple, medium | many
+green apple | F000098 | Apple, green skin, unpeeled, raw | 1 apple, medium | many
+banana | F000262 | Banana, cavendish, peeled, raw | 1 banana, medium | many
+orange | F006277 | Orange, peeled, raw | 1 fruit, small/medium | many
+mandarin | F005293 | Mandarin, peeled, raw | 1 mandarin, medium | one
+pear | F006611 | Pear, unpeeled, raw | 1 pear, medium | many
+peach | F006573 | Peach, yellow, unpeeled, raw | 1 peach, small/medium | many
+nectarine | F006021 | Nectarine, yellow, unpeeled, raw | 1 nectarine | one
+plum | F006832 | Plum, raw | 1 plum | one
+apricot | F000134 | Apricot, raw | 1 apricot | one
+cherry | F002522 | Cherry, raw | 1 cherry | one
+grape | F004260 | Grape, green, seedless, raw | 1 container, single serve | many
+green grape | F004260 | Grape, green, seedless, raw | 1 container, single serve | many
+red grape | F004259 | Grape, red, raw | 1 container, single serve | many
+strawberry | F008952 | Strawberry, raw | 1 berry, medium | one
+blueberry | F001290 | Blueberry, raw | = 75 g | many
+berries | F005706 | Mixed berry, raw | = 75 g | many
+raspberry | F007619 | Raspberry, raw | = 75 g | many
+watermelon | F005520 | Melon, watermelon, raw | = 150 g | many
+rockmelon | F005519 | Melon, rockmelon (cantaloupe), peeled, raw | = 150 g | many
+cantaloupe | F005519 | Melon, rockmelon (cantaloupe), peeled, raw | = 150 g | many
+pineapple | F006702 | Pineapple, peeled, raw | = 150 g | many
+mango | F005299 | Mango, peeled, raw | 1 mango, medium | many
+kiwi fruit | F004816 | Kiwifruit, green (hayward), peeled, raw | 1 kiwifruit | one
+kiwi | F004816 | Kiwifruit, green (hayward), peeled, raw | 1 kiwifruit | one
+kiwifruit | F004816 | Kiwifruit, green (hayward), peeled, raw | 1 kiwifruit | one
+lemon | F005174 | Lemon, peeled, raw | 1 slice or segment | one
+lime | F005199 | Lime, peeled, raw | 1 slice or segment | one
+fruit salad | F004154 | Fruit salad, fresh | = 200 g | many
+sultana | F008983 | Sultana | 1 box, snack size | many
+raisin | F008983 | Sultana | 1 box, snack size | many
+# Dairy and drinks
+milk | F005634 | Milk, cow, fluid, regular fat (~3.5%) | 1 cup (250 mL) | many
+skim milk | F005637 | Milk, cow, fluid, skim (~0.1% fat) | 1 cup (250 mL) | many
+soy milk | F008717 | Soy beverage, regular fat (~3%) | 1 cup (250 mL) | many
+almond milk | F009971 | Almond beverage | 1 cup (250 mL) | many
+oat milk | F009979 | Oat beverage | 1 cup (250 mL) | many
+rice milk | F009981 | Rice beverage | 1 cup (250 mL) | many
+coconut milk | F002991 | Coconut, milk, canned | = 60 g | many
+coconut water | F009794 | Coconut, water or juice | = 250 g | many
+chocolate milk | F010107 | Flavoured milk, cow's, regular fat | 1 carton (250 mL) | many
+flavoured milk | F010107 | Flavoured milk, cow's, regular fat | 1 carton (250 mL) | many
+hot chocolate | F010018 | Beverage, chocolate flavour, made with drinking chocolate & cow's milk | 1 cup (250 mL) | many
+milkshake | F010121 | Milkshake, made with regular fat cow's milk | = 350 g | many
+iced coffee | F010119 | Iced coffee, commercially packaged | 1 carton (375 mL) | many
+coffee | F003017 | Coffee, black, from instant coffee powder | 1 cup (250 mL) | many
+milk coffee | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk | 1 cup (250 mL) | many
+milky coffee | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk | 1 cup (250 mL) | many
+white coffee | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk | 1 cup (250 mL) | many
+black coffee | F003017 | Coffee, black, from instant coffee powder | 1 cup (250 mL) | many
+espresso | F003041 | Coffee, espresso | 1 espresso cup, single shot (50 mL) | many
+flat white | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk | 1 cup (250 mL) | many
+latte | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk | 1 cup (250 mL) | many
+cappuccino | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk | 1 cup (250 mL) | many
+coffee with milk | F009796 | Coffee, flat white/cappuccino/latte, single shot & regular fat cow's milk | 1 cup (250 mL) | many
+tea | F009125 | Tea, black | 1 cup (250 mL) | many
+black tea | F009125 | Tea, black | 1 cup (250 mL) | many
+green tea | F009117 | Tea, green | 1 cup (250 mL) | many
+water | F009527 | Water, tap | = 250 g | many
+orange juice | F004739 | Juice, orange | = 250 g | many
+apple juice | F004663 | Juice, apple | = 250 g | many
+grape juice | F004720 | Juice, grape | 1 cup (250 mL) | many
+pineapple juice | F004755 | Juice, pineapple | = 250 g | many
+tomato juice | F004763 | Juice, tomato | 1 cup (250 mL) | many
+cola | F008402 | Soft drink, cola flavour | 1 can (375 mL) | many
+coke | F008402 | Soft drink, cola flavour | 1 can (375 mL) | many
+soft drink | F008402 | Soft drink, cola flavour | 1 can (375 mL) | many
+lemonade | F008438 | Soft drink, fruit flavours | 1 can (375 mL) | many
+smoothie | F008319 | Smoothie, made with cow's milk & added fruit | = 300 g | many
+diet cola | F008404 | Soft drink, cola flavour, intense sweetened or diet | 1 can (375 mL) | many
+beer | F001007 | Beer | 1 can (375 mL) | many
+wine | F009571 | Wine, red | = 150 g | many
+red wine | F009571 | Wine, red | = 150 g | many
+white wine | F009588 | Wine, white | = 150 g | many
+cider | F010807 | Cider | 1 can (375 mL) | many
+yoghurt | F009694 | Yoghurt, natural, regular fat (~4%) | = 170 g | many
+natural yoghurt | F009694 | Yoghurt, natural, regular fat (~4%) | = 170 g | many
+plain yoghurt | F009694 | Yoghurt, natural, regular fat (~4%) | = 170 g | many
+greek yoghurt | F009655 | Yoghurt, natural, greek style (~10% fat) | = 170 g | many
+cheese | F002414 | Cheese, cheddar, natural, plain | 1 slice, sandwich size | one
+cheddar | F002414 | Cheese, cheddar, natural, plain | 1 slice, sandwich size | one
+cheddar cheese | F002414 | Cheese, cheddar, natural, plain | 1 slice, sandwich size | one
+parmesan | F002479 | Cheese, parmesan, fresh | 1 tablespoon (20 mL) | many
+parmesan cheese | F002479 | Cheese, parmesan, fresh | 1 tablespoon (20 mL) | many
+feta | F002452 | Cheese, fetta (feta) | = 30 g | many
+feta cheese | F002452 | Cheese, fetta (feta) | = 30 g | many
+mozzarella | F002472 | Cheese, mozzarella | = 30 g | many
+haloumi | F002466 | Cheese, haloumi (halloumi) | 1 slice | one
+halloumi | F002466 | Cheese, haloumi (halloumi) | 1 slice | one
+cream | F003270 | Cream, thickened | = 30 g | many
+sour cream | F003269 | Cream, sour | = 30 g | many
+ice cream | F004508 | Ice cream, vanilla flavour | 1 scoop | one
+vanilla ice cream | F004508 | Ice cream, vanilla flavour | 1 scoop | one
+chocolate ice cream | F004444 | Ice cream, chocolate or coffee flavour | 1 scoop | one
+custard | F003442 | Custard, dairy, vanilla | 1 pouch or tub, single serve, large | many
+# Sweets and snacks
+chocolate | F002929 | Chocolate, milk | 1 bar, regular | many
+milk chocolate | F002929 | Chocolate, milk | 1 bar, regular | many
+dark chocolate | F002921 | Chocolate, dark, high cocoa solids, <60% cocoa solids | 1 bar, regular | many
+white chocolate | F002946 | Chocolate, white | 1 bar, regular | many
+cheesecake | F002106 | Cake, cheesecake, biscuit base, plain | 1 slice | many
+chocolate cake | F002044 | Cake, chocolate, iced | = 80 g | one
+carrot cake | F002100 | Cake, carrot, iced | = 80 g | one
+lamington | F002159 | Cake, lamington, unfilled | = 80 g | one
+pavlova | F006526 | Pavlova, topped with whipped cream & fresh fruit | 1 pavlova, individual | many
+brownie | F008273 | Brownie | 1 slice, square, small | one
+caramel slice | F008277 | Slice, caramel | 1 slice, square, large | one
+apple pie | F006679 | Pie, sweet, apple | 1 pie, individual | one
+biscuit | F001182 | Biscuit, sweet, chocolate flavoured | 1 biscuit, regular | one
+chocolate biscuit | F001182 | Biscuit, sweet, chocolate flavoured | 1 biscuit, regular | one
+cracker | F001126 | Biscuit, savoury, wheat, plain cracker style | 1 biscuit/cracker, regular | one
+rice cracker | F001152 | Biscuit, savoury, rice cracker, plain | 1 biscuit/cracker | one
+rice cake | F001147 | Biscuit, savoury, rice cake, plain | 1 rice cake, thick | one
+popcorn | F006850 | Popcorn, plain, salted | 1 packet, single serve | many
+pretzel | F007456 | Pretzels, salted | 1 packet, single serve from multi-pack | many
+peanut | F006109 | Nut, peanut, roasted, salted | 1 handful | many
+almond | F006081 | Nut, almond, raw/natural, unsalted | 1 handful | many
+cashew | F006090 | Nut, cashew, roasted, salted | 1 handful | many
+walnut | F006116 | Nut, walnut, raw/natural, unsalted | 1 handful | many
+# Sauces and spreads
+olive oil | F006177 | Oil, olive | = 15 g | many
+butter | F001970 | Butter | 1 packet, single serve | many
+peanut butter | F006577 | Peanut butter, added sugar & salt | 1 tablespoon (20 mL) | many
+sugar | F008976 | Sugar, white, granulated or lump | 1 cube or lump | one
+margarine | F005404 | Margarine spread, regular fat & salt | 1 packet, single serve | many
+cream cheese | F002444 | Cheese, cream, plain | 1 tablespoon (20 mL) | many
+jam | F004600 | Jam, berry | 1 packet, single serve | many
+strawberry jam | F004600 | Jam, berry | 1 packet, single serve | many
+honey | F004380 | Honey | 1 packet, single serve | many
+vegemite | F008785 | Spread, yeast, vegemite | 1 teaspoon (5 mL) | many
+nutella | F008777 | Spread, hazelnut & chocolate flavoured | 1 packet, single serve | many
+maple syrup | F009052 | Syrup, maple, pure (100% maple) | = 20 g | many
+syrup | F009052 | Syrup, maple, pure (100% maple) | = 20 g | many
+tomato sauce | F008083 | Sauce, tomato, regular | 1 tablespoon (20 mL) | many
+ketchup | F008083 | Sauce, tomato, regular | 1 tablespoon (20 mL) | many
+bbq sauce | F007987 | Sauce, barbecue | = 20 g | many
+barbecue sauce | F007987 | Sauce, barbecue | = 20 g | many
+soy sauce | F008065 | Sauce, soy | 1 packet, single serve | many
+satay sauce | F008058 | Sauce, satay | 1 tablespoon (20 mL) | many
+peanut sauce | F008058 | Sauce, satay | 1 tablespoon (20 mL) | many
+sweet chilli sauce | F008071 | Sauce, sweet chilli (chili) | = 20 g | many
+mayonnaise | F005441 | Mayonnaise, regular fat | 1 tablespoon (20 mL) | many
+mayo | F005441 | Mayonnaise, regular fat | 1 tablespoon (20 mL) | many
+dressing | F003612 | Dressing, creamy, regular fat | = 20 g | many
+gravy | F004268 | Gravy, purchased prepared | = 60 g | many
+pesto | F008029 | Sauce, basil pesto | = 20 g | many
+salsa | F008056 | Sauce, mexican, tomato based, salsa | 1 tablespoon (20 mL) | many
+hummus | F003539 | Dip, hummus (hommus) | = 30 g | many
+guacamole | F003524 | Dip, avocado or guacamole, homemade | = 30 g | many

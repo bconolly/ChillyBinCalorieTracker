@@ -18,6 +18,28 @@ struct PortionDraftTests {
     #expect(try draft.portion() == Portion(of: bread, .serves(slice, count: 1)))
   }
 
+  @Test func startsFromAPortionAsItIs() throws {
+    let serves = PortionDraft(try Portion(of: bread, .serves(thick, count: 3)))
+    #expect(serves.choice == .serve(thick) && serves.count == 3 && serves.grams == "")
+    let weighed = PortionDraft(try Portion(of: bread, .grams(120)))
+    #expect(weighed.choice == .grams && weighed.grams == "120" && weighed.count == 1)
+  }
+
+  @Test func givesBackThePortionItStartedFrom() {
+    #expect(
+      checkProperty { random in
+        let amount: Portion.Amount =
+          Bool.random(using: &random)
+          ? .serves(
+            [slice, thick].randomElement(using: &random)!,
+            count: Int.random(in: Rules.serveCounts, using: &random))
+          : .grams(Int.random(in: Rules.grams, using: &random))
+        // A portion of more energy than a meal can have is never one to start from.
+        guard let portion = try? Portion(of: bread, amount) else { return true }
+        return (try? PortionDraft(portion).portion()) == portion
+      })
+  }
+
   @Test func followsTheServeTheCountAndTheGrams() throws {
     var draft = PortionDraft(bread)
     draft.count = 2

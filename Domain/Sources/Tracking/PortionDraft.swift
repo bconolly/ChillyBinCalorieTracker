@@ -24,6 +24,19 @@ public struct PortionDraft: Sendable {
     choice = .serve(food.usualServe)
   }
 
+  /// As a portion already is, for it to be changed.
+  public init(_ portion: Portion) {
+    self.init(portion.food)
+    switch portion.amount {
+    case .serves(let serve, let count):
+      choice = .serve(serve)
+      self.count = count
+    case .grams(let weight):
+      choice = .grams
+      grams = String(weight)
+    }
+  }
+
   /// What would be saved.
   public func portion() throws(Problem) -> Portion {
     let amount: Portion.Amount

@@ -42,7 +42,7 @@ enum Theme {
   /// so that the contrast test covers them all.
   enum Pair: CaseIterable {
     case body, bodyOnCard, mute, muteOnCard, link, linkOnCard, button, buttonWaiting, problem,
-      field, muteOnField
+      field, muteOnField, tinted
 
     var text: RGB {
       switch self {
@@ -50,6 +50,7 @@ enum Theme {
       case .mute, .muteOnCard, .buttonWaiting, .muteOnField: Theme.inkMute
       case .link, .linkOnCard: Theme.accentText
       case .button: Theme.card
+      case .tinted: Theme.accentText
       case .problem: RGB(0x7A4D06)
       }
     }
@@ -59,6 +60,7 @@ enum Theme {
       case .body, .mute, .link: Theme.surface
       case .bodyOnCard, .muteOnCard, .linkOnCard, .problem: Theme.card
       case .button: Theme.accent
+      case .tinted: RGB(0xE7EFEC)
       case .buttonWaiting, .field, .muteOnField: Theme.line
       }
     }
@@ -93,15 +95,22 @@ struct PrimaryButtonStyle: ButtonStyle {
 struct SecondButton: View {
   let title: String
   var isEnabled = true
+  /// Tinted, as a button where the other one is filled and this one is as much a way on.
+  var isFilled = false
   let action: @MainActor () -> Void
 
   var body: some View {
-    let pair: Theme.Pair = isEnabled ? .link : .mute
+    let pair: Theme.Pair = isEnabled ? (isFilled ? .tinted : .link) : .mute
     Button(action: action) {
       Text(title)
         .font(.headline)
         .foregroundStyle(pair.text.color)
-        .frame(maxWidth: .infinity, minHeight: 44)
+        .frame(maxWidth: .infinity, minHeight: isFilled ? 50 : 44)
+        .background {
+          if isFilled {
+            RoundedRectangle(cornerRadius: Theme.corner).fill(Theme.Pair.tinted.background.color)
+          }
+        }
         .contentShape(.rect)
     }
     .disabled(!isEnabled)
@@ -143,7 +152,8 @@ extension View {
     // No gap, where what has scrolled past would show.
     return safeAreaInset(edge: .bottom, spacing: 0) {
       VStack(spacing: 0) {
-        above.padding(.horizontal, 16)
+        // Clear of what scrolls behind it, as the mockups leave it.
+        above.padding(.horizontal, 16).padding(.top, 8)
         // Hidden without swapping the view, which would take the keyboard from a field above it.
         if isShown {
           Button(title, action: action)

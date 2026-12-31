@@ -52,7 +52,9 @@ final class LockTests: XCTestCase {
     let name = app.textFields["Name"]
     XCTAssertTrue(name.waitForExistence(timeout: 30))
     XCTAssertEqual(name.value as? String, "Toast")
-    type("s", into: "Name", of: app)
+    // With no second try, as whether the first key after the cover arrives is what is tested.
+    name.tap()
+    name.typeText("s")
     XCTAssertEqual(name.value as? String, "Toasts")
   }
 }

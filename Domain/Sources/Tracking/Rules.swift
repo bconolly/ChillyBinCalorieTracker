@@ -46,6 +46,14 @@ public enum Rules {
 
   /// How long reading the text of a picture may take.
   public static let labelReadingLimit = Duration.seconds(5)
+
+  /// How long the phone's own model may take over a photo.
+  public static let photoRecognitionLimit = Duration.seconds(10)
+  /// The longest side of a photo as the model is given it: enough to tell foods apart, and small
+  /// enough to leave the time limit to the model, which scales pictures itself.
+  public static let longestModelPictureSide = 1024
+  /// Room for a full answer of foods, and no more.
+  public static let mostAnswerTokens = 800
   /// What is kept round a label's words when its picture is cut to them, as a share of the
   /// picture's width and height.
   static let labelCropMargin = 0.05
@@ -72,6 +80,32 @@ public enum Rules {
   public static let foodsInAMeal = 1...30
   /// Room for a count, the longest serve name of the food table and its weight.
   public static let longestAmount = 200
+
+  /// A food recogniser's answer is untrusted, so it is cut to these: how many foods, how long a
+  /// name, and how many pieces or serves there can be of one food.
+  public static let mostFoodsSeen = 12
+  static let longestSeenName = 40
+  public static let seenCounts = 1...20
+  /// How much of an answer is read before it is cut to those, so that the work does not grow with
+  /// the answer: its first entries, and the start of each name.
+  static let mostAnswerEntries = 4 * mostFoodsSeen
+  static let mostAnswerNameScalars = 1_000
+
+  /// What minus and plus change a weighed portion of a photo by: the small step below the weight
+  /// named here, and the large one from it, as a plate of 400 g would take 20 small steps to halve.
+  /// Each lands on a multiple of its step.
+  static let photoGramStep = 10
+  static let photoLargeGramStep = 50
+  static let photoLargeGramsFrom = 100
+  /// The model counts pieces even of what is served by the plate, bowl or handful: 15 fries are
+  /// not 15 serves of chips. So a count above this of such a serve is taken as one. Up to it, the
+  /// count may well be of plates or glasses.
+  static let mostServesOfMany = 3
+  /// More serves than this of one food are offered as a weight, as nobody counts so many.
+  static let mostFirstServes = 10
+
+  /// How far apart in energy the foods a name could mean may be for one of them to be taken.
+  static let mostMatchSpreadPercent = 25
 
   /// The hours of the day, from 0 to 23, at which each meal is filled in. Any other hour is a
   /// snack.
@@ -139,5 +173,12 @@ public enum Rules {
     case .mostlyOnFoot: 18
     case .heavyWorkOrVeryActive: 20
     }
+  }
+}
+
+extension ClosedRange {
+  /// `value`, or the end of the range it is past.
+  func holding(_ value: Bound) -> Bound {
+    Swift.min(Swift.max(value, lowerBound), upperBound)
   }
 }
