@@ -91,8 +91,16 @@ public enum Rules {
   static let mostAnswerEntries = 4 * mostFoodsSeen
   static let mostAnswerNameScalars = 1_000
 
-  /// What minus and plus change a weighed portion of a photo by.
+  /// What minus and plus change a weighed portion of a photo by: the small step below the weight
+  /// named here, and the large one from it, as a plate of 400 g would take 20 small steps to halve.
+  /// Each lands on a multiple of its step.
   static let photoGramStep = 10
+  static let photoLargeGramStep = 50
+  static let photoLargeGramsFrom = 100
+  /// The model counts pieces even of what is served by the plate, bowl or handful: 15 fries are
+  /// not 15 serves of chips. So a count above this of such a serve is taken as one. Up to it, the
+  /// count may well be of plates or glasses.
+  static let mostServesOfMany = 3
   /// More serves than this of one food are offered as a weight, as nobody counts so many.
   static let mostFirstServes = 10
 

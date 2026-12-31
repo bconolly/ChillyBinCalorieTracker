@@ -1,20 +1,35 @@
 import FamilySharing
 import Foundation
 
-/// What one of a seen food is taken to be: one of the food's own serves, or a weight where it has
-/// none that fits.
-public enum FirstServe: Equatable, Sendable {
-  case serve(FoodServe)
-  case grams(Int)
+/// What one of a seen food is taken to be.
+public struct FirstServe: Equatable, Sendable {
+  /// One of the food's own serves, or a weight where it has none that fits.
+  public enum Size: Equatable, Sendable {
+    case serve(FoodServe)
+    case grams(Int)
+  }
+
+  public let size: Size
+  /// Whether it is one thing that is counted, such as an egg, rather than a plate, a bowl or a
+  /// handful.
+  public let isOnePiece: Bool
+
+  public init(_ size: Size, isOnePiece: Bool) {
+    self.size = size
+    self.isOnePiece = isOnePiece
+  }
 }
 
 extension Portion {
   /// The portion offered for a food seen `count` times over: so many serves, and otherwise their
-  /// weight. It is held to what a meal can have.
+  /// weight. It is held to what a meal can have. With no serve named, the food's usual one is
+  /// taken, as not one piece.
   static func first(of food: Food, count: Int, serve: FirstServe? = nil) -> Portion {
-    let count = Rules.seenCounts.holding(count)
+    let serve = serve ?? FirstServe(.serve(food.usualServe), isOnePiece: false)
+    var count = Rules.seenCounts.holding(count)
+    if !serve.isOnePiece && count > Rules.mostServesOfMany { count = 1 }
     let tenths: Int
-    switch serve ?? .serve(food.usualServe) {
+    switch serve.size {
     case .grams(let grams):
       tenths = grams * 10 * count
     case .serve(let serve):
@@ -35,12 +50,16 @@ extension Portion {
 
   /// One serve, or one step of weight, up or down. Nil past a limit.
   fileprivate func stepped(up: Bool) -> Portion? {
-    let sign = up ? 1 : -1
     switch amount {
     case .serves(let serve, let count):
-      return try? Portion(of: food, .serves(serve, count: count + sign))
+      return try? Portion(of: food, .serves(serve, count: count + (up ? 1 : -1)))
     case .grams(let grams):
-      return try? Portion(of: food, .grams(grams + sign * Rules.photoGramStep))
+      // A step down from the weight that large steps start at is a small one.
+      let isLarge = up ? grams >= Rules.photoLargeGramsFrom : grams > Rules.photoLargeGramsFrom
+      let step = isLarge ? Rules.photoLargeGramStep : Rules.photoGramStep
+      let next = up ? (grams / step + 1) * step : (grams - 1) / step * step
+      guard next >= Rules.photoGramStep else { return nil }
+      return try? Portion(of: food, .grams(next))
     }
   }
 }
@@ -147,9 +166,11 @@ public struct PhotoMeal: Sendable {
     change(row) { $0.portion = portion }
   }
 
-  /// A food for the row, as many of its usual serve as were seen.
+  /// A food for the row, in the serve the list names for it, or else its usual one, as many times
+  /// as were seen.
   public mutating func choose(_ food: Food, for row: Row.ID) {
-    change(row) { $0.portion = .first(of: food, count: $0.count) }
+    let serve = EverydayFoods.firstServe(of: food)
+    change(row) { $0.portion = .first(of: food, count: $0.count, serve: serve) }
   }
 
   public mutating func remove(_ row: Row.ID) {

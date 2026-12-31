@@ -71,6 +71,7 @@ sourdough bread | F001537 | Bread, sour dough | 1 sourdough, slice
 sourdough toast | F001538 | Bread, sour dough, toasted | 1 sourdough, slice
 bread roll | F001353 | Bread roll, white | 1 bun or roll, regular
 bun | F001353 | Bread roll, white | 1 bun or roll, regular
+steamed bun | F008836 | Steamed bun, savoury, plain | = 100 g
 turkish bread | F001671 | Bread, Turkish, plain | 1 bun or roll, regular
 tortilla | F001669 | Bread, flat, tortilla, white | 1 tortilla, regular
 wrap bread | F001669 | Bread, flat, tortilla, white | 1 tortilla, regular
@@ -95,6 +96,7 @@ egg sandwich | F007892 | Sandwich or roll, egg | 1 sandwich
 salad sandwich | F007901 | Sandwich or roll, salad | 1 sandwich
 vegemite sandwich | F007904 | Sandwich or roll, vegemite | 1 sandwich
 cheese toastie | F007889 | Sandwich or roll, cheese, toasted | 1 sandwich
+grilled cheese | F007889 | Sandwich or roll, cheese, toasted | 1 sandwich
 toasted cheese sandwich | F007889 | Sandwich or roll, cheese, toasted | 1 sandwich
 ham and cheese toastie | F007895 | Sandwich or roll, ham & cheese, toasted | 1 sandwich
 ham cheese toastie | F007895 | Sandwich or roll, ham & cheese, toasted | 1 sandwich
@@ -105,12 +107,15 @@ cheeseburger | F004357 | Hamburger, beef patty, with cheese & lettuce, fast food
 chicken burger | F010469 | Chicken burger, takeaway | 1 burger
 fish burger | F010470 | Fish burger, takeaway | 1 burger
 hot chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium
+chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium
 fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium
 french fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium
 potato wedge | F007409 | Potato, wedges, takeaway outlet, deep fried, salted | 1 takeaway serve, medium
-potato chips | F007193 | Potato crisps or chips, plain, salted | 1 packet, single serve
+baked potato wedges | F007411 | Potato, wedges, purchased frozen, baked or roasted | = 150 g
+potato chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium
 potato crisps | F007193 | Potato crisps or chips, plain, salted | 1 packet, single serve
 crisps | F007193 | Potato crisps or chips, plain, salted | 1 packet, single serve
+packet of chips | F007193 | Potato crisps or chips, plain, salted | 1 packet, single serve
 corn chips | F003198 | Corn chips, plain, salted | 1 packet, single serve
 pizza | F006801 | Pizza, meat & vegetable (e.g. supreme), homemade | 1 slice
 supreme pizza | F006801 | Pizza, meat & vegetable (e.g. supreme), homemade | 1 slice
@@ -144,6 +149,7 @@ calamari | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, 
 fried calamari | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat | = 150 g
 calamari ring | F008821 | Squid or calamari, coated, baked, roasted, fried, grilled, BBQ'd or deep fried, added fat | 1 calamari ring
 squid | F008825 | Squid or calamari, cooked | = 150 g
+grilled calamari | F008825 | Squid or calamari, cooked | = 150 g
 # Meals
 laksa | F008588 | Soup, laksa, beef, chicken or pork, with noodles, made with coconut milk | = 500 g
 tomato soup | F008655 | Soup, tomato, homemade | = 300 g
@@ -214,8 +220,10 @@ smoked salmon | F007864 | Salmon, smoked, sliced | 1 slice
 tuna | F009289 | Tuna, canned | 1 can, individual serve
 fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium
 grilled fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium
+white fish | F003948 | Fish, white flesh, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 fillet, medium
 prawn | F007443 | Prawn, king or medium, flesh, boiled, microwaved, steamed or poached | 1 prawn/shrimp, medium/large
 shrimp | F007443 | Prawn, king or medium, flesh, boiled, microwaved, steamed or poached | 1 prawn/shrimp, medium/large
+crab | F003243 | Crab, flesh, purchased cooked | = 100 g
 tofu | F009176 | Tofu (soy bean curd), firm, as purchased | = 150 g
 # Vegetables
 broccoli | F001900 | Broccoli, fresh, boiled, microwaved or steamed, drained | = 90 g
@@ -240,7 +248,6 @@ cabbage | F001987 | Cabbage, cooked | = 90 g
 celery | F002390 | Celery, raw | 1 stalk, small/medium
 eggplant | F003753 | Eggplant, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 100 g
 roast potato | F007341 | Potato, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat | 1 potato, small
-roasted potato | F007341 | Potato, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat | 1 potato, small
 mashed potato | F007335 | Potato, mashed, with cow's milk & butter or dairy blend | = 150 g
 mash | F007335 | Potato, mashed, with cow's milk & butter or dairy blend | = 150 g
 sweet potato | F009033 | Sweet potato, orange flesh, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 150 g
@@ -303,6 +310,7 @@ green grape | F004260 | Grape, green, seedless, raw | 1 container, single serve
 red grape | F004259 | Grape, red, raw | 1 container, single serve
 strawberry | F008952 | Strawberry, raw | 1 berry, medium
 blueberry | F001290 | Blueberry, raw | = 75 g
+berries | F005706 | Mixed berry, raw | = 75 g
 raspberry | F007619 | Raspberry, raw | = 75 g
 watermelon | F005520 | Melon, watermelon, raw | = 150 g
 rockmelon | F005519 | Melon, rockmelon (cantaloupe), peeled, raw | = 150 g

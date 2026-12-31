@@ -36,12 +36,16 @@ public struct FoodMatcher: Sendable {
   private func find(_ name: String) -> (food: Food, serve: FirstServe)? {
     let words = FoodSearch.words(name).map { Self.spellings[$0] ?? $0 }
     let trimmed = Self.trimmed(words)
-    if let listed = Self.listed(words, trimmed),
+    // Only for the list, as the table itself says "roasted".
+    let named = words.map { Self.cookingSpellings[$0] ?? $0 }
+    if let listed = Self.listed(named, Self.trimmed(named)),
       let food = search.food(id: listed.id), food.name == listed.foodName
     {
-      return (food, Self.serve(of: food, as: listed))
+      return (food, listed.firstServe(of: food))
     }
-    return onlyLikely(trimmed).map { ($0, .serve($0.usualServe)) }
+    return onlyLikely(trimmed).map {
+      ($0, FirstServe(.serve($0.usualServe), isOnePiece: false))
+    }
   }
 
   /// The name as said, or with fewer words: without amount and filler, then also without how it
@@ -52,15 +56,6 @@ public struct FoodMatcher: Sendable {
     let uncut = trimmed.filter { !isOne($0, of: cuts) }
     let plain = uncut.filter { !isOne($0, of: mildCooking) }
     return [words, trimmed, uncut, plain].lazy.compactMap(EverydayFoods.named).first
-  }
-
-  private static func serve(of food: Food, as listed: EverydayFood) -> FirstServe {
-    switch listed.serve {
-    case .weighed(let grams):
-      .grams(grams)
-    case .labelled(let label):
-      .serve(food.serves.first { $0.label == label } ?? food.usualServe)
-    }
   }
 
   /// A food in which every word is a whole word, that the words name: its whole first part is
@@ -117,14 +112,17 @@ public struct FoodMatcher: Sendable {
   }
 
   private static let spellings = [list("yogurt")[0]: list("yoghurt")[0]]
+  private static let cookingSpellings = [
+    list("roasted")[0]: list("roast")[0], list("barbecued")[0]: list("bbq")[0],
+    list("barbecue")[0]: list("bbq")[0],
+  ]
   private static let of = list("of")[0]
   private static let filler = list("a an the some of fresh half one two three four")
   private static let shapes = list(
     "slice wedge piece stick fillet serve serving portion scoop handful")
   private static let cuts = list("sliced chopped diced")
   /// Never fried, battered, crumbed, mashed, dried or raw, which change the energy a lot.
-  private static let mildCooking = list(
-    "cooked grilled roast roasted baked boiled steamed barbecued")
+  private static let mildCooking = list("cooked grilled roast baked boiled steamed bbq")
   private static let containers = list(
     "glass cup bowl mug can bottle plate tablespoon teaspoon tbsp tsp")
   private static let uneaten = list(
