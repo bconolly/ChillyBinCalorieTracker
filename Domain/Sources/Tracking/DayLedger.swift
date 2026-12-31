@@ -44,7 +44,7 @@ public enum Day: Hashable, Sendable {
 extension Energy {
   /// Within the share of `target` that counts as near it, either side.
   func isNear(_ target: Energy) -> Bool {
-    abs(kilojoules - target.kilojoules) <= target.kilojoules * Rules.nearTargetPercent / 100
+    kilojoules.isWithin(percent: Rules.nearTargetPercent, of: target.kilojoules)
   }
 }
 

@@ -142,7 +142,9 @@ private func grown(_ milestones: Int, from growth: Growth = Growth()) -> Growth 
     let (log, store) = try await log()
     let energy = try #require(Energy(calories: 1500))
     try await log.save(
-      Meal(id: UUID(), name: "Toast", energy: energy, day: noon.today, loggedAt: noon.now))
+      Meal(
+        id: UUID(), name: "Toast", energy: energy, day: noon.today, loggedAt: noon.now, type: .lunch
+      ))
     _ = try await log.record(weight(740))
     let before = try await store.read().growth.get()
     let tomorrow = try #require(LocalDay(year: 2027, month: 1, day: 1))
@@ -236,7 +238,8 @@ private func grown(_ milestones: Int, from growth: Growth = Growth()) -> Growth 
         guard start != goal else { return true }
         let energy = try #require(Energy(calories: 100))
         let meal = try Meal(
-          id: UUID(), name: "Toast", energy: energy, day: noon.today, loggedAt: noon.now)
+          id: UUID(), name: "Toast", energy: energy, day: noon.today, loggedAt: noon.now,
+          type: .lunch)
         let saved = SavedProfile(profile: try person(start), weighedOn: noon.today)
         try await store.commit([.saveProfile(saved), save(plan(from: start, to: goal))])
         try await store.save(meal)

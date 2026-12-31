@@ -70,6 +70,6 @@ struct EnergyUnitTests {
     typed.energy = "1046"
     let noon = FixedClock(
       now: instant("2026-12-29T01:00:00Z"), timeZone: zone("Australia/Sydney"))
-    #expect(try typed.meal(clock: noon).energy.kilojoules == 1046)
+    #expect(try built(typed, clock: noon).energy.kilojoules == 1046)
   }
 }

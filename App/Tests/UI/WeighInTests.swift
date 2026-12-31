@@ -10,7 +10,7 @@ final class WeighInTests: XCTestCase {
     try reachYourGoal(app)
     try saveFirstGoal(app)
 
-    XCTAssertGreaterThanOrEqual(app.buttons["recordWeight"].frame.height, 44)
+    assertTouchSize(app.buttons["recordWeight"].frame.height)
     try recordWeight(["80"], from: "82", in: app, proof: "s3-record-weight")
     // A quarter of the way, so there is a celebration to leave.
     leaveCelebration(by: "Back to today", in: app)

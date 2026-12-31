@@ -61,4 +61,43 @@ extension XCTestCase {
     app.buttons["Save meal"].tap()
     XCTAssertTrue(app.buttons["Save meal"].waitForNonExistence(timeout: 30))
   }
+
+  /// A meal's row on Today, by all that is said after its type, which depends on when the test
+  /// runs.
+  @MainActor
+  func mealRows(_ said: String, in app: XCUIApplication) -> XCUIElementQuery {
+    app.buttons.matching(
+      NSPredicate(format: "identifier == %@ AND label ENDSWITH %@", "meal", ", \(said)"))
+  }
+
+  @MainActor
+  func assertMeal(_ said: String, in app: XCUIApplication) {
+    XCTAssertTrue(mealRows(said, in: app).firstMatch.waitForExistence(timeout: 30), said)
+  }
+
+  /// Types a food to add to a meal that is open, and ends back on it, where the button is
+  /// `keep`. Nothing is saved from the form.
+  @MainActor
+  func typeFood(
+    _ name: String, _ calories: String, keep: String = "Save meal", in app: XCUIApplication
+  ) {
+    app.buttons["typeItIn"].tap()
+    XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10))
+    XCTAssertFalse(app.buttons[keep].exists)
+    XCTAssertFalse(app.buttons["Add another food"].exists)
+    type(name, into: "Name", of: app)
+    type(calories, into: "Calories", of: app)
+    app.buttons["Add to meal"].tap()
+    XCTAssertTrue(app.buttons[keep].waitForExistence(timeout: 10))
+  }
+
+  /// Chooses a type other than the one shown, as what is filled in depends on the time the test
+  /// runs. Gives what the row then reads.
+  @MainActor
+  func chooseAnotherType(_ app: XCUIApplication) throws -> String {
+    let shown = app.buttons["meal-type"].firstMatch.label
+    let other = shown == "Meal, Lunch" ? "Dinner" : "Lunch"
+    try choose(other, from: shown, to: "Meal, \(other)", in: app)
+    return "Meal, \(other)"
+  }
 }

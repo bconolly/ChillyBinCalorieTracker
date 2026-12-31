@@ -3,17 +3,17 @@ import Tracking
 
 /// How much of a chosen food was eaten.
 struct FoodServeScreen: View {
-  let model: TodayModel
-  let onSaved: () -> Void
+  let taker: FoodTaker
   @State private var draft: PortionDraft
   @State private var saving = Saving()
+  @State private var refusal: String?
   @FocusState private var isWeighing: Bool
-  @ScaledMetric private var figureSize: CGFloat = 56
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  init(model: TodayModel, food: Food, onSaved: @escaping () -> Void) {
-    self.model = model
-    self.onSaved = onSaved
+  private var model: TodayModel { taker.model }
+
+  init(taker: FoodTaker, food: Food) {
+    self.taker = taker
     _draft = State(initialValue: PortionDraft(food))
   }
 
@@ -22,11 +22,16 @@ struct FoodServeScreen: View {
     Page {
       NameHeading(name: draft.food.name)
       serves
+      // Off the pinned card while the number pad is up, which leaves it little room.
+      if taker.isFirst && isWeighing {
+        CardRows { MealTypeRow(type: taker.builder.type) }
+      }
       Spacer(minLength: 0)
       credit.frame(maxWidth: .infinity)
     }
     .footer(
-      "Save meal", isEnabled: portion != nil, action: save,
+      taker.saveTitle, isEnabled: portion != nil, addAnother: addAnother,
+      action: { submit(taker.take) },
       above: { pinned(portion?.energy) }
     )
     .disabled(saving.isRunning)
@@ -34,29 +39,28 @@ struct FoodServeScreen: View {
     .themed()
   }
 
+  private var addAnother: (@MainActor () -> Void)? {
+    guard taker.isFirst else { return nil }
+    return { submit(taker.list) }
+  }
+
   /// Always in sight above "Save meal", so that the number pad scrolls nothing.
   private func pinned(_ energy: Energy?) -> some View {
     VStack(spacing: 4) {
       amount
-      if saving.failed {
-        Text("That didn't save. Your choices are still here, so try Save meal again.")
-          .font(.subheadline)
-          .multilineTextAlignment(.center)
-          .keepsItsHeight()
-      }
+      let failed =
+        saving.failed
+        ? "That didn't save. Your choices are still here, so try Save meal again." : nil
+      if let words = refusal ?? failed { PinnedNote(words: words) }
       // With no portion the reason takes the figure's room, so that nothing above it moves.
       ZStack {
         if let energy {
-          figure(energy)
+          EnergyFigure(energy: energy, unit: model.unit)
+            .accessibilityIdentifier("energy")
         } else {
-          figure(.zero).hidden()
+          EnergyFigure(energy: .zero, unit: model.unit).hidden()
         }
-        if let problem {
-          Text(problem)
-            .font(.subheadline)
-            .multilineTextAlignment(.center)
-            .keepsItsHeight()
-        }
+        if let problem { PinnedNote(words: problem) }
       }
     }
     .padding(.top, 8)
@@ -134,6 +138,9 @@ struct FoodServeScreen: View {
         .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
         .cardRow(verticalPadding: 4)
       }
+      if taker.isFirst && !isWeighing {
+        MealTypeRow(type: taker.builder.type)
+      }
     }
   }
 
@@ -145,23 +152,11 @@ struct FoodServeScreen: View {
       let most = Rules.grams.upperBound
       return switch error {
       case .noGrams: "Enter the weight in grams."
-      case .refused(.tooMuchEnergy): "That is more energy than one meal can have."
+      case .refused(.tooMuchEnergy): Meal.FoodsRefusal.tooMuchEnergy.words
       case .refused(.grams): "Use a whole number of grams from 1 to \(most)."
       case .refused(.serveCount), .refused(.notItsServe): "Choose a serve again."
       }
     }
-  }
-
-  private func figure(_ energy: Energy) -> some View {
-    // Capped, as it is pinned and must leave room for the rest.
-    let number = Text(energy.figureText(in: model.unit))
-      .font(.system(size: min(figureSize, 80), weight: .bold))
-    return Text("\(number) \(model.unit.symbol)")
-      .lineLimit(1)
-      .minimumScaleFactor(0.5)
-      .keepsItsHeight()
-      .accessibilityLabel(energy.spoken(in: model.unit))
-      .accessibilityIdentifier("energy")
   }
 
   /// The wording and links the data's licence asks for.
@@ -188,13 +183,21 @@ struct FoodServeScreen: View {
     }
   }
 
-  private func save() {
+  private func submit(
+    _ use: @MainActor ([MealFood], Saving) throws(Meal.FoodsRefusal) -> Void
+  ) {
     // What is on screen now, so that the energy stored is the energy shown.
     guard let portion = try? draft.portion() else { return }
-    let id = draft.id
-    saving.start {
-      try await model.save(portion.meal(id: id, clock: model.clock))
-      onSaved()
+    saving.clear()
+    let food: MealFood
+    do throws(MealFood.Refusal) {
+      food = try portion.mealFood()
+    } catch {
+      let words = error.words(in: model.unit)
+      refusal = words
+      announce(words)
+      return
     }
+    refusal = refusalWords { () throws(Meal.FoodsRefusal) in try use([food], saving) }
   }
 }

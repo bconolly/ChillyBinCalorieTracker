@@ -11,10 +11,10 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T1.1-sec-2 | T1.1 | .github/workflows/runner-check.yml:5 push trigger names a working branch, so delete the file or the trigger once app CI exists | inquisitor | open |
 | T1.1-sec-3 | T1.1 | .github/CODEOWNERS still has the placeholder handle on every line, so the owner is not told about workflow changes | inquisitor | open |
 | T1.2-sec-5 | T1.2 | scripts/check-no-remote-packages.sh is not in the protected list in .github/scripts/check-patterns.sh, so a pull request can weaken it without turning the check red | inquisitor | open |
-| T1.3-code-1 | T1.3 | Domain/Sources/Tracking/Meal.swift:50 refuses names with the England, Scotland or Wales flag, and Persian names that use U+200C | commissar | planned in T4.1 |
-| T1.3-code-2 | T1.3 | Domain/Sources/Tracking/Meal.swift:55 accepts a name made only of blank-looking characters such as U+3164 or U+2800 | commissar | planned in T4.1 |
+| T1.3-code-1 | T1.3 | Domain/Sources/Tracking/Meal.swift:50 refuses names with the England, Scotland or Wales flag, and Persian names that use U+200C | commissar | fixed in T4.1 |
+| T1.3-code-2 | T1.3 | Domain/Sources/Tracking/Meal.swift:55 accepts a name made only of blank-looking characters such as U+3164 or U+2800 | commissar | fixed in T4.1 |
 | T1.3-code-3 | T1.3 | Domain/Sources/Tracking/LocalDay.swift:38 skips the 1 to 9999 year check when made from an instant, so a store could not read that day back | commissar | fixed in T1.4 |
-| T1.3-sec-1 | T1.3 | Domain/Sources/Tracking/Meal.swift lets look-alike names through before label or model text reaches it, same place as T1.3-code-2 | inquisitor | planned in T4.1 |
+| T1.3-sec-1 | T1.3 | Domain/Sources/Tracking/Meal.swift lets look-alike names through before label or model text reaches it, same place as T1.3-code-2 | inquisitor | fixed in T4.1 |
 | T1.3-sec-2 | T1.3 | Domain/Sources/Tracking/LocalDay.swift force-unwraps calendar parts for an extreme instant, same place as T1.3-code-3 | inquisitor | fixed in T1.4 |
 | T1.3-sec-3 | T1.3 | Domain/Sources/Tracking/Meal.swift name check needs extracting, not copying, when family names are added in S6 | inquisitor | planned in T6.3 |
 | T1.4-code-1 | T1.4 | App/ChillyBin/Adapters/SwiftDataStore.swift:116 reads saved rows through the rules for new meals, so tightening Meal later (T1.3-code-2, T1.3-sec-1) would make older meals unreadable: tighten only where text enters, and test an old row | commissar | fixed in T3.2 |
@@ -28,7 +28,7 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T1.5-code-3 | T1.5 | App/ChillyBin/Screens/TodayScreen.swift:47 one unreadable saved meal hides every meal and Log a meal, and Try again cannot help; no test reaches that screen (rest of T1.4-sec-5) | commissar | fixed in T3.2 |
 | T1.5-code-4 | T1.5 | App/Tests/SwiftDataStoreTests.swift:179 tests a missing name only, not other missing or wrong-typed columns (rest of T1.4-code-3) | commissar | fixed in T3.2 |
 | T1.5-sec-2 | T1.5 | Pushes marked skip ci run no checks, so the last commit before a merge needs a full run, and the merge message must not hold that marker | inquisitor | open |
-| T1.5-sec-5 | T1.5 | docs/plan/security.md still says open, planned for the T1.4 storage and sync rows whose tests now exist | inquisitor | open |
+| T1.5-sec-5 | T1.5 | docs/plan/security.md still says open, planned for the T1.4 storage and sync rows whose tests now exist | inquisitor | fixed in S9-fix1 |
 | T2.2-code-1 | T2.2 | docs/plan/research.md:53 omits that healthdirect says athletes, pregnant people, older people and some ethnic groups should not rely on BMI for underweight, so the refusal should say to ask a doctor, not that the weight is unhealthy | commissar | fixed in T2.6 |
 | T2.2-code-2 | T2.2 | docs/plan/research.md:52 for small or older people the 1,200 floor can leave little or no deficit, so a lose suggestion of 1,200 may not cause weight loss | commissar | fixed in T2.6 |
 | T2.2-code-3 | T2.2 | docs/plan/research.md:38 does not say the US guide dates from October 2000, and line 52 is firmer for women than the source | commissar | open |
@@ -94,3 +94,33 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T8.1-sec-3 | T8.1 | Domain/Sources/Tracking/AppLockKeeper.swift:59 if the app is away for over a minute while turning the lock off is being saved, the switch shows on until the next launch though off is saved | inquisitor | open |
 | T8.1-sec-4 | T8.1 | App/Tests/UI/LockTests.swift no screen test checks the lock cover over an open Settings page | inquisitor | open |
 | S8-fix1-code-3 | S8-fix1 | App/ChillyBin/SettingsForm.swift:46 "Try the switch again" also shows under the two unit choices, where there is no switch | commissar | open |
+| T4.1-code-7 | T4.1 | Domain/Sources/Tracking/LabelPanel.swift:101 a heading row with any other word, such as "Typical values" on UK packets, offers nothing: judge each piece on its own | commissar | fixed in T4.3 |
+| T4.1-code-8 | T4.1 | known limit: rows that arrive as whole lines, with one heading and one figure of different columns both lost, could be confirmed by kJ with Cal; check against real Vision output | commissar | planned in T4.5 |
+| T4.1-sec-7 | T4.1 | nothing acts on needsChecking yet, so the draft and the label screen must refuse to save an unchecked number | inquisitor | planned in T4.5 |
+| T4.1-sec-8 | T4.1 | Domain/Sources/Tracking/LabelPanel.swift:179 looks at the whole row again for every figure, so a made-up picture with one huge row could stall: work it out once a row, or cap the row | inquisitor | fixed in T4.3 |
+| T4.1-sec-9 | T4.1 | Domain/Sources/Tracking/LabelPanel.swift:160 a row such as "kJ: 1050 Cal: 251" gives 1050 the wrong unit, though it asks for a check: skip marks when looking back | inquisitor | fixed in T4.3 |
+| T4.3-code-7 | T4.3 | Domain/Sources/Tracking/LabelPanel.swift:125 a claim split into the cells "Protein", "5 g" and "per serve" still counts as a per serve heading: refuse an amount just before "per" whatever its piece | commissar | planned in T4.5 |
+| T4.3-code-8 | T4.3 | App/Tests/VisionLabelReaderTests.swift:47 the small print test sits at the smallest text height, so if it fails on the Mac lower Rules.smallestLabelText, not the test | commissar | open |
+| T4.3-sec-4 | T4.3 | Domain/Sources/Tracking/Rules.swift the comment on longestPictureSide claims more than is shown: ImageIO's own memory use on a huge file is unknown; refuse by stated size before any photo library or file import | inquisitor | open |
+| T4.3-sec-5 | T4.3 | Domain/Sources/Tracking/LabelPanel.swift:240 a whole line starting with "Calories" passes as a cell, so a lone column may be confirmed (rest of T4.1-code-8) | inquisitor | planned in T4.5 |
+| T4.3-sec-6 | T4.3 | a read that timed out can hold its picture for a while, so the capture screen must allow one read at a time | inquisitor | planned in T4.4 |
+| T4.3-sec-7 | T4.3 | no test shows that a real read ends within the 5 seconds allowed: check on a real iPhone | inquisitor | planned in T2.1 |
+| T9.1-code-1 | T9.1 | Domain/Sources/Tracking/Meal.swift:66 leaving out a meal's type is silent and falls back to the time of day in the phone's zone: make the type required | commissar | fixed in T9.2 |
+| T9.1-code-2 | T9.1 | Domain/Sources/Tracking/EditMeal.swift:17 an untouched edit of a meal of several foods turns it into one food, and so does logging it again | commissar | fixed in T9.2 |
+| T9.1-code-3 | T9.1 | Domain/Sources/Tracking/MealFood.swift:2 a food has no identity, so a list of two alike could draw or remove the wrong one: give each an id in the builder | commissar | fixed in T9.2 |
+| T9.1-code-4 | T9.1 | Domain/Sources/Tracking/Meal.swift:70 the meal of one food repeats the food's own checks | commissar | fixed in T9.2 |
+| T9.1-code-5 | T9.1 | foods are rounded one by one for display, so six foods of 100 Cal show a total of 599 Cal; it follows the rule in architecture.md | commissar | open |
+| T9.1-sec-1 | T9.1 | App/ChillyBin/Adapters/SwiftDataStore.swift:518 stores the joined name, which can be too long to read back: store the foods, and test 30 with the longest names | inquisitor | fixed in T9.3 |
+| T9.1-sec-2 | T9.1 | same as T9.1-code-2, and the joined name can be refused as too long | inquisitor | fixed in T9.2 |
+| T9.1-sec-3 | T9.1 | an earlier meal's type is worked out at each read and can change with the phone's time zone: work it out once when the store is brought up to date | inquisitor | fixed in T9.3 |
+| T9.1-sec-4 | T9.1 | no test ties the limits for entering a food to those for reading it back | inquisitor | fixed in T9.3 |
+| T9.1-sec-5 | T9.1 | a food's name can hold " and ", so screens should list the foods, not the joined name | inquisitor | fixed in T9.5 |
+| T9.2-code-5 | T9.2 | Domain/Sources/Tracking/TypedMeal.swift:83 renaming a meal of several foods in the old forms rounds its energy; those forms go when the new screens replace them | commissar | fixed in T9.5 |
+| T9.2-sec-4 | T9.2 | Domain/Sources/Tracking/EditMeal.swift:16 the old change form still turns a meal of several foods into one: use the builder before such a meal can be saved | inquisitor | fixed in T9.5 |
+| T9.2-sec-5 | T9.2 | the store keeps only the joined name and total, so it must keep foods before any screen can save several | inquisitor | fixed in T9.3 |
+| T9.3-sec-3 | T9.3 | App/ChillyBin/Adapters/SwiftDataStore.swift if only the foods column of a meal were lost, it would read as one food with the joined name and the right total, with no note; no path in the app does this | inquisitor | open |
+| T9.4-code-4 | T9.4 | Domain/Sources/Tracking/TypedMeal.swift:84 no test covers the refusals passed on to the old change form; they go with that form | commissar | fixed in T9.5 |
+| T9.4-code-5 | T9.4 | App/ChillyBin/Screens/YourMealScreen.swift:45 "Add another food" and "Save meal" pressed together leave Cancel off: check the save will start before setting the flag | commissar | fixed in T9.5 |
+| T9.4-sec-1 | T9.4 | App/Tests/UI/YourMealTests.swift no test swipes down on a screen opened over "Your meal" | inquisitor | fixed in T9.5 |
+| T9.5-code-5 | T9.5 | App/Tests/UI/TodayTests.swift:66 choosing Lunch from the menu can tap the food named Lunch instead: open the other meal there | commissar | fixed in S9-fix1 |
+| S9-fix1-sec-1 | S9-fix1 | App/Tests/UI/TodayTests.swift the "Discard changes" step does not check that the meal's type stayed as it was: compare the row's whole label before and after | inquisitor | open |

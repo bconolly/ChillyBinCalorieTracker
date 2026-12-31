@@ -214,10 +214,13 @@ extension View {
 struct CancellableSheet<Content: View>: View {
   /// False holds the sheet open, against a swipe too.
   var canCancel = true
+  var ask: (@MainActor () -> Void)?
   @ViewBuilder let content: Content
 
   var body: some View {
-    BarSheet(button: "Cancel", placement: .cancellationAction, isEnabled: canCancel) { content }
+    BarSheet(
+      button: "Cancel", placement: .cancellationAction, isEnabled: canCancel, ask: ask
+    ) { content }
   }
 }
 
@@ -226,6 +229,8 @@ struct BarSheet<Content: View>: View {
   let button: String
   let placement: ToolbarItemPlacement
   var isEnabled = true
+  /// Given when closing would lose something: the button calls it and a swipe down does nothing.
+  var ask: (@MainActor () -> Void)?
   @ViewBuilder let content: Content
   @Environment(\.dismiss) private var dismiss
 
@@ -235,13 +240,15 @@ struct BarSheet<Content: View>: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
           ToolbarItem(placement: placement) {
-            Button(button) { dismiss() }
-              .disabled(!isEnabled)
+            Button(button) {
+              if let ask { ask() } else { dismiss() }
+            }
+            .disabled(!isEnabled)
           }
         }
         .themed()
     }
-    .interactiveDismissDisabled(!isEnabled)
+    .interactiveDismissDisabled(!isEnabled || ask != nil)
   }
 }
 
@@ -373,10 +380,12 @@ struct DetailRow: View {
   }
 }
 
-/// A logged meal as a row of a card: its name and its energy.
+/// A logged meal as a row of a card. On Today it is headed by its type with its name below.
+/// Where one is picked to log again it has no type, as the new meal gets one of its own.
 struct MealRow: View {
   let meal: Meal
   let unit: EnergyUnit
+  var showsType = false
   let action: @MainActor () -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -384,17 +393,20 @@ struct MealRow: View {
     let layout = typeSize.rowLayout
     Button(action: action) {
       layout {
-        // A button centres lines that wrap unless told otherwise.
-        Text(meal.name)
-          .multilineTextAlignment(.leading)
-          .frame(maxWidth: .infinity, alignment: .leading)
+        NameAndNote(
+          name: showsType ? meal.type.name : meal.name, note: showsType ? meal.name : "")
         Text(meal.energy.text(in: unit))
       }
       .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
       .cardRow()
     }
     .buttonStyle(.plain)
-    .accessibilityLabel("\(meal.name), \(meal.energy.spoken(in: unit))")
+    .accessibilityLabel(spoken)
+  }
+
+  private var spoken: String {
+    let said = "\(meal.name), \(meal.energy.spoken(in: unit))"
+    return showsType ? "\(meal.type.name), \(said)" : said
   }
 }
 
@@ -406,6 +418,39 @@ extension View {
   }
 }
 
+extension View {
+  /// For a pushed screen with changes not yet kept: "Cancel" takes the place of the way back and
+  /// asks first, and a swipe back does nothing.
+  func asksBeforeLeaving(_ hasChanges: Bool, isSaving: Bool = false) -> some View {
+    modifier(LeaveQuestion(hasChanges: hasChanges, isSaving: isSaving))
+  }
+}
+
+private struct LeaveQuestion: ViewModifier {
+  let hasChanges: Bool
+  let isSaving: Bool
+  @State private var isAsking = false
+  @Environment(\.dismiss) private var dismiss
+
+  func body(content: Content) -> some View {
+    content
+      .heldWhile(isSaving || hasChanges)
+      .toolbar {
+        if hasChanges {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel") { isAsking = true }.disabled(isSaving)
+          }
+        }
+      }
+      .alert("Discard your changes?", isPresented: $isAsking) {
+        Button("Discard changes", role: .destructive) { dismiss() }
+        Button("Keep editing", role: .cancel) {}
+      } message: {
+        Text("They have not been saved.")
+      }
+  }
+}
+
 /// A name with a smaller line under it, filling the width of a button's row.
 struct NameAndNote: View {
   let name: String
@@ -414,12 +459,47 @@ struct NameAndNote: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text(name)
-      Text(note)
-        .font(.subheadline)
-        .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+      if !note.isEmpty {
+        Text(note)
+          .font(.subheadline)
+          .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+      }
     }
     // A button centres lines that wrap unless told otherwise.
     .multilineTextAlignment(.leading)
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// A short line in the middle of what is pinned above a button, such as why it did not work.
+struct PinnedNote: View {
+  let words: String
+
+  var body: some View {
+    Text(words)
+      .font(.subheadline)
+      .multilineTextAlignment(.center)
+      .keepsItsHeight()
+  }
+}
+
+/// The large figure of an energy, with its unit.
+struct EnergyFigure: View {
+  let energy: Energy
+  let unit: EnergyUnit
+  /// Read out before the figure, to say what it is.
+  var lead: String?
+  @ScaledMetric private var size: CGFloat = 56
+
+  var body: some View {
+    // Capped, as it may be pinned and must leave room for the rest.
+    let number = Text(energy.figureText(in: unit))
+      .font(.system(size: min(size, 80), weight: .bold))
+    let spoken = energy.spoken(in: unit)
+    Text("\(number) \(unit.symbol)")
+      .lineLimit(1)
+      .minimumScaleFactor(0.5)
+      .keepsItsHeight()
+      .accessibilityLabel(lead.map { DetailRow.spoken($0, spoken) } ?? spoken)
   }
 }

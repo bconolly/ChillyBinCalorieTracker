@@ -19,7 +19,7 @@ struct TodayScreen: View {
         .navigationTitle("Today")
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $editing) { meal in
-          EditMealScreen(model: model, meal: meal) { editing.close(meal) }
+          EditMealScreen(model: model, library: library, meal: meal) { editing.close(meal) }
         }
     }
   }
@@ -118,7 +118,7 @@ struct TodayScreen: View {
         LinkRow(title: "Show more") { showsAll = true }
       }
       ForEach(shown) { meal in
-        MealRow(meal: meal, unit: day.unit) { editing = meal }
+        MealRow(meal: meal, unit: day.unit, showsType: true) { editing = meal }
           .accessibilityHint("Change or delete this meal")
           .accessibilityIdentifier("meal")
       }

@@ -31,9 +31,19 @@
 | S3-fix2 | done | 2 | base: 771a70eaa2b80ced2d2f7dc581156817d99ee96f, head: cfd51c30ae153810fd15c51a963ba2e63b74ee8c, code: PASS, sec: PASS, 0 deferred, closed: code-1@2f, code-2@2f |
 | T8.1 | done | 1 | base: 930f2146b171d782e0bc1985215801f19f6f6a18, head: 9d0b3ecdea24dc840a137983124d81933b207e45, code: PASS, sec: PASS, 9 deferred, closed: code-1@1d, code-2@1d, code-3@1d, code-4@1d, code-5@1d, sec-1@1d, sec-2@1d, sec-3@1d, sec-4@1d |
 | S8-fix1 | done | 2 | base: ffdcf428ab33f1587e700cab5e091952d1bb8da4, head: f34010df12d0ebd6602fa9a71f6659bc613b0212, code: PASS, sec: PASS, 1 deferred, closed: code-1@2f, code-2@2f, code-3@2d |
+| T4.1 | done | 2 | base: c16f4ab399ea30827dd2c21431ec8f7396da3819, head: 4aa2255a326596d90fb00ff3bb15c71c12df2521, code: PASS, sec: PASS, 5 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2f, code-6@2f, code-7@2d, code-8@2d, sec-1@2f, sec-2@2f, sec-3@2f, sec-4@2f, sec-5@2f, sec-6@2f, sec-7@1d, sec-8@2d, sec-9@2d |
+| T4.3 | done | 2 | base: a60dd25cf841b4045c71af2479b40d3db8b7164c, head: 3a75d28fe2ab074905c8429e5d833f49b8de6d88, code: PASS, sec: PASS, 6 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2f, code-6@2f, code-7@2d, code-8@2d, sec-1@2f, sec-2@2f, sec-3@2f, sec-4@2d, sec-5@2d, sec-6@2d, sec-7@2d |
+| T9.1 | done | 1 | base: b51f8bf17a44e029a6b751012480c4d33b673e7f, head: 0771425d89db719ad4f472115f9d91a0f74e2b6a, code: PASS, sec: PASS, 10 deferred, closed: code-1@1d, code-2@1d, code-3@1d, code-4@1d, code-5@1d, sec-1@1d, sec-2@1d, sec-3@1d, sec-4@1d, sec-5@1d |
+| T9.2 | done | 2 | base: 4af54532521af3fb62bd67d5375e798bd26d3094, head: 856f42736dcf6e8e89e7097fc9847845cc5fd282, code: PASS, sec: PASS, 3 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2d, sec-1@2f, sec-2@2f, sec-3@2f, sec-4@1d, sec-5@1d |
+| T9.3 | done | 2 | base: e7245f5b8a2fea17503c96c3b5f963c0c2cdc685, head: ceacf4126ca0d44a7f462f5a4d0762f0c2efa5c6, code: PASS, sec: PASS, 1 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, sec-1@2f, sec-2@2f, sec-3@1d |
+| T9.4 | done | 2 | base: 38642edd9ebacae0b22b0c83becf3d95564bab26, head: 38f5967f1a6b18270381957982f293e5bd65f212, code: PASS, sec: PASS, 3 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@1d, code-5@2d, sec-1@1d |
+| T9.5 | done | 2 | base: 723dc5ef8ef99a0d3541bbb59520c429fd636954, head: 2acff5f5809c78cc31204cbd679d3be09fbf774c, code: PASS, sec: PASS, 1 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2d |
+| S9-fix1 | done | 1 | base: f650c5adc07b3da3cc0e5412d900d00fff0e391d, head: a4a5116505415e4c4e99a91dbd6c3ca796cb737c, code: PASS, sec: PASS, 1 deferred, closed: sec-1@1d |
 
 S3 per task from here
 
 S3 app tests, on a Mac with the iPhone 17 simulator (iOS 27.3), 30/12/2026: 83 of 84 passed at 1f47be1. The one failure was a mistake in the test. After that fix and two small screen fixes, the affected tests were run again: 79 of 79 at 4596b55, and the corrected Sprig test at f46a79a.
 
 S8 app tests, on the same Mac and simulator, 30/12/2026: 93 of 93 passed at db3280c.
+
+S9 app tests, with T4.1 and T4.3, on the same Mac and simulator, 31/12/2026: 110 of 111 passed at 2acff5f. The one failure was a button measured a rounding error under 44 points. After that fix the two changed test classes passed at a4a5116, 2 of 2.

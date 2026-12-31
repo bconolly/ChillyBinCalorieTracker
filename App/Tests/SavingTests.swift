@@ -1,4 +1,6 @@
+import SwiftUI
 import Testing
+import Tracking
 
 @testable import ChillyBin
 
@@ -23,4 +25,28 @@ import Testing
     #expect(!saving.isRunning)
     #expect(saving.failed)
   }
+
+  /// "Add another food" and "Save meal" pressed together must not leave "Cancel" off, as the
+  /// sheet is then held for a save that never starts.
+  @Test func aMealIsNotHeldAsSavingWhileAnotherSaveRuns() async throws {
+    let held = Held()
+    var builder = MealBuilder(clock: SystemClock(), logged: [])
+    try builder.add(MealFood(name: "Toast", energy: #require(Energy(calories: 80))))
+    let log = TodayLog(clock: SystemClock()) { () throws(StoreError) -> any TrackerStore in
+      throw .cannotOpen
+    }
+    let taker = FoodTaker(
+      model: TodayModel(log: log), builder: .constant(builder),
+      isSaving: Binding(get: { held.isSaving }, set: { held.isSaving = $0 }),
+      isFirst: false, onSaved: {}, onListed: {})
+    let saving = Saving()
+    let first = saving.start {}
+    try taker.saveListed(with: saving)
+    #expect(!held.isSaving)
+    await first?.value
+  }
+}
+
+@MainActor private final class Held {
+  var isSaving = false
 }

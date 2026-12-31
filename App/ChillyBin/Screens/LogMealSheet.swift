@@ -1,25 +1,43 @@
 import SwiftUI
 import Tracking
 
+/// A way of getting a food.
+enum LogWay: Hashable {
+  case finding
+  case typing(name: String)
+}
+
 /// How to log a meal: a short panel of the ways, which then grows into the one chosen.
 struct LogMealSheet: View {
-  private enum Way: Equatable {
-    case finding
-    case typing(name: String)
-  }
-
   let model: TodayModel
   let library: FoodLibrary
   /// Nil while the panel is shown.
-  @State private var way: Way?
+  @State private var way: LogWay?
   /// What the panel's content takes, which grows with large text. A guess until it is measured.
   @State private var panelHeight: CGFloat = 230
+  @State private var builder: MealBuilder
+  /// Set once a food is listed, from when "Your meal" is what the sheet shows.
+  @State private var isListed = false
+  /// The way of adding another food that is open over "Your meal".
+  @State private var adding: LogWay?
+  /// While a meal is being saved, the sheet cannot be closed.
+  @State private var isSaving = false
+  @State private var isAsking = false
   @Environment(\.dismiss) private var dismiss
+
+  init(model: TodayModel, library: FoodLibrary) {
+    self.model = model
+    self.library = library
+    _builder = State(
+      initialValue: MealBuilder(clock: model.clock, logged: model.loggedTypes))
+  }
 
   var body: some View {
     Group {
-      if let way {
-        CancellableSheet { screen(way) }
+      if isListed {
+        yourMeal
+      } else if let way {
+        CancellableSheet(canCancel: !isSaving) { screen(way, isFirst: true) }
       } else {
         LogMealPanel(
           library: library, height: $panelHeight,
@@ -32,14 +50,60 @@ struct LogMealSheet: View {
     .presentationBackground(Theme.surface.color)
   }
 
-  @ViewBuilder private func screen(_ way: Way) -> some View {
+  private var askBeforeClosing: (@MainActor () -> Void)? {
+    guard builder.losesOnCancel else { return nil }
+    return { isAsking = true }
+  }
+
+  private var yourMeal: some View {
+    CancellableSheet(canCancel: !isSaving, ask: askBeforeClosing) {
+      YourMealScreen(taker: taker(isFirst: false), adding: $adding) {
+        screen($0, isFirst: false)
+      }
+    }
+    .alert("Discard this meal?", isPresented: $isAsking) {
+      Button("Discard", role: .destructive) { dismiss() }
+      Button("Keep meal", role: .cancel) {}
+    } message: {
+      Text("The foods listed have not been saved.")
+    }
+  }
+
+  private func taker(isFirst: Bool) -> FoodTaker {
+    FoodTaker(
+      model: model, builder: $builder, isSaving: $isSaving, isFirst: isFirst,
+      onSaved: { dismiss() },
+      onListed: {
+        isListed = true
+        adding = nil
+      })
+  }
+
+  private func screen(_ way: LogWay, isFirst: Bool) -> some View {
+    LogWayScreen(way: way, taker: taker(isFirst: isFirst), library: library) { name in
+      if isFirst {
+        self.way = .typing(name: name)
+      } else {
+        adding = .typing(name: name)
+      }
+    }
+  }
+}
+
+/// The screen of one way of getting a food.
+struct LogWayScreen: View {
+  let way: LogWay
+  let taker: FoodTaker
+  let library: FoodLibrary
+  /// Goes on to typing the food, with the name to start from.
+  let typeIt: @MainActor (String) -> Void
+
+  var body: some View {
     switch way {
     case .finding:
-      FindFoodScreen(
-        model: model, library: library, typeIt: { self.way = .typing(name: $0) },
-        onSaved: { dismiss() })
+      FindFoodScreen(taker: taker, library: library, typeIt: typeIt)
     case .typing(let name):
-      TypeMealScreen(model: model, name: name, onSaved: { dismiss() })
+      TypeMealScreen(taker: taker, name: name)
     }
   }
 }
@@ -59,18 +123,11 @@ private struct LogMealPanel: View {
           .font(.headline)
           .keepsItsHeight()
           .accessibilityAddTraits(.isHeader)
-        CardRows {
-          WayRow(
-            image: "magnifyingglass", title: "Search foods",
-            note: foods.map { "Pick from \($0.groupedText) foods" } ?? "Pick from the food list",
-            action: search
-          )
-          .accessibilityIdentifier("searchFoods")
-          WayRow(
-            image: "pencil", title: "Type it in", note: "If you know the energy", action: typeIt
-          )
-          .accessibilityIdentifier("typeItIn")
-        }
+        MealWays(
+          notes: (
+            foods.map { "Pick from \($0.groupedText) foods" } ?? "Pick from the food list",
+            "If you know the energy"
+          ), search: search, typeIt: typeIt)
       }
       // Below the grabber.
       .padding(.top, 24)
@@ -84,6 +141,26 @@ private struct LogMealPanel: View {
     .scrollBounceBehavior(.basedOnSize)
     .themed()
     .task { foods = await library.count() }
+  }
+}
+
+/// The ways of getting a food, on the panel and in "Your meal".
+struct MealWays: View {
+  /// What each way is for, where the titles are not enough.
+  var notes: (search: String, typeIt: String)?
+  let search: @MainActor () -> Void
+  let typeIt: @MainActor () -> Void
+
+  var body: some View {
+    CardRows {
+      WayRow(
+        image: "magnifyingglass", title: "Search foods", note: notes?.search ?? "",
+        action: search
+      )
+      .accessibilityIdentifier("searchFoods")
+      WayRow(image: "pencil", title: "Type it in", note: notes?.typeIt ?? "", action: typeIt)
+        .accessibilityIdentifier("typeItIn")
+    }
   }
 }
 

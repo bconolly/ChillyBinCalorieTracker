@@ -13,7 +13,10 @@ func newFolder() -> URL {
 private func meal(_ name: String, kilojoules: Int = 1000, day: Int = 2) throws -> Meal {
   let day = try #require(LocalDay(year: 2027, month: 1, day: day))
   let energy = try #require(Energy(kilojoules: kilojoules))
-  return try Meal(id: UUID(), name: name, energy: energy, day: day, loggedAt: Date())
+  let now = Date()
+  return try Meal(
+    id: UUID(), name: name, energy: energy, day: day, loggedAt: now,
+    type: .usual(at: now, in: .current))
 }
 
 private func path(_ url: URL) -> String {
@@ -90,38 +93,71 @@ private func replacement() throws -> (old: Goal, new: GoalPlan, change: TrackerC
   return try (old, new, .saveGoal(#require(old.after(.save(new)))))
 }
 
-/// A store as the app made it before it kept the person's details.
-private func makeVersionOneStore(in folder: URL, holding meals: [Meal]) throws {
+/// A store as an earlier version of the app made it.
+private func makeStore(
+  _ version: any VersionedSchema.Type, in folder: URL, holding fill: (ModelContext) throws -> Void
+) throws {
   try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-  let schema = Schema(versionedSchema: SwiftDataStore.SchemaV1.self)
+  let schema = Schema(versionedSchema: version)
   let file = folder.appending(path: SwiftDataStore.fileName)
   let configuration = ModelConfiguration(schema: schema, url: file, cloudKitDatabase: .none)
   let container = try ModelContainer(for: schema, configurations: [configuration])
   let context = ModelContext(container)
-  for meal in meals {
-    context.insert(SwiftDataStore.SchemaV1.StoredMeal(meal))
-  }
+  try fill(context)
   try context.save()
+}
+
+/// A store as the app made it before it kept the person's details.
+private func makeVersionOneStore(in folder: URL, holding meals: [Meal]) throws {
+  try makeStore(SwiftDataStore.SchemaV1.self, in: folder) { context in
+    for meal in meals {
+      context.insert(SwiftDataStore.SchemaV1.StoredMeal(meal))
+    }
+  }
 }
 
 /// A store as the app made it before it kept growth and days.
 private func makeVersionTwoStore(in folder: URL, holding meals: [Meal]) throws {
-  try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-  let schema = Schema(versionedSchema: SwiftDataStore.SchemaV2.self)
-  let file = folder.appending(path: SwiftDataStore.fileName)
-  let configuration = ModelConfiguration(schema: schema, url: file, cloudKitDatabase: .none)
-  let container = try ModelContainer(for: schema, configurations: [configuration])
-  let context = ModelContext(container)
-  for meal in meals {
-    context.insert(SwiftDataStore.SchemaV1.StoredMeal(meal))
+  try makeStore(SwiftDataStore.SchemaV2.self, in: folder) { context in
+    for meal in meals {
+      context.insert(SwiftDataStore.SchemaV1.StoredMeal(meal))
+    }
+    try context.insert(SwiftDataStore.SchemaV2.StoredProfile(ProfileRecord(saved())))
+    try context.insert(
+      SwiftDataStore.StoredGoal(#require(GoalRecord(.active(savedGoal(), quarters: 1)))))
+    context.insert(SwiftDataStore.StoredUnit(.kilojoules))
+    context.insert(SwiftDataStore.StoredLock(true))
   }
-  try context.insert(SwiftDataStore.SchemaV2.StoredProfile(ProfileRecord(saved())))
-  try context.insert(
-    SwiftDataStore.StoredGoal(#require(GoalRecord(.active(savedGoal(), quarters: 1)))))
-  context.insert(SwiftDataStore.StoredUnit(.kilojoules))
-  context.insert(SwiftDataStore.StoredLock(true))
-  try context.save()
 }
+
+private let sydney = TimeZone(identifier: "Australia/Sydney")!
+
+/// Meals as the app kept them before they had foods and a type, at hours that are another meal's
+/// in another zone. Each is given with the type it has in Sydney.
+private func mealsFromBeforeFoods() throws -> [Meal] {
+  let names = ["Toast", "Fish; chips and peas", "Cre\u{300}me", "寿司"]
+  let types: [MealType] = [.breakfast, .lunch, .dinner, .snack]
+  let hours = [8.0, 12, 18, 22]
+  let day = try #require(LocalDay(year: 2027, month: 1, day: 2))
+  // Midnight in Sydney.
+  let midnight = Date(timeIntervalSince1970: 1_798_808_400)
+  return try names.indices.map { index in
+    try Meal(
+      id: UUID(), name: names[index],
+      energy: #require(Energy(kilojoules: 100 * index)), day: day,
+      loggedAt: midnight + hours[index] * 3600, type: types[index])
+  }
+}
+
+private func makeVersionThreeStore(in folder: URL, holding meals: [Meal]) throws {
+  try makeStore(SwiftDataStore.SchemaV3.self, in: folder) { context in
+    for meal in meals {
+      context.insert(SwiftDataStore.SchemaV3.StoredMeal(meal))
+    }
+  }
+}
+
+private let withoutType = "ZSTOREDMEAL WHERE ZMEALTYPE IS NULL"
 
 private func rowsOnDisk(in folder: URL, table: String = "ZSTOREDMEAL") throws -> Int {
   try withDatabase(in: folder) { database in
@@ -457,7 +493,8 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     try refuseToInsert(into: "ZSTOREDMEAL", when: "1", in: folder)
     let store = try SwiftDataStore(folder: folder)
     let new = try Meal(
-      id: old.id, name: "Jam", energy: old.energy, day: old.day, loggedAt: old.loggedAt)
+      id: old.id, name: "Jam", energy: old.energy, day: old.day, loggedAt: old.loggedAt,
+      type: old.type)
     await #expect(throws: StoreError.cannotSave) { try await store.change(new) }
     let reopened = try await SwiftDataStore(folder: folder).read()
     #expect(reopened == TrackerData(meals: [old]))
@@ -692,6 +729,8 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     let store = try SwiftDataStore(folder: folder)
     let context = ModelContext(store.container)
     let row = try SwiftDataStore.StoredMeal(meal("Soup"))
+    // As a version before foods left it, with only a name and energy.
+    row.foods = nil
     row.name = String(repeating: "a", count: 300)
     row.kilojoules = 100_000
     context.insert(row)
@@ -772,5 +811,94 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     let day = try #require(LocalDay(year: 2027, month: 1, day: 2))
     #expect(data == TrackerData(unreadableMeals: [day]))
     #expect(try rowsOnDisk(in: folder) == 1)
+  }
+}
+
+/// Meals saved with their type and foods, and those saved before.
+@Suite struct SwiftDataStoreFoodsTests {
+  @Test func aStoreFromBeforeFoodsOpensWithEveryMealUnchanged() async throws {
+    let folder = newFolder()
+    let meals = try mealsFromBeforeFoods()
+    try makeVersionThreeStore(in: folder, holding: meals)
+    let data = try await SwiftDataStore(folder: folder, timeZone: sydney).read()
+    // One food each, with the old name and energy.
+    #expect(data == TrackerData(meals: meals))
+    #expect(
+      data.meals.map { Array($0.name.unicodeScalars) }
+        == meals.map { Array($0.name.unicodeScalars) })
+    #expect(try rowsOnDisk(in: folder, table: withoutType) == 0)
+    // The types were kept then, so another time zone changes none.
+    let moved = try await SwiftDataStore(folder: folder, timeZone: .gmt).read()
+    #expect(moved == data)
+  }
+
+  @Test func opensAndShowsEveryMealWhenTypesCannotBeWritten() async throws {
+    let folder = newFolder()
+    let meals = try mealsFromBeforeFoods()
+    try makeVersionThreeStore(in: folder, holding: meals)
+    _ = try SwiftDataStore(folder: folder, timeZone: sydney)
+    try run("UPDATE ZSTOREDMEAL SET ZMEALTYPE = NULL", in: folder)
+    try run(
+      """
+      CREATE TRIGGER refuse_update BEFORE UPDATE ON ZSTOREDMEAL
+      BEGIN SELECT abs(-9223372036854775808); END
+      """, in: folder)
+    let data = try await SwiftDataStore(folder: folder, timeZone: sydney).read()
+    #expect(data == TrackerData(meals: meals))
+    #expect(try rowsOnDisk(in: folder, table: withoutType) == meals.count)
+    // Kept at the next open that can.
+    try run("DROP TRIGGER refuse_update", in: folder)
+    _ = try SwiftDataStore(folder: folder, timeZone: sydney)
+    #expect(try rowsOnDisk(in: folder, table: withoutType) == 0)
+  }
+
+  @Test(arguments: ["NULL", "'brunch'"])
+  func aMealWithAMissingOrUnknownTypeIsKept(type: String) async throws {
+    let folder = newFolder()
+    let meals = try mealsFromBeforeFoods()
+    try await SwiftDataStore(folder: folder).commit(meals.map { .addMeal($0) })
+    try run("UPDATE ZSTOREDMEAL SET ZMEALTYPE = \(type)", in: folder)
+    let data = try await SwiftDataStore(folder: folder, timeZone: sydney).read()
+    #expect(data == TrackerData(meals: meals))
+    // Only a missing one is filled in. An unknown one is left as it is.
+    let kept = "ZSTOREDMEAL WHERE ZMEALTYPE = 'brunch'"
+    #expect(try rowsOnDisk(in: folder, table: kept) == (type == "NULL" ? 0 : meals.count))
+  }
+
+  @Test(arguments: [
+    "ZFOODS = X'00'", "ZFOODS = 'x'", "ZFOODS = substr(ZFOODS, 1, 20)",
+    "ZFOODS = zeroblob(2000000)", "ZKILOJOULES = 999",
+  ])
+  func aMealWhoseFoodsCannotBeReadIsCountedAndKept(damage: String) async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    let soup = try meal("Soup")
+    try await SwiftDataStore(folder: folder).commit([.addMeal(toast), .addMeal(soup)])
+    try run(
+      "UPDATE ZSTOREDMEAL SET \(damage), ZMEALTYPE = NULL WHERE ZNAME = 'Soup'", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let data = try await store.read()
+    #expect(data == TrackerData(meals: [toast], unreadableMeals: [soup.day]))
+    await #expect(throws: StoreError.unreadableData) { try await store.change(soup) }
+    await #expect(throws: StoreError.unreadableData) { try await store.delete(soup) }
+    // Not even its type is written.
+    #expect(try rowsOnDisk(in: folder, table: withoutType) == 1)
+    #expect(try rowsOnDisk(in: folder) == 2)
+  }
+
+  /// The limits for entering may tighten, and a meal saved before still reads.
+  @Test func foodsSavedUnderLooserRulesStillRead() async throws {
+    let energy = try #require(Energy(kilojoules: 10_000))
+    let day = try #require(LocalDay(year: 2027, month: 1, day: 2))
+    let name = String(repeating: "a", count: 300)
+    let food = try #require(MealFood.saved(name: name, amount: "", energy: energy))
+    let loose = try #require(
+      Meal.saved(
+        id: UUID(), type: .lunch, foods: Array(repeating: food, count: 31),
+        day: day, loggedAt: Date()))
+    let folder = newFolder()
+    try await SwiftDataStore(folder: folder).commit([.addMeal(loose)])
+    let data = try await SwiftDataStore(folder: folder).read()
+    #expect(data == TrackerData(meals: [loose]))
   }
 }

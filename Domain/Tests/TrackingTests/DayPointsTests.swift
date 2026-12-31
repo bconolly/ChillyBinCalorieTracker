@@ -5,7 +5,8 @@ import Testing
 @testable import Tracking
 
 private func meal(_ calories: Int, clock: some Clock) throws -> Meal {
-  try Meal(name: "Toast", energy: #require(Energy(calories: calories)), clock: clock)
+  try Meal(
+    name: "Toast", energy: #require(Energy(calories: calories)), clock: clock, type: .snack)
 }
 
 private func plan(_ calories: Int) throws -> GoalPlan {

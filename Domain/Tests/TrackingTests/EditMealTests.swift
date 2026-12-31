@@ -12,48 +12,95 @@ private func soup(
 ) throws -> Meal {
   try Meal(
     id: UUID(), name: "Soup", energy: #require(Energy(kilojoules: kilojoules)), day: day,
-    loggedAt: noon.now - Double(secondsAgo))
+    loggedAt: noon.now - Double(secondsAgo), type: .snack)
 }
 
-struct EditMealTests {
+/// A saved meal being changed, food by food.
+struct ChangeSavedMealTests {
   @Test(arguments: [(EnergyUnit.calories, "239"), (.kilojoules, "1002")])
-  func opensFilledInWithWhatIsSaved(unit: EnergyUnit, figure: String) throws {
-    let form = EditMeal(try soup(), unit: unit)
-    #expect(form.typed.name == "Soup")
-    #expect(form.typed.energy == figure)
-    #expect(form.typed.unit == unit)
+  func aFoodOpensFilledInWithWhatIsSaved(unit: EnergyUnit, figure: String) throws {
+    let form = TypedMeal(filledWith: try soup().foods[0], unit: unit)
+    #expect(form.name == "Soup")
+    #expect(form.energy == figure)
+    #expect(form.unit == unit)
   }
 
   @Test(arguments: EnergyUnit.allCases)
   func savedUntouchedItIsTheSameMeal(unit: EnergyUnit) throws {
     let meal = try soup()
-    #expect(try EditMeal(meal, unit: unit).changed() == meal)
+    var builder = MealBuilder(changing: meal)
+    try retype(&builder, unit: unit)
+    #expect(try builder.meal(clock: noon) == meal)
+    #expect(!builder.losesOnCancel)
   }
 
   @Test func aNewNameLeavesTheEnergyAsItIsStored() throws {
-    var form = EditMeal(try soup())
-    form.typed.name = " Lentil soup "
-    let changed = try form.changed()
+    var builder = MealBuilder(changing: try soup())
+    try retype(&builder) { $0.name = " Lentil soup " }
+    let changed = try builder.meal(clock: noon)
     #expect(changed.name == "Lentil soup")
     #expect(changed.energy.kilojoules == 1002)
   }
 
   @Test func aNewFigureIsReadInTheUnitAndTheMealKeepsItsIdDayAndTime() throws {
     let meal = try soup(on: #require(LocalDay(year: 2026, month: 12, day: 1)))
-    var form = EditMeal(meal, unit: .kilojoules)
-    form.typed.energy = "1,500"
-    let changed = try form.changed()
+    var builder = MealBuilder(changing: meal)
+    try retype(&builder, unit: .kilojoules) { $0.energy = "1,500" }
+    let changed = try builder.meal(clock: noon)
     #expect(changed.energy.kilojoules == 1500)
     #expect(changed.id == meal.id)
     #expect(changed.day == meal.day)
     #expect(changed.loggedAt == meal.loggedAt)
   }
 
-  @Test func isCheckedAsATypedMealIs() throws {
-    var form = EditMeal(try soup())
-    form.typed.name = " "
-    form.typed.energy = "lots"
-    #expect(throws: TypedMeal.Problems(name: .noName, energy: .notAllowed)) { try form.changed() }
+  @Test func aFoodIsCheckedAsATypedOneIs() throws {
+    let old = try soup().foods[0]
+    var form = TypedMeal(filledWith: old, unit: .calories)
+    form.name = " "
+    form.energy = "lots"
+    #expect(throws: TypedMeal.Problems(name: .noName, energy: .notAllowed)) {
+      try form.food(over: old)
+    }
+  }
+
+  @Test func aFormSaysWhetherItWasLeftAsFilledIn() throws {
+    let holds = try checkProperty { random in
+      let energy = try #require(Energy(kilojoules: .random(in: 0...20_000, using: &random)))
+      let food = try MealFood(name: "Soup", energy: energy)
+      let unit = EnergyUnit.allCases.randomElement(using: &random)!
+      var form = TypedMeal(filledWith: food, unit: unit)
+      guard form.isLeft(as: food.name, food.energy) else { return false }
+      let figure = form.energy
+      form.name = "Stew"
+      guard !form.isLeft(as: food.name, food.energy) else { return false }
+      form.name = food.name
+      form.energy = figure + "0"
+      return !form.isLeft(as: food.name, food.energy)
+    }
+    #expect(holds)
+  }
+
+  /// Neither the other foods nor any energy changes, and the meal never becomes one food.
+  @Test func aNewNameForOneOfSeveralFoodsLeavesEveryEnergy() throws {
+    let holds = try checkProperty { random in
+      let foods = try (0..<Int.random(in: 2...Rules.foodsInAMeal.upperBound, using: &random)).map {
+        try MealFood(
+          name: "Food \($0)", amount: "1 cup",
+          energy: #require(Energy(kilojoules: .random(in: 0...2_000, using: &random))))
+      }
+      let meal = try built(foods, clock: noon)
+      var builder = MealBuilder(changing: meal)
+      let index = Int.random(in: foods.indices, using: &random)
+      let unit = EnergyUnit.allCases.randomElement(using: &random)!
+      try retype(&builder, at: index, unit: unit) { $0.name = "Stew" }
+      let changed = try builder.meal(clock: noon)
+      var names = foods.map(\.name)
+      names[index] = "Stew"
+      return changed.foods.map(\.name) == names
+        && changed.foods.map(\.energy) == foods.map(\.energy)
+        && changed.foods.map(\.amount) == foods.map(\.amount)
+    }
+    #expect(holds)
   }
 
   /// A save or delete can finish after its screen was left and another meal's opened.
@@ -102,13 +149,15 @@ struct EditMealTests {
           try await log.delete(old)
           left[old.id] = nil
         } else {
-          var form = EditMeal(old, unit: EnergyUnit.allCases.randomElement(using: &random)!)
-          if Bool.random(using: &random) { form.typed.name = "Stew" }
+          var builder = MealBuilder(changing: old)
+          let isRenamed = Bool.random(using: &random)
           let isRetyped = Bool.random(using: &random)
-          if isRetyped {
-            form.typed.energy = String(Int.random(in: 0...3000, using: &random))
+          let unit = EnergyUnit.allCases.randomElement(using: &random)!
+          try retype(&builder, unit: unit) { form in
+            if isRenamed { form.name = "Stew" }
+            if isRetyped { form.energy = String(Int.random(in: 0...3000, using: &random)) }
           }
-          let new = try form.changed()
+          let new = try builder.meal(clock: noon)
           guard new.day == old.day, new.loggedAt == old.loggedAt,
             isRetyped || new.energy == old.energy
           else { return false }
@@ -142,18 +191,18 @@ struct EditMealTests {
     try await log.save(meal)
     try await log.delete(meal)
     try await log.delete(meal)
-    var form = EditMeal(meal)
-    form.typed.name = "Stew"
-    try await log.change(meal, to: form.changed())
+    var builder = MealBuilder(changing: meal)
+    try retype(&builder) { $0.name = "Stew" }
+    try await log.change(meal, to: builder.meal(clock: noon))
     #expect(await store.read().meals.isEmpty)
   }
 
   @Test func aChangeOrDeleteThatFailsSaysSo() async throws {
     let meal = try soup()
     let log = TodayLog(clock: noon) { RefusingStore() }
-    var form = EditMeal(meal)
-    form.typed.name = "Stew"
-    let new = try form.changed()
+    var builder = MealBuilder(changing: meal)
+    try retype(&builder) { $0.name = "Stew" }
+    let new = try builder.meal(clock: noon)
     await #expect(throws: StoreError.cannotSave) { try await log.change(meal, to: new) }
     await #expect(throws: StoreError.cannotSave) { try await log.delete(meal) }
   }

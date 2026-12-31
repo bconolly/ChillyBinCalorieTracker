@@ -66,7 +66,7 @@ extension XCTestCase {
     for (index, value) in values.enumerated() {
       app.pickerWheels.element(boundBy: index).adjust(toPickerWheelValue: value)
     }
-    XCTAssertGreaterThanOrEqual(app.buttons["Save"].frame.height, 44)
+    assertTouchSize(app.buttons["Save"].frame.height)
     if let proof { try saveProof(proof) }
     app.buttons["Save"].tap()
     XCTAssertTrue(app.buttons["Save"].waitForNonExistence(timeout: 30))
@@ -77,7 +77,7 @@ extension XCTestCase {
   func leaveCelebration(by button: String, in app: XCUIApplication) {
     let way = app.buttons[button]
     XCTAssertTrue(way.waitForExistence(timeout: 30), button)
-    XCTAssertGreaterThanOrEqual(way.frame.height, 44)
+    assertTouchSize(way.frame.height)
     way.tap()
     XCTAssertTrue(way.waitForNonExistence(timeout: 30))
   }

@@ -1,7 +1,6 @@
 import Foundation
 
-/// What is chosen on a food's serve screen. The id is fixed when the screen opens, so that saving
-/// twice saves one meal.
+/// What is chosen on a food's serve screen.
 public struct PortionDraft: Sendable {
   public enum Choice: Hashable, Sendable {
     case serve(FoodServe)
@@ -13,7 +12,6 @@ public struct PortionDraft: Sendable {
     case refused(Portion.Refusal)
   }
 
-  public let id = UUID()
   public let food: Food
   public var choice: Choice
   /// How many of the chosen serve.

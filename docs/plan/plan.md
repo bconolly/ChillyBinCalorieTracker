@@ -61,6 +61,11 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - AC-50: The app credits the food data's source with the wording its licence requires.
 - AC-51: Until something is typed, "Search foods" lists the five most recent different meals, newest first. Tapping one opens it filled in, and nothing is stored before "Save meal" is tapped.
 - AC-52: Today and the Goal tab have a gear button, "Settings", at the top right whatever the tab shows. It opens a Settings page with the "Show energy in kJ" and "Require Face ID" switches, and "Done" returns to the same tab. The switches are nowhere else.
+- AC-53: Logging a food by search, by typing or from a recent meal offers "Save meal" and, below it, "Add another food". A meal of one food takes no more taps than before.
+- AC-54: "Add another food" opens "Your meal": each food with its amount and energy and a remove button, the ways to add another, the meal type, and a total equal to the sum of the foods. A food added from there has "Add to meal". Nothing is stored before "Save meal", and cancelling with foods listed asks first.
+- AC-55: Every meal is Breakfast, Lunch, Dinner or Snack, filled in from the time: Breakfast from 4 am, Lunch from 11 am to 3 pm, Dinner from 5 pm to 9 pm, and Snack at any other time or when that meal is already logged that day. The person can change it, and a type they chose is never replaced.
+- AC-56: Today shows each meal's type with its foods below. Tapping a meal opens it, to change its type, add, change or remove foods, or delete it. A meal saved before this keeps its name and energy and shows as one food.
+- AC-57: A label result asks for a name for the food. Left blank, it is saved as "Packaged food". It offers "Add another food" as in AC-53.
 
 ## Architecture
 
@@ -101,6 +106,7 @@ No accounts of our own. Family sharing uses each person's Apple Account, and Clo
 - S7 Food list, built before S3. Try it: search for toast, pick two slices and save it, with no network.
 - S3 Sprig grows. Try it: log for two days and watch Sprig sprout. Record a weight and celebrate a milestone.
 - S8 Settings page, built before S4. Try it: tap the gear on Today, turn on kJ and see Today change.
+- S9 Meals with several foods, built after T4.1 and T4.3 and before the rest of S4. Try it: before 11 am, log toast and a banana as one meal and see "Breakfast" on Today.
 - S4 Labels. Try it: photograph a food label and save the meal, with no network.
 - S5 Food photos. Try it: photograph dinner, fix a portion and save it.
 - S6 Family. Try it: invite your family, let the kids play with Sprig and get a cheer.
@@ -134,11 +140,16 @@ S1 is approved by the owner before S2 starts. Notes on stop conditions and spike
 | T3.6 | Celebrations | S3 | AC-21, AC-22, AC-23, AC-33 | `App/ChillyBin/Screens/CelebrationScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/UI/CelebrationTests.swift` | 300 | n/a: screen only. The flow test writes a screenshot. |
 | T3.7 | Log a meal options | S3 | AC-33, AC-44, AC-51 | `Domain/Sources/Tracking/RecentMeals.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `App/ChillyBin/Screens/FindFoodScreen.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `Domain/Tests/TrackingTests/RecentMealsTests.swift`, `App/Tests/UI/FindFoodFlowTests.swift` | 340 | Never more than five, no two alike, newest first, and each is a meal that was logged. The flow test writes a screenshot. |
 | T8.1 | Settings page | S8 | AC-19, AC-33, AC-43, AC-52 | `App/ChillyBin/Screens/SettingsScreen.swift`, `App/ChillyBin/Screens/SettingsCard.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/GoalScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/UI/SettingsTests.swift` | 280 | n/a: screen only, the switches keep their rules. The flow test writes a screenshot. |
+| T9.1 | Meal types and foods | S9 | AC-54, AC-55 | `Domain/Sources/Tracking/MealType.swift`, `Domain/Sources/Tracking/MealFood.swift`, `Domain/Sources/Tracking/Meal.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/MealTypeTests.swift` | 360 | A meal's energy always equals the sum of its foods; every time of day gives exactly one type; a type already logged that day is never filled in again, except Snack |
+| T9.2 | Building and changing a meal | S9 | AC-38, AC-51, AC-53, AC-54, AC-55, AC-56 | `Domain/Sources/Tracking/MealBuilder.swift`, `Domain/Sources/Tracking/EditMeal.swift`, `Domain/Sources/Tracking/RecentMeals.swift`, `Domain/Tests/TrackingTests/MealBuilderTests.swift` | 380 | After any run of adding, changing and removing foods the total equals what is left; a chosen type is never replaced; saving twice saves one meal |
+| T9.3 | Store meals with foods | S9 | AC-32, AC-56 | `App/ChillyBin/Adapters/SwiftDataStore.swift`, `Domain/Sources/Tracking/TrackerStore.swift`, `Domain/Sources/TestSupport/TrackerStoreContract.swift`, `App/Tests/SwiftDataStoreTests.swift` | 380 | What is saved is what is read back; a store from S8 opens with every meal, name and energy unchanged |
+| T9.4 | Your meal screen | S9 | AC-33, AC-53, AC-54, AC-55 | `App/ChillyBin/Screens/YourMealScreen.swift`, `App/ChillyBin/Screens/LogMealSheet.swift`, `App/ChillyBin/Screens/FindFoodScreen.swift`, `App/ChillyBin/Screens/FoodServeScreen.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `App/Tests/UI/YourMealTests.swift` | 390 | n/a: screens only, rules tested in T9.2. The flow test writes a screenshot. |
+| T9.5 | Today and changing a meal | S9 | AC-33, AC-38, AC-56 | `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/EditMealScreen.swift`, `App/Tests/UI/TodayTests.swift` | 320 | n/a: screens only, rules tested in T9.2. The flow test writes a screenshot. |
 | T4.1 | Label parser and checks | S4 | AC-17 | `Domain/Sources/Tracking/LabelParser.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/LabelParserTests.swift` | 380 | Never crashes on any text; a generated label reads back to its own numbers; a number that fails a check is never offered as confirmed |
 | T4.2 | Draft states | S4 | AC-14, AC-16 | `Domain/Sources/Tracking/MealDraft.swift`, `Domain/Tests/TrackingTests/MealDraftTests.swift` | 260 | Only Saved produces a meal; late answers to a discarded draft change nothing; only listed moves are possible |
 | T4.3 | Label text reader | S4 | AC-17, AC-18, AC-39 | `App/ChillyBin/Adapters/VisionLabelReader.swift`, `Domain/Sources/FamilySharing/TimeLimit.swift`, `App/Tests/VisionLabelReaderTests.swift` | 220 | Every call ends by its time limit |
 | T4.4 | Camera and capture screen | S4 | AC-10, AC-33, AC-44 | `App/ChillyBin/Adapters/CameraPhotoSource.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/CaptureTests.swift` | 360 | n/a: camera and screen only. With camera access refused, Type it in still works. |
-| T4.5 | Label result screen | S4 | AC-14, AC-16, AC-17, AC-33 | `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/Tests/UI/LabelFlowTests.swift` | 340 | n/a: screen only. The flow test writes a screenshot. |
+| T4.5 | Label result screen | S4 | AC-14, AC-16, AC-17, AC-33, AC-57 | `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/Tests/UI/LabelFlowTests.swift` | 340 | n/a: screen only. The flow test writes a screenshot. |
 | T5.1 | Spike: photos on PCC | S5 | AC-18 | `Spikes/PhotoAccuracy`, `docs/plan/research.md` | 120 | n/a: throwaway. Does PCC accept images, and is it better on the T2.1 meals? |
 | T5.3 | Match foods and portions | S5 | AC-12, AC-13 | `Domain/Sources/Tracking/FoodMatcher.swift`, `Domain/Sources/Tracking/Portion.swift`, `Domain/Tests/TrackingTests/FoodMatcherTests.swift` | 320 | Total equals the sum of items after any edits; a bigger portion never has less energy; any model answer is cut to the limits without crashing |
 | T5.4 | On-device recogniser | S5 | AC-18, AC-31, AC-39 | `App/ChillyBin/Adapters/OnDeviceFoodRecogniser.swift`, `App/Tests/FoodRecogniserTests.swift` | 260 | Every call ends by its time limit |
@@ -161,8 +172,8 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 ## Planning gate checklist
 
 - [x] Intent framed through the interview: docs/plan/intent.md, confirmed 29/12/2026
-- [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026, food list screens and the "Log a meal" options added 30/12/2026
-- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-52
+- [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026, food list screens and the "Log a meal" options added 30/12/2026, meals with several foods added 31/12/2026
+- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-57
 - [x] Architecture uses DDD and vertical slices: architecture.md, Domains and Slices
 - [x] SOLID principles applied: architecture.md, Ports and Tiers
 - [x] ACID transactions wherever there is a data store: architecture.md, Data stores and transactions
@@ -176,4 +187,4 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 - [ ] CI security checks in place before PR acceptance
 - [x] Costs considered: Cost section, two items unknown
 - [x] CI planned and deployment assessed: CI and deployment section
-- [x] Plan approved: by the owner, 30/12/2026, "Approve, build it next"
+- [x] Plan approved: by the owner, 31/12/2026, "Approve, build it next"

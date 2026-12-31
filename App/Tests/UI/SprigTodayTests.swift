@@ -17,7 +17,7 @@ final class SprigTodayTests: XCTestCase {
     try saveProof("s3-today-seed")
 
     logMeal("Breakfast", "400", in: "Calories", of: app)
-    assertShown(["Breakfast, 400 calories"], in: app)
+    assertMeal("Breakfast, 400 calories", in: app)
     let first = sprig.frame.size
     XCTAssertEqual(first.width, empty.width, accuracy: 0.5)
     XCTAssertGreaterThanOrEqual(first.height, empty.height - 0.5)
@@ -25,7 +25,7 @@ final class SprigTodayTests: XCTestCase {
     for name in ["Lunch", "Snack", "Dinner"] {
       logMeal(name, "400", in: "Calories", of: app)
     }
-    assertShown(["Dinner, 400 calories"], in: app)
+    assertMeal("Dinner, 400 calories", in: app)
     XCTAssertEqual(sprig.frame.width, first.width, accuracy: 0.5)
     XCTAssertEqual(sprig.frame.height, first.height, accuracy: 0.5)
     XCTAssertTrue(app.buttons["Log a meal"].isHittable)

@@ -7,8 +7,8 @@ extension XCTestCase {
   func openSettings(_ app: XCUIApplication) {
     let gear = app.buttons["Settings"]
     XCTAssertTrue(gear.waitForExistence(timeout: 60))
-    XCTAssertGreaterThanOrEqual(gear.frame.width, 44)
-    XCTAssertGreaterThanOrEqual(gear.frame.height, 44)
+    assertTouchSize(gear.frame.width)
+    assertTouchSize(gear.frame.height)
     gear.tap()
     XCTAssertTrue(app.switches["Show energy in kJ"].waitForExistence(timeout: 30))
   }

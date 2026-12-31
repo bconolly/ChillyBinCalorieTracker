@@ -7,7 +7,7 @@ public struct FoodServe: Hashable, Sendable {
   public let tenthsOfAGram: Int
 
   /// For example "27 g" or "106.4 g".
-  public var weightText: String { "\(tenthsOfAGram.tenthsText) g" }
+  public var weightText: String { tenthsOfAGram.tenthGramsText }
 
   /// The label with its weight, as some foods have two serves with one label. A label that is
   /// the weight is not said twice.
@@ -90,8 +90,9 @@ public struct FoodTable: Sendable {
       throw .refused(id: row.id, .energy)
     }
     guard !row.serves.isEmpty else { throw .refused(id: row.id, .noServes) }
-    let weights = 1...Rules.heaviestServeTenths
-    guard row.serves.allSatisfy({ isGoodText($0.label) && weights.contains($0.tenthsOfAGram) })
+    guard
+      row.serves.allSatisfy({ isGoodText($0.label) && Rules.serveTenths.contains($0.tenthsOfAGram) }
+      )
     else { throw .refused(id: row.id, .serve) }
     return Food(id: row.id, name: row.name, energyPer100g: energy, serves: row.serves)
   }

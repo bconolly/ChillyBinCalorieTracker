@@ -2,65 +2,88 @@ import SwiftUI
 import Tracking
 
 struct TypeMealScreen: View {
-  let model: TodayModel
-  let onSaved: () -> Void
+  let taker: FoodTaker
   @State private var typed: TypedMeal
   @State private var saving = Saving()
 
-  init(model: TodayModel, name: String = "", onSaved: @escaping () -> Void) {
-    self.model = model
-    self.onSaved = onSaved
-    var typed = TypedMeal(unit: model.unit)
+  init(taker: FoodTaker, name: String = "") {
+    self.taker = taker
+    var typed = TypedMeal(unit: taker.model.unit)
     typed.name = name
     _typed = State(initialValue: typed)
   }
 
   var body: some View {
-    MealForm(
-      typed: $typed, saveTitle: "Save meal", saving: saving, focusesName: true,
-      check: { () throws(TypedMeal.Problems) in try typed.meal(clock: model.clock) },
-      save: { meal in
-        try await model.save(meal)
-        onSaved()
-      }
-    ) {}
+    FoodForm(
+      taker: taker, typed: $typed, saving: saving, focusesName: true,
+      check: { () throws(TypedMeal.Problems) in try typed.food() }
+    )
     .navigationTitle("Type it in")
   }
 }
 
-/// A meal logged before, filled in to be checked and logged again. Nothing is stored until it is
-/// saved.
+/// A meal of one food logged before, filled in to be checked and logged again. Nothing is stored
+/// until it is saved.
 struct LogAgainScreen: View {
-  let model: TodayModel
-  let onSaved: () -> Void
-  private let name: String
-  @State private var again: MealAgain
+  let taker: FoodTaker
+  private let old: MealFood
+  @State private var typed: TypedMeal
   @State private var saving = Saving()
 
-  init(model: TodayModel, meal: Meal, onSaved: @escaping () -> Void) {
-    self.model = model
-    self.onSaved = onSaved
-    name = meal.name
-    _again = State(initialValue: MealAgain(meal, unit: model.unit))
+  init(taker: FoodTaker, food: MealFood) {
+    self.taker = taker
+    old = food
+    _typed = State(initialValue: TypedMeal(filledWith: food, unit: taker.model.unit))
   }
 
   var body: some View {
-    MealForm(
-      typed: $again.typed, saveTitle: "Save meal", saving: saving, heading: name,
-      check: { () throws(TypedMeal.Problems) in try again.meal(clock: model.clock) },
-      save: { meal in
-        try await model.save(meal)
-        onSaved()
-      }
-    ) {}
+    FoodForm(
+      taker: taker, typed: $typed, saving: saving, heading: old.name,
+      check: { () throws(TypedMeal.Problems) in try typed.food(over: old) }
+    )
     .navigationTitle("Log again")
-    .heldWhile(saving.isRunning)
-    .themed()
   }
 }
 
-/// The fields of a meal and the button that saves them, for a new meal and a saved one.
-struct MealForm<Extra: View>: View {
+/// The form for one food, which is saved as a meal or listed in "Your meal".
+private struct FoodForm: View {
+  let taker: FoodTaker
+  @Binding var typed: TypedMeal
+  let saving: Saving
+  var focusesName = false
+  var heading: String?
+  let check: @MainActor () throws(TypedMeal.Problems) -> MealFood
+  @State private var refusal: String?
+
+  var body: some View {
+    MealForm(
+      typed: $typed, saveTitle: taker.saveTitle, saving: saving, focusesName: focusesName,
+      heading: heading, refusal: refusal, check: check,
+      save: { submit($0, taker.take) },
+      addAnother: addAnother
+    ) {
+      if taker.isFirst {
+        CardRows { MealTypeRow(type: taker.builder.type) }
+      }
+    }
+    .heldWhile(saving.isRunning)
+    .themed()
+  }
+
+  private var addAnother: (@MainActor (MealFood) -> Void)? {
+    guard taker.isFirst else { return nil }
+    return { submit($0, taker.list) }
+  }
+
+  private func submit(
+    _ food: MealFood, _ use: @MainActor ([MealFood], Saving) throws(Meal.FoodsRefusal) -> Void
+  ) {
+    refusal = refusalWords { () throws(Meal.FoodsRefusal) in try use([food], saving) }
+  }
+}
+
+/// The fields of a food or meal and the button that takes them, for a new one and a saved one.
+struct MealForm<Made, Extra: View>: View {
   private enum Field { case name, energy }
 
   @Binding var typed: TypedMeal
@@ -69,11 +92,13 @@ struct MealForm<Extra: View>: View {
   var focusesName = false
   /// A name to show in full above the fields, which keep it on one line.
   var heading: String?
-  /// Said in place of the failed save, when what failed was something else.
-  var otherFailure: String?
-  /// The meal as the form has it, or what is wrong with it.
-  let check: @MainActor () throws(TypedMeal.Problems) -> Meal
-  let save: @MainActor (Meal) async throws -> Void
+  /// Why what was typed could not be taken into the meal.
+  var refusal: String?
+  /// What the form has, or what is wrong with it.
+  let check: @MainActor () throws(TypedMeal.Problems) -> Made
+  let save: @MainActor (Made) -> Void
+  /// Given where another food can be added after this one.
+  var addAnother: (@MainActor (Made) -> Void)?
   /// What follows the fields.
   @ViewBuilder let extra: Extra
   @State private var problems: TypedMeal.Problems?
@@ -82,11 +107,16 @@ struct MealForm<Extra: View>: View {
   @Environment(\.dynamicTypeSize) private var typeSize
 
   private var nameProblem: String? {
-    problems?.name.map { Self.words($0, in: typed.unit) }
+    problems?.name.map { $0.words(in: typed.unit) }
   }
 
   private var energyProblem: String? {
-    problems?.energy.map { Self.words($0, in: typed.unit) }
+    problems?.energy.map { $0.words(in: typed.unit) }
+  }
+
+  private var another: (@MainActor () -> Void)? {
+    guard let addAnother else { return nil }
+    return { submit(addAnother) }
   }
 
   var body: some View {
@@ -96,18 +126,18 @@ struct MealForm<Extra: View>: View {
         row("Name", $typed.name, .name, nameProblem)
         row(typed.unit.name, $typed.energy, .energy, energyProblem)
       }
-      if saving.failed {
+      let failed =
+        saving.failed
+        ? "That didn't save. What you typed is still here, so try \(saveTitle) again." : nil
+      if let words = refusal ?? failed {
         CardNotes {
-          Text(
-            otherFailure
-              ?? "That didn't save. What you typed is still here, so try \(saveTitle) again."
-          )
-          .foregroundStyle(Theme.Pair.body.text.color)
+          Text(words)
+            .foregroundStyle(Theme.Pair.body.text.color)
         }
       }
       extra
     }
-    .footer(saveTitle, action: submit)
+    .footer(saveTitle, addAnother: another, action: { submit(save) })
     .disabled(saving.isRunning)
     // A name filled in already leaves the energy to type.
     .onAppear { if focusesName { focus = typed.name.isEmpty ? .name : .energy } }
@@ -142,38 +172,17 @@ struct MealForm<Extra: View>: View {
     .padding(.trailing, 12)
   }
 
-  private func submit() {
+  private func submit(_ use: @MainActor (Made) -> Void) {
     saving.clear()
-    let meal: Meal
+    let made: Made
     do throws(TypedMeal.Problems) {
-      meal = try check()
+      made = try check()
       problems = nil
     } catch {
       problems = error
-      let said = [nameProblem, energyProblem]
-      AccessibilityNotification.Announcement(said.compactMap { $0 }.joined(separator: " ")).post()
+      announce([nameProblem, energyProblem].compactMap { $0 }.joined(separator: " "))
       return
     }
-    saving.start { try await save(meal) }
-  }
-
-  nonisolated private static func words(_ refusal: Meal.Refusal, in unit: EnergyUnit) -> String {
-    switch refusal {
-    case .noName: "Enter a name."
-    case .nameTooLong: "Use \(Meal.longestName) characters or fewer."
-    case .nameNotPlain: "Use plain text in the name."
-    case .tooMuchEnergy: words(.notAllowed, in: unit)
-    case .noTime: "Check the date and time on your iPhone."
-    }
-  }
-
-  nonisolated private static func words(
-    _ problem: TypedMeal.EnergyProblem, in unit: EnergyUnit
-  ) -> String {
-    switch problem {
-    case .missing: "Enter the \(unit.name.lowercased())."
-    case .notAllowed:
-      "Use a whole number from 0 to \(Energy.mostPerMeal.figureText(in: unit))."
-    }
+    use(made)
   }
 }

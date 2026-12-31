@@ -10,9 +10,9 @@ private let other = LocalDay(year: 2027, month: 1, day: 3)!
 private func saved(
   _ name: String = "Toast", kilojoules: Int = 1000, at loggedAt: TimeInterval = 0
 ) -> Meal? {
-  Meal.saved(
+  Meal.savedWithoutType(
     id: UUID(), name: name, energy: Energy(kilojoules: kilojoules)!, day: day,
-    loggedAt: Date(timeIntervalSince1970: loggedAt))
+    loggedAt: Date(timeIntervalSince1970: loggedAt), timeZone: .gmt)
 }
 
 /// Meals already saved are read by limits of their own, so that the rules for what may be entered
@@ -40,14 +40,15 @@ struct SavedMealTests {
         let text = (0..<Int.random(in: 1...200, using: &random))
           .map { _ in pieces.randomElement(using: &random)! }.joined()
         let kilojoules = Int.random(in: 0...Energy.mostPerMeal.kilojoules, using: &random)
+        let now = Date()
         guard
           let entered = try? Meal(
             id: UUID(), name: text, energy: Energy(kilojoules: kilojoules)!, day: day,
-            loggedAt: Date())
+            loggedAt: now, type: .usual(at: now, in: .current))
         else { return true }
-        return Meal.saved(
+        return Meal.savedWithoutType(
           id: entered.id, name: entered.name, energy: entered.energy, day: day,
-          loggedAt: entered.loggedAt) == entered
+          loggedAt: entered.loggedAt, timeZone: .current) == entered
       })
   }
 }

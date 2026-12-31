@@ -29,6 +29,29 @@ public enum Rules {
   public static let mostEnergyPer100g = Energy(kilojoules: 3700)!
   /// Only stops damaged data, and keeps the arithmetic of a serve far from overflowing.
   static let heaviestServeTenths = 100_000
+  /// What a serve of a food or of a label can weigh, in tenths.
+  static let serveTenths = 1...heaviestServeTenths
+
+  /// How far a label's energy per serve may be from what its per 100 g figure and serving size
+  /// give, and its Cal figure from its kJ one, before the number has to be checked.
+  static let serveAgreementPercent = 10
+  static let unitAgreementPercent = 5
+  /// How much text of a picture is read, in pieces and in Unicode scalars a piece. A panel is
+  /// well inside both.
+  static let mostLabelPieces = 400
+  static let longestLabelPiece = 200
+  /// Words, numbers and marks in one row of a label. Some of the reading takes longer than a row
+  /// is long, many times over, and no panel's rows come near this.
+  static let mostRowTokens = 150
+
+  /// How long reading the text of a picture may take.
+  public static let labelReadingLimit = Duration.seconds(5)
+  /// The longest side a picture is decoded at, in pixels, so that no file can use up the memory.
+  /// A 12 megapixel photo is kept whole.
+  public static let longestPictureSide = 4096
+  /// The smallest print looked for, as a share of the picture's height, so that a panel is read
+  /// in a photo of a whole packet.
+  public static let smallestLabelText: Float = 0.01
 
   /// How many of one serve can be saved at once.
   public static let serveCounts = 1...99
@@ -37,6 +60,17 @@ public enum Rules {
   /// In Unicode scalars. More than any name can have, so that searching stays quick whatever is
   /// pasted in.
   static let longestSearch = Meal.mostNameScalars
+
+  /// How many foods one meal can be made of.
+  public static let foodsInAMeal = 1...30
+  /// Room for a count, the longest serve name of the food table and its weight.
+  public static let longestAmount = 200
+
+  /// The hours of the day, from 0 to 23, at which each meal is filled in. Any other hour is a
+  /// snack.
+  static let breakfastHours = 4..<11
+  static let lunchHours = 11..<15
+  static let dinnerHours = 17..<21
 
   /// With the lock on, being away for longer than this, in seconds, locks the app.
   static let longestAwayUnlocked: TimeInterval = 60

@@ -36,15 +36,21 @@ public struct LocalDay: Hashable, Comparable, Sendable {
   /// An instant outside the years 1 to 9999 gives the nearest day in them, so that whatever is
   /// saved can be read back.
   public init(_ instant: Date, in timeZone: TimeZone) {
-    // Held just past both ends first, as the arithmetic cannot take any number at all.
-    let seconds = Double.minimum(
-      Double.maximum(instant.timeIntervalSince1970, -Self.farSeconds), Self.farSeconds)
-    let offset = timeZone.secondsFromGMT(for: Date(timeIntervalSince1970: seconds))
+    let seconds = Self.wallSeconds(instant, in: timeZone)
     let parts = Self.gregorian(
-      daysSince1970: Int(((seconds + Double(offset)) / 86_400).rounded(.down)))
+      daysSince1970: Int((seconds / 86_400).rounded(.down)))
     self =
       LocalDay(year: parts.year, month: parts.month, day: parts.day)
       ?? (seconds < 0 ? Self.earliest : Self.latest)
+  }
+
+  /// Seconds since 1970 as a clock on the wall in that zone counts them. Any number at all is
+  /// taken, and one far outside the years above is held just past them.
+  static func wallSeconds(_ instant: Date, in timeZone: TimeZone) -> Double {
+    // Held first, as the arithmetic cannot take any number at all.
+    let seconds = Double.minimum(
+      Double.maximum(instant.timeIntervalSince1970, -farSeconds), farSeconds)
+    return seconds + Double(timeZone.secondsFromGMT(for: Date(timeIntervalSince1970: seconds)))
   }
 
   private static let earliest = LocalDay(year: 1, month: 1, day: 1)!

@@ -89,6 +89,24 @@ struct PrimaryButtonStyle: ButtonStyle {
   }
 }
 
+/// The second button at the foot of a screen, under the filled one.
+private struct AddAnotherButton: View {
+  let isEnabled: Bool
+  let action: @MainActor () -> Void
+
+  var body: some View {
+    let pair: Theme.Pair = isEnabled ? .link : .mute
+    Button(action: action) {
+      Text("Add another food")
+        .font(.headline)
+        .foregroundStyle(pair.text.color)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .contentShape(.rect)
+    }
+    .disabled(!isEnabled)
+  }
+}
+
 extension View {
   /// Keeps all of its height however little is left, so that text is not cut short and wheels are
   /// not squashed. The screen scrolls instead.
@@ -106,15 +124,19 @@ extension View {
   /// The button at the foot of a screen, which stays in reach above the keyboard.
   func footer(
     _ title: String, isEnabled: Bool = true, isShown: Bool = true,
-    action: @escaping @MainActor () -> Void
+    addAnother: (@MainActor () -> Void)? = nil, action: @escaping @MainActor () -> Void
   ) -> some View {
-    footer(title, isEnabled: isEnabled, isShown: isShown, action: action) {}
+    footer(
+      title, isEnabled: isEnabled, isShown: isShown, addAnother: addAnother, action: action
+    ) {}
   }
 
-  /// The same, with what stays in sight above the button.
+  /// The same, with what stays in sight above the button. `addAnother` puts "Add another food"
+  /// below it.
   func footer<Above: View>(
     _ title: String, isEnabled: Bool = true, isShown: Bool = true,
-    action: @escaping @MainActor () -> Void, @ViewBuilder above: () -> Above
+    addAnother: (@MainActor () -> Void)? = nil, action: @escaping @MainActor () -> Void,
+    @ViewBuilder above: () -> Above
   ) -> some View {
     let above = above()
     // No gap, where what has scrolled past would show.
@@ -128,6 +150,9 @@ extension View {
             .disabled(!isEnabled)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
+          if let addAnother {
+            AddAnotherButton(isEnabled: isEnabled, action: addAnother)
+          }
         }
       }
       .frame(maxWidth: .infinity)

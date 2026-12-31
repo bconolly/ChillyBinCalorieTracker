@@ -16,18 +16,22 @@ struct FindFoodScreen: View {
     let meals: [Meal]?
   }
 
-  let model: TodayModel
+  let taker: FoodTaker
   let library: FoodLibrary
   /// Goes to typing a meal, with the name to start from.
   let typeIt: @MainActor (String) -> Void
-  let onSaved: () -> Void
   @State private var text = ""
   @State private var found: Found?
   @State private var shown = Rules.foodsShownAtOnce
   @State private var chosen: Food?
   @State private var recent: Recent?
-  @State private var chosenMeal: Meal?
+  /// The food of a recent meal of one. Not the meal, which Today's stack opens to be changed.
+  @State private var chosenAgain: MealFood?
+  @State private var saving = Saving()
+  @State private var refusal: String?
   @FocusState private var isSearching: Bool
+
+  private var model: TodayModel { taker.model }
 
   private var isUnreadable: Bool { found.map { $0.foods == nil } ?? false }
 
@@ -65,17 +69,22 @@ struct FindFoodScreen: View {
       }
     )
     .navigationTitle(Self.title)
+    .themed()
     .navigationDestination(item: $chosen) { food in
-      FoodServeScreen(model: model, food: food, onSaved: onSaved)
+      // The tab bar stays away on every screen over an open meal, as a tap on the tab would
+      // drop the changes to it with no question.
+      FoodServeScreen(taker: taker, food: food)
+        .toolbar(.hidden, for: .tabBar)
     }
-    .navigationDestination(item: $chosenMeal) { meal in
-      LogAgainScreen(model: model, meal: meal, onSaved: onSaved)
+    .navigationDestination(item: $chosenAgain) { food in
+      LogAgainScreen(taker: taker, food: food)
+        .toolbar(.hidden, for: .tabBar)
     }
     .task { recent = Recent(meals: await model.recentMeals()) }
     .onAppear { isSearching = true }
     .onChange(of: text) { shown = Rules.foodsShownAtOnce }
     .onChange(of: unmatched != nil) { _, isUnmatched in
-      if isUnmatched { AccessibilityNotification.Announcement("No match").post() }
+      if isUnmatched { announce("No match") }
     }
     .task(id: text) {
       let foods = await library.matches(text)
@@ -136,10 +145,16 @@ struct FindFoodScreen: View {
         if !meals.isEmpty {
           VStack(alignment: .leading, spacing: 6) {
             CardNotes { Text("Recent").accessibilityAddTraits(.isHeader) }
+            if let refusal {
+              Text(refusal).font(.subheadline).keepsItsHeight()
+            }
             CardRows {
               ForEach(meals) { meal in
-                MealRow(meal: meal, unit: model.unit) { chosenMeal = meal }
-                  .accessibilityHint("Fills in this meal to check")
+                MealRow(meal: meal, unit: model.unit) { choose(meal) }
+                  .accessibilityHint(
+                    meal.foods.count == 1
+                      ? "Fills in this meal to check" : "Adds its foods to your meal"
+                  )
                   .accessibilityIdentifier("recent-meal")
               }
             }
@@ -151,6 +166,18 @@ struct FindFoodScreen: View {
           .foregroundStyle(Theme.Pair.mute.text.color)
           .keepsItsHeight()
       }
+    }
+  }
+
+  /// A meal of one food is checked first. The foods of a larger one are all listed, to be changed
+  /// there.
+  private func choose(_ meal: Meal) {
+    guard meal.foods.count > 1 else {
+      chosenAgain = meal.foods.first
+      return
+    }
+    refusal = refusalWords { () throws(Meal.FoodsRefusal) in
+      try taker.list(meal.foods, with: saving)
     }
   }
 
