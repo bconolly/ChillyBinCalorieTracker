@@ -2,6 +2,24 @@ import SwiftUI
 import Tracking
 import UIKit
 
+/// A photo that was just taken, with the ways on from the screen that shows what is got from it.
+struct TakenPhoto {
+  /// The bytes of the photo, which are not to be had once they have been used.
+  let picture: Data
+  /// Told when the bytes are no longer needed.
+  let used: @MainActor () -> Void
+  let retake: @MainActor () -> Void
+  let typeIt: @MainActor () -> Void
+}
+
+extension HeldWords {
+  /// Reads out `words`, or what was held, unless the lock covers the app, as they say what was
+  /// read from a photo.
+  @MainActor mutating func readOut(_ words: String?, behind lock: AppLockKeeper) {
+    if let due = say(words, isCovered: lock.lock.isCovered) { announce(due) }
+  }
+}
+
 /// A screen's tries at keeping the food that was checked on it.
 @MainActor @Observable final class Submission {
   let saving = Saving()

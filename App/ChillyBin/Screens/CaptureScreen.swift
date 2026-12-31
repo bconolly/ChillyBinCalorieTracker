@@ -65,15 +65,11 @@ struct CaptureScreen: View {
     // Not a `Group`, which would start the task again with each thing shown.
     ZStack {
       if case .taken(let picture) = keeper.phase {
+        let taken = TakenPhoto(
+          picture: picture, used: keeper.dropPicture, retake: retake, typeIt: typeInstead)
         switch subject {
-        case .food:
-          PhotoResultScreen(
-            taker: taker, photo: photo, picture: picture, used: keeper.dropPicture,
-            retake: retake, typeIt: typeInstead)
-        case .label:
-          LabelResultScreen(
-            taker: taker, label: label, picture: picture, used: keeper.dropPicture,
-            retake: retake, typeIt: typeInstead)
+        case .food: PhotoResultScreen(taker: taker, photo: photo, taken: taken)
+        case .label: LabelResultScreen(taker: taker, label: label, taken: taken)
         }
       } else {
         camera

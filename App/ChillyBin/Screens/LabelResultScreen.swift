@@ -11,12 +11,7 @@ extension EnvironmentValues {
 struct LabelResultScreen: View {
   let taker: FoodTaker
   let label: LabelKeeper
-  /// The bytes of the photo, which are not to be had once they have been used.
-  let picture: Data
-  /// Told when the bytes are no longer needed.
-  let used: @MainActor () -> Void
-  let retake: @MainActor () -> Void
-  let typeIt: @MainActor () -> Void
+  let taken: TakenPhoto
   /// The label as it is shown, which is held only in memory and goes with this screen.
   @State private var photo: UIImage?
   /// What was read, until it can be read out.
@@ -35,12 +30,7 @@ struct LabelResultScreen: View {
       }
     }
     .task { await read() }
-    .onChange(of: lock.lock.isCovered) { say(nil) }
-  }
-
-  /// Not while the lock covers the app, as what is read out says what was on the label.
-  private func say(_ words: String?) {
-    if let due = unsaid.say(words, isCovered: lock.lock.isCovered) { announce(due) }
+    .onChange(of: lock.lock.isCovered) { unsaid.readOut(nil, behind: lock) }
   }
 
   private var reading: some View {
@@ -57,7 +47,7 @@ struct LabelResultScreen: View {
     VStack(spacing: 8) {
       Notice(words: reason.words)
         .clipShape(.rect(cornerRadius: Theme.corner))
-      Button("Retake photo", action: retake)
+      Button("Retake photo", action: taken.retake)
         .buttonStyle(PrimaryButtonStyle())
       typeItButton
     }
@@ -66,7 +56,7 @@ struct LabelResultScreen: View {
   }
 
   private var typeItButton: some View {
-    SecondButton(title: "Type it in", action: typeIt)
+    SecondButton(title: "Type it in", action: taken.typeIt)
       .accessibilityIdentifier("captureTypeIt")
   }
 
@@ -76,16 +66,16 @@ struct LabelResultScreen: View {
 
   private func read() async {
     guard label.draft.state == .analysing else { return }
-    await label.read(picture)
+    await label.read(taken.picture)
     // Cancelled, so the bytes are needed to read it again.
     guard label.draft.state != .analysing else { return }
     if let proposal = label.proposal {
-      say(proposal.arrivalWords)
-      photo = await UIImage.shown(picture, longestSide: Self.shownSide, cropped: label.crop)
+      unsaid.readOut(proposal.arrivalWords, behind: lock)
+      photo = await UIImage.shown(taken.picture, longestSide: Self.shownSide, cropped: label.crop)
     } else if case .unavailable(let reason) = label.draft.state {
-      say(reason.words)
+      unsaid.readOut(reason.words, behind: lock)
     }
-    used()
+    taken.used()
   }
 }
 

@@ -346,6 +346,8 @@ struct CountRow: View {
   let raiseLabel: String
   let canLower: Bool
   let canRaise: Bool
+  /// What is read out for the row, where its words as shown would not do.
+  var spoken: String?
   /// Given -1 or 1.
   let step: @MainActor (Int) -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -365,7 +367,8 @@ struct CountRow: View {
       .accessibilityHidden(true)
       Text(count)
         .bold()
-        .accessibilityLabel([label, count, note].compactMap(\.self).joined(separator: ", "))
+        .accessibilityLabel(
+          spoken ?? [label, count, note].compactMap(\.self).joined(separator: ", "))
       StepControl(
         lowerLabel: lowerLabel, raiseLabel: raiseLabel, canLower: canLower, canRaise: canRaise,
         step: step)
@@ -569,6 +572,7 @@ private struct LeaveQuestion: ViewModifier {
 struct NameAndNote: View {
   let name: String
   let note: String
+  var noteColours = Theme.Pair.muteOnCard
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -576,7 +580,7 @@ struct NameAndNote: View {
       if !note.isEmpty {
         Text(note)
           .font(.subheadline)
-          .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+          .foregroundStyle(noteColours.text.color)
       }
     }
     // A button centres lines that wrap unless told otherwise.
