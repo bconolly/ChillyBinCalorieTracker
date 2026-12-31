@@ -165,11 +165,12 @@ struct Page<Content: View, Below: View>: View {
 }
 
 extension View {
-  /// For what a scroll view holds. Since iOS 18, a drag in a sheet that starts on a button
-  /// scrolls and then presses the button too (FB18927179), which would open a food or remove
-  /// one. A tap gesture recognised along with the button's own stops that.
+  /// For what a scroll view holds, so that a drag that scrolls presses nothing: see
+  /// `ScrollCancelsPress`. Simpler ways do not do: a tap gesture misses short drags, a drag of
+  /// high priority blocks quick swipes and wheels, and turning the content off drops the
+  /// keyboard.
   func scrollsWithoutPressing() -> some View {
-    simultaneousGesture(TapGesture())
+    gesture(ScrollCancelsPress())
   }
 }
 
