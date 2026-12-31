@@ -285,6 +285,15 @@ struct ListedServeInAMealTests {
     #expect(amounts(many) == ["400 g"])
   }
 
+  @Test func offersTheUsualServeForAListedIdUnderAnotherName() throws {
+    let listed = try tableFood("F006346")
+    let other = Food(
+      id: listed.id, name: "Another name", energyPer100g: listed.energyPer100g, serves: [cup])
+    var meal = try offered("unicorn")
+    meal.choose(other, for: meal.rows[0].id)
+    #expect(amounts(meal) == ["1 cup, 190 g"])
+  }
+
   @Test func roundsTenthsOfAGramToTheNearestGram() {
     // 11 of 14.5 g is 159.5 g.
     let bite = FoodServe(label: "1 bite", tenthsOfAGram: 145)

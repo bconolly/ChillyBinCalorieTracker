@@ -53,7 +53,9 @@ struct EverydayFoodsTests {
   @Test(arguments: [
     ("fries", 15, 1), ("potato wedges", 6, 1), ("almonds", 10, 1), ("crisps", 10, 1),
     ("grapes", 10, 1), ("calamari", 8, 1), ("tofu", 5, 1), ("eggs", 6, 6), ("toast", 5, 5),
-    ("sushi", 8, 8), ("calamari rings", 8, 8),
+    ("sushi", 8, 8), ("calamari rings", 8, 8), ("boiled potato", 4, 4), ("beef", 5, 5),
+    ("pumpkin", 5, 5), ("roast pumpkin", 4, 4), ("kiwi", 4, 4), ("kiwi fruit", 4, 4),
+    ("kiwifruit", 4, 4), ("mandarin", 6, 6),
   ])
   func countsPiecesOnlyWhereAServeIsOnePiece(name: String, seen: Int, serves: Int) throws {
     let matcher = FoodMatcher(search: FoodSearch(foods: table))

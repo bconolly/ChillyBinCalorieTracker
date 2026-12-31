@@ -199,7 +199,7 @@ beef steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'
 grilled steak | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium | many
 beef fillet | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium | many
 eye fillet | F000855 | Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 steak, medium | many
-beef | F010336 | Beef, roast, lean, baked or roasted, added fat | 1 slice | many
+beef | F010336 | Beef, roast, lean, baked or roasted, added fat | 1 slice | one
 roast beef | F010336 | Beef, roast, lean, baked or roasted, added fat | 1 slice | one
 corned beef | F000549 | Beef, corned, lean, cooked | 1 slice | one
 roast lamb | F010340 | Lamb, roast, lean, baked or roasted, added fat | 1 slice | one
@@ -242,9 +242,9 @@ corn on the cob | F003200 | Corn, boiled, microwaved or steamed, drained | 1 cob
 sweet corn | F003220 | Corn, canned, kernels, drained | = 90 g | many
 corn kernel | F003220 | Corn, canned, kernels, drained | = 90 g | many
 potato | F007393 | Potato, unpeeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 potato, medium | many
-boiled potato | F007353 | Potato, peeled, boiled, microwaved or steamed, drained | 1 potato, small | many
+boiled potato | F007353 | Potato, peeled, boiled, microwaved or steamed, drained | 1 potato, small | one
 baked potato | F007393 | Potato, unpeeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 potato, medium | many
-roast pumpkin | F007548 | Pumpkin, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat | 1 piece, medium | many
+roast pumpkin | F007548 | Pumpkin, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat | 1 piece, medium | one
 mixed vegetables | F005813 | Mixed vegetables, carrot, corn & peas/beans, cooked | = 150 g | many
 cabbage | F001987 | Cabbage, cooked | = 90 g | many
 celery | F002390 | Celery, raw | 1 stalk, small/medium | one
@@ -253,7 +253,7 @@ roast potato | F007341 | Potato, peeled, baked, roasted, fried, stir-fried, gril
 mashed potato | F007335 | Potato, mashed, with cow's milk & butter or dairy blend | = 150 g | many
 mash | F007335 | Potato, mashed, with cow's milk & butter or dairy blend | = 150 g | many
 sweet potato | F009033 | Sweet potato, orange flesh, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | = 150 g | many
-pumpkin | F007553 | Pumpkin, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 piece, medium | many
+pumpkin | F007553 | Pumpkin, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat | 1 piece, medium | one
 spinach | F008749 | Spinach, baby, fresh, raw | = 30 g | many
 lettuce | F005192 | Lettuce, iceberg, raw | = 50 g | many
 tomato | F009193 | Tomato, common, raw | = 120 g | many
@@ -300,7 +300,7 @@ apple | F000110 | Apple, red skin, unpeeled, raw | 1 apple, medium | many
 green apple | F000098 | Apple, green skin, unpeeled, raw | 1 apple, medium | many
 banana | F000262 | Banana, cavendish, peeled, raw | 1 banana, medium | many
 orange | F006277 | Orange, peeled, raw | 1 fruit, small/medium | many
-mandarin | F005293 | Mandarin, peeled, raw | 1 mandarin, medium | many
+mandarin | F005293 | Mandarin, peeled, raw | 1 mandarin, medium | one
 pear | F006611 | Pear, unpeeled, raw | 1 pear, medium | many
 peach | F006573 | Peach, yellow, unpeeled, raw | 1 peach, small/medium | many
 nectarine | F006021 | Nectarine, yellow, unpeeled, raw | 1 nectarine | one
@@ -319,9 +319,9 @@ rockmelon | F005519 | Melon, rockmelon (cantaloupe), peeled, raw | = 150 g | man
 cantaloupe | F005519 | Melon, rockmelon (cantaloupe), peeled, raw | = 150 g | many
 pineapple | F006702 | Pineapple, peeled, raw | = 150 g | many
 mango | F005299 | Mango, peeled, raw | 1 mango, medium | many
-kiwi fruit | F004816 | Kiwifruit, green (hayward), peeled, raw | 1 kiwifruit | many
-kiwi | F004816 | Kiwifruit, green (hayward), peeled, raw | 1 kiwifruit | many
-kiwifruit | F004816 | Kiwifruit, green (hayward), peeled, raw | 1 kiwifruit | many
+kiwi fruit | F004816 | Kiwifruit, green (hayward), peeled, raw | 1 kiwifruit | one
+kiwi | F004816 | Kiwifruit, green (hayward), peeled, raw | 1 kiwifruit | one
+kiwifruit | F004816 | Kiwifruit, green (hayward), peeled, raw | 1 kiwifruit | one
 lemon | F005174 | Lemon, peeled, raw | 1 slice or segment | one
 lime | F005199 | Lime, peeled, raw | 1 slice or segment | one
 fruit salad | F004154 | Fruit salad, fresh | = 200 g | many
