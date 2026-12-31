@@ -16,12 +16,19 @@ extension XCTestCase {
   @MainActor
   func dragBelowTitleBar(_ element: XCUIElement, in app: XCUIApplication) {
     let top = app.navigationBars.firstMatch.frame.maxY
-    for _ in 0..<10 where element.frame.minY < top {
+    dragDown(app) { element.frame.minY < top }
+    XCTAssertGreaterThanOrEqual(element.frame.minY, top)
+  }
+
+  /// Drags the screen down a little at a time while `isNeeded`, to get back what was scrolled
+  /// past.
+  @MainActor
+  func dragDown(_ app: XCUIApplication, while isNeeded: @MainActor () -> Bool) {
+    for _ in 0..<10 where isNeeded() {
       app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(
         forDuration: 0.1,
         thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
     }
-    XCTAssertGreaterThanOrEqual(element.frame.minY, top)
   }
 
   @MainActor
@@ -90,8 +97,12 @@ extension XCTestCase {
     // The simulator, not the app, at times drops a letter it is given to type, so what did not
     // all arrive is typed once more.
     if !holds(box, typed) {
-      retype(typed + (text.hasSuffix("\n") ? "\n" : ""), over: field, of: app)
-      XCTAssertTrue(holds(box, typed), "\(field): \(String(describing: box.value))")
+      // Named, so that the results show when it happens.
+      XCTContext.runActivity(named: "Typed again: \(field) held \(String(describing: box.value))") {
+        _ in
+        retype(typed + (text.hasSuffix("\n") ? "\n" : ""), over: field, of: app)
+        XCTAssertTrue(holds(box, typed), "\(field): \(String(describing: box.value))")
+      }
     }
   }
 

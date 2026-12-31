@@ -16,7 +16,7 @@ final class ScrollTests: XCTestCase {
     for _ in 0..<10 where !food.isHittable {
       app.swipeUp()
     }
-    assertOnlyATapOpens(food, showing: app.buttons["Done"], in: app)
+    assertOnlyATapOpens(food, showing: app.buttons["Done"]) { dragBelowTitleBar(food, in: app) }
   }
 
   @MainActor
@@ -27,26 +27,41 @@ final class ScrollTests: XCTestCase {
     app.textFields["Search foods"].typeText("bread")
     let food = app.buttons.matching(identifier: "food").element(boundBy: 1)
     XCTAssertTrue(food.waitForExistence(timeout: 30))
-    assertOnlyATapOpens(food, showing: app.buttons["Save meal"], in: app)
+    assertOnlyATapOpens(food, showing: app.buttons["Save meal"]) {
+      dragBelowTitleBar(food, in: app)
+    }
+  }
+
+  /// The panel has a scroll view of its own, which is taller than the screen at this size.
+  @MainActor
+  func testADragFromAWayToLogAMealScrollsAndOpensNothing() throws {
+    continueAfterFailure = false
+    let app = launch(camera: "meal", with: largestText)
+    openLog(app)
+    let way = app.buttons["takePhoto"]
+    // The panel has no title bar to get the row clear of.
+    assertOnlyATapOpens(way, showing: app.buttons["captureTypeIt"]) {
+      dragDown(app) { !way.isHittable }
+    }
   }
 
   /// A slow drag and a quick one that start on `row` scroll its screen and open nothing, and a
-  /// tap then opens it, which `opened` shows.
+  /// tap then opens it, which `opened` shows. `bringBack` gets the row back after each.
   @MainActor
   private func assertOnlyATapOpens(
-    _ row: XCUIElement, showing opened: XCUIElement, in app: XCUIApplication
+    _ row: XCUIElement, showing opened: XCUIElement, bringBack: @MainActor () -> Void
   ) {
     var from = row.frame.minY
     let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
     start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -150)))
     XCTAssertFalse(opened.waitForExistence(timeout: 2), "A slow drag opened the row")
     XCTAssertLessThan(row.frame.minY, from)
-    dragBelowTitleBar(row, in: app)
+    bringBack()
     from = row.frame.minY
     row.swipeUp()
     XCTAssertFalse(opened.waitForExistence(timeout: 2), "A quick drag opened the row")
     XCTAssertLessThan(row.frame.minY, from)
-    dragBelowTitleBar(row, in: app)
+    bringBack()
     row.tap()
     XCTAssertTrue(opened.waitForExistence(timeout: 10))
   }
