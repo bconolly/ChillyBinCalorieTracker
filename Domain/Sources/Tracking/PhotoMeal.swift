@@ -1,27 +1,36 @@
 import FamilySharing
 import Foundation
 
+/// What one of a seen food is taken to be: one of the food's own serves, or a weight where it has
+/// none that fits.
+public enum FirstServe: Equatable, Sendable {
+  case serve(FoodServe)
+  case grams(Int)
+}
+
 extension Portion {
-  /// The portion offered for a food seen as weighing `grams`: whole usual serves where they come
-  /// close to it, and otherwise a weight.
-  static func first(of food: Food, grams: Int) -> Portion {
-    // Held to what can be seen, which is never more energy than a meal can have.
-    let grams = Rules.seenGrams.holding(grams)
-    // A food with no usual serve is offered by weight, rather than as so many times 100 g.
-    if food.hasEverydayServe {
-      let serve = food.usualServe
-      let count = max(1, (grams * 10 + serve.tenthsOfAGram / 2) / serve.tenthsOfAGram)
-      if count <= Rules.mostFirstServes,
-        (serve.tenthsOfAGram * count).isWithin(
-          percent: Rules.firstServeAgreementPercent, of: grams * 10),
+  /// The portion offered for a food seen `count` times over: so many serves, and otherwise their
+  /// weight. It is held to what a meal can have.
+  static func first(of food: Food, count: Int, serve: FirstServe? = nil) -> Portion {
+    let count = Rules.seenCounts.holding(count)
+    let tenths: Int
+    switch serve ?? .serve(food.usualServe) {
+    case .grams(let grams):
+      tenths = grams * 10 * count
+    case .serve(let serve):
+      // A food with no usual serve is offered by weight, rather than as so many times 100 g.
+      if serve.label != Food.fallbackServeLabel, count <= Rules.mostFirstServes,
         let portion = try? Portion(of: food, .serves(serve, count: count))
       {
         return portion
       }
+      tenths = serve.tenthsOfAGram * count
     }
-    let step = Rules.photoGramStep
-    // No food of the table has more than `Rules.mostEnergyPer100g`, so this is always a portion.
-    return try! Portion(of: food, .grams(max(step, (grams + step / 2) / step * step)))
+    let per100 = food.energyPer100g.kilojoules
+    let most = per100 > 0 ? Energy.mostPerMeal.kilojoules * 100 / per100 : Rules.grams.upperBound
+    let grams = Rules.grams.holding(min((tenths + 5) / 10, most))
+    // Held to the weights and to the energy of a meal, so this is always a portion.
+    return try! Portion(of: food, .grams(grams))
   }
 
   /// One serve, or one step of weight, up or down. Nil past a limit.
@@ -49,7 +58,7 @@ public struct PhotoMeal: Sendable {
     public fileprivate(set) var portion: Portion?
     fileprivate let seenName: String
     /// What a food chosen for the row starts from.
-    fileprivate let grams: Int
+    fileprivate let count: Int
 
     public var name: String { portion?.food.name ?? seenName }
     public var energy: Energy? { portion?.energy }
@@ -87,8 +96,10 @@ public struct PhotoMeal: Sendable {
   public mutating func found(_ foods: [MatchedFood], for attempt: Attempt) {
     let rows = foods.map { matched in
       Row(
-        portion: matched.food.map { Portion.first(of: $0, grams: matched.seen.grams) },
-        seenName: matched.seen.name, grams: matched.seen.grams)
+        portion: matched.food.map {
+          Portion.first(of: $0, count: matched.seen.count, serve: matched.serve)
+        },
+        seenName: matched.seen.name, count: matched.seen.count)
     }
     progress.answer(rows.isEmpty ? .unavailable(.noFoodFound) : .proposed(rows), for: attempt)
   }
@@ -136,9 +147,9 @@ public struct PhotoMeal: Sendable {
     change(row) { $0.portion = portion }
   }
 
-  /// A food for the row, in a portion worked out from the grams seen.
+  /// A food for the row, as many of its usual serve as were seen.
   public mutating func choose(_ food: Food, for row: Row.ID) {
-    change(row) { $0.portion = .first(of: food, grams: $0.grams) }
+    change(row) { $0.portion = .first(of: food, count: $0.count) }
   }
 
   public mutating func remove(_ row: Row.ID) {
@@ -146,9 +157,12 @@ public struct PhotoMeal: Sendable {
   }
 
   public mutating func add(_ portion: Portion) {
-    let row = Row(
-      portion: portion, seenName: portion.food.name,
-      grams: max(1, (portion.tenthsOfAGram + 5) / 10))
+    let count: Int =
+      switch portion.amount {
+      case .serves(_, let count): count
+      case .grams: 1
+      }
+    let row = Row(portion: portion, seenName: portion.food.name, count: count)
     progress.change { $0.append(row) }
   }
 

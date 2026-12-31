@@ -17,17 +17,19 @@ private let oil = food(
 private let loose = food("Loose", serves: [FoodServe(label: "100 g", tenthsOfAGram: 1000)])
 
 private func matched(_ seen: [(String, Int, Food?)]) -> [MatchedFood] {
-  let foods = SeenFoods(seen.map { SeenFood(name: $0.0, grams: $0.1) }).foods
-  return zip(foods, seen).map { MatchedFood(seen: $0, food: $1.2) }
+  let foods = SeenFoods(seen.map { SeenFood(name: $0.0, count: $0.1) }).foods
+  return zip(foods, seen).map { food, given in
+    MatchedFood(seen: food, food: given.2, serve: given.2.map { .serve($0.usualServe) })
+  }
 }
 
-private func proposed(_ seen: [(String, Int, Food?)] = [("rice", 200, rice)]) -> PhotoMeal {
+private func proposed(_ seen: [(String, Int, Food?)] = [("rice", 1, rice)]) -> PhotoMeal {
   var meal = PhotoMeal()
   meal.found(matched(seen), for: meal.attempt)
   return meal
 }
 
-private let dinner: [(String, Int, Food?)] = [("rice", 200, rice), ("satay sauce", 40, nil)]
+private let dinner: [(String, Int, Food?)] = [("rice", 1, rice), ("satay sauce", 2, nil)]
 
 private func amounts(_ meal: PhotoMeal) -> [String] {
   meal.rows.map { $0.portion?.amountText ?? "? \($0.name)" }
@@ -35,25 +37,36 @@ private func amounts(_ meal: PhotoMeal) -> [String] {
 
 struct FirstPortionTests {
   @Test(arguments: [
-    (190, "1 cup, 190 g"), (159, "1 cup, 190 g"), (237, "1 cup, 190 g"), (158, "160 g"),
-    (238, "240 g"), (380, "2 × 1 cup, 190 g"), (95, "100 g"), (1, "10 g"), (4, "10 g"),
-    (15, "20 g"), (1900, "10 × 1 cup, 190 g"), (2000, "2000 g"),
+    (Int.min, "1 cup, 190 g"), (1, "1 cup, 190 g"), (2, "2 × 1 cup, 190 g"),
+    (10, "10 × 1 cup, 190 g"), (11, "2090 g"), (20, "3800 g"), (.max, "3800 g"),
   ])
-  func isWholeServesWithinAFifthOrElseAWeight(grams: Int, text: String) {
-    #expect(Portion.first(of: rice, grams: grams).amountText == text)
+  func isTheCountOfServesUpToTenOrElseAWeight(count: Int, text: String) {
+    #expect(Portion.first(of: rice, count: count).amountText == text)
+  }
+
+  @Test func isTheCountOfTheServeNamedForTheName() {
+    let slice = FoodServe(label: "1 slice", tenthsOfAGram: 330)
+    let bread = food("Bread", serves: [cup, slice])
+    let slices = Portion.first(of: bread, count: 2, serve: .serve(slice))
+    #expect(slices.amount == .serves(slice, count: 2))
+    let plates = Portion.first(of: loose, count: 2, serve: .grams(250))
+    #expect(plates.amount == .grams(500))
   }
 
   @Test func isAWeightWhereTheFoodHasNoUsualServe() {
-    #expect(Portion.first(of: loose, grams: 104).amountText == "100 g")
-    #expect(Portion.first(of: loose, grams: 104).amount == .grams(100))
+    #expect(Portion.first(of: loose, count: 3).amount == .grams(300))
   }
 
-  @Test func isAWeightWhereWholeServesWouldBeMoreThanAMeal() {
-    #expect(Portion.first(of: oil, grams: 2000).amount == .serves(oil.usualServe, count: 9))
-    // One drum is within a fifth of the weight, and alone is more than a meal can have.
+  @Test func isNeverMoreThanAMeal() {
+    let most = Energy.mostPerMeal.kilojoules
     let drum = food(
       "Drum", per100: 3700, serves: [FoodServe(label: "1 drum", tenthsOfAGram: 23_500)])
-    #expect(Portion.first(of: drum, grams: 2000).amount == .grams(2000))
+    for count in [1, 20] {
+      let portion = Portion.first(of: drum, count: count)
+      #expect(portion.energy.kilojoules <= most && portion.energy.kilojoules > most - 40)
+    }
+    let water = food("Water", per100: 0, serves: drum.serves)
+    #expect(Portion.first(of: water, count: 20).amount == .grams(10_000))
   }
 }
 
@@ -91,14 +104,15 @@ struct PhotoMealTests {
     var meal = proposed()
     meal.remove(meal.rows[0].id)
     #expect(meal.problem == .meal(.noFoods))
-    for _ in 0...30 { meal.add(Portion.first(of: rice, grams: 190)) }
+    for _ in 0...30 { meal.add(Portion.first(of: rice, count: 1)) }
     #expect(meal.problem == .meal(.tooManyFoods))
-    meal = proposed([("oil", 2000, oil), ("more oil", 2000, oil)])
+    meal = proposed([("oil", 9, oil), ("more oil", 9, oil)])
     #expect(meal.problem == .meal(.tooMuchEnergy))
   }
 
   @Test func stepsOneServeOrTenGrams() {
-    var meal = proposed([("rice", 190, rice), ("loose", 25, loose)])
+    var meal = proposed([("rice", 1, rice), ("loose", 1, loose)])
+    meal.set(try! Portion(of: loose, .grams(30)), for: meal.rows[1].id)
     let (cups, weighed) = (meal.rows[0].id, meal.rows[1].id)
     #expect(!meal.rows[0].canLower && meal.rows[0].canRaise)
     meal.lower(cups)
@@ -112,7 +126,7 @@ struct PhotoMealTests {
   }
 
   @Test func cannotBeRaisedPastTheLimits() {
-    var meal = proposed([("oil", 2000, oil)])
+    var meal = proposed([("oil", 9, oil)])
     let id = meal.rows[0].id
     // 9 cups is just under what a meal can have.
     #expect(!meal.rows[0].canRaise)
@@ -125,16 +139,19 @@ struct PhotoMealTests {
     var meal = proposed(dinner)
     let sauce = meal.rows[1].id
     meal.choose(loose, for: sauce)
-    #expect(amounts(meal) == ["1 cup, 190 g", "40 g"])
+    #expect(amounts(meal) == ["1 cup, 190 g", "200 g"])
     #expect(meal.rows[1].id == sauce && meal.problem == nil)
     meal.set(try Portion(of: rice, .grams(55)), for: sauce)
     #expect(amounts(meal) == ["1 cup, 190 g", "55 g"])
-    // The grams seen are still what a different food starts from.
+    // The count seen is still what a different food starts from.
     meal.choose(rice, for: sauce)
-    #expect(amounts(meal) == ["1 cup, 190 g", "40 g"])
+    #expect(amounts(meal) == ["1 cup, 190 g", "2 × 1 cup, 190 g"])
+    meal.add(try Portion(of: rice, .serves(cup, count: 3)))
+    meal.choose(loose, for: meal.rows[2].id)
+    #expect(amounts(meal).last == "300 g")
     meal.add(try Portion(of: loose, .grams(70)))
-    meal.choose(rice, for: meal.rows[2].id)
-    #expect(amounts(meal).last == "70 g")
+    meal.choose(rice, for: meal.rows[3].id)
+    #expect(amounts(meal).last == "1 cup, 190 g")
   }
 
   @Test func isUnavailableWithNoFoodOrAFailedRead() {
@@ -158,7 +175,7 @@ struct PhotoMealTests {
     let first = meal.attempt
     meal.retake()
     #expect(meal.state == .analysing && meal.attempt != first)
-    meal.add(Portion.first(of: rice, grams: 1))
+    meal.add(Portion.first(of: rice, count: 1))
     #expect(meal.rows.isEmpty && meal.problem == nil)
     meal.discard()
     meal.found(matched(dinner), for: meal.attempt)
@@ -173,13 +190,14 @@ private func edit(_ meal: inout PhotoMeal, _ random: inout SeededGenerator) thro
   let id = meal.rows.randomElement(using: &random)?.id ?? UUID()
   let dish = dishes.randomElement(using: &random)!
   let grams = Int.random(in: 1...10_000, using: &random)
+  let count = Int.random(in: 1...20, using: &random)
   switch Int.random(in: 0..<6, using: &random) {
   case 0: meal.raise(id)
   case 1: meal.lower(id)
   case 2: meal.choose(dish, for: id)
   case 3: if let portion = try? Portion(of: dish, .grams(grams)) { meal.set(portion, for: id) }
   case 4: meal.remove(id)
-  default: meal.add(Portion.first(of: dish, grams: grams))
+  default: meal.add(Portion.first(of: dish, count: count))
   }
 }
 
@@ -188,7 +206,7 @@ private func anyMeal(_ random: inout SeededGenerator) -> PhotoMeal {
   return proposed(
     (0..<count).map { index in
       (
-        "food \(index)", Int.random(in: -1...3000, using: &random),
+        "food \(index)", Int.random(in: -1...30, using: &random),
         Bool.random(using: &random) ? dishes.randomElement(using: &random)! : nil
       )
     })
@@ -212,7 +230,7 @@ struct PhotoMealPropertyTests {
   @Test func aBiggerPortionNeverHasLessEnergy() {
     let holds = checkProperty { random in
       let dish = dishes.randomElement(using: &random)!
-      var meal = proposed([("x", .random(in: 1...2000, using: &random), dish)])
+      var meal = proposed([("x", .random(in: 1...20, using: &random), dish)])
       let id = meal.rows[0].id
       for _ in 0..<30 {
         let before = meal.rows[0].portion!

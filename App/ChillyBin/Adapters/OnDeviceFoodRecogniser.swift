@@ -74,7 +74,7 @@ struct OnDeviceFoodRecogniser: FoodRecogniser {
         "Identify the foods and drinks in this photo and estimate the grams of each."
         Attachment(image).label("meal")
       }
-      return response.content.foods.map { SeenFood(name: $0.name, grams: $0.grams) }
+      return response.content.foods.map { SeenFood(name: $0.name, count: $0.count) }
     } catch let error as LanguageModelError {
       guard let failure = failure(for: error) else { throw error }
       throw failure
@@ -109,7 +109,7 @@ struct FoodPhotoAnswer {
     @Guide(description: "Short everyday name, with how it is cooked where that shows")
     var name: String
 
-    @Guide(description: "Estimated grams of the part that can be eaten", .range(Rules.seenGrams))
-    var grams: Int
+    @Guide(description: "How many pieces or ordinary serves there are", .range(Rules.seenCounts))
+    var count: Int
   }
 }

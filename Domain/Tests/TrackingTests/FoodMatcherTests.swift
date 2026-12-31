@@ -125,21 +125,21 @@ struct FoodMatcherTests {
 
   @Test func matchesNoNameThatWasCut() {
     let name = "rice" + String(repeating: " ", count: 40) + "pudding"
-    let seen = SeenFoods([SeenFood(name: name, grams: 1)])
+    let seen = SeenFoods([SeenFood(name: name, count: 1)])
     #expect(seen.foods.map(\.name) == ["rice"])
     #expect(matcher.match("rice") != nil)
     #expect(matcher.matched(seen).map(\.food) == [nil])
   }
 
   @Test func matchesEachFoodSeenInOrder() {
-    let seen = SeenFoods(["apple", "unicorn"].map { SeenFood(name: $0, grams: 100) })
+    let seen = SeenFoods(["apple", "unicorn"].map { SeenFood(name: $0, count: 1) })
     let matched = matcher.matched(seen)
     #expect(matched.map(\.seen) == seen.foods)
     #expect(matched.map(\.food?.name) == ["Apple, red skin, unpeeled, raw", nil])
   }
 
   @Test @MainActor func theLibraryMatchesWhatWasSeen() async {
-    let seen = SeenFoods([SeenFood(name: "apple", grams: 100)])
+    let seen = SeenFoods([SeenFood(name: "apple", count: 1)])
     #expect(await FoodLibrary().matched(seen) == matcher.matched(seen))
     let broken = FoodLibrary { throw FoodTable.Failure.missing }
     #expect(await broken.matched(seen) == nil)

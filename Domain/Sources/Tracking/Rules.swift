@@ -82,18 +82,16 @@ public enum Rules {
   public static let longestAmount = 200
 
   /// A food recogniser's answer is untrusted, so it is cut to these: how many foods, how long a
-  /// name, and what one food can weigh in grams.
+  /// name, and how many pieces or serves there can be of one food.
   public static let mostFoodsSeen = 12
   static let longestSeenName = 40
-  public static let seenGrams = 1...2_000
+  public static let seenCounts = 1...20
   /// How much of an answer is read before it is cut to those, so that the work does not grow with
   /// the answer: its first entries, and the start of each name.
   static let mostAnswerEntries = 4 * mostFoodsSeen
   static let mostAnswerNameScalars = 1_000
 
-  /// How far whole serves may be from the grams seen in a photo and still be offered for them.
-  static let firstServeAgreementPercent = 20
-  /// What minus and plus change a weighed portion of a photo by. A first weight is rounded to it.
+  /// What minus and plus change a weighed portion of a photo by.
   static let photoGramStep = 10
   /// More serves than this of one food are offered as a weight, as nobody counts so many.
   static let mostFirstServes = 10

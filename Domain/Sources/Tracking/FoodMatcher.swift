@@ -5,6 +5,8 @@ public struct MatchedFood: Equatable, Sendable {
   public let seen: SeenFoods.Food
   /// Nil when the table has none that is surely it.
   public let food: Food?
+  /// What one of it is taken to be. Nil with no food.
+  public let serve: FirstServe?
 }
 
 /// Finds the food of the table that a recogniser's name means. A wrong one is worse than none, as
@@ -18,20 +20,28 @@ public struct FoodMatcher: Sendable {
   }
 
   public func matched(_ seen: SeenFoods) -> [MatchedFood] {
-    seen.foods.map { MatchedFood(seen: $0, food: $0.isCut ? nil : match($0.name)) }
+    seen.foods.map { seen in
+      let found = seen.isCut ? nil : find(seen.name)
+      return MatchedFood(seen: seen, food: found?.food, serve: found?.serve)
+    }
   }
 
   /// The listed food for the name as it is, or else without its words of amount and filler, or
   /// else what `onlyLikely` finds for those. An id that no longer has the listed name is not taken.
   func match(_ name: String) -> Food? {
+    find(name)?.food
+  }
+
+  /// The same, with what one of the food is taken to be.
+  private func find(_ name: String) -> (food: Food, serve: FirstServe)? {
     let words = FoodSearch.words(name).map { Self.spellings[$0] ?? $0 }
     let trimmed = Self.trimmed(words)
     if let listed = EverydayFoods.named(words) ?? EverydayFoods.named(trimmed),
       let food = search.food(id: listed.id), food.name == listed.foodName
     {
-      return food
+      return (food, .serve(food.usualServe))
     }
-    return onlyLikely(trimmed)
+    return onlyLikely(trimmed).map { ($0, .serve($0.usualServe)) }
   }
 
   /// A food in which every word is a whole word, that the words name: its whole first part is

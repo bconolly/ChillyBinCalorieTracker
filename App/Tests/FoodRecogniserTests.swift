@@ -20,7 +20,7 @@ private func plate() throws -> Data {
   return try #require(picture.pngData())
 }
 
-private let rice = [SeenFood(name: "white rice", grams: 180)]
+private let rice = [SeenFood(name: "white rice", count: 1)]
 
 private func recogniser(
   limit: Duration = .seconds(60), canBeAsked: Bool = true,
