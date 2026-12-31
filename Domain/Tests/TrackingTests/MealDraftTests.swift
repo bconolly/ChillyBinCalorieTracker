@@ -25,10 +25,13 @@ private func proposal(_ draft: MealDraft) throws -> LabelProposal {
   return proposal
 }
 
-/// The foods a builder is left with after the draft is given to it.
+/// The foods a builder is left with after the draft's food is added to it and the draft finished.
+/// None while the draft has no food to give.
 private func given(_ draft: inout MealDraft) throws -> [MealFood] {
   var builder = MealBuilder(clock: FixedClock(now: .now, timeZone: .gmt), logged: [])
-  try draft.give { (food) throws(Meal.FoodsRefusal) in try builder.add(food) }
+  guard let food = try? draft.food() else { return [] }
+  try builder.add(food)
+  draft.finish()
   return builder.foods
 }
 
@@ -58,12 +61,39 @@ struct MealDraftTests {
     #expect(draft.state == .given)
   }
 
-  @Test func staysProposedWhenTheMealCannotTakeTheFood() throws {
-    var draft = proposed()
-    #expect(throws: Meal.FoodsRefusal.tooManyFoods) {
-      try draft.give { (_) throws(Meal.FoodsRefusal) in throw .tooManyFoods }
-    }
-    #expect(try proposal(draft).total == kilojoules(1050))
+  @Test func aSaveThatFailsLeavesTheDraftToBeTriedAgain() throws {
+    var draft = proposed(unsure)
+    draft.rename("Bar")
+    draft.step(1)
+    try draft.correct("1100", in: .kilojoules)
+    let before = draft.state
+    // Got, and then the save fails, so that the draft is never finished.
+    let food = try draft.food()
+    #expect(draft.state == before)
+    #expect(try draft.food() == food)
+    #expect(try given(&draft) == [food])
+  }
+
+  @Test func givesNoFoodAndCannotFinishUntilItCan() {
+    var draft = MealDraft()
+    #expect(throws: MealDraft.Refusal.notProposed) { try draft.food() }
+    draft.finish()
+    #expect(draft.state == .analysing)
+    draft = proposed(unsure)
+    let before = draft.state
+    #expect(throws: MealDraft.Refusal.problem(.needsChecking)) { try draft.food() }
+    draft.finish()
+    #expect(draft.state == before)
+  }
+
+  @Test func aCancelledReadCanBeStartedAgain() {
+    var draft = MealDraft()
+    let attempt = draft.attempt
+    draft.failed(CancellationError(), for: attempt)
+    #expect(draft.state == .analysing)
+    #expect(draft.attempt == attempt)
+    draft.found(sound, for: attempt)
+    #expect(Kind(draft.state) == .proposed)
   }
 
   @Test func saysPer100AndMillilitresWhereThatIsWhatTheLabelGives() throws {
@@ -199,7 +229,9 @@ struct MealDraftTests {
 
 /// Anything that can happen to a draft. An answer is for the latest attempt or an earlier one.
 private enum Event: CaseIterable {
-  case found, foundNothing, failed, retake, discard, confirm, rename, step, correct, give
+  case found, foundNothing, failed, cancelled, retake, discard, confirm, rename, step, correct,
+    save,
+    finish
 }
 
 private struct Run {
@@ -215,6 +247,7 @@ private struct Run {
     case .found: draft.found(Bool.random(using: &random) ? sound : unsure, for: attempt)
     case .foundNothing: draft.found(LabelReading([]), for: attempt)
     case .failed: draft.failed(TimedOut(), for: attempt)
+    case .cancelled: draft.failed(CancellationError(), for: attempt)
     case .retake: draft.retake()
     case .discard: draft.discard()
     case .confirm: draft.confirm()
@@ -223,10 +256,17 @@ private struct Run {
     case .correct:
       let typed = String(Int.random(in: 0...99_999, using: &random))
       try? draft.correct(typed, in: EnergyUnit.allCases.randomElement(using: &random)!)
-    case .give: foods += try given(&draft)
+    case .save: foods += try given(&draft)
+    case .finish: draft.finish()
     }
     if draft.attempt != asked { earlier.append(asked) }
   }
+}
+
+/// Whether the draft is proposed with nothing wrong, the one time it has a food.
+private func isReady(_ state: MealDraft.State) -> Bool {
+  guard case .proposed(let proposal) = state else { return false }
+  return proposal.problem == nil
 }
 
 private enum Kind: Equatable {
@@ -251,7 +291,7 @@ private func moves(from state: Kind, on event: Event) -> Kind? {
   case (.analysing, .foundNothing), (.analysing, .failed): .unavailable
   case (.proposed, .confirm), (.proposed, .rename), (.proposed, .step), (.proposed, .correct):
     .proposed
-  case (.proposed, .give): .given
+  case (.proposed, .save), (.proposed, .finish): .given
   case (.unavailable, .retake): .analysing
   case (.analysing, .discard), (.proposed, .discard), (.unavailable, .discard),
     (.discarded, .discard):
@@ -272,7 +312,9 @@ struct MealDraftPropertyTests {
         let after = run.draft.state
         guard after == before || Kind(after) == moves(from: Kind(before), on: event),
           run.draft.attempt == attempt || event == .retake,
-          run.foods.count == (after == .given ? 1 : 0)
+          after != .given || before == .given || isReady(before),
+          ((try? run.draft.food()) != nil) == isReady(after),
+          run.foods.count <= (after == .given ? 1 : 0)
         else { return false }
       }
       return true
@@ -292,6 +334,21 @@ struct MealDraftPropertyTests {
         try run.apply(Event.allCases.randomElement(using: &random)!, &random)
       }
       return (run.draft.state, run.draft.attempt, run.foods) == before
+    }
+    #expect(holds)
+  }
+
+  @Test func nothingChangesAFinishedDraft() throws {
+    let holds = try checkProperty { random in
+      var run = Run()
+      run.draft = proposed()
+      run.draft.step(.random(in: -5...5, using: &random))
+      try run.apply(.save, &random)
+      let before = (run.draft.state, run.draft.attempt, run.foods)
+      for _ in 0..<20 {
+        try run.apply(Event.allCases.randomElement(using: &random)!, &random)
+      }
+      return before.0 == .given && (run.draft.state, run.draft.attempt, run.foods) == before
     }
     #expect(holds)
   }

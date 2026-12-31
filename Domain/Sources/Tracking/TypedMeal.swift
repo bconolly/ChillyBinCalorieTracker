@@ -57,7 +57,7 @@ public struct TypedMeal: Sendable {
   /// An energy figure as typed, or what is wrong with it.
   static func read(_ text: String, in unit: EnergyUnit) throws(EnergyProblem) -> Energy {
     if let read = Energy(typed: text, in: unit) { return read }
-    throw text.allSatisfy(\.isWhitespace) ? .missing : .notAllowed
+    throw Meal.isBlank(text) ? .missing : .notAllowed
   }
 
   /// Checks both fields, so that everything wrong is said at once. `make` builds the food from

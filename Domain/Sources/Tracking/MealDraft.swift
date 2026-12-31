@@ -109,6 +109,12 @@ public struct MealDraft: Sendable {
     private let id = UUID()
   }
 
+  /// Why there is no food to give.
+  public enum Refusal: Error, Equatable {
+    case notProposed
+    case problem(LabelProposal.Problem)
+  }
+
   /// Why there is nothing to propose.
   public enum Reason: Equatable, Sendable {
     case noEnergyFound, unreadablePicture, tookTooLong
@@ -137,9 +143,10 @@ public struct MealDraft: Sendable {
     state = .proposed(LabelProposal(offered, from: reading))
   }
 
-  /// The read ended with an error, as a `LabelTextReader` throws.
+  /// The read ended with an error, as a `LabelTextReader` throws. A cancelled one says nothing of
+  /// the picture, so the draft stays as it is for the read to be started again.
   public mutating func failed(_ error: any Error, for attempt: Attempt) {
-    guard isAwaiting(attempt) else { return }
+    guard isAwaiting(attempt), !(error is CancellationError) else { return }
     state = .unavailable(error is TimedOut ? .tookTooLong : .unreadablePicture)
   }
 
@@ -183,13 +190,20 @@ public struct MealDraft: Sendable {
     change { $0.name = name }
   }
 
-  /// Hands the food to `take`, and is done once it has been taken. Does nothing while there is a
-  /// problem.
-  public mutating func give<Failure: Error>(
-    to take: (MealFood) throws(Failure) -> Void
-  ) throws(Failure) {
-    guard case .proposed(let proposal) = state, let food = try? proposal.food() else { return }
-    try take(food)
+  /// The food as it would be added to the meal. Reading it changes nothing, so that a save that
+  /// fails can be tried again.
+  public func food() throws(Refusal) -> MealFood {
+    guard case .proposed(let proposal) = state else { throw .notProposed }
+    do {
+      return try proposal.food()
+    } catch {
+      throw .problem(error)
+    }
+  }
+
+  /// To be called once the food is saved or listed. Does nothing while there is no food to give.
+  public mutating func finish() {
+    guard (try? food()) != nil else { return }
     state = .given
   }
 
