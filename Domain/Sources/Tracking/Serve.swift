@@ -39,7 +39,7 @@ public struct Portion: Hashable, Sendable {
   /// For example "2 × 1 slice, 30 g", or "150 g" for a weighed one.
   public var amountText: String {
     switch amount {
-    case .serves(let serve, let count): count == 1 ? serve.text : "\(count) × \(serve.text)"
+    case .serves(let serve, let count): serve.text.times(tenths: count * 10)
     case .grams: tenthsOfAGram.tenthGramsText
     }
   }
@@ -55,5 +55,11 @@ public struct Portion: Hashable, Sendable {
     else { return nil }
     return grams
   }
+}
 
+extension String {
+  /// An amount of serves of this one, for example "1.5 × 60 g". One serve is left as it is.
+  func times(tenths: Int) -> String {
+    tenths == 10 ? self : "\(tenths.tenthsText) × \(self)"
+  }
 }

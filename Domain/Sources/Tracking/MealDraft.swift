@@ -1,0 +1,163 @@
+import FamilySharing
+import Foundation
+
+/// The food read from a label, as it stands on screen before it is added to a meal.
+public struct LabelProposal: Equatable, Sendable {
+  /// Why it cannot be added to a meal yet.
+  public enum Problem: Error, Equatable {
+    /// The read number is more than any food or meal has.
+    case tooHigh
+    /// The read number has to be confirmed or corrected.
+    case needsChecking
+    case food(MealFood.Refusal)
+  }
+
+  /// What a food is called when it is left unnamed.
+  public static let unnamed = "Packaged food"
+
+  /// Whether `read` is for a serve, or for 100 g or mL where the label gives only that.
+  public let basis: LabelReading.Basis
+  /// What one serving of this proposal weighs. Nil for a serve of a size not read.
+  public let servingSize: LabelAmount?
+  public fileprivate(set) var read: Energy
+  public fileprivate(set) var needsChecking: Bool
+  public fileprivate(set) var name = ""
+  /// Servings in halves, so that the arithmetic stays whole.
+  fileprivate var halves = 2
+
+  fileprivate init(_ offered: LabelReading.Offered, from reading: LabelReading) {
+    basis = offered.basis
+    servingSize =
+      offered.basis == .serving
+      ? reading.servingSize : LabelAmount(tenths: 1000, unit: reading.per100Unit ?? .grams)
+    read = offered.energy
+    needsChecking = offered.needsChecking
+  }
+
+  private var servingsTenths: Int { halves * 5 }
+  public var servingsText: String { servingsTenths.tenthsText }
+
+  /// Servings times the read number, rounded once, halves up.
+  public var total: Energy {
+    Energy(kilojoules: (read.kilojoules * halves + 1) / 2)!
+  }
+
+  public var problem: Problem? {
+    do {
+      _ = try food()
+      return nil
+    } catch {
+      return error
+    }
+  }
+
+  private var limit: Energy {
+    basis == .per100 ? Rules.mostEnergyPer100g : .mostPerMeal
+  }
+
+  fileprivate func food() throws(Problem) -> MealFood {
+    guard read <= limit else { throw .tooHigh }
+    guard !needsChecking else { throw .needsChecking }
+    do {
+      return try MealFood(
+        name: Meal.isBlank(name) ? Self.unnamed : name,
+        amount: (servingSize?.text ?? "1 serve").times(tenths: servingsTenths), energy: total)
+    } catch {
+      throw .food(error)
+    }
+  }
+}
+
+extension LabelAmount {
+  /// For example "60 g" or "250 mL".
+  public var text: String {
+    switch unit {
+    case .grams: tenths.tenthGramsText
+    case .millilitres: "\(tenths.tenthsText) mL"
+    }
+  }
+}
+
+/// A food being got from a picture. It ends by giving one food to the meal being built, or by
+/// being discarded. Only the moves listed for each state do anything.
+public struct MealDraft: Sendable {
+  /// One go at reading a picture, so that an answer that comes late is known for what it is.
+  public struct Attempt: Hashable, Sendable {
+    private let id = UUID()
+  }
+
+  /// Why there is nothing to propose.
+  public enum Reason: Equatable, Sendable {
+    case noEnergyFound, unreadablePicture, tookTooLong
+  }
+
+  public enum State: Equatable, Sendable {
+    case analysing
+    case proposed(LabelProposal)
+    case unavailable(Reason)
+    case discarded
+    /// The food is in the meal.
+    case given
+  }
+
+  public private(set) var state = State.analysing
+  public private(set) var attempt = Attempt()
+
+  public init() {}
+
+  public mutating func found(_ reading: LabelReading, for attempt: Attempt) {
+    guard isAwaiting(attempt) else { return }
+    guard let offered = reading.offered else {
+      state = .unavailable(.noEnergyFound)
+      return
+    }
+    state = .proposed(LabelProposal(offered, from: reading))
+  }
+
+  /// The read ended with an error, as a `LabelTextReader` throws.
+  public mutating func failed(_ error: any Error, for attempt: Attempt) {
+    guard isAwaiting(attempt) else { return }
+    state = .unavailable(error is TimedOut ? .tookTooLong : .unreadablePicture)
+  }
+
+  public mutating func retake() {
+    guard case .unavailable = state else { return }
+    attempt = Attempt()
+    state = .analysing
+  }
+
+  /// Cancelled, or left to type the food instead.
+  public mutating func discard() {
+    guard state != .given else { return }
+    state = .discarded
+  }
+
+  /// The person has looked at the read number and it is right.
+  public mutating func confirm() {
+    change { $0.needsChecking = false }
+  }
+
+  public mutating func rename(_ name: String) {
+    change { $0.name = name }
+  }
+
+  /// Hands the food to `take`, and is done once it has been taken. Does nothing while there is a
+  /// problem.
+  public mutating func give<Failure: Error>(
+    to take: (MealFood) throws(Failure) -> Void
+  ) throws(Failure) {
+    guard case .proposed(let proposal) = state, let food = try? proposal.food() else { return }
+    try take(food)
+    state = .given
+  }
+
+  private func isAwaiting(_ attempt: Attempt) -> Bool {
+    state == .analysing && attempt == self.attempt
+  }
+
+  private mutating func change(_ edit: (inout LabelProposal) -> Void) {
+    guard case .proposed(var proposal) = state else { return }
+    edit(&proposal)
+    state = .proposed(proposal)
+  }
+}
