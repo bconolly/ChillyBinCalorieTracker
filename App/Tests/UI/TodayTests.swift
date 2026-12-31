@@ -136,10 +136,14 @@ final class TodayTests: XCTestCase {
   /// asks.
   @MainActor
   private func assertLeavingAsks(_ app: XCUIApplication) {
-    for start in [0.01, 0.5] {
-      app.coordinate(withNormalizedOffset: CGVector(dx: start, dy: 0.5)).press(
-        forDuration: 0.05,
-        thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)))
+    let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+    // On the total, which is not tapped, so that the press opens nothing wherever the rows are.
+    let middle = element("meal-total", in: app)
+      .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    for start in [edge, middle] {
+      let across = app.frame.width * 0.95 - start.screenPoint.x
+      start.press(
+        forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: across, dy: 0)))
       XCTAssertFalse(app.buttons["Save changes"].waitForNonExistence(timeout: 3))
     }
     app.buttons["Cancel"].tap()
