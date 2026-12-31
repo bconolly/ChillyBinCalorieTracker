@@ -191,4 +191,4 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 - [ ] CI security checks in place before PR acceptance
 - [x] Costs considered: Cost section, two items unknown
 - [x] CI planned and deployment assessed: CI and deployment section
-- [ ] Plan approved: waiting for the owner on the food photo change, 31/12/2026
+- [x] Plan approved: by the owner, 31/12/2026, "Approve, build it next" (food photo screens and plan)
