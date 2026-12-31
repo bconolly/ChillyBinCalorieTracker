@@ -124,3 +124,4 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T9.4-sec-1 | T9.4 | App/Tests/UI/YourMealTests.swift no test swipes down on a screen opened over "Your meal" | inquisitor | fixed in T9.5 |
 | T9.5-code-5 | T9.5 | App/Tests/UI/TodayTests.swift:66 choosing Lunch from the menu can tap the food named Lunch instead: open the other meal there | commissar | fixed in S9-fix1 |
 | S9-fix1-sec-1 | S9-fix1 | App/Tests/UI/TodayTests.swift the "Discard changes" step does not check that the meal's type stayed as it was: compare the row's whole label before and after | inquisitor | open |
+| T4.2-sec-1 | T4.2 | the draft stays open while a food is being saved, so the label screen must hold edits, Cancel and a second tap until the save ends, and use a new draft for a new picture | inquisitor | planned in T4.5 |
