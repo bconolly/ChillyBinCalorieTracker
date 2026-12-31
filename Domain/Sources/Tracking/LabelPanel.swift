@@ -130,12 +130,7 @@ struct LabelPanel {
         && row[after..<index].contains {
           $0.piece == token.piece && ($0.kind == .mark("%") || $0.word == "di")
         }
-      // An amount just before "per" is a claim, whatever piece it came in, unless it is the
-      // heading before, a serving size, or the amount of an earlier "per".
-      let isClaim =
-        index - 2 >= after && isAmount(row[index - 2], row[index - 1])
-        && !(index >= 3 && ["size", "per"].contains(row[index - 3].word))
-      if isShare || isClaim { continue }
+      if isShare || isClaim(at: index, of: row, headingsEnd: after) { continue }
       after = end + 1
       found.append(heading)
     }
@@ -148,6 +143,23 @@ struct LabelPanel {
     return found
   }
 
+  /// Whether the "per" at `index` follows an amount that makes it a claim, whatever pieces they
+  /// came in. An amount is not one's claim where it is the weight given after the heading that
+  /// ends at `headingsEnd`, a serving size, or the amount of an earlier "per". Marks are passed
+  /// over.
+  private static func isClaim(at index: Int, of row: [LabelToken], headingsEnd: Int) -> Bool {
+    let before = Array(row[..<index].indices.filter { !row[$0].isMark }.suffix(3))
+    guard before.count >= 2 else { return false }
+    let (number, unit) = (before[before.count - 2], before[before.count - 1])
+    guard isAmount(row[number], row[unit]) else { return false }
+    if before.count == 3, row[before[0]].word == "per" || before[0] < headingsEnd { return false }
+    // As in "Serving size:" in the cell before, or "Serve size 2 biscuits (30g)".
+    let isServingSize =
+      before.count == 3 && row[before[0]].word == "size"
+      || row.contains { $0.piece == row[number].piece && $0.word == "size" }
+    return !isServingSize
+  }
+
   /// False for other words, and for an amount before "per", as in the claim "5 g per serve".
   private static func mayHead(_ piece: [LabelToken]) -> Bool {
     guard piece.allSatisfy({ $0.word.map(headingWords.contains) ?? true }) else { return false }
@@ -157,7 +169,7 @@ struct LabelPanel {
   }
 
   private static func isAmount(_ number: LabelToken, _ unit: LabelToken) -> Bool {
-    number.isNumber && LabelReading.unit(unit) != nil
+    number.isNumber && (LabelReading.unit(unit) != nil || unit.word == "mg")
   }
 
   /// The heading that the "per" at `index` starts, and where it ends. Its words follow one
@@ -222,7 +234,7 @@ struct LabelPanel {
     }
     func isAfterAUnit(_ index: Int) -> Bool {
       // Marks are passed over, as in "kJ: 850".
-      let before = row[..<index].last { $0.word != nil || $0.isNumber }
+      let before = row[..<index].last { !$0.isMark }
       return before.flatMap(Self.energyUnit) != nil
     }
     if numbers.contains(where: { isUnitless($0) && isAfterAUnit($0) }) {
@@ -246,7 +258,8 @@ struct LabelPanel {
     // A cell of figures alone shows where its column is better than a place in its text.
     // "Calories" reads as a unit, but at the start of a piece it is the name of the row.
     let words = row.filter { $0.piece == token.piece }
-    let isCell = words.first?.word != "calories" && Self.isOnlyUnits(words)
+    let isCell =
+      words.first { !$0.isMark }?.word != "calories" && Self.isOnlyUnits(words)
     let span = isCell ? token.pieceSpan : LabelSpan(from: token.span.from, to: row[end].span.to)
     let figure = Figure(energy: energy, span: span, piece: token.piece, isCell: isCell)
     figures[unit, default: []].append(figure)
