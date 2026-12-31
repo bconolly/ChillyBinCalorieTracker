@@ -10,10 +10,24 @@ import Tracking
   let isSaving: Binding<Bool>
   /// False for a food added from "Your meal".
   let isFirst: Bool
-  let onSaved: @MainActor () -> Void
-  let onListed: @MainActor () -> Void
+  var onSaved: @MainActor () -> Void
+  var onListed: @MainActor () -> Void
 
   var saveTitle: String { isFirst ? "Save meal" : "Add to meal" }
+
+  /// The same, and `done` is called once a food is saved or listed, before anything closes.
+  func after(_ done: @escaping @MainActor () -> Void) -> FoodTaker {
+    var taker = self
+    taker.onSaved = { [onSaved] in
+      done()
+      onSaved()
+    }
+    taker.onListed = { [onListed] in
+      done()
+      onListed()
+    }
+    return taker
+  }
 
   /// Saves a meal of these, or lists them when the meal is being put together.
   func take(_ foods: [MealFood], with saving: Saving) throws(Meal.FoodsRefusal) {
@@ -97,8 +111,15 @@ extension TypedMeal.EnergyProblem {
   func words(in unit: EnergyUnit) -> String {
     switch self {
     case .missing: "Enter the \(unit.name.lowercased())."
-    case .notAllowed: "Use a whole number from 0 to \(Energy.mostPerMeal.figureText(in: unit))."
+    case .notAllowed: Energy.mostPerMeal.rangeWords(in: unit)
     }
+  }
+}
+
+extension Energy {
+  /// What is said of a figure that is to be no more than this.
+  func rangeWords(in unit: EnergyUnit) -> String {
+    "Use a whole number from 0 to \(figureText(in: unit))."
   }
 }
 

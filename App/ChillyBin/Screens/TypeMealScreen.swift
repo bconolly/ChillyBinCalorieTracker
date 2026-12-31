@@ -103,8 +103,6 @@ struct MealForm<Made, Extra: View>: View {
   @ViewBuilder let extra: Extra
   @State private var problems: TypedMeal.Problems?
   @FocusState private var focus: Field?
-  @ScaledMetric private var labelWidth: CGFloat = 84
-  @Environment(\.dynamicTypeSize) private var typeSize
 
   private var nameProblem: String? {
     problems?.name.map { $0.words(in: typed.unit) }
@@ -146,30 +144,13 @@ struct MealForm<Made, Extra: View>: View {
   private func row(
     _ label: String, _ text: Binding<String>, _ field: Field, _ problem: String?
   ) -> some View {
-    let layout = typeSize.rowLayout
-    return VStack(alignment: .leading, spacing: 0) {
-      layout {
-        Text(label)
-          .frame(minWidth: labelWidth, alignment: .leading)
-          .accessibilityHidden(true)
+    FieldRow(
+      label: label, problem: problem, focus: { focus = field },
+      field: {
         TextField("", text: text)
-          .accessibilityLabel(label)
-          .accessibilityHint(problem ?? "")
           .keyboardType(field == .energy ? .numberPad : .default)
           .focused($focus, equals: field)
-          .frame(minHeight: 52)
-      }
-      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      .contentShape(.rect)
-      .onTapGesture { focus = field }
-      if let problem {
-        Text(problem)
-          .font(.subheadline)
-          .foregroundStyle(Theme.Pair.problem.text.color)
-          .padding(.bottom, 8)
-      }
-    }
-    .padding(.trailing, 12)
+      })
   }
 
   private func submit(_ use: @MainActor (Made) -> Void) {

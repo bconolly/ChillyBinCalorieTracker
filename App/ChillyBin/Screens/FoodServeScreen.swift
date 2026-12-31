@@ -82,24 +82,7 @@ struct FoodServeScreen: View {
   }
 
   private func choice(_ title: String, _ choice: PortionDraft.Choice) -> some View {
-    let isChosen = draft.choice == choice
-    return Button {
-      draft.choice = choice
-    } label: {
-      HStack(spacing: 10) {
-        Text(title)
-          .multilineTextAlignment(.leading)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        Image(systemName: "checkmark")
-          .foregroundStyle(Theme.Pair.linkOnCard.text.color)
-          .opacity(isChosen ? 1 : 0)
-          .accessibilityHidden(true)
-      }
-      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      .cardRow()
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(isChosen ? .isSelected : [])
+    ChoiceRow(title: title, isChosen: draft.choice == choice) { draft.choice = choice }
   }
 
   private var amount: some View {
@@ -122,21 +105,11 @@ struct FoodServeScreen: View {
         .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
         .cardRow(verticalPadding: 4)
       } else {
-        layout {
-          Text("Serves")
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityHidden(true)
-          Text("\(draft.count)")
-            .bold()
-            .accessibilityLabel("Serves, \(draft.count)")
-          StepControl(
-            lowerLabel: "Fewer serves", raiseLabel: "More serves",
-            canLower: draft.count > Rules.serveCounts.lowerBound,
-            canRaise: draft.count < Rules.serveCounts.upperBound
-          ) { draft.count += $0 }
-        }
-        .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-        .cardRow(verticalPadding: 4)
+        CountRow(
+          label: "Serves", count: "\(draft.count)", lowerLabel: "Fewer serves",
+          raiseLabel: "More serves", canLower: draft.count > Rules.serveCounts.lowerBound,
+          canRaise: draft.count < Rules.serveCounts.upperBound
+        ) { draft.count += $0 }
       }
       if taker.isFirst && !isWeighing {
         MealTypeRow(type: taker.builder.type)
