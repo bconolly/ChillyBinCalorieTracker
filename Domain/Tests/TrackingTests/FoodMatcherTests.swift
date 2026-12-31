@@ -98,7 +98,10 @@ struct FoodMatcherTests {
     ] {
       #expect(match(said, in: foods) == "Guava", "\(said)")
     }
-    for said in ["green guava", "fried guava", "toasted guava", "guava cup", "guava glass", "glass guava", "cup guava"] {
+    for said in [
+      "green guava", "fried guava", "toasted guava", "guava cup", "guava glass", "glass guava",
+      "cup guava",
+    ] {
       #expect(match(said, in: foods) == nil, "\(said)")
     }
     #expect(match("a cup of", in: foods) == nil)
