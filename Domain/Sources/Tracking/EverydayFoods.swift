@@ -22,8 +22,7 @@ struct EverydayFood: Equatable, Sendable {
   let id: String
   /// The table's own name for it, kept beside the id so that the list can be read and checked.
   let foodName: String
-  /// Nil where the line names none, for the food's usual serve.
-  let serve: ListedServe?
+  let serve: ListedServe
 }
 
 /// The names checked by hand. A match is corrected in `Resources/everyday-foods.txt`.
@@ -35,9 +34,9 @@ enum EverydayFoods {
 
   static let bundled: [EverydayFood] = text.split(separator: "\n").compactMap { line in
     let fields = line.split(separator: " | ").map(String.init)
-    guard !line.hasPrefix("#"), (3...4).contains(fields.count) else { return nil }
-    let serve = fields.count == 4 ? ListedServe(fields[3]) : nil
-    return EverydayFood(name: fields[0], id: fields[1], foodName: fields[2], serve: serve)
+    guard !line.hasPrefix("#"), fields.count == 4 else { return nil }
+    return EverydayFood(
+      name: fields[0], id: fields[1], foodName: fields[2], serve: ListedServe(fields[3]))
   }
 
   private static let keyed = bundled.map { (words: FoodSearch.words($0.name), food: $0) }

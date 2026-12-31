@@ -18,6 +18,36 @@ struct EverydayFoodsTests {
     }
   }
 
+  @Test func everyNameHasAServeOfItsOwnThatItsFoodCanBeOfferedIn() throws {
+    let foods = Dictionary(uniqueKeysWithValues: table.map { ($0.id, $0) })
+    for listed in EverydayFoods.bundled {
+      switch listed.serve {
+      case .labelled(let label):
+        // "100 g" stands for having no serve, so a weight of 100 g is written as a weight.
+        #expect(label != Food.fallbackServeLabel, "\(listed.name)")
+        #expect(foods[listed.id]?.serves.contains { $0.label == label } == true, "\(listed.name)")
+      case .weighed(let grams):
+        #expect((3...600).contains(grams), "\(listed.name)")
+      }
+    }
+  }
+
+  @Test(arguments: [
+    ("toast", 2, "2 × 1 slice, regular, 27 g"), ("egg", 2, "2 × 1 egg, 47 g"),
+    ("spaghetti bolognese", 1, "400 g"), ("green curry", 1, "350 g"), ("spaghetti", 1, "250 g"),
+    ("beef mince", 1, "150 g"), ("orange juice", 1, "250 g"), ("ice cream", 2, "2 × 1 scoop, 66 g"),
+    ("sausages", 3, "3 × 1 sausage, regular, 89 g"), ("mashed potato", 1, "150 g"),
+    ("grilled toast", 1, "1 slice, regular, 27 g"),
+  ])
+  func offersWhatWasCountedInTheServeOfItsName(name: String, count: Int, amount: String) throws {
+    let matcher = FoodMatcher(search: FoodSearch(foods: table))
+    let seen = SeenFoods([SeenFood(name: name, count: count)])
+    let matched = try #require(matcher.matched(seen).first)
+    let food = try #require(matched.food)
+    let portion = Portion.first(of: food, count: count, serve: matched.serve)
+    #expect(portion.amountText == amount)
+  }
+
   @Test func eachNameFindsItsOwnFoodAndNoTwoNamesAreAlike() {
     let matcher = FoodMatcher(search: FoodSearch(foods: table))
     for listed in EverydayFoods.bundled {
@@ -54,7 +84,9 @@ private let expected: [(String, Int?)] = [
   ("orange", 170), ("pear", 240), ("grapes", 270), ("strawberries", 120), ("watermelon", 130),
   ("mango", 250), ("milk", 270), ("skim milk", 145), ("soy milk", 250), ("rice milk", 220),
   ("chocolate milk", 340), ("hot chocolate", 330), ("coconut milk", 700), ("coconut water", 60),
-  ("coffee", 200), ("black coffee", 8), ("flat white", 200), ("latte", 200), ("cappuccino", 200),
+  ("coffee", 8), ("black coffee", 8),
+  ("white coffee", 200), ("milky coffee", 200), ("milk coffee", 200), ("coffee with milk", 200),
+  ("flat white", 200), ("latte", 200), ("cappuccino", 200),
   ("tea", 2),
   ("orange juice", 150), ("apple juice", 150), ("cola", 180), ("beer", 150), ("wine", 320),
   ("yoghurt", 320), ("greek yoghurt", 500), ("cheese", 1680), ("feta", 1100), ("ice cream", 850),
@@ -76,16 +108,46 @@ private let expected: [(String, Int?)] = [
   ("margarine", 2500), ("weet-bix", 1500), ("weetbix", 1500), ("roast turkey", 700),
 ]
 
+/// Within a quarter of the energy meant, or no food where none is. Drinks with next to no energy
+/// are allowed a few kilojoules.
+private func isNear(_ found: Food?, _ about: Int?) -> Bool {
+  guard let about else { return found == nil }
+  let energy = found?.energyPer100g.kilojoules ?? -1000
+  return abs(energy - about) <= max(about / 4, 3)
+}
+
 struct MatchedEnergyTests {
   @Test(arguments: expected)
   func landsNearTheEnergyOfWhatWasSaid(name: String, about: Int?) {
     let found = FoodMatcher(search: FoodSearch(foods: table)).match(name)
-    guard let about else {
-      #expect(found == nil, "\(found?.name ?? "")")
-      return
-    }
-    let energy = found?.energyPer100g.kilojoules ?? -1000
-    // Drinks with next to no energy are allowed a few kilojoules.
-    #expect(abs(energy - about) <= max(about / 4, 3), "\(found?.name ?? "none"): \(energy)")
+    #expect(isNear(found, about), "\(found?.name ?? "none")")
+  }
+}
+
+/// Names the photo model gave when tried on real photos, and ones with words that change a food's
+/// energy little, with about its energy in kJ per 100 g, or none.
+private let heard: [(String, Int?)] = [
+  ("toast", 1250), ("butter", 3050), ("bacon", 1100), ("egg", 600), ("egg, fried", 600),
+  ("eggs", 600), ("pancake", 900), ("syrup", 1100), ("spaghetti bolognese", 550),
+  ("spaghetti", 600), ("beef mince", 850), ("peas", 280), ("sausages", 1000), ("fries", 1000),
+  ("chips", nil), ("potato chips", 2150), ("fish", 600), ("lemon", 115), ("sauce", nil),
+  ("porridge", 380), ("milk", 270), ("ham sandwich", 1000), ("ham and cheese", nil),
+  ("strawberry jam", 1100), ("curry", nil), ("rice", 650), ("apple", 230), ("orange juice", 150),
+  ("cake", nil), ("chocolate cake", 1500), ("ice cream", 850), ("coffee", 8), ("latte", 200),
+  ("beef stew", 600), ("pasta", 600), ("steak", 650), ("broccoli", 130), ("carrot", 150),
+  ("carrots", 150), ("chicken leg", 950), ("garlic clove", 520), ("burger", 750),
+  ("chicken salad", 300), ("lettuce", 60), ("dressing", 1500), ("banana", 370), ("meat pie", 950),
+  ("salmon nigiri", 690), ("chicken breast", 650), ("roasted potatoes", 600),
+  ("grilled prawns", 420), ("steamed peas", 280), ("baked fish", 600), ("sliced tomato", 75),
+  ("cooked rice", 650), ("chopped cooked carrots", 150), ("barbecued sausages", 1000),
+  ("diced boiled potato", 280), ("fried carrot", nil), ("crumbed prawns", nil),
+  ("dried sliced tomato", nil), ("raw sliced potato", nil), ("mashed pumpkin", nil),
+]
+
+struct HeardNameTests {
+  @Test(arguments: heard)
+  func isASensibleFoodOrNone(name: String, about: Int?) {
+    let found = FoodMatcher(search: FoodSearch(foods: table)).match(name)
+    #expect(isNear(found, about), "\(found?.name ?? "none")")
   }
 }

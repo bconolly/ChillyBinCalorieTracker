@@ -60,8 +60,6 @@ public struct FoodMatcher: Sendable {
       .grams(grams)
     case .labelled(let label):
       .serve(food.serves.first { $0.label == label } ?? food.usualServe)
-    case nil:
-      .serve(food.usualServe)
     }
   }
 
@@ -125,7 +123,8 @@ public struct FoodMatcher: Sendable {
     "slice wedge piece stick fillet serve serving portion scoop handful")
   private static let cuts = list("sliced chopped diced")
   /// Never fried, battered, crumbed, mashed, dried or raw, which change the energy a lot.
-  private static let mildCooking = list("cooked grilled roast roasted baked boiled steamed barbecued")
+  private static let mildCooking = list(
+    "cooked grilled roast roasted baked boiled steamed barbecued")
   private static let containers = list(
     "glass cup bowl mug can bottle plate tablespoon teaspoon tbsp tsp")
   private static let uneaten = list(
