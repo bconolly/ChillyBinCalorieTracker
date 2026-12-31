@@ -22,6 +22,15 @@ struct ShortAmountTests {
     ("1 sourdough, slice", 1, "1 sourdough, slice"),
     ("1 bottle (600 mL)", 2, "2 × 1 bottle (600 mL)"), ("1 egg yolk", 1, "1 egg yolk"),
     ("100 g", 1, "100 g"), ("100 g", 3, "3 × 100 g"),
+    // A slice of a cob is a slice, not a cob.
+    ("1 cob, slice, regular", 2, "2 slices"), ("1 cob, slice, small", 1, "1 slice"),
+    ("1 cob", 2, "2 cobs"),
+    // Part of one, or another kind of thing, which the unit alone would not say.
+    ("1 apricot, half", 1, "1 apricot, half"), ("1 pear, half", 2, "2 × 1 pear, half"),
+    ("1 peach, half", 1, "1 peach, half"), ("1 cob, half loaf", 1, "1 cob, half loaf"),
+    ("1 tomato, cherry, large", 1, "1 tomato, cherry, large"),
+    ("1 sausage, cocktail", 2, "2 × 1 sausage, cocktail"),
+    ("1 packet, dressing", 1, "1 packet, dressing"),
   ])
   func saysAServeShortly(label: String, count: Int, said: String) {
     #expect(short(label, count) == said)

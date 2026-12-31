@@ -118,7 +118,9 @@ public struct PhotoMeal: PictureDraft, Sendable {
         portion: matched.food.map {
           Portion.first(of: $0, count: matched.seen.count, serve: matched.serve)
         },
-        seenName: matched.seen.name, count: matched.seen.count)
+        // Only as it is shown: the food was matched before this.
+        seenName: matched.seen.name.prefix(1).uppercased() + matched.seen.name.dropFirst(),
+        count: matched.seen.count)
     }
     progress.answer(rows.isEmpty ? .unavailable(.noFoodFound) : .proposed(rows), for: attempt)
   }

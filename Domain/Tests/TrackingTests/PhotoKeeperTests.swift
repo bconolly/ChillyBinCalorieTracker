@@ -37,7 +37,7 @@ private actor HeldRecogniser: FoodRecogniser {
     let photo = keeper(ScriptedFoodRecogniser([seen]))
     #expect(photo.rows == nil)
     await photo.read(picture)
-    #expect(photo.rows?.map(\.name) == ["Rice, white, cooked", "unicorn"])
+    #expect(photo.rows?.map(\.name) == ["Rice, white, cooked", "Unicorn"])
     #expect(photo.rows?.first?.portion?.shortAmountText == "2 cups")
     // Once proposed, nothing is asked again, so what was changed is kept.
     photo.draft.remove(photo.draft.rows[1].id)
@@ -82,6 +82,16 @@ private actor HeldRecogniser: FoodRecogniser {
     await recogniser.answer(seen)
     await first.value
     #expect(photo.draft.state == .discarded)
+  }
+
+  @Test func nothingIsKeptToShowOfFoodsThatWereNotGiven() async {
+    let photo = keeper(ScriptedFoodRecogniser([seen]))
+    await photo.read(picture)
+    // Refused, as a food is not in the list.
+    photo.finish()
+    photo.draft.discard()
+    #expect(photo.rows == nil)
+    #expect(photo.total == .zero)
   }
 
   @Test func whatWasGivenIsStillThereToShowWhileTheScreenCloses() async {

@@ -24,16 +24,25 @@ private let units: [String: (one: String, many: String)] = {
   return units
 }()
 
+/// Words after a unit that make it part of one, or another kind of thing, so that the unit alone
+/// would mislead.
+private let changingWords: Set<Substring> = ["half", "cherry", "cocktail", "dressing"]
+
 extension FoodServe {
   /// `count` of this serve in few words, such as "2 slices", or the label itself.
   public func shortText(count: Int) -> String {
-    if label.hasPrefix("1 ") {
-      // What follows the unit is its size, which the energy beside it already tells apart.
-      let named = label.dropFirst(2).prefix { $0 != "," && $0 != "(" }
-      let name = named.trimmingCharacters(in: .whitespaces)
-      if let unit = units[name] { return "\(count) \(count == 1 ? unit.one : unit.many)" }
-    }
-    return label.times(tenths: count * 10)
+    let asItIs = label.times(tenths: count * 10)
+    guard label.hasPrefix("1 ") else { return asItIs }
+    var described = label.dropFirst(2)
+    // A slice of a cob loaf is a slice, and a cob alone is the loaf.
+    if described.hasPrefix("cob, slice") { described = described.dropFirst("cob, ".count) }
+    // What follows the unit is otherwise its size, which the energy beside it already tells apart.
+    let named = described.prefix { $0 != "," && $0 != "(" }
+    let words = described.dropFirst(named.count).split { !$0.isLetter }
+    guard changingWords.isDisjoint(with: words),
+      let unit = units[named.trimmingCharacters(in: .whitespaces)]
+    else { return asItIs }
+    return "\(count) \(count == 1 ? unit.one : unit.many)"
   }
 }
 

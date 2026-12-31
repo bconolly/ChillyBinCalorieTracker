@@ -81,8 +81,8 @@ struct FirstPortionTests {
 struct PhotoMealTests {
   @Test func showsTheFoodsSeenInOrder() {
     let meal = proposed(dinner)
-    #expect(amounts(meal) == ["1 cup, 190 g", "? satay sauce"])
-    #expect(meal.rows.map(\.name) == ["Rice", "satay sauce"])
+    #expect(amounts(meal) == ["1 cup, 190 g", "? Satay sauce"])
+    #expect(meal.rows.map(\.name) == ["Rice", "Satay sauce"])
     #expect(Set(meal.rows.map(\.id)).count == 2)
     #expect(meal.total == kilojoules(1254))
     #expect(meal.rows[1].energy == nil)
@@ -90,8 +90,8 @@ struct PhotoMealTests {
 
   @Test func cannotBeSavedWithAFoodNotInTheList() {
     var meal = proposed(dinner + [("gravy", 10, nil)])
-    #expect(meal.problem == .notInFoodList("satay sauce"))
-    #expect(throws: PhotoMeal.Refusal.problem(.notInFoodList("satay sauce"))) { try meal.foods() }
+    #expect(meal.problem == .notInFoodList("Satay sauce"))
+    #expect(throws: PhotoMeal.Refusal.problem(.notInFoodList("Satay sauce"))) { try meal.foods() }
     meal.finish()
     #expect(meal.state != .given)
   }
@@ -306,6 +306,33 @@ struct ListedServeInAMealTests {
   @Test(arguments: [(3, "3 × 1 cup, 190 g"), (4, "1 cup, 190 g"), (20, "1 cup, 190 g")])
   func takesACountAboveThreeOfAServeThatHoldsManyAsOne(count: Int, text: String) {
     #expect(Portion.first(of: rice, count: count).amountText == text)
+  }
+}
+
+struct UnlistedNameTests {
+  @Test(arguments: [
+    ("satay sauce", "Satay sauce"), ("Satay sauce", "Satay sauce"), ("éclair", "Éclair"),
+    ("7 layer dip", "7 layer dip"),
+  ])
+  func startsWithACapital(seen: String, shown: String) {
+    let meal = proposed([(seen, 1, nil)])
+    #expect(meal.rows.map(\.name) == [shown])
+    #expect(meal.problem == .notInFoodList(shown))
+  }
+
+  @Test func isOtherwiseAsItWasSeen() {
+    let holds = checkProperty { random in
+      let letters = "abcXYZ éßǆ-'7"
+      let name = String(
+        (0..<Int.random(in: 1...12, using: &random)).map { _ in
+          letters.randomElement(using: &random)!
+        })
+      // As a recogniser's answer is cut down, which may leave nothing.
+      guard let seen = SeenFoods([SeenFood(name: name, count: 1)]).foods.first else { return true }
+      let shown = proposed([(name, 1, nil)]).rows.map(\.name)
+      return shown == [seen.name.prefix(1).uppercased() + seen.name.dropFirst()]
+    }
+    #expect(holds)
   }
 }
 
