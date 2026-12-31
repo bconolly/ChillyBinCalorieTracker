@@ -148,3 +148,5 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T2.1-sec-1 | T2.1 | same as T2.1-code-1: count four lines at complete, both after opening and after a save, before closing T1.4-sec-1 | inquisitor | open |
 | T2.1-sec-2 | T2.1 | if the owner's output after a save shows a weaker file, protect the files again after each save, as that is done only on opening | inquisitor | open |
 | T2.1-sec-3 | T2.1 | the check shows the class iOS applied, not that a locked phone refuses to read the files; the class protects only when the iPhone has a passcode | inquisitor | open |
+| FIX-2-code-1 | FIX-2 | Domain/Sources/Tracking/FoodMatcher.swift:87 repeats the two filters of listed (cuts and mild cooking): move them into helpers called from both places | commissar | open |
+| FIX-2-code-2 | FIX-2 | Domain/Tests/TrackingTests/FoodMatcherTests.swift no test notices if every name holding pie were refused: add "fish pie" and "pecan pie" as names that must still match | commissar | open |
