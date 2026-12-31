@@ -26,7 +26,7 @@ import Observation
     do {
       let pieces = try await reader.read(picture)
       // An answer the draft no longer waits for says nothing of what is shown.
-      guard draft.state == .analysing, draft.attempt == attempt else { return }
+      guard draft.isAwaiting(attempt) else { return }
       crop = LabelCrop(pieces)
       draft.found(LabelReading(pieces), for: attempt)
     } catch {

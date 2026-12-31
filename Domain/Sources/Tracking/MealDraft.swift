@@ -27,6 +27,8 @@ public struct LabelProposal: Equatable, Sendable {
   public let servingSize: LabelAmount?
   public fileprivate(set) var read: Energy
   public fileprivate(set) var needsChecking: Bool
+  /// Whether `read` is a number the person typed, and so no longer the one read from the label.
+  public fileprivate(set) var isCorrected = false
   public fileprivate(set) var name = ""
   /// Servings in halves, so that the arithmetic stays whole.
   fileprivate var halves = 2
@@ -75,6 +77,8 @@ public struct LabelProposal: Equatable, Sendable {
     }
     let kept = figure.keeping(read, shownIn: unit)
     guard kept <= limit else { throw .tooHigh }
+    // The same figure typed again leaves it the one that was read.
+    if kept != read { isCorrected = true }
     read = kept
     needsChecking = false
   }
@@ -208,7 +212,8 @@ public struct MealDraft: Sendable {
     state = .given
   }
 
-  private func isAwaiting(_ attempt: Attempt) -> Bool {
+  /// Whether an answer for `attempt` is still wanted.
+  func isAwaiting(_ attempt: Attempt) -> Bool {
     state == .analysing && attempt == self.attempt
   }
 

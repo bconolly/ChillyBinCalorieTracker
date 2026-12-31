@@ -386,3 +386,28 @@ struct MealDraftPropertyTests {
     #expect(holds)
   }
 }
+
+struct CorrectedNumberTests {
+  @Test func isNoLongerAsReadFromTheLabel() throws {
+    var draft = proposed(unsure)
+    #expect(try !proposal(draft).isCorrected)
+    draft.confirm()
+    #expect(try !proposal(draft).isCorrected)
+    // The figure as it was read, typed again.
+    try draft.correct("1050", in: .kilojoules)
+    #expect(try !proposal(draft).isCorrected)
+    try draft.correct("1100", in: .kilojoules)
+    #expect(try proposal(draft).isCorrected)
+    // Still not the label's, though nothing changes this time.
+    try draft.correct("1100", in: .kilojoules)
+    #expect(try proposal(draft).isCorrected)
+  }
+
+  @Test func aRefusedNumberLeavesItAsRead() throws {
+    var draft = proposed(unsure)
+    #expect(throws: LabelProposal.CorrectionRefusal.self) {
+      try draft.correct("x", in: .kilojoules)
+    }
+    #expect(try !proposal(draft).isCorrected)
+  }
+}
