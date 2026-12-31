@@ -99,11 +99,12 @@ struct LogWayScreen: View {
   /// Goes on to typing the food, with the name to start from.
   let typeIt: @MainActor (String) -> Void
   @Environment(\.photoSource) private var photoSource
+  @Environment(\.labelReader) private var labelReader
 
   var body: some View {
     switch way {
     case .scanning:
-      CaptureScreen(source: photoSource) { typeIt("") }
+      CaptureScreen(source: photoSource, reader: labelReader, taker: taker) { typeIt("") }
     case .finding:
       FindFoodScreen(taker: taker, library: library, typeIt: typeIt)
     case .typing(let name):

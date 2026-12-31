@@ -8,27 +8,55 @@ extension EnvironmentValues {
   @Entry var photoSource: any PhotoSource = CameraPhotoSource()
 }
 
-/// Takes a photo of a packet's label, or goes on to typing the food.
+/// Takes a photo of a packet's label and shows what it reads, or goes on to typing the food.
 struct CaptureScreen: View {
+  let taker: FoodTaker
   let typeIt: @MainActor () -> Void
   @State private var keeper: CaptureKeeper
+  @State private var label: LabelKeeper
   private let source: any PhotoSource
   /// The lock can cover the app once it is in front again, and then the camera stays off.
-  @Environment(AppLockKeeper.self) private var lock: AppLockKeeper?
+  @Environment(AppLockKeeper.self) private var lock
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.openURL) private var openURL
 
-  init(source: any PhotoSource, typeIt: @escaping @MainActor () -> Void) {
+  init(
+    source: any PhotoSource, reader: any LabelTextReader, taker: FoodTaker,
+    typeIt: @escaping @MainActor () -> Void
+  ) {
     self.source = source
+    self.taker = taker
     self.typeIt = typeIt
     _keeper = State(initialValue: CaptureKeeper(source: source))
+    _label = State(initialValue: LabelKeeper(reader: reader))
   }
 
   private var isCameraOn: Bool {
-    scenePhase == .active && lock?.lock.isCovered != true && keeper.needsCamera
+    scenePhase == .active && !lock.lock.isCovered && keeper.needsCamera
   }
 
   var body: some View {
+    // Not a `Group`, which would start the task again with each thing shown.
+    ZStack {
+      if case .taken(let picture) = keeper.phase {
+        LabelResultScreen(
+          taker: taker, label: label, picture: picture, used: keeper.dropPicture,
+          retake: retake, typeIt: typeInstead)
+      } else {
+        camera
+      }
+    }
+    .themed()
+    .navigationTitle(label.proposal == nil ? "Scan a label" : "Check the label")
+    .navigationBarTitleDisplayMode(.inline)
+    .task(id: isCameraOn) { if isCameraOn { await keeper.watch() } }
+    .onChange(of: keeper.phase) { old, new in say(new, after: old) }
+    .onChange(of: keeper.failed) { _, failed in
+      if failed { announce(Self.failedWords) }
+    }
+  }
+
+  private var camera: some View {
     VStack(spacing: 8) {
       // Gives way to large text, so that the buttons stay.
       finder
@@ -37,19 +65,22 @@ struct CaptureScreen: View {
       if keeper.failed {
         PinnedNote(words: Self.failedWords)
       }
-      if case .taken = keeper.phase {} else { mainButton }
-      SecondButton(title: "Type it in", action: typeIt)
+      mainButton
+      SecondButton(title: "Type it in", action: typeInstead)
         .accessibilityIdentifier("captureTypeIt")
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 8)
-    .themed()
-    .navigationTitle("Scan a label")
-    .task(id: isCameraOn) { if isCameraOn { await keeper.watch() } }
-    .onChange(of: keeper.phase) { _, phase in say(phase) }
-    .onChange(of: keeper.failed) { _, failed in
-      if failed { announce(Self.failedWords) }
-    }
+  }
+
+  private func retake() {
+    label.draft.retake()
+    keeper.retake()
+  }
+
+  private func typeInstead() {
+    label.draft.discard()
+    typeIt()
   }
 
   private var mainButton: some View {
@@ -80,7 +111,7 @@ struct CaptureScreen: View {
     case .unavailable:
       Notice(words: Self.unavailableWords)
     case .taken:
-      Notice(words: Self.takenWords)
+      EmptyView()
     }
   }
 
@@ -97,14 +128,15 @@ struct CaptureScreen: View {
     "ChillyBin isn't allowed to use the camera. You can change that in Settings, or type the food in."
   private static let unavailableWords =
     "The camera can't be used just now. Another app may have it."
-  private static let takenWords = "Reading the label"
   private static let failedWords = "That didn't work. Try again."
 
-  private func say(_ phase: CaptureKeeper.Phase) {
+  private func say(_ phase: CaptureKeeper.Phase, after old: CaptureKeeper.Phase) {
     switch phase {
     case .refused: announce(Self.refusedWords)
     case .unavailable: announce(Self.unavailableWords)
-    case .taken: announce(Self.takenWords)
+    // Not again when the picture's bytes are dropped.
+    case .taken:
+      if case .taken = old {} else { announce(LabelResultScreen.readingWords) }
     case .starting, .ready, .taking: break
     }
   }

@@ -37,7 +37,11 @@ final class CaptureTests: XCTestCase {
     try saveProof("s4-capture")
     // The scripted camera ends the app if it is asked twice.
     take.doubleTap()
-    XCTAssertTrue(app.staticTexts["Reading the label"].waitForExistence(timeout: 10))
+    // The scripted photo is empty, so reading it ends at once in its own words.
+    XCTAssertTrue(
+      app.staticTexts["That photo couldn't be read."].waitForExistence(timeout: 30))
+    XCTAssertTrue(app.buttons["Retake photo"].exists)
+    XCTAssertTrue(app.buttons["captureTypeIt"].exists)
     XCTAssertFalse(take.exists)
     XCTAssertEqual(app.state, .runningForeground)
   }

@@ -15,6 +15,7 @@ struct ChillyBinApp: App {
   @State private var cover: LockCover
   /// One for the app, so that its session is set up once.
   @State private var camera: any PhotoSource
+  private let labelReader = ChillyBinApp.labelReader
 
   init() {
     // One log for both tabs, so that the store is opened once.
@@ -58,6 +59,7 @@ struct ChillyBinApp: App {
         .environment(keeper)
         .environment(goal)
         .environment(\.photoSource, camera)
+        .environment(\.labelReader, labelReader)
         // Inside the gate, so that the lock's own window covers this as it does every screen.
         .fullScreenCover(item: $goal.celebration) { celebration in
           CelebrationScreen(
@@ -98,14 +100,25 @@ struct ChillyBinApp: App {
   private static var photoSource: any PhotoSource {
     #if DEBUG
       // For tests of the screens, as a simulator has no camera.
-      if let script = script("scriptedCamera", among: ["refused", "photo"]) {
-        return ScriptedCamera(isRefused: script == "refused")
-      }
+      if let script = cameraScript { return ScriptedCamera(script) }
     #endif
     return CameraPhotoSource()
   }
 
+  private static var labelReader: any LabelTextReader {
+    #if DEBUG
+      // Longer for tests of the screens, as a simulator just started is slow to read its first.
+      if cameraScript != nil { return VisionLabelReader(limit: .seconds(60)) }
+    #endif
+    return VisionLabelReader()
+  }
+
   #if DEBUG
+    private static var cameraScript: ScriptedCamera.Script? {
+      script("scriptedCamera", among: ScriptedCamera.Script.allCases.map(\.rawValue))
+        .flatMap(ScriptedCamera.Script.init(rawValue:))
+    }
+
     /// For a test of the screens, and only in a temporary store: leaves a meal of today with no
     /// energy, as damage would.
     private static func addDamage(to store: SwiftDataStore) {
@@ -163,27 +176,6 @@ struct ChillyBinApp: App {
     func check() -> Bool {
       defer { fails = false }
       return !fails
-    }
-  }
-
-  /// Stands in for the camera. It gives one photo, and a second one asked for ends the app, so
-  /// that a test sees it.
-  private actor ScriptedCamera: PhotoSource {
-    private nonisolated let isRefused: Bool
-    private var isTaken = false
-
-    init(isRefused: Bool) {
-      self.isRefused = isRefused
-    }
-
-    nonisolated func states() -> AsyncStream<CameraState> {
-      AsyncStream { $0.yield(isRefused ? .refused : .ready) }
-    }
-
-    func photo() -> Data {
-      precondition(!isTaken, "a second photo was asked for")
-      isTaken = true
-      return Data()
     }
   }
 #endif
