@@ -89,7 +89,7 @@ public struct GoalDraft: Hashable, Sendable {
     guard let target else { return }
     let asked = target.figure(in: unit) + steps * Rules.targetStep(in: unit)
     let next = Energy(figure: max(asked, 0), in: unit)!
-    choose(min(max(next, Rules.lowestTarget), Rules.highestTarget))
+    choose(Rules.targets.holding(next))
   }
 
   /// False when the text is not a figure in `unit`, which leaves the target as it was. A figure

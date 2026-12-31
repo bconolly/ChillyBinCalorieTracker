@@ -162,9 +162,9 @@ public enum Rules {
   }
 }
 
-extension ClosedRange<Int> {
+extension ClosedRange {
   /// `value`, or the end of the range it is past.
-  func holding(_ value: Int) -> Int {
+  func holding(_ value: Bound) -> Bound {
     Swift.min(Swift.max(value, lowerBound), upperBound)
   }
 }

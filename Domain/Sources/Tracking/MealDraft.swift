@@ -162,9 +162,9 @@ public struct MealDraft: Sendable {
   public mutating func step(_ steps: Int) {
     let most = Rules.servingHalves.upperBound
     // Held first, so that no count of steps overflows.
-    let steps = min(max(steps, -most), most)
+    let steps = (-most...most).holding(steps)
     progress.change {
-      $0.halves = min(max($0.halves + steps, Rules.servingHalves.lowerBound), most)
+      $0.halves = Rules.servingHalves.holding($0.halves + steps)
     }
   }
 
