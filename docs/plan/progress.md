@@ -50,3 +50,5 @@ S3 app tests, on a Mac with the iPhone 17 simulator (iOS 27.3), 30/12/2026: 83 o
 S8 app tests, on the same Mac and simulator, 30/12/2026: 93 of 93 passed at db3280c.
 
 S9 app tests, with T4.1 and T4.3, on the same Mac and simulator, 31/12/2026: 110 of 111 passed at 2acff5f. The one failure was a button measured a rounding error under 44 points. After that fix the two changed test classes passed at a4a5116, 2 of 2.
+
+S4 app tests, with T4.2, T4.4 and T4.5, on the same Mac and simulator, 31/12/2026: 115 of 116 passed at f768b17. The one failure was a test swipe that landed on a button. After that fix, the review fixes and the new bundle ID, 120 of 120 passed at b99ebf6.
