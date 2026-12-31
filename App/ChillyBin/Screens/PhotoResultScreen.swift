@@ -232,6 +232,7 @@ extension PhotoMeal.Reason {
     case .unreadablePicture: "That photo couldn't be read"
     case .tookTooLong: "Checking the photo took too long"
     case .notAvailable: "Photos can't be checked just now"
+    case .allRemoved: "No foods left"
     }
   }
 

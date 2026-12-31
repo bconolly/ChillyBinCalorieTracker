@@ -75,7 +75,8 @@ public struct PhotoMeal: PictureDraft, Sendable {
     public let id = UUID()
     /// Nil for a food that is not in the food list.
     public fileprivate(set) var portion: Portion?
-    fileprivate let seenName: String
+    /// The name the photo gave the food, which it keeps whatever is chosen for it.
+    public let seenName: String
     /// What a food chosen for the row starts from.
     fileprivate let count: Int
 
@@ -88,6 +89,8 @@ public struct PhotoMeal: PictureDraft, Sendable {
   /// Why there is nothing to propose.
   public enum Reason: Equatable, Sendable {
     case noFoodFound, unreadablePicture, tookTooLong, notAvailable
+    /// Every food that was proposed has been taken out.
+    case allRemoved
   }
 
   /// Why the meal cannot be saved yet.
@@ -179,6 +182,7 @@ public struct PhotoMeal: PictureDraft, Sendable {
 
   public mutating func remove(_ row: Row.ID) {
     progress.change { $0.removeAll { $0.id == row } }
+    if state == .proposed([]) { progress.withdraw(because: .allRemoved) }
   }
 
   /// Nil while nothing is proposed.

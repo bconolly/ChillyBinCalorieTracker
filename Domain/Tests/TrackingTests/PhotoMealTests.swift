@@ -109,16 +109,33 @@ struct PhotoMealTests {
   }
 
   @Test func saysWhatTheMealItselfRefuses() {
-    var meal = proposed()
-    meal.remove(meal.rows[0].id)
-    #expect(meal.problem == .meal(.noFoods))
     // Matched three times over, as one photo names no more than a meal can have.
-    meal = PhotoMeal()
+    var meal = PhotoMeal()
     let twelve = matched((1...12).map { ("rice \($0)", 1, rice) })
     meal.found(twelve + twelve + twelve, for: meal.attempt)
     #expect(meal.problem == .meal(.tooManyFoods))
     meal = proposed([("oil", 9, oil), ("more oil", 9, oil)])
     #expect(meal.problem == .meal(.tooMuchEnergy))
+  }
+
+  @Test func hasNothingToCheckOnceEveryFoodIsRemoved() {
+    var meal = proposed(dinner)
+    let first = meal.attempt
+    meal.remove(meal.rows[0].id)
+    #expect(meal.rows.count == 1)
+    meal.remove(meal.rows[0].id)
+    #expect(meal.state == .unavailable(.allRemoved))
+    #expect(meal.problem == nil && meal.total == .zero)
+    #expect(throws: PhotoMeal.Refusal.notProposed) { try meal.foods() }
+    meal.retake()
+    #expect(meal.state == .analysing && meal.attempt != first)
+  }
+
+  @Test func keepsTheNameSeenWhateverFoodTheRowIs() {
+    var meal = proposed([("toasties", 1, rice)])
+    #expect(meal.rows[0].seenName == "Toasties" && meal.rows[0].name == "Rice")
+    meal.choose(oil, for: meal.rows[0].id)
+    #expect(meal.rows[0].seenName == "Toasties" && meal.rows[0].name == "Oil")
   }
 
   @Test func stepsOneServeOrTenGrams() {
@@ -320,7 +337,7 @@ struct UnlistedNameTests {
     #expect(meal.problem == .notInFoodList(shown))
   }
 
-  @Test func isOtherwiseAsItWasSeen() {
+  @Test func changesNothingButTheStartAndNothingASecondTime() {
     let holds = checkProperty { random in
       let letters = "abcXYZ éßǆ-'7"
       let name = String(
@@ -329,8 +346,10 @@ struct UnlistedNameTests {
         })
       // As a recogniser's answer is cut down, which may leave nothing.
       guard let seen = SeenFoods([SeenFood(name: name, count: 1)]).foods.first else { return true }
-      let shown = proposed([(name, 1, nil)]).rows.map(\.name)
-      return shown == [seen.name.prefix(1).uppercased() + seen.name.dropFirst()]
+      let shown = proposed([(name, 1, nil)]).rows[0].name
+      let start = shown.prefix(shown.count - seen.name.dropFirst().count)
+      return shown.hasSuffix(seen.name.dropFirst()) && String(start) == start.uppercased()
+        && proposed([(shown, 1, nil)]).rows.map(\.name) == [shown]
     }
     #expect(holds)
   }

@@ -41,6 +41,12 @@ struct DraftProgress<Proposal: Equatable & Sendable, Reason: Equatable & Sendabl
     answer(.unavailable(reason), for: attempt)
   }
 
+  /// What was proposed is no longer there to check.
+  mutating func withdraw(because reason: Reason) {
+    guard case .proposed = state else { return }
+    state = .unavailable(reason)
+  }
+
   mutating func retake() {
     guard case .unavailable = state else { return }
     attempt = DraftAttempt()
