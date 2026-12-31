@@ -47,6 +47,7 @@
 | T5.5 | done | 2 | base: ed49eb418b11519d80b5270bf6dc58b7a21cd96e, head: 7b3fa2e3e70042a51d011e2963b11bf1cb98df2a, code: PASS, sec: PASS, 2 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2f, code-6@2d, code-7@2d |
 | T5.7 | done | 1 | base: 35d2fc74d2de96b1f520193f55a7dbd3c4d07d73, head: 843bd126a432742d6ad9c832a3953ed6cc11f9ed, code: PASS, sec: PASS, 2 deferred, closed: code-1@1d, code-2@1d |
 | S5-fix1 | done | 1 | base: c216fbaf3e4cec92d68a16d72c30811013275a49, head: 8e6864e555fdf66a89675cb0043d46f020f0f9ad, code: PASS, sec: PASS, 0 deferred |
+| S5-fix2 | done | 2 | base: 36e78ec49a1c5326444616ec8602f6fb753efb33, head: 21abe5f14ce0fe93d11ca4cf0f693e9ac862e090, code: PASS, sec: PASS, 1 deferred, closed: code-1@2f, code-2@2f, code-3@2d |
 
 S3 per task from here
 
