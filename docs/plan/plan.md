@@ -71,6 +71,7 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - AC-60: On a day Apple's photo limit is reached, the Food camera says so in a line of text, not an alert, and photos can still be taken.
 - AC-61: A label is still read when the photo is tilted by up to 5 degrees, when other print sits beside the panel, when its column headings touch, or when dirt hides the "100" heading. In the last case the energy per serve is offered but must be checked before saving. The regression test `readsTheCanLabel` passes, it fails for the reported bug before the fix, and the full suite passes.
 - AC-62: A food in a photo that is only called "pie", with or without words of amount, is given no food by itself. It shows as in AC-59 with "Choose a food". "Meat pie" and "apple pie" are still matched. The regression test `aPlainPieIsNoOneFood` passes, it fails for the reported bug before the fix, and the full suite passes.
+- AC-63: The name typed for a food on "Check the label" keeps every letter, however fast it is typed. The regression test `testANameTypedOnceKeepsEveryLetter` passes without typing anything twice, it fails for the reported bug before the fix, and the full suite passes.
 
 ## Architecture
 
@@ -170,6 +171,7 @@ S1 is approved by the owner before S2 starts. Notes on stop conditions and spike
 | T6.7 | Adult view and cheers | S6 | AC-27, AC-28, AC-30, AC-33, AC-42 | `App/ChillyBin/Screens/FamilyMemberScreen.swift`, `FamilyCloud/Sources/FamilyCloud/CloudKitCheers.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/Tests/UI/CheerTests.swift` | 390 | At most one cheer per adult per level; "Cheer sent" shows only after CloudKit confirms |
 | FIX-1 | Read a tilted or dirty label | BUG-1 | AC-61 | `Domain/Sources/Tracking/LabelText.swift`, `Domain/Sources/Tracking/LabelPanel.swift`, `Domain/Sources/Tracking/LabelParser.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/LabelCanTests.swift`, `Domain/Tests/TrackingTests/LabelParserPropertyTests.swift` | 380 | Tilting a level label by up to 5 degrees never changes its reading; print beside the panel never changes it; a reading with a heading that was not understood always needs checking |
 | FIX-2 | Ask which pie | BUG-2 | AC-62 | `Domain/Sources/Tracking/Resources/everyday-foods.txt`, `Domain/Tests/TrackingTests/FoodMatcherTests.swift`, `Domain/Tests/TrackingTests/EverydayFoodsTests.swift` | 40 | No amount or filler around "pie" ever gives it a food |
+| FIX-3 | Keep every letter of a typed name | BUG-3 | AC-63 | `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/Tests/UI/LabelFlowTests.swift`, `App/Tests/UI/MealSteps.swift` | 60 | n/a: where a text box reads its text from, no new logic |
 
 Review: S3 once per slice, the tasks share one set of growth rules and none touches access, CI, deletion or outside accounts
 
@@ -181,7 +183,7 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 
 - [x] Intent framed through the interview: docs/plan/intent.md, confirmed 29/12/2026
 - [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026, food list screens and the "Log a meal" options added 30/12/2026, meals with several foods and the photo screens added 31/12/2026
-- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-60, and AC-61 and AC-62 for fixes
+- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-60, and AC-61 to AC-63 for fixes
 - [x] Architecture uses DDD and vertical slices: architecture.md, Domains and Slices
 - [x] SOLID principles applied: architecture.md, Ports and Tiers
 - [x] ACID transactions wherever there is a data store: architecture.md, Data stores and transactions
@@ -195,4 +197,4 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 - [ ] CI security checks in place before PR acceptance
 - [x] Costs considered: Cost section, two items unknown
 - [x] CI planned and deployment assessed: CI and deployment section
-- [x] Plan approved: by the owner, 31/12/2026, "Seems sensible" to "Ask me which pie" (FIX-2, after "Approve the fix" for FIX-1)
+- [x] Plan approved: by the owner, 01/01/2027, "Approve the name fix" (FIX-3, after "Approve the fix" for FIX-1 and "Seems sensible" to "Ask me which pie" for FIX-2)
