@@ -165,3 +165,111 @@ struct PhotoMealTests {
     #expect(meal.state == .discarded)
   }
 }
+
+private let dishes = [rice, oil, loose, food("Water", per100: 0)]
+
+/// Any one change the person can make.
+private func edit(_ meal: inout PhotoMeal, _ random: inout SeededGenerator) throws {
+  let id = meal.rows.randomElement(using: &random)?.id ?? UUID()
+  let dish = dishes.randomElement(using: &random)!
+  let grams = Int.random(in: 1...10_000, using: &random)
+  switch Int.random(in: 0..<6, using: &random) {
+  case 0: meal.raise(id)
+  case 1: meal.lower(id)
+  case 2: meal.choose(dish, for: id)
+  case 3: if let portion = try? Portion(of: dish, .grams(grams)) { meal.set(portion, for: id) }
+  case 4: meal.remove(id)
+  default: meal.add(Portion.first(of: dish, grams: grams))
+  }
+}
+
+private func anyMeal(_ random: inout SeededGenerator) -> PhotoMeal {
+  let count = Int.random(in: 1...6, using: &random)
+  return proposed(
+    (0..<count).map { index in
+      (
+        "food \(index)", Int.random(in: -1...3000, using: &random),
+        Bool.random(using: &random) ? dishes.randomElement(using: &random)! : nil
+      )
+    })
+}
+
+struct PhotoMealPropertyTests {
+  @Test func theTotalIsTheSumOfWhatIsShownAfterAnyEdits() throws {
+    let holds = try checkProperty { random in
+      var meal = anyMeal(&random)
+      for _ in 0..<20 {
+        try edit(&meal, &random)
+        let shown = meal.rows.compactMap(\.energy).reduce(.zero, +)
+        guard meal.total == shown else { return false }
+        if let foods = try? meal.foods(), foods.energy != shown { return false }
+      }
+      return true
+    }
+    #expect(holds)
+  }
+
+  @Test func aBiggerPortionNeverHasLessEnergy() {
+    let holds = checkProperty { random in
+      let dish = dishes.randomElement(using: &random)!
+      var meal = proposed([("x", .random(in: 1...2000, using: &random), dish)])
+      let id = meal.rows[0].id
+      for _ in 0..<30 {
+        let before = meal.rows[0].portion!
+        let raise = Bool.random(using: &random)
+        if raise { meal.raise(id) } else { meal.lower(id) }
+        let after = meal.rows[0].portion!
+        let grew = after.tenthsOfAGram - before.tenthsOfAGram
+        guard raise ? grew >= 0 : grew <= 0 else { return false }
+        guard raise ? after.energy >= before.energy : after.energy <= before.energy else {
+          return false
+        }
+      }
+      return true
+    }
+    #expect(holds)
+  }
+
+  @Test func aFoodNotInTheListIsNeverSaved() throws {
+    let holds = try checkProperty { random in
+      var meal = anyMeal(&random)
+      for _ in 0..<20 {
+        try edit(&meal, &random)
+        let unknown = meal.rows.contains { $0.portion == nil }
+        let foods = try? meal.foods()
+        if unknown && foods != nil { return false }
+        if let foods, foods.count != meal.rows.count { return false }
+        var copy = meal
+        copy.finish()
+        guard (copy.state == .given) == (foods != nil) else { return false }
+      }
+      return true
+    }
+    #expect(holds)
+  }
+
+  @Test func aLateAnswerChangesNothing() {
+    let holds = checkProperty { random in
+      var meal = PhotoMeal()
+      var old: [PhotoMeal.Attempt] = []
+      for _ in 0..<20 {
+        switch Int.random(in: 0..<4, using: &random) {
+        case 0: meal.found([], for: meal.attempt)
+        case 1: meal.found(matched(dinner), for: meal.attempt)
+        case 2:
+          let attempt = meal.attempt
+          meal.retake()
+          if meal.attempt != attempt { old.append(attempt) }
+        default: meal.failed(TimedOut(), for: meal.attempt)
+        }
+        guard let late = old.randomElement(using: &random) else { continue }
+        let (state, attempt) = (meal.state, meal.attempt)
+        meal.found(matched(dinner), for: late)
+        meal.failed(UnreadablePicture(), for: late)
+        guard meal.state == state, meal.attempt == attempt else { return false }
+      }
+      return true
+    }
+    #expect(holds)
+  }
+}
