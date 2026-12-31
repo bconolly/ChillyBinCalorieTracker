@@ -9,11 +9,9 @@ final class LabelFlowTests: XCTestCase {
     scan(app)
     assertShown(["Total, 1,050 kilojoules", "251 calories"], in: app)
     XCTAssertFalse(app.staticTexts["Check this number"].exists)
-    let more = app.buttons["More servings"]
-    assertTouchSize(more.frame.height)
+    assertTouchSize(app.buttons["More servings"].frame.height)
     assertTouchSize(app.buttons["Fewer servings"].frame.height)
-    more.tap()
-    assertShown(["Total, 1,575 kilojoules", "376 calories", "Servings, 1.5, 60 g each"], in: app)
+    addHalfAServing(in: app)
     type("Oat bar\n", into: "Name", of: app)
     try saveProof("s4-label-check")
     app.buttons["Save meal"].tap()
@@ -125,19 +123,24 @@ final class LabelFlowTests: XCTestCase {
     assertShown(["Total, 1,050 kilojoules", "251 calories"], in: app)
   }
 
-  /// A letter can be lost only now and then, so several names are typed. Each has a launch of its
-  /// own, as a second tap on the box can land on "Save meal" while the keyboard rises.
+  /// A letter can be lost only now and then, so several names are typed, each just after the
+  /// servings change, where the loss has been seen most. Each has a launch of its own, as a second
+  /// tap on the box can land on "Save meal" while the keyboard rises.
   @MainActor
   func testANameTypedOnceKeepsEveryLetter() throws {
     continueAfterFailure = false
-    for name in [
-      "Apricot oat slice", "Cinnamon barley bun", "Pumpkin lentil soup", "Vanilla rice pudding",
-      "Toasted seed roll",
-    ] {
+    for name in ["Oat bar", "Rye bun", "Pea soup", "Fig loaf", "Nut roll"] {
       let app = launch(camera: "label")
       scan(app)
+      addHalfAServing(in: app)
       type(name + "\n", into: "Name", of: app)
     }
+  }
+
+  @MainActor
+  private func addHalfAServing(in app: XCUIApplication) {
+    app.buttons["More servings"].tap()
+    assertShown(["Total, 1,575 kilojoules", "376 calories", "Servings, 1.5, 60 g each"], in: app)
   }
 
   /// From Today to "Check the label" for a meal of its own.
