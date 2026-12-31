@@ -16,19 +16,12 @@ extension XCTestCase {
   @MainActor
   func dragBelowTitleBar(_ element: XCUIElement, in app: XCUIApplication) {
     let top = app.navigationBars.firstMatch.frame.maxY
-    dragDown(app) { element.frame.minY < top }
-    XCTAssertGreaterThanOrEqual(element.frame.minY, top)
-  }
-
-  /// Drags the screen down a little at a time while `isNeeded`, to get back what was scrolled
-  /// past.
-  @MainActor
-  func dragDown(_ app: XCUIApplication, while isNeeded: @MainActor () -> Bool) {
-    for _ in 0..<10 where isNeeded() {
+    for _ in 0..<10 where element.frame.minY < top {
       app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(
         forDuration: 0.1,
         thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
     }
+    XCTAssertGreaterThanOrEqual(element.frame.minY, top)
   }
 
   @MainActor
