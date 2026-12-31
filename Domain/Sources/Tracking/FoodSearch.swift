@@ -2,13 +2,15 @@ import Foundation
 
 /// Searches the food table as the person types. The words of every name are worked out once.
 public struct FoodSearch: Sendable {
-  private typealias Word = [UInt8]
+  typealias Word = [UInt8]
 
   private struct Entry: Sendable {
     let food: Food
     /// The words of the name's comma-separated parts, the first of which says what the food is.
     let parts: [[Word]]
     let words: [Word]
+    /// The words without those that say what the food is made without.
+    let said: [Word]
     let hasEverydayServe: Bool
   }
 
@@ -18,7 +20,7 @@ public struct FoodSearch: Sendable {
     entries = foods.map { food in
       let parts = food.name.split(separator: ",").map { Self.words($0) }.filter { !$0.isEmpty }
       return Entry(
-        food: food, parts: parts, words: parts.flatMap { $0 },
+        food: food, parts: parts, words: parts.flatMap { $0 }, said: parts.flatMap(Self.said),
         hasEverydayServe: food.hasEverydayServe)
     }
   }
@@ -26,31 +28,74 @@ public struct FoodSearch: Sendable {
   /// How many foods are searched.
   public var count: Int { entries.count }
 
+  /// As in "no added dressing" and "without milk".
+  private static func said(_ part: [Word]) -> ArraySlice<Word> {
+    part.prefix { $0 != Array("no".utf8) && $0 != Array("without".utf8) }
+  }
+
   /// What one typed word finds: any word it starts, and any word that is a singular of it. A
   /// singular has to be the whole word, or "cos" would find everything that starts with "co".
-  private struct Wanted: Sendable {
+  struct Wanted: Sendable {
     let typed: Word
     let singulars: [Word]
+    /// The words the typed one is a singular of, when only whole words count. Nil when the
+    /// start of a word is enough.
+    let plurals: [Word]?
 
-    func isWhole(_ word: Word) -> Bool { word == typed || singulars.contains(word) }
+    /// A word that only a whole word matches, or its singular or plural.
+    static func whole(_ typed: Word) -> Wanted {
+      Wanted(
+        typed: typed, singulars: FoodSearch.singulars(of: typed),
+        plurals: FoodSearch.plurals(of: typed))
+    }
+
+    func isWhole(_ word: Word) -> Bool {
+      word == typed || singulars.contains(word) || plurals?.contains(word) == true
+    }
 
     func starts(_ word: Word) -> Bool {
       // `memcmp` rather than `starts(with:)` or `==`, which are slower in a debug build.
-      word.count >= typed.count && memcmp(word, typed, typed.count) == 0
-        || singulars.contains { word.count == $0.count && memcmp(word, $0, $0.count) == 0 }
+      let isSame = { (other: Word) in
+        word.count == other.count && memcmp(word, other, other.count) == 0
+      }
+      if let plurals {
+        return isSame(typed) || singulars.contains(where: isSame) || plurals.contains(where: isSame)
+      }
+      return word.count >= typed.count && memcmp(word, typed, typed.count) == 0
+        || singulars.contains(where: isSame)
     }
   }
 
   /// Every food in which each typed word finds a word of the name, the likeliest first.
   public func matches(_ text: String) -> [Food] {
     let typed = String(String.UnicodeScalarView(text.unicodeScalars.prefix(Rules.longestSearch)))
-    let wanted = Set(Self.words(typed)).map { Wanted(typed: $0, singulars: Self.singulars(of: $0)) }
+    return ranked(
+      Set(Self.words(typed)).map {
+        Wanted(typed: $0, singulars: Self.singulars(of: $0), plurals: nil)
+      })
+  }
+
+  /// Every food in which each of `wanted` is a whole word of the name, in the order of `matches`.
+  func wholeMatches(_ wanted: [Wanted]) -> [Food] { ranked(wanted) }
+
+  /// The words that `singulars` gives this one for.
+  private static func plurals(of word: Word) -> [Word] {
+    let s = UInt8(ascii: "s")
+    let es = [UInt8(ascii: "e"), s]
+    return [word + [s], word + es, word.dropLast() + [UInt8(ascii: "i")] + es]
+      .filter { singulars(of: $0).contains(word) }
+  }
+
+  private func ranked(_ wanted: [Wanted]) -> [Food] {
     guard !wanted.isEmpty else { return [] }
     let found = entries.enumerated().compactMap { index, entry in
       // A plain loop: this runs for every food, and walking a set generically is slow in a debug
       // build.
       var isMatch = true
-      for wanted in wanted where isMatch { isMatch = entry.words.contains(where: wanted.starts) }
+      for wanted in wanted where isMatch {
+        let words = wanted.plurals == nil ? entry.words : entry.said
+        isMatch = words.contains(where: wanted.starts)
+      }
       // The table's own order is the source's classification, which puts the usual foods first:
       // cow's milk before goat's, a hen's egg before an emu's.
       return isMatch
@@ -95,7 +140,7 @@ public struct FoodSearch: Sendable {
   }
 
   /// Lower-case words without accents. An apostrophe or accent does not end a word.
-  private static func words(_ text: some StringProtocol) -> [Word] {
+  static func words(_ text: some StringProtocol) -> [Word] {
     let folded = String(text).folding(
       options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     var words: [Word] = []

@@ -170,3 +170,32 @@ struct FoodSearchPropertyTests {
     #expect(names(String(repeating: "a", count: 1_000_000)).isEmpty)
   }
 }
+
+private func whole(_ text: String, _ names: [String]) -> [String] {
+  FoodSearch(foods: names.map { food($0, $0) })
+    .wholeMatches(Set(FoodSearch.words(text)).map(FoodSearch.Wanted.whole)).map(\.name)
+}
+
+struct WholeWordSearchTests {
+  @Test func everySeenWordHasToBeAWholeWord() {
+    #expect(whole("ham", ["Ham, leg", "Hamburger"]) == ["Ham, leg"])
+    #expect(whole("toast", ["Bread, toasted"]) == [])
+    #expect(whole("white rice", ["Rice, white", "Rice, brown"]) == ["Rice, white"])
+    #expect(whole("  ", ["Rice"]) == [])
+  }
+
+  @Test(arguments: [
+    ("egg", "Eggs benedict"), ("eggs", "Egg, raw"), ("strawberry", "Strawberries"),
+    ("strawberries", "Strawberry"), ("tomato", "Tomatoes"), ("tomatoes", "Tomato"),
+    ("peach", "Peaches"), ("glass", "Glasses"),
+  ])
+  func allowsSingularsAndPluralsEitherWay(seen: String, name: String) {
+    #expect(whole(seen, [name]) == [name])
+  }
+
+  @Test func leavesOutWhatAFoodIsSaidToBeWithout() {
+    let names = ["Salad, green, no added dressing", "Coffee, without milk"]
+    #expect(whole("dressing", names) == [])
+    #expect(whole("milk", names) == [])
+  }
+}
