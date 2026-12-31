@@ -130,7 +130,12 @@ struct LabelPanel {
         && row[after..<index].contains {
           $0.piece == token.piece && ($0.kind == .mark("%") || $0.word == "di")
         }
-      if isShare { continue }
+      // An amount just before "per" is a claim, whatever piece it came in, unless it is the
+      // heading before, a serving size, or the amount of an earlier "per".
+      let isClaim =
+        index - 2 >= after && isAmount(row[index - 2], row[index - 1])
+        && !(index >= 3 && ["size", "per"].contains(row[index - 3].word))
+      if isShare || isClaim { continue }
       after = end + 1
       found.append(heading)
     }
@@ -148,9 +153,11 @@ struct LabelPanel {
     guard piece.allSatisfy({ $0.word.map(headingWords.contains) ?? true }) else { return false }
     let before = piece.prefix { $0.word != "per" }
     guard before.count < piece.count else { return true }
-    return !zip(before, before.dropFirst()).contains {
-      $0.isNumber && LabelReading.unit($1) != nil
-    }
+    return !zip(before, before.dropFirst()).contains(where: isAmount)
+  }
+
+  private static func isAmount(_ number: LabelToken, _ unit: LabelToken) -> Bool {
+    number.isNumber && LabelReading.unit(unit) != nil
   }
 
   /// The heading that the "per" at `index` starts, and where it ends. Its words follow one
@@ -237,9 +244,9 @@ struct LabelPanel {
       energy = Energy(figure: (tenths + 5) / 10, in: unit).flatMap { $0.fitsAMeal ? $0 : nil }
     }
     // A cell of figures alone shows where its column is better than a place in its text.
-    let isCell = row.allSatisfy {
-      $0.piece != token.piece || $0.word == nil || Self.energyUnit($0) != nil
-    }
+    // "Calories" reads as a unit, but at the start of a piece it is the name of the row.
+    let words = row.filter { $0.piece == token.piece }
+    let isCell = words.first?.word != "calories" && Self.isOnlyUnits(words)
     let span = isCell ? token.pieceSpan : LabelSpan(from: token.span.from, to: row[end].span.to)
     let figure = Figure(energy: energy, span: span, piece: token.piece, isCell: isCell)
     figures[unit, default: []].append(figure)

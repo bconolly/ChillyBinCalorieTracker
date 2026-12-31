@@ -208,4 +208,26 @@ struct LabelColumnsTests {
   func aWordAfterTheLastFigureDoesNotMoveTheUnits(row: String) {
     #expect(LabelReading(lines(["Per serve", row])).offered == nil)
   }
+
+  @Test(arguments: ["5 g", "5g", "500 mL"])
+  func anAmountInTheCellBeforeAHeadingMakesItAClaim(amount: String) {
+    let reading = LabelReading(
+      table([["Protein", amount, "per serve"], ["Energy", nil, "1750 kJ (418 Cal)"]]))
+    #expect(reading.offered == nil)
+  }
+
+  @Test func theAmountOfTheHeadingBeforeIsNoClaim() {
+    let reading = LabelReading(lines(["Per 100 g Per serving", "Energy 1550 kJ 465 kJ"]))
+    #expect(reading.perServing == kilojoules(465))
+    #expect(reading.per100 == kilojoules(1550))
+  }
+
+  @Test(arguments: [
+    "Calories 418 Cal 1750 kJ", "Calories 1750 kJ (418 Cal)", "CALORIES: 418 Cal / 1750 kJ",
+  ])
+  func aLineNamedCaloriesIsNotACellOfFigures(line: String) {
+    // The per 100 g heading and the figure per serve are both lost.
+    let reading = LabelReading(lines(["Per serve", line]))
+    #expect(reading.offered?.needsChecking != false)
+  }
 }

@@ -90,6 +90,7 @@ private func doubtfulPanel(_ random: inout SeededGenerator) -> Panel {
     panel.note = [
       ["Less than 5 g sugar per 100 g"], ["Contains 5 g protein per serve"], ["Serve with milk"],
       ["Protein", "", "5 g per serve"], ["", "Per", "biscuit", "100 g"], ["", "5 g per 100 g"],
+      ["Protein", "5 g", "per serve"],
     ].randomElement(using: &random)!
   }
   // Headings, the Energy label and figures alike.
