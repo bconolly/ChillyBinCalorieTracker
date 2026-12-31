@@ -152,7 +152,8 @@ extension View {
     // No gap, where what has scrolled past would show.
     return safeAreaInset(edge: .bottom, spacing: 0) {
       VStack(spacing: 0) {
-        above.padding(.horizontal, 16)
+        // Clear of what scrolls behind it, as the mockups leave it.
+        above.padding(.horizontal, 16).padding(.top, 8)
         // Hidden without swapping the view, which would take the keyboard from a field above it.
         if isShown {
           Button(title, action: action)

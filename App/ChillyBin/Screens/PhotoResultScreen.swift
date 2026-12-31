@@ -21,8 +21,12 @@ struct PhotoResultScreen: View {
   @Environment(AppLockKeeper.self) private var lock
 
   static let checkingWords = "Checking photo"
+  private static let estimateWords = "An estimate from your photo. Change any portion."
   /// The longest side the photo is decoded at, enough to fill its box on the largest phone.
   private static let shownSide = 1600
+  /// So that the foods of an ordinary meal and its type fit on one screen. The food's own screen
+  /// shows all of a name.
+  private static let nameLines = 2
 
   private var unit: EnergyUnit { taker.model.unit }
 
@@ -48,14 +52,21 @@ struct PhotoResultScreen: View {
     // Cancelled, so the bytes are needed to check it again.
     guard photo.draft.state != .analysing else { return }
     if photo.rows != nil {
-      unsaid.readOut("Check your meal. \(spokenTotal)", behind: lock)
+      unsaid.readOut(Self.arrivalWords(total: spokenTotal, problem: problem), behind: lock)
     } else if case .unavailable(let reason) = photo.draft.state {
       unsaid.readOut("\(reason.title). \(reason.words)", behind: lock)
     }
     taken.used()
   }
 
+  /// What is read out when the foods arrive.
+  static func arrivalWords(total: String, problem: String?) -> String {
+    ["Check your meal", total, problem].compactMap(\.self).joined(separator: ". ")
+  }
+
   private var spokenTotal: String { "About \(photo.total.spoken(in: unit))" }
+
+  private var spokenHeading: String { "\(spokenTotal). \(Self.estimateWords)" }
 
   private func box(height: CGFloat) -> some View {
     Theme.line.color
@@ -73,35 +84,21 @@ struct PhotoResultScreen: View {
   private var checking: some View {
     Page(spacing: 12) {
       box(height: 170)
-      heading(Self.checkingWords, note: "This can take a moment.", colour: .mute)
+      TitleRow(
+        title: Self.checkingWords, note: "This can take a moment.", hasGear: false, colours: .mute)
       PlaceholderRows(isFirst: taker.isFirst)
     }
     .footer(taker.saveTitle, isEnabled: false) {}
   }
 
-  private func heading(_ title: String, note: String, colour: Theme.Pair) -> some View {
-    VStack(alignment: .leading, spacing: 0) {
-      Text(title)
-        .font(.largeTitle.bold())
-        .foregroundStyle(colour.text.color)
-        .keepsItsHeight()
-        .accessibilityAddTraits(.isHeader)
-      Text(note)
-        .font(.subheadline)
-        .foregroundStyle(Theme.Pair.mute.text.color)
-        .keepsItsHeight()
-    }
-  }
-
   private func result(_ rows: [PhotoMeal.Row]) -> some View {
     Page(spacing: 12) {
       box(height: 170)
-      heading(
-        "About \(photo.total.text(in: unit))",
-        note: "An estimate from your photo. Change any portion.", colour: .body
+      TitleRow(
+        title: "About \(photo.total.text(in: unit))", note: Self.estimateWords, hasGear: false
       )
       .accessibilityElement(children: .combine)
-      .accessibilityLabel("\(spokenTotal). An estimate from your photo. Change any portion.")
+      .accessibilityLabel(spokenHeading)
       .accessibilityIdentifier("photo-total")
       CardRows {
         ForEach(rows) { foodRow($0) }
@@ -125,14 +122,20 @@ struct PhotoResultScreen: View {
         label: row.name, note: "About \(portion.energy.text(in: unit))", count: amount,
         lowerLabel: "Less \(row.name)", raiseLabel: "More \(row.name)",
         canLower: row.canLower, canRaise: row.canRaise,
-        spoken: "\(row.name), \(amount), about \(portion.energy.spoken(in: unit))"
+        spoken: "\(row.name), \(amount), about \(portion.energy.spoken(in: unit))",
+        nameLines: Self.nameLines
       ) { step(row.id, $0) }
     } else {
-      NameAndNote(name: row.name, note: "Not in the food list", noteColours: .problem)
-        .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-        .cardRow()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(row.name), not in the food list")
+      // Built first, as a literal would be looked up as words to translate.
+      let spoken = "\(row.name), not in the food list"
+      NameAndNote(
+        name: row.name, note: "Not in the food list", noteColours: .problem,
+        nameLines: Self.nameLines
+      )
+      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      .cardRow()
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(spoken)
     }
   }
 

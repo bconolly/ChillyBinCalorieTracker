@@ -205,12 +205,26 @@ private struct SubjectSwitch: UIViewRepresentable {
   func updateUIView(_ control: UISegmentedControl, context: Context) {
     control.selectedSegmentIndex = CaptureSubject.allCases.firstIndex(of: subject) ?? 0
     control.isEnabled = context.environment.isEnabled
+    // UIKit's own titles are small and do not grow with the phone's text size.
+    let title = [NSAttributedString.Key.font: font(context)]
+    control.setTitleTextAttributes(title, for: .normal)
+    control.setTitleTextAttributes(title, for: .selected)
   }
 
   func sizeThatFits(
     _ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context
   ) -> CGSize? {
-    CGSize(width: proposal.width ?? uiView.intrinsicContentSize.width, height: 44)
+    CGSize(
+      width: proposal.width ?? uiView.intrinsicContentSize.width,
+      height: max(44, font(context).lineHeight + 16))
+  }
+
+  /// The body font, held to a size at which both words still fit side by side.
+  private func font(_ context: Context) -> UIFont {
+    let size = min(context.environment.dynamicTypeSize, .accessibility3)
+    return .preferredFont(
+      forTextStyle: .body,
+      compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size)))
   }
 }
 

@@ -32,6 +32,8 @@ final class PhotoFlowTests: XCTestCase {
     let save = app.buttons["Save meal"]
     XCTAssertTrue(save.waitForExistence(timeout: 30))
     assertTotal("About 630 calories", in: app)
+    // Four foods, "Add another food" and the meal's type fit without scrolling.
+    XCTAssertTrue(element("meal-type", in: app).isHittable)
     assertShown(
       [
         "Rice, white, cooked, 1 cup, about 299 calories",
@@ -154,25 +156,41 @@ final class PhotoFlowTests: XCTestCase {
   }
 
   @MainActor
-  func testTheResultAtTheLargestTextSize() throws {
+  func testTheCameraAndResultCanBeUsedAtTheLargestTextSize() throws {
     continueAfterFailure = false
-    let app = try openPhoto(
+    let app = launch(
       camera: "meal",
       with: [
         "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
       ])
-    XCTAssertTrue(app.buttons["Save meal"].waitForExistence(timeout: 30))
+    openLog(app)
+    app.buttons["takePhoto"].tap()
+    let take = app.buttons["Take photo"]
+    XCTAssertTrue(take.waitForExistence(timeout: 10))
+    waitUntilEnabled(take)
+    XCTAssertTrue(take.isHittable)
+    XCTAssertTrue(app.buttons["captureTypeIt"].isHittable)
+    try saveProof("food-camera-large")
+    take.tap()
+    let save = app.buttons["Save meal"]
+    XCTAssertTrue(save.waitForExistence(timeout: 30))
+    XCTAssertTrue(save.isHittable)
     assertTotal("About 630 calories", in: app)
     try saveProof("photo-result-large")
+    let more = app.buttons["More Rice, white, cooked"]
+    for _ in 0..<10 where !more.isHittable {
+      app.swipeUp()
+    }
+    XCTAssertTrue(more.isHittable)
   }
 
-  /// From Today to the photo of a meal, just taken.
+  /// From Today to the photo of a meal, just taken. With `proof`, the panel of ways and the camera
+  /// are saved on the way, the camera under that name.
   @MainActor
-  private func openPhoto(
-    camera: String, proof: String? = nil, with extra: [String] = []
-  ) throws -> XCUIApplication {
-    let app = launch(camera: camera, with: extra)
+  private func openPhoto(camera: String, proof: String? = nil) throws -> XCUIApplication {
+    let app = launch(camera: camera)
     openLog(app)
+    if proof != nil { try saveProof("log-a-meal") }
     app.buttons["takePhoto"].tap()
     XCTAssertTrue(app.navigationBars["Log a meal"].waitForExistence(timeout: 10))
     if let proof {

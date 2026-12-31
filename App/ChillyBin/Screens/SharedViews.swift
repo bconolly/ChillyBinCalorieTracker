@@ -39,11 +39,12 @@ import Tracking
 /// The large title at the top of a screen.
 struct ScreenTitle: View {
   let title: String
+  var colours = Theme.Pair.body
 
   var body: some View {
     Text(title)
       .font(.largeTitle.bold())
-      .foregroundStyle(Theme.Pair.body.text.color)
+      .foregroundStyle(colours.text.color)
       .keepsItsHeight()
       .accessibilityAddTraits(.isHeader)
   }
@@ -71,15 +72,17 @@ struct TitleRow: View {
   /// A smaller line under the title.
   var note: String?
   var hasGear = true
+  var colours = Theme.Pair.body
 
   var body: some View {
     GearRow(hasGear: hasGear) {
       VStack(alignment: .leading, spacing: 0) {
-        ScreenTitle(title: title)
+        ScreenTitle(title: title, colours: colours)
         if let note {
           Text(note)
             .font(.subheadline)
             .foregroundStyle(Theme.Pair.mute.text.color)
+            .keepsItsHeight()
         }
       }
     }
@@ -348,6 +351,8 @@ struct CountRow: View {
   let canRaise: Bool
   /// What is read out for the row, where its words as shown would not do.
   var spoken: String?
+  /// The most lines the name is shown on, where it is to be cut.
+  var nameLines: Int?
   /// Given -1 or 1.
   let step: @MainActor (Int) -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -356,7 +361,7 @@ struct CountRow: View {
     let layout = typeSize.rowLayout
     layout {
       VStack(alignment: .leading, spacing: 0) {
-        Text(label)
+        Text(label).cutName(after: nameLines)
         if let note {
           Text(note)
             .font(.subheadline)
@@ -573,10 +578,12 @@ struct NameAndNote: View {
   let name: String
   let note: String
   var noteColours = Theme.Pair.muteOnCard
+  /// The most lines the name is shown on, where it is to be cut.
+  var nameLines: Int?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Text(name)
+      Text(name).cutName(after: nameLines)
       if !note.isEmpty {
         Text(note)
           .font(.subheadline)
@@ -586,6 +593,25 @@ struct NameAndNote: View {
     // A button centres lines that wrap unless told otherwise.
     .multilineTextAlignment(.leading)
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// Ends a long name with an ellipsis after `lines`, except at the accessibility text sizes, where
+/// too little of it would be left.
+private struct CutName: ViewModifier {
+  let lines: Int?
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  func body(content: Content) -> some View {
+    content
+      .lineLimit(typeSize.isAccessibilitySize ? nil : lines)
+      .truncationMode(.tail)
+  }
+}
+
+extension View {
+  fileprivate func cutName(after lines: Int?) -> some View {
+    modifier(CutName(lines: lines))
   }
 }
 

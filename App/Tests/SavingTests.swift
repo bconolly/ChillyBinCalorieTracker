@@ -99,6 +99,15 @@ import Tracking
     #expect(held.builder.items.map(\.food.name) == ["Rice"])
   }
 
+  /// Someone who cannot see the screen is told at once why it cannot be saved yet.
+  @Test func foodsThatArriveAreReadOutWithWhatIsWrongWithThem() {
+    let said = PhotoResultScreen.arrivalWords(total: "About 5 calories", problem: nil)
+    #expect(said == "Check your meal. About 5 calories")
+    #expect(
+      PhotoResultScreen.arrivalWords(total: "About 5 calories", problem: "Choose a food.")
+        == "Check your meal. About 5 calories. Choose a food.")
+  }
+
   private func taker(_ builder: MealBuilder, isFirst: Bool) -> FoodTaker {
     let log = TodayLog(clock: SystemClock()) { () throws(StoreError) -> any TrackerStore in
       throw .cannotOpen

@@ -188,14 +188,16 @@ private struct WayRow: View {
   let title: String
   let note: String
   let action: @MainActor () -> Void
+  /// One width for every icon, the widest being the camera, so that the words line up.
+  @ScaledMetric private var iconWidth: CGFloat = 34
 
   var body: some View {
     Button(action: action) {
-      HStack(spacing: 14) {
+      HStack(spacing: 8) {
         Image(systemName: image)
           .imageScale(.large)
           .foregroundStyle(Theme.Pair.linkOnCard.text.color)
-          .frame(minWidth: 26)
+          .frame(width: iconWidth)
           .accessibilityHidden(true)
         NameAndNote(name: title, note: note)
       }
