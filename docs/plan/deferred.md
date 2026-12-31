@@ -137,5 +137,7 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T5.3-code-13 | T5.3 | Domain/Tests/TrackingTests/EverydayFoodsTests.swift:57 the figure expected for coffee is the table's own, so it checks nothing | commissar | fixed in T5.4 |
 | T5.4-code-10 | T5.4 | Domain/Sources/Tracking/Resources/everyday-foods.txt:245 boiled potato, beef, pumpkin, kiwi and mandarin are marked `many`, so a right count of 4 or more reads as one: mark them `one` | commissar | fixed in T5.5 |
 | T5.4-code-11 | T5.4 | Domain/Sources/Tracking/EverydayFoods.swift:64 no test notices if the name check for a food chosen by hand is removed | commissar | fixed in T5.5 |
-| T5.5-code-6 | T5.5 | App/ChillyBin/Screens/FoodServeScreen.swift:64 its own gap above the pinned card is now doubled by the shared footer: remove it | commissar | planned in T5.7 |
-| T5.5-code-7 | T5.5 | Domain/Tests/TrackingTests/PhotoMealTests.swift:333 the property for the capital repeats the code: check that the rest is unchanged and that doing it again changes nothing | commissar | planned in T5.7 |
+| T5.5-code-6 | T5.5 | App/ChillyBin/Screens/FoodServeScreen.swift:64 its own gap above the pinned card is now doubled by the shared footer: remove it | commissar | fixed in T5.7 |
+| T5.5-code-7 | T5.5 | Domain/Tests/TrackingTests/PhotoMealTests.swift:333 the property for the capital repeats the code: check that the rest is unchanged and that doing it again changes nothing | commissar | fixed in T5.7 |
+| T5.7-code-1 | T5.7 | App/ChillyBin/Screens/ServeParts.swift:89 a food given by weight opens with the number pad up, which hides "Remove from meal" | commissar | planned in S5-fix1 |
+| T5.7-code-2 | T5.7 | App/ChillyBin/Screens/PhotoResultScreen.swift:187 removing the last food doesn't read out "No foods left" | commissar | planned in S5-fix1 |
