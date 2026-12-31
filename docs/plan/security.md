@@ -76,6 +76,6 @@ Fill this in at the architecture step, before the approval gate. Use one row per
 | Phone to iPhone backup | Information disclosure | Health data is in the iPhone's own backup by the owner's choice. Whether Apple's iCloud rule covers it is unanswered. | Owner asks App Review (O-9) before public release | open, owner |
 | Pull request to CI | Elevation of privilege | Read-only token, no secrets, actions pinned by commit, workflow changes merged only by the owner | Workflow review (T1.2) | open, planned |
 | Pull request to CI | Tampering (dependencies) | No third-party packages. CI fails on any remote Swift package. | `scripts/check-no-remote-packages.sh` (T1.2) | mitigated |
-| Public repository | Information disclosure | No real meal photos, weights, names or signing keys are committed | gitleaks (T1.2), review of spike files (T2.1, T6.1) | open, planned |
+| Public repository | Information disclosure | No real meal photos, weights, names or signing keys are committed | gitleaks (T1.2), review of spike files (T5.1, T6.1) | open, planned |
 
 Status is one of: mitigated, accepted by you, or open. The inquisitor checks that every row has a mitigation, a test or a risk you have signed off.

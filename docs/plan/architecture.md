@@ -179,8 +179,8 @@ There is no end state. The app starts Locked. Its contents are covered whenever 
 - Portion size is likely to be the larger error either way, so correcting a portion must be quick.
 - The table also supplies the food list (S7), so it is built there, in T7.1.
 - Source: FSANZ's AUSNUT 2023, under CC BY 4.0, which allows commercial use with credit (`research.md`, Food data). Every food is kept except two just over 3,700 kJ per 100 g, with energy per 100 g and its usual serves.
-- A food not in the table appears with its calories blank. The person types them or removes the item before saving.
-- T2.1 tests both ways on 20 weighed meals. The table stays unless the model's median error is at least 10 percentage points lower. If the better of the two is over 40%, work on photos stops and the owner decides. For scale, the best 2024 models were off by about 36%.
+- A food not in the table shows "Not in the food list". The person chooses a food for it or removes it before saving. "Add another food" can also type one in.
+- Accuracy is checked as the owner uses the app, by the owner's choice on 31/12/2026 ("We can just do the check as we go"). When it suits, the owner weighs a meal and compares it with the photo's estimate. Only the number of meals and the typical error go in `research.md`, never photos, weights or meals. If the median error over the first 20 is above 40%, work on photos stops and the owner decides. For scale, the best 2024 models were off by about 36%.
 
 **Order of attempts**
 1. On-device model.
@@ -190,7 +190,7 @@ There is no end state. The app starts Locked. Its contents are covered whenever 
 | PCC state | What the person sees |
 |---|---|
 | Available | Nothing extra |
-| Daily limit reached | A line on the capture screen, not an alert: "Apple's photo limit is reached for today. You can still type meals in." On-device analysis continues, and PCC is not called again that day. |
+| Daily limit reached | A line on the capture screen, not an alert: "Apple's photo limit is reached for today. You can still take photos, but fewer foods may be recognised." On-device analysis continues, and PCC is not called again that day. |
 | No network | On-device only |
 | Not entitled or not supported | On-device only |
 
@@ -338,8 +338,8 @@ Proposed for the Project section of `CLAUDE.md`, which the owner updates.
 | | Job | Blocks |
 |---|---|---|
 | O-1 | Turn on the Actions policy for `check.yml`, make checks required, and merge CI changes | S1 |
-| O-2 | Install the app on your iPhone from Xcode | Trying S1 to S5 on the phone, and T2.1 |
-| O-3 | Weigh and photograph 20 real meals. Keep the photos off GitHub. | T2.1, and so S5 |
+| O-2 | Install the app on your iPhone from Xcode | T2.1, and logging real meals |
+| O-3 | Weigh a meal now and then and compare it with the photo's estimate. Keep the photos off GitHub. | Nothing. It is done as you go. |
 | O-4 | Enrol in the Apple Developer Program (done, 29/12/2026) | O-5, O-6, O-8, all of S6 |
 | O-5 | Join the Small Business Program (applied 29/12/2026) | O-6 |
 | O-6 | Request the PCC entitlement | T5.1 and T5.6. The rest of S5 works without it. |
@@ -372,7 +372,7 @@ Try it: set a goal in under two minutes and see calories against your target.
 
 | Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
 |---|---|---|---|---|---|---|
-| T2.1 | Spike: photo accuracy | S2 | AC-12 | `Spikes/PhotoAccuracy`, `docs/plan/research.md` | 300 | n/a: throwaway measurement on the owner's phone, on-device model only |
+| T2.1 | Real iPhone checks | S2 | AC-32, AC-43 | `docs/plan/research.md` | 60 | n/a: checks by hand on the owner's phone |
 | T2.2 | Check the health numbers | S2 | AC-4, AC-5, AC-41 | `docs/plan/research.md` | 40 | n/a: sources only, for every figure marked to verify against T2.2 |
 | T2.3 | Target calculator | S2 | AC-4, AC-5 | `Domain/Sources/Tracking/Rules.swift`, `Domain/Sources/Tracking/TargetCalculator.swift`, `Domain/Tests/TrackingTests/TargetCalculatorTests.swift` | 260 | Never below 1,200 for any valid person; more activity never lowers it; a lose target is never above a gain target for the same person |
 | T2.4 | Goal rules | S2 | AC-2, AC-3, AC-5, AC-41 | `Domain/Sources/Tracking/Goal.swift`, `Domain/Tests/TrackingTests/GoalTests.swift` | 280 | Only listed moves are possible; equal weights, age under 18 and any target below 1,200 are always refused |
@@ -382,7 +382,7 @@ Try it: set a goal in under two minutes and see calories against your target.
 | T2.8 | Change or delete a meal | S2 | AC-38 | `Domain/Sources/Tracking/EditMeal.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/Screens/TypeMealScreen.swift`, `Domain/Tests/TrackingTests/EditMealTests.swift` | 260 | Only the chosen meal changes; deleting asks first; the total always equals what is left |
 | T2.9 | Face ID lock | S2 | AC-33, AC-43 | `Domain/Sources/Tracking/AppLock.swift`, `App/ChillyBin/Adapters/FaceIDUnlock.swift`, `App/ChillyBin/Screens/LockScreen.swift`, `App/ChillyBin/Screens/GoalScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `Domain/Tests/TrackingTests/AppLockTests.swift` | 300 | Only a successful check moves Locked to Unlocked; with the switch on, any time away over one minute, or a clock moved backwards, locks |
 
-T2.1 looks up table energies by hand, because the bundled table comes in T7.1. A delay in T2.1 holds up S5, not the rest of S2.
+T2.1 is file protection, Face ID, the camera and real labels on the owner's own iPhone. It comes before any real meal is logged. It does not hold up S5 or S6.
 The owner times AC-7 on the phone.
 S2 is reviewed per task, because T2.8 deletes a person's data and T2.9 guards access to it.
 
@@ -459,14 +459,15 @@ Try it: photograph dinner, fix a portion and save it.
 
 | Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
 |---|---|---|---|---|---|---|
-| T5.1 | Spike: photos on PCC | S5 | AC-18 | `Spikes/PhotoAccuracy`, `docs/plan/research.md` | 120 | n/a: throwaway. Does PCC accept images, and is it better on the T2.1 meals? |
-| T5.3 | Match foods and portions | S5 | AC-12, AC-13 | `Domain/Sources/Tracking/FoodMatcher.swift`, `Domain/Sources/Tracking/Portion.swift`, `Domain/Tests/TrackingTests/FoodMatcherTests.swift` | 320 | Total equals the sum of items after any edits; a bigger portion never has less energy; any model answer is cut to the limits without crashing |
+| T5.1 | Spike: photos on PCC | S5 | AC-18 | `Spikes/PhotoAccuracy`, `docs/plan/research.md` | 120 | n/a: throwaway. Does PCC accept images, and is it better on a few of the owner's meals? |
+| T5.3 | Match foods and portions | S5 | AC-12, AC-13, AC-59 | `Domain/Sources/Tracking/FoodMatcher.swift`, `Domain/Sources/Tracking/PhotoMeal.swift`, `Domain/Tests/TrackingTests/FoodMatcherTests.swift`, `Domain/Tests/TrackingTests/PhotoMealTests.swift` | 380 | Total equals the sum of items after any edits; a bigger portion never has less energy; any model answer is cut to the limits without crashing; a food not in the list is never saved |
 | T5.4 | On-device recogniser | S5 | AC-18, AC-31, AC-39 | `App/ChillyBin/Adapters/OnDeviceFoodRecogniser.swift`, `App/Tests/FoodRecogniserTests.swift` | 260 | Every call ends by its time limit |
-| T5.5 | Photo result screen | S5 | AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-33, AC-44 | `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 390 | n/a: screen only. The flow test checks four taps and writes a screenshot. |
-| T5.6 | PCC and daily limit | S5 | AC-16, AC-18, AC-39, AC-40 | `App/ChillyBin/Adapters/PCCFoodRecogniser.swift`, `Domain/Sources/Tracking/RecogniserPolicy.swift`, `Domain/Tests/TrackingTests/RecogniserPolicyTests.swift` | 320 | PCC is never called before the on-device model, more than once per photo, or again on a day its limit was reported |
+| T5.5 | Camera switch and photo result | S5 | AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-33, AC-44, AC-58 | `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 390 | n/a: screen only. The flow test checks four taps and writes a screenshot. |
+| T5.7 | Fix one food of a photo | S5 | AC-13, AC-33, AC-58, AC-59 | `App/ChillyBin/Screens/PhotoFoodScreen.swift`, `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 300 | n/a: screen only. The flow test writes a screenshot. |
+| T5.6 | PCC and daily limit | S5 | AC-16, AC-18, AC-39, AC-40, AC-60 | `App/ChillyBin/Adapters/PCCFoodRecogniser.swift`, `Domain/Sources/Tracking/RecogniserPolicy.swift`, `Domain/Tests/TrackingTests/RecogniserPolicyTests.swift` | 320 | PCC is never called before the on-device model, more than once per photo, or again on a day its limit was reported |
 
-The food table comes from T7.1. If T2.1 favours the model's own estimate, T5.3 is replanned, and the food list keeps the table.
-T5.6 goes ahead only if T5.1 shows PCC accepts images. Otherwise photos stay on-device and the owner is told. The owner times AC-11 on the phone.
+The food table comes from T7.1. Build order: T5.3, T5.4, T5.5, T5.7, then a pull request. The model may not run in the simulator, so screen tests use a scripted answer, and recognising real food is tried on the owner's iPhone.
+T5.1 and T5.6 wait for the PCC entitlement (O-6) and come in their own pull request, without holding up S6. T5.6 goes ahead only if T5.1 shows PCC accepts images. Otherwise photos stay on-device and the owner is told. The owner times AC-11 on the phone.
 S5 is reviewed per task, because it sends photos outside the phone and uses an entitlement.
 
 ### S6 Family
