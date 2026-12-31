@@ -20,4 +20,14 @@ enum EverydayFoods {
     guard !line.hasPrefix("#"), fields.count == 3 else { return nil }
     return EverydayFood(name: fields[0], id: fields[1], foodName: fields[2])
   }
+
+  private static let keyed = bundled.map { (words: FoodSearch.words($0.name), food: $0) }
+
+  /// The listed name that is these words in this order, each in the singular or the plural.
+  static func named(_ words: [FoodSearch.Word]) -> EverydayFood? {
+    let said = words.map(FoodSearch.Wanted.whole)
+    return keyed.first { listed in
+      listed.words.count == said.count && zip(said, listed.words).allSatisfy { $0.isWhole($1) }
+    }?.food
+  }
 }

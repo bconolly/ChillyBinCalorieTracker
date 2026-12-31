@@ -6,111 +6,109 @@ import Testing
 
 private let table = try! FoodTable.bundled().foods
 
-private func food(_ name: String) -> Food {
+private func food(_ name: String, _ energy: Int = 500) -> Food {
   Food(
-    id: name, name: name, energyPer100g: .zero,
+    id: name, name: name, energyPer100g: kilojoules(energy),
     serves: [FoodServe(label: "1 piece", tenthsOfAGram: 1000)])
 }
 
 private let matcher = FoodMatcher(search: FoodSearch(foods: table))
 
-private func match(_ name: String, in names: [String]) -> String? {
-  FoodMatcher(search: FoodSearch(foods: names.map(food))).match(name)?.name
+/// The match from the strict rules alone, as the small tables hold nothing of the list.
+private func match(_ name: String, in foods: [Food]) -> String? {
+  FoodMatcher(search: FoodSearch(foods: foods)).match(name)?.name
 }
 
-/// Names as a photo model would say them, with what the bundled table gives each.
-private let everyday: [(String, String?)] = [
-  ("white rice", "Rice, white, cooked"), ("steamed white rice", "Rice, white, cooked"),
-  ("brown rice", "Rice, brown, cooked"), ("rice", "Rice, white, cooked"),
-  ("fried rice", "Fried rice"),
-  (
-    "grilled chicken breast",
-    "Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat"
-  ),
-  ("chicken", "Chicken, barbecued, with skin"), ("roast chicken", "Chicken, barbecued, with skin"),
-  ("steamed broccoli", "Broccoli, fresh, boiled, microwaved or steamed, drained"),
-  ("broccoli", "Broccoli, fresh, boiled, microwaved or steamed, drained"),
-  ("fried egg", "Egg, chicken, whole, fried, no fat added"),
-  ("a fried egg", "Egg, chicken, whole, fried, no fat added"),
-  ("boiled egg", "Egg, chicken, whole, hard-boiled"),
-  ("scrambled eggs", "Egg, chicken, scrambled, with cow's milk, no fat added"),
-  ("apple", "Apple, green skin, unpeeled, raw"), ("banana", "Banana, cavendish, peeled, raw"),
-  ("orange", "Orange, peeled, raw"), ("strawberries", "Strawberry, raw"),
-  ("pasta", "Pasta, white, plain, boiled, no added salt"),
-  ("satay sauce", "Sauce, satay"), ("soy sauce", "Sauce, soy"),
-  (
-    "caesar salad",
-    "Salad, caesar, made with lettuce, bacon, parmesan, croutons & egg, no added dressing"
-  ),
-  ("dressing", "Dressing, creamy, regular fat"), ("lettuce", "Lettuce, cos, raw"),
-  ("tomato", "Tomato, cherry or grape, raw"), ("sliced cucumber", "Cucumber, raw"),
-  ("carrots", "Carrot, raw"), ("peas", "Pea, green, cooked, no added fat"),
-  ("green beans", "Bean, green, baked, roasted, fried, stir-fried, grilled or BBQ'd, added fat"),
-  ("baked beans", "Baked beans, canned in tomato sauce"),
-  (
-    "potato",
-    "Potato, unpeeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat"
-  ),
-  ("hash brown", "Potato, hash brown, purchased frozen, cooked"),
-  ("avocado", "Avocado, raw"), ("white bread", "Bread, white"), ("butter", "Butter"),
-  ("peanut butter", "Peanut butter, added sugar & salt"),
-  ("bacon", "Bacon, middle rasher, lean, cooked"), ("sausage", "Sausage, beef, cooked"),
-  ("steak", "Beef, steak, lean, baked, roasted, fried, grilled or BBQ'd, no added fat"),
-  ("grilled salmon", "Salmon, baked, roasted, fried, grilled or BBQ'd, no added fat"),
-  ("tofu", "Tofu (soy bean curd), firm, as purchased"), ("feta", "Cheese, fetta (feta)"),
-  ("cheddar cheese", "Cheese, cheddar, natural, plain"),
-  ("greek yogurt", "Yoghurt, natural, greek style (~10% fat)"),
-  ("porridge", "Porridge, rolled oats, made with water"),
-  ("noodles", "Noodle, wheat, Asian style, cooked"),
-  ("ham sandwich", "Sandwich or roll, ham"), ("hummus", "Dip, hummus (hommus)"),
-  ("orange juice", "Juice, orange"), ("coffee", "Coffee"),
-  (
-    "sweet potato",
-    "Sweet potato, orange flesh, peeled, baked, roasted, fried, stir-fried, grilled or BBQ'd, no added fat"
-  ),
-  ("mashed potato", "Potato, mashed, with cow's milk & butter or dairy blend"),
-  ("almonds", "Nut, almond, raw/natural, unsalted"), ("cola", "Soft drink, cola flavour"),
-  ("tuna", "Tuna, cooked"), ("tomato sauce", "Sauce, tomato, regular"),
-  ("beef", "Beef, roast, lean, baked or roasted, added fat"), ("salad dressing", nil),
-  ("dumplings", nil), ("sushi", nil), ("chicken sushi", "Sushi, chicken"),
-  ("coleslaw", "Salad, coleslaw, added dressing"),
-  ("sauce", nil), ("salad", nil), ("green salad", nil), ("chips", nil), ("hot chips", nil),
-  ("french fries", nil), ("meat", nil), ("vegetables", nil), ("soup", nil), ("curry", nil),
-  ("pizza", nil), ("muffin", nil), ("oatmeal", nil), ("white toast", nil), ("spaghetti", nil),
-  ("spaghetti bolognese", nil), ("buttered toast", nil), ("cookie", nil), ("unicorn", nil),
-]
+private func match(_ name: String, in names: [String]) -> String? {
+  match(name, in: names.map { food($0) })
+}
 
 struct FoodMatcherTests {
-  @Test(arguments: everyday)
-  func matchesEverydayNames(seen: String, expected: String?) {
-    #expect(matcher.match(seen)?.name == expected)
-  }
-
-  @Test func aFirstPartOfTwoWordsIsOneThing() {
+  @Test func theFirstPartHasToBeSaidInFull() {
     #expect(match("rice", in: ["Rice bran, cooked"]) == nil)
     #expect(match("potato", in: ["Sweet potato, baked"]) == nil)
     #expect(match("rice bran", in: ["Rice bran, cooked"]) == "Rice bran, cooked")
-    #expect(match("sandwich", in: ["Sandwich or roll, ham"]) == nil)
-    #expect(match("ham roll", in: ["Sandwich or roll, ham"]) == "Sandwich or roll, ham")
+    #expect(match("steak", in: ["Pie, steak", "Beef, steak"]) == nil)
+    #expect(match("bran", in: ["Rice bran, cooked"]) == nil)
   }
 
-  @Test func onlySomeKindsCanGoUnsaid() {
-    #expect(match("steak", in: ["Pie, steak & kidney", "Sandwich, steak"]) == nil)
-    #expect(match("steak", in: ["Sandwich, steak", "Beef, steak"]) == "Beef, steak")
+  @Test func theLastWordSaidIsPartOfWhatTheFoodIs() {
+    #expect(match("chicken salt", in: ["Chicken, added salt"]) == nil)
+    #expect(match("chicken salt", in: ["Salt, chicken"]) == "Salt, chicken")
   }
 
-  @Test func leavesOutAnOffCutOrDeliMeatUnlessItIsSaid() {
-    let names = ["Chicken, skin, baked", "Chicken, separable fat", "Chicken, roast, deli-sliced"]
-    #expect(match("chicken", in: names) == nil)
-    #expect(match("chicken skin", in: names) == names[0])
-    #expect(match("deli chicken", in: names) == names[2])
+  @Test(arguments: ["Rice, cooked with milk", "Rice, no milk", "Rice, without milk"])
+  func aWordIsNotSaidOfWhatAFoodIsMadeWithOrWithout(name: String) {
+    #expect(match("milk rice", in: [name]) == nil)
   }
 
-  @Test func picksWhatIsEatenOverRawOrDry() {
-    #expect(match("rice", in: ["Rice, uncooked", "Rice, cooked"]) == "Rice, cooked")
-    #expect(match("egg", in: ["Egg, raw", "Egg, boiled"]) == "Egg, boiled")
-    #expect(match("apple", in: ["Apple, raw", "Apple, baked"]) == "Apple, raw")
-    #expect(match("raw egg", in: ["Egg, raw", "Egg, boiled"]) == "Egg, raw")
+  @Test(arguments: [
+    "uncooked", "dry", "dried", "dehydrated", "dry powder", "concentrate", "concentrated",
+    "condensed", "base", "powder",
+  ])
+  func neverAFormThatIsNotEatenUnlessItIsSaid(form: String) {
+    let name = "Stock, \(form)"
+    #expect(match("stock", in: [name]) == nil)
+    #expect(match("\(form) stock", in: [name]) == name)
+  }
+
+  @Test(arguments: [
+    "bacon", "bean", "beef", "broccoli", "cauliflower", "chicken", "corn", "couscous", "egg",
+    "fish", "lamb", "lentil", "meatball", "noodle", "pasta", "pork", "potato", "prawn",
+    "pumpkin", "quinoa", "rice", "salmon", "sausage", "turkey", "veal", "zucchini",
+  ])
+  func neverRawWhatIsCookedToBeEatenUnlessItIsSaid(kind: String) {
+    let name = "\(kind), raw"
+    #expect(match(kind, in: [name]) == nil)
+    #expect(match("raw \(kind)", in: [name]) == name)
+    #expect(match("guava", in: ["Guava, raw"]) == "Guava, raw")
+  }
+
+  @Test func isNoneWhereTheLikelyFoodsDifferWidelyInEnergy() {
+    let close = [food("Tart, lemon", 1000), food("Tart, jam", 1250)]
+    #expect(match("tart", in: close) == "Tart, lemon")
+    let apart = [food("Tart, lemon", 1000), food("Tart, jam", 1251)]
+    #expect(match("tart", in: apart) == nil)
+    #expect(match("jam tart", in: apart) == "Tart, jam")
+  }
+
+  @Test func countsTheEnergyOfEveryFoodThatHoldsTheWords() {
+    // Only the first is named by the word alone, which does not make it the one meant.
+    let foods = [food("Sandwich, steak", 700), food("Sandwich or roll, cheese", 1300)]
+    #expect(match("sandwich", in: foods) == nil)
+    #expect(match("sandwich", in: [foods[0]]) == "Sandwich, steak")
+  }
+
+  @Test func aFoodWhoseEveryWordIsSaidIsTheOne() {
+    let foods = [food("Tart, jam", 1000), food("Tart, jam, iced", 2000)]
+    #expect(match("jam tart", in: foods) == "Tart, jam")
+  }
+
+  @Test func onlyWordsOfAmountAndFillerAreLeftOut() {
+    let foods = [food("Guava")]
+    for said in [
+      "a guava", "an guava", "the guava", "some guava", "fresh guava", "half a guava",
+      "2 guavas", "one guava", "two guavas", "three guavas", "four guavas", "slice of guava",
+      "guava slices", "guava wedge", "guava piece", "guava stick", "guava fillet",
+      "a serve of guava", "a serving of guava", "a portion of guava", "a scoop of guava",
+      "a handful of guava", "a glass of guava", "a cup of guava", "a bowl of guava",
+      "a mug of guava", "a can of guava", "a bottle of guava", "a plate of guava",
+      "a tablespoon of guava", "a teaspoon of guava", "a tbsp of guava", "a tsp of guava",
+      "two cups of guava", "guava wedges",
+    ] {
+      #expect(match(said, in: foods) == "Guava", "\(said)")
+    }
+    for said in ["green guava", "fried guava", "toasted guava", "guava cup", "guava glass"] {
+      #expect(match(said, in: foods) == nil, "\(said)")
+    }
+    #expect(match("a cup of", in: foods) == nil)
+  }
+
+  @Test func looksInTheListBeforeLeavingAnyWordOut() {
+    #expect(matcher.match("potato wedges")?.name.hasPrefix("Potato, wedges") == true)
+    #expect(matcher.match("fish sticks")?.name.hasPrefix("Fish finger") == true)
+    #expect(matcher.match("a slice of white bread")?.name == "Bread, white")
+    #expect(matcher.match("greek yogurt")?.name == "Yoghurt, natural, greek style (~10% fat)")
   }
 
   @Test func matchesNoNameThatWasCut() {
@@ -125,7 +123,7 @@ struct FoodMatcherTests {
     let seen = SeenFoods(["apple", "unicorn"].map { SeenFood(name: $0, grams: 100) })
     let matched = matcher.matched(seen)
     #expect(matched.map(\.seen) == seen.foods)
-    #expect(matched.map(\.food?.name) == ["Apple, green skin, unpeeled, raw", nil])
+    #expect(matched.map(\.food?.name) == ["Apple, red skin, unpeeled, raw", nil])
   }
 
   @Test @MainActor func theLibraryMatchesWhatWasSeen() async {

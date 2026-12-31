@@ -4,12 +4,12 @@ import Foundation
 public struct FoodSearch: Sendable {
   typealias Word = [UInt8]
 
-  private struct Entry: Sendable {
+  struct Entry: Sendable {
     let food: Food
     /// The words of the name's comma-separated parts, the first of which says what the food is.
     let parts: [[Word]]
     let words: [Word]
-    /// The words without those that say what the food is made without.
+    /// The words without those that say what the food is made with or without.
     let said: [Word]
     let hasEverydayServe: Bool
   }
@@ -28,9 +28,12 @@ public struct FoodSearch: Sendable {
   /// How many foods are searched.
   public var count: Int { entries.count }
 
-  /// As in "no added dressing" and "without milk".
+  /// The food with this id, if the table has it.
+  func food(id: String) -> Food? { entries.first { $0.food.id == id }?.food }
+
+  /// As in "no added dressing", "without milk" and "cooked with coconut milk".
   private static func said(_ part: [Word]) -> ArraySlice<Word> {
-    part.prefix { $0 != Array("no".utf8) && $0 != Array("without".utf8) }
+    part.prefix { !["no", "with", "without"].contains(String(decoding: $0, as: UTF8.self)) }
   }
 
   /// What one typed word finds: any word it starts, and any word that is a singular of it. A
@@ -72,11 +75,12 @@ public struct FoodSearch: Sendable {
     return ranked(
       Set(Self.words(typed)).map {
         Wanted(typed: $0, singulars: Self.singulars(of: $0), plurals: nil)
-      })
+      }
+    ).map(\.food)
   }
 
   /// Every food in which each of `wanted` is a whole word of the name, in the order of `matches`.
-  func wholeMatches(_ wanted: [Wanted]) -> [Food] { ranked(wanted) }
+  func wholeMatches(_ wanted: [Wanted]) -> [Entry] { ranked(wanted) }
 
   /// The words that `singulars` gives this one for.
   private static func plurals(of word: Word) -> [Word] {
@@ -86,7 +90,7 @@ public struct FoodSearch: Sendable {
       .filter { singulars(of: $0).contains(word) }
   }
 
-  private func ranked(_ wanted: [Wanted]) -> [Food] {
+  private func ranked(_ wanted: [Wanted]) -> [Entry] {
     guard !wanted.isEmpty else { return [] }
     let found = entries.enumerated().compactMap { index, entry in
       // A plain loop: this runs for every food, and walking a set generically is slow in a debug
@@ -99,7 +103,7 @@ public struct FoodSearch: Sendable {
       // The table's own order is the source's classification, which puts the usual foods first:
       // cow's milk before goat's, a hen's egg before an emu's.
       return isMatch
-        ? (rank: (Self.closeness(entry, wanted), entry.hasEverydayServe ? 0 : 1, index), entry.food)
+        ? (rank: (Self.closeness(entry, wanted), entry.hasEverydayServe ? 0 : 1, index), entry)
         : nil
     }
     return found.sorted { $0.rank < $1.rank }.map(\.1)

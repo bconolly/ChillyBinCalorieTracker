@@ -90,6 +90,9 @@ public enum Rules {
   /// More serves than this of one food are offered as a weight, as nobody counts so many.
   static let mostFirstServes = 10
 
+  /// How far apart in energy the foods a name could mean may be for one of them to be taken.
+  static let mostMatchSpreadPercent = 25
+
   /// The hours of the day, from 0 to 23, at which each meal is filled in. Any other hour is a
   /// snack.
   static let breakfastHours = 4..<11

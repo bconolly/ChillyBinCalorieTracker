@@ -173,7 +173,7 @@ struct FoodSearchPropertyTests {
 
 private func whole(_ text: String, _ names: [String]) -> [String] {
   FoodSearch(foods: names.map { food($0, $0) })
-    .wholeMatches(Set(FoodSearch.words(text)).map(FoodSearch.Wanted.whole)).map(\.name)
+    .wholeMatches(Set(FoodSearch.words(text)).map(FoodSearch.Wanted.whole)).map(\.food.name)
 }
 
 struct WholeWordSearchTests {
@@ -193,9 +193,12 @@ struct WholeWordSearchTests {
     #expect(whole(seen, [name]) == [name])
   }
 
-  @Test func leavesOutWhatAFoodIsSaidToBeWithout() {
-    let names = ["Salad, green, no added dressing", "Coffee, without milk"]
+  @Test func leavesOutWhatAFoodIsMadeWithOrWithout() {
+    let names = [
+      "Salad, green, no added dressing", "Coffee, without milk", "Rice, cooked with stock",
+    ]
     #expect(whole("dressing", names) == [])
     #expect(whole("milk", names) == [])
+    #expect(whole("stock", names) == [])
   }
 }
