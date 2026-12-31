@@ -125,6 +125,22 @@ final class LabelFlowTests: XCTestCase {
     assertShown(["Total, 1,050 kilojoules", "251 calories"], in: app)
   }
 
+  /// A letter can be lost only now and then, so several names are typed.
+  @MainActor
+  func testANameTypedOnceKeepsEveryLetter() throws {
+    continueAfterFailure = false
+    let app = launch(camera: "label")
+    scan(app)
+    let box = app.textFields["Name"]
+    for name in [
+      "Marmalade oat slice", "Wholemeal seed roll", "Apricot yoghurt cup", "Cinnamon barley bun",
+      "Toasted muesli bar", "Blackcurrant cordial", "Pumpkin lentil soup", "Vanilla rice pudding",
+    ] {
+      retype(name, over: "Name", of: app)
+      XCTAssertTrue(holds(box, name), "\(name): \(String(describing: box.value))")
+    }
+  }
+
   /// From Today to "Check the label" for a meal of its own.
   @MainActor
   private func scan(_ app: XCUIApplication) {

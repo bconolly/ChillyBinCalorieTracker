@@ -87,21 +87,12 @@ extension XCTestCase {
     let before = held == box.placeholderValue ? "" : held
     box.typeText(text)
     let typed = before + text.trimmingCharacters(in: .newlines)
-    // The simulator, not the app, at times drops a letter it is given to type, so what did not
-    // all arrive is typed once more.
-    if !holds(box, typed) {
-      // Named, so that the results show when it happens.
-      XCTContext.runActivity(named: "Typed again: \(field) held \(String(describing: box.value))") {
-        _ in
-        retype(typed + (text.hasSuffix("\n") ? "\n" : ""), over: field, of: app)
-        XCTAssertTrue(holds(box, typed), "\(field): \(String(describing: box.value))")
-      }
-    }
+    XCTAssertTrue(holds(box, typed), "\(field): \(String(describing: box.value))")
   }
 
   /// Waits a little for the field to hold `text`.
   @MainActor
-  private func holds(_ box: XCUIElement, _ text: String) -> Bool {
+  func holds(_ box: XCUIElement, _ text: String) -> Bool {
     let shown = XCTNSPredicateExpectation(
       predicate: NSPredicate(format: "value == %@", text), object: box)
     return XCTWaiter.wait(for: [shown], timeout: 5) == .completed
