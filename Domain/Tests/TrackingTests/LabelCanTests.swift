@@ -225,6 +225,18 @@ struct LabelCanTests {
     #expect(LabelReading(pieces).offered?.needsChecking != false)
   }
 
+  @Test(arguments: ["Protein", "Dietary Fibre", "Sugars"])
+  func asksForACheckWhereAHeadingSharesItsRowWithANutrient(nutrient: String) {
+    // As in the claim "Protein 5 g per serve" with its amount lost.
+    let pieces = [
+      at(nutrient, 0.08, 0.10, 0.12), at("per serve", 0.67, 0.10, 0.1),
+      at("Energy", 0.45, 0.15, 0.1), at("1750 kJ (418 Cal)", 0.675, 0.15, 0.15),
+    ]
+    #expect(
+      LabelReading(pieces).offered
+        == LabelReading.Offered(energy: kilojoules(1750), basis: .serving, needsChecking: true))
+  }
+
   @Test(arguments: ["1750 kJ", "2 FL"])
   func printBesideTheEnergyStillCounts(text: String) {
     // The figure on the row under the energy, and the scrap on its own row.

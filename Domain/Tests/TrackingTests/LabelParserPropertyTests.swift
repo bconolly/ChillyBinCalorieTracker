@@ -176,11 +176,11 @@ struct LabelParserPropertyTests {
       })
   }
 
-  @Test func aNumberThatFailsACheckIsNeverOfferedAsConfirmed() {
+  private func neverConfirmsAFailedCheck(seed: UInt64) {
     var confirmed = 0
     var confirmedAlone = 0
     #expect(
-      checkProperty(cases: 2000) { random in
+      checkProperty(cases: 2000, seed: seed) { random in
         let panel = doubtfulPanel(&random)
         let reading = LabelReading(panel.pieces())
         guard reading.offered?.needsChecking == false else { return true }
@@ -193,8 +193,16 @@ struct LabelParserPropertyTests {
     #expect(confirmedAlone > 10)
   }
 
-  /// The tilt and the print's slant are each their own, so either can outvote the other. A number
-  /// that fails a check may be confirmed only where the level panel alone confirms it too.
+  @Test func aNumberThatFailsACheckIsNeverOfferedAsConfirmed() {
+    neverConfirmsAFailedCheck(seed: propertySeed())
+  }
+
+  /// These cases hold a claim whose amount was lost, leaving "per serve" to look like a heading.
+  @Test func aClaimThatLostItsAmountConfirmsNothing() {
+    neverConfirmsAFailedCheck(seed: 10_538_952_267_187_771_373)
+  }
+
+  /// The tilt and the print's slant are each their own, so either can outvote the other.
   @Test func tiltAndSlantedPrintConfirmNoNumberThatFailsACheck() {
     var confirmed = 0
     #expect(
@@ -212,7 +220,6 @@ struct LabelParserPropertyTests {
         guard reading.offered?.needsChecking == false else { return true }
         confirmed += 1
         return mayBeConfirmed(reading, of: panel)
-          || reading.offered == LabelReading(panel.pieces()).offered
       })
     #expect(confirmed > 100)
   }

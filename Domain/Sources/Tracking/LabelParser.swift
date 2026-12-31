@@ -119,7 +119,7 @@ public struct LabelReading: Equatable, Sendable {
     let isProven = isAlone ? column.hasBothUnits && !panel.hasWholeLines : doColumnsAgree
     // A wrong tilt can put another row's bare figures, as of sodium, on the energy's row.
     agrees = !isFailed && !(isLevelled && panel.hasBareFigures)
-    let isConfirmed = agrees && isProven && !panel.hasUnknownHeading
+    let isConfirmed = agrees && isProven && !panel.hasUnsureHeading
     offered = column.energy.map {
       Offered(
         energy: $0, basis: serving.energy == nil ? .per100 : .serving,

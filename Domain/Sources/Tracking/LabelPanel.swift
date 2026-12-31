@@ -24,6 +24,8 @@ struct LabelPanel {
     var amount: LabelAmount?
     /// Whether it is its piece's only heading, so that the piece shows where it is.
     var isAlone = true
+    /// Whether its row names a nutrient, so that it may end a claim that has lost its amount.
+    var isByNutrient = false
   }
 
   private struct Figure {
@@ -66,8 +68,9 @@ struct LabelPanel {
     return LabelSpan(from: from, to: to)
   }
 
-  var hasUnknownHeading: Bool {
-    headings.contains { $0.basis == nil }
+  /// Whether a heading was not understood, or may be no heading at all.
+  var hasUnsureHeading: Bool {
+    headings.contains { $0.basis == nil || $0.isByNutrient }
   }
 
   var per100Unit: LabelAmount.Unit? {
@@ -169,7 +172,9 @@ struct LabelPanel {
       after = end + 1
       found.append(heading)
     }
+    let isByNutrient = row.contains { $0.word.map(LabelToken.nutrientWords.contains) ?? false }
     for index in found.indices {
+      found[index].isByNutrient = isByNutrient
       found[index].isAlone = found.filter { $0.piece == found[index].piece }.count == 1
       if found[index].isAlone, let token = row.first(where: { $0.piece == found[index].piece }) {
         found[index].span = token.pieceSpan

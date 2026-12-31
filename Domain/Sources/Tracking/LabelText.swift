@@ -177,7 +177,9 @@ struct LabelToken {
     let words = tokens.compactMap(\.word)
     // A unit that was misread or run into the next word still marks a figure as the panel's.
     let isOfPanel = words.contains { word in
-      panelWords.contains(word) || ["kj", "kil", "cal"].contains(where: word.hasPrefix)
+      // A nutrient's name stays, as it shows that a "per serve" in its row may be a claim's.
+      panelWords.contains(word) || nutrientWords.contains(word)
+        || ["kj", "kil", "cal"].contains(where: word.hasPrefix)
     }
     // As in the claim "Protein 5 g": without it, the "per serve" after would head a column.
     let hasAmount = zip(tokens, tokens.dropFirst()).contains {
@@ -187,6 +189,11 @@ struct LabelToken {
   }
 
   private static let energyWords: Set = ["energy", "calories", "kj", "kcal", "cal"]
+
+  static let nutrientWords: Set = [
+    "energy", "protein", "proteins", "fat", "fats", "saturated", "saturates", "carbohydrate",
+    "carbohydrates", "sugar", "sugars", "fibre", "fibres", "fiber", "sodium",
+  ]
 
   private static let panelWords: Set = [
     "energy", "kcal", "per", "serve", "serving", "servings", "size",
