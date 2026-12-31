@@ -44,7 +44,8 @@ struct VisionLabelReader: LabelTextReader {
                 if isCancelled.withLock({ $0 }) { throw CancellationError() }
               }
               try stopIfCancelled()
-              let image = try Self.picture(from: picture)
+              let image = try UprightPicture.decode(
+                picture, longestSide: Rules.longestPictureSide)
               beforeVision()
               try stopIfCancelled()
               return try pieces(of: image, using: request)
@@ -55,22 +56,6 @@ struct VisionLabelReader: LabelTextReader {
       isCancelled.withLock { $0 = true }
       request.cancel()
     }
-  }
-
-  /// The picture the right way up, no larger than the limit. A camera stores its pixels as the
-  /// sensor sees them, and says beside them which way is up.
-  static func picture(
-    from data: Data, longestSide: Int = Rules.longestPictureSide
-  ) throws -> CGImage {
-    let options: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceThumbnailMaxPixelSize: longestSide,
-    ]
-    guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-      let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-    else { throw UnreadablePicture() }
-    return image
   }
 
   private static func pieces(

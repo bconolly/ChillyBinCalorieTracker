@@ -92,7 +92,7 @@ struct LabelResultScreen: View {
   private static func photo(_ data: Data, cropped crop: LabelCrop) async -> UIImage? {
     let side = shownSide
     return await Task.detached(priority: .userInitiated) { () -> UIImage? in
-      guard let whole = try? VisionLabelReader.picture(from: data, longestSide: side) else {
+      guard let whole = try? UprightPicture.decode(data, longestSide: side) else {
         return nil
       }
       let (width, height) = (Double(whole.width), Double(whole.height))
