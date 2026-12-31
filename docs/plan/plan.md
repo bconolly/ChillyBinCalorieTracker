@@ -69,6 +69,7 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - AC-58: "Check your meal" fills in the meal type as in AC-55. Tapping a food's name opens it, to change its serve or grams, choose a different food or remove it. A photo taken from "Your meal" adds its foods to that meal.
 - AC-59: A food in a photo that is not in the food list shows "Not in the food list" and "Choose a food". Its energy is not counted, and "Save meal" stays off until a food is chosen or it is removed.
 - AC-60: On a day Apple's photo limit is reached, the Food camera says so in a line of text, not an alert, and photos can still be taken.
+- AC-61: A label is still read when the photo is tilted by up to 5 degrees, when other print sits beside the panel, when its column headings touch, or when dirt hides the "100" heading. In the last case the energy per serve is offered but must be checked before saving. The regression test `readsTheCanLabel` passes, it fails for the reported bug before the fix, and the full suite passes.
 
 ## Architecture
 
@@ -166,6 +167,7 @@ S1 is approved by the owner before S2 starts. Notes on stop conditions and spike
 | T6.5 | Invite and remove | S6 | AC-29, AC-34, AC-39 | `FamilyCloud/Sources/FamilyCloud/CloudKitInvites.swift`, `App/ChillyBin/Screens/FamilyScreen.swift`, `App/ChillyBin/Screens/InviteSheet.swift`, `App/Tests/UI/InviteTests.swift` | 390 | A failed remove never shows as removed |
 | T6.6 | Child view | S6 | AC-24, AC-26, AC-33, AC-42 | `App/ChillyBin/Screens/ChildScreen.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/UI/ChildViewTests.swift` | 340 | No text in the child view contains a word from the calorie, food, weight or goal list, at any level |
 | T6.7 | Adult view and cheers | S6 | AC-27, AC-28, AC-30, AC-33, AC-42 | `App/ChillyBin/Screens/FamilyMemberScreen.swift`, `FamilyCloud/Sources/FamilyCloud/CloudKitCheers.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/Tests/UI/CheerTests.swift` | 390 | At most one cheer per adult per level; "Cheer sent" shows only after CloudKit confirms |
+| FIX-1 | Read a tilted or dirty label | BUG-1 | AC-61 | `Domain/Sources/Tracking/LabelText.swift`, `Domain/Sources/Tracking/LabelPanel.swift`, `Domain/Sources/Tracking/LabelParser.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/LabelCanTests.swift`, `Domain/Tests/TrackingTests/LabelParserPropertyTests.swift` | 380 | Tilting a level label by up to 5 degrees never changes its reading; print beside the panel never changes it; a reading with a heading that was not understood always needs checking |
 
 Review: S3 once per slice, the tasks share one set of growth rules and none touches access, CI, deletion or outside accounts
 
@@ -177,7 +179,7 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 
 - [x] Intent framed through the interview: docs/plan/intent.md, confirmed 29/12/2026
 - [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026, food list screens and the "Log a meal" options added 30/12/2026, meals with several foods and the photo screens added 31/12/2026
-- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-60
+- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-60, and AC-61 for a fix
 - [x] Architecture uses DDD and vertical slices: architecture.md, Domains and Slices
 - [x] SOLID principles applied: architecture.md, Ports and Tiers
 - [x] ACID transactions wherever there is a data store: architecture.md, Data stores and transactions
@@ -191,4 +193,4 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 - [ ] CI security checks in place before PR acceptance
 - [x] Costs considered: Cost section, two items unknown
 - [x] CI planned and deployment assessed: CI and deployment section
-- [x] Plan approved: by the owner, 31/12/2026, "Approve, build it next" (food photo screens and plan)
+- [ ] Plan approved
