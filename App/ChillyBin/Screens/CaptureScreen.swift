@@ -96,6 +96,8 @@ struct CaptureScreen: View {
       // Only the words change with it, so the camera runs on.
       SubjectSwitch(subject: $subject)
         .disabled(keeper.phase == .taking)
+        // More than between what is under it, as in the mockup.
+        .padding(.bottom, 6)
       // Gives way to large text, so that the buttons stay.
       finder
         .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
@@ -206,9 +208,10 @@ private struct SubjectSwitch: UIViewRepresentable {
     control.selectedSegmentIndex = CaptureSubject.allCases.firstIndex(of: subject) ?? 0
     control.isEnabled = context.environment.isEnabled
     // UIKit's own titles are small and do not grow with the phone's text size.
-    let title = [NSAttributedString.Key.font: font(context)]
-    control.setTitleTextAttributes(title, for: .normal)
-    control.setTitleTextAttributes(title, for: .selected)
+    let body = font(context)
+    let chosen = UIFont.systemFont(ofSize: body.pointSize, weight: .semibold)
+    control.setTitleTextAttributes([.font: body], for: .normal)
+    control.setTitleTextAttributes([.font: chosen], for: .selected)
   }
 
   func sizeThatFits(
