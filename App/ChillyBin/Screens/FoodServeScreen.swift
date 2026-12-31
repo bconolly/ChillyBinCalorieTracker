@@ -31,7 +31,7 @@ struct FoodServeScreen: View {
     }
     .footer(
       taker.saveTitle, isEnabled: portion != nil, addAnother: addAnother,
-      action: { submit(taker.take) },
+      action: { submit(.saveMeal) },
       above: { pinned(portion?.energy) }
     )
     .disabled(saving.isRunning)
@@ -40,17 +40,15 @@ struct FoodServeScreen: View {
   }
 
   private var addAnother: (@MainActor () -> Void)? {
-    guard taker.isFirst else { return nil }
-    return { submit(taker.list) }
+    let add: @MainActor () -> Void = { submit(.addAnother) }
+    return taker.ifFirst(add)
   }
 
   /// Always in sight above "Save meal", so that the number pad scrolls nothing.
   private func pinned(_ energy: Energy?) -> some View {
     VStack(spacing: 4) {
       amount
-      let failed =
-        saving.failed
-        ? "That didn't save. Your choices are still here, so try Save meal again." : nil
+      let failed = saving.failureWords("Your choices are", again: taker.saveTitle)
       if let words = refusal ?? failed { PinnedNote(words: words) }
       // With no portion the reason takes the figure's room, so that nothing above it moves.
       ZStack {
@@ -156,9 +154,7 @@ struct FoodServeScreen: View {
     }
   }
 
-  private func submit(
-    _ use: @MainActor ([MealFood], Saving) throws(Meal.FoodsRefusal) -> Void
-  ) {
+  private func submit(_ way: FoodTaker.Way) {
     // What is on screen now, so that the energy stored is the energy shown.
     guard let portion = try? draft.portion() else { return }
     saving.clear()
@@ -171,6 +167,6 @@ struct FoodServeScreen: View {
       announce(words)
       return
     }
-    refusal = refusalWords { () throws(Meal.FoodsRefusal) in try use([food], saving) }
+    refusal = taker.put(food, way, with: saving)
   }
 }

@@ -69,6 +69,8 @@ final class LabelFlowTests: XCTestCase {
     XCTAssertTrue(save.isEnabled)
     XCTAssertFalse(app.staticTexts["Check this number"].exists)
     assertShown(["Total, 1,200 kilojoules"], in: app)
+    // A number typed in is no longer said to be read from the label.
+    assertShown(["Energy per serving, 1,200 kilojoules, 287 calories"], in: app)
     save.tap()
     assertShown(["Total today, 287 calories"], in: app)
 

@@ -59,7 +59,7 @@ private struct FoodForm: View {
     MealForm(
       typed: $typed, saveTitle: taker.saveTitle, saving: saving, focusesName: focusesName,
       heading: heading, refusal: refusal, check: check,
-      save: { submit($0, taker.take) },
+      save: { put($0, .saveMeal) },
       addAnother: addAnother
     ) {
       if taker.isFirst {
@@ -71,14 +71,12 @@ private struct FoodForm: View {
   }
 
   private var addAnother: (@MainActor (MealFood) -> Void)? {
-    guard taker.isFirst else { return nil }
-    return { submit($0, taker.list) }
+    let add: @MainActor (MealFood) -> Void = { put($0, .addAnother) }
+    return taker.ifFirst(add)
   }
 
-  private func submit(
-    _ food: MealFood, _ use: @MainActor ([MealFood], Saving) throws(Meal.FoodsRefusal) -> Void
-  ) {
-    refusal = refusalWords { () throws(Meal.FoodsRefusal) in try use([food], saving) }
+  private func put(_ food: MealFood, _ way: FoodTaker.Way) {
+    refusal = taker.put(food, way, with: saving)
   }
 }
 
@@ -124,9 +122,7 @@ struct MealForm<Made, Extra: View>: View {
         row("Name", $typed.name, .name, nameProblem)
         row(typed.unit.name, $typed.energy, .energy, energyProblem)
       }
-      let failed =
-        saving.failed
-        ? "That didn't save. What you typed is still here, so try \(saveTitle) again." : nil
+      let failed = saving.failureWords("What you typed is", again: saveTitle)
       if let words = refusal ?? failed {
         CardNotes {
           Text(words)

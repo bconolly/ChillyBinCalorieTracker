@@ -15,6 +15,26 @@ import Tracking
 
   var saveTitle: String { isFirst ? "Save meal" : "Add to meal" }
 
+  /// The two things done with a food: the button that keeps it, and "Add another food".
+  enum Way {
+    case saveMeal, addAnother
+  }
+
+  /// Puts the food where the button pressed says, and gives why it was refused.
+  func put(_ food: MealFood, _ way: Way, with saving: Saving) -> String? {
+    refusalWords { () throws(Meal.FoodsRefusal) in
+      switch way {
+      case .saveMeal: try take([food], with: saving)
+      case .addAnother: try list([food], with: saving)
+      }
+    }
+  }
+
+  /// `value` where "Add another food" is offered, which is not for a food added to a meal.
+  func ifFirst<Value>(_ value: Value) -> Value? {
+    isFirst ? value : nil
+  }
+
   /// The same, and `done` is called once a food is saved or listed, before anything closes.
   func after(_ done: @escaping @MainActor () -> Void) -> FoodTaker {
     var taker = self
@@ -171,9 +191,7 @@ struct YourMealScreen<Adding: View>: View {
   }
 
   private var problem: String? {
-    let failed =
-      saving.failed ? "That didn't save. Your foods are still here, so try Save meal again." : nil
-    return refusal ?? failed
+    refusal ?? saving.failureWords("Your foods are", again: "Save meal")
   }
 
   private func save() {

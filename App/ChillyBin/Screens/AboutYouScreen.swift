@@ -45,8 +45,8 @@ struct AboutYouScreen: View {
         }
         CardNotes {
           Text("Used to suggest your daily figure.")
-          if saving.failed {
-            Text("That didn't save. Your choices are still here, so try \(saveTitle) again.")
+          if let failed = saving.failureWords("Your choices are", again: saveTitle) {
+            Text(failed)
               .foregroundStyle(Theme.Pair.body.text.color)
           }
         }

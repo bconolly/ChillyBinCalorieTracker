@@ -11,6 +11,12 @@ import Tracking
     failed = false
   }
 
+  /// What to say once a save has failed, where `kept` says what is still on screen and `button`
+  /// tries again. Nil when none has.
+  func failureWords(_ kept: String, again button: String) -> String? {
+    failed ? "That didn't save. \(kept) still here, so try \(button) again." : nil
+  }
+
   /// Does nothing, and gives nil, while a save is running. `isRunning` stays on after a save
   /// that works, as the screen is then left.
   @discardableResult

@@ -19,6 +19,9 @@ struct LabelResultScreen: View {
   let typeIt: @MainActor () -> Void
   /// The label as it is shown, which is held only in memory and goes with this screen.
   @State private var photo: UIImage?
+  /// What was read, until it can be read out.
+  @State private var unsaid = HeldWords()
+  @Environment(AppLockKeeper.self) private var lock
 
   var body: some View {
     // Not a `Group`, which would start the task again with each thing shown.
@@ -32,6 +35,12 @@ struct LabelResultScreen: View {
       }
     }
     .task { await read() }
+    .onChange(of: lock.lock.isCovered) { say(nil) }
+  }
+
+  /// Not while the lock covers the app, as what is read out says what was on the label.
+  private func say(_ words: String?) {
+    if let due = unsaid.say(words, isCovered: lock.lock.isCovered) { announce(due) }
   }
 
   private var reading: some View {
@@ -71,10 +80,10 @@ struct LabelResultScreen: View {
     // Cancelled, so the bytes are needed to read it again.
     guard label.draft.state != .analysing else { return }
     if let proposal = label.proposal {
-      announce(proposal.arrivalWords)
+      say(proposal.arrivalWords)
       photo = await Self.photo(picture, cropped: label.crop)
     } else if case .unavailable(let reason) = label.draft.state {
-      announce(reason.words)
+      say(reason.words)
     }
     used()
   }
@@ -92,6 +101,14 @@ struct LabelResultScreen: View {
         height: crop.height * height)
       return UIImage(cgImage: whole.cropping(to: part.integral) ?? whole)
     }.value
+  }
+}
+
+extension LabelResultScreen {
+  /// The one line above the buttons. What is wrong with the food now comes first, so that what
+  /// was said of an earlier try never hides it.
+  static func note(problem: String?, refusal: String?, failure: String?) -> String? {
+    problem ?? refusal ?? failure
   }
 }
 
@@ -123,12 +140,17 @@ private struct LabelCheck: View {
     }
     .footer(
       taker.saveTitle, isEnabled: proposal.problem == nil, addAnother: addAnother,
-      action: { submit { $0.take } },
+      action: { submit(.saveMeal) },
       above: { if let note { PinnedNote(words: note) } }
     )
+    // What was said of the food as it was no longer stands.
+    .onChange(of: proposal) {
+      refusal = nil
+      saving.clear()
+    }
     // Refusals are read out where they are made.
     .onChange(of: note) { _, new in
-      if refusal == nil, let new { announce(new) }
+      if let new, new != refusal { announce(new) }
     }
     .disabled(saving.isRunning)
     .heldWhile(saving.isRunning)
@@ -184,7 +206,8 @@ private struct LabelCheck: View {
   private var readNumber: some View {
     let read = proposal.read
     return DetailRow(
-      label: proposal.readTitle, value: read.text(in: .kilojoules), note: "Read from the label",
+      label: proposal.readTitle, value: read.text(in: .kilojoules),
+      note: proposal.isCorrected ? nil : "Read from the label",
       spokenValue: "\(read.spoken(in: .kilojoules)), \(read.spoken(in: .calories))",
       valueNote: read.text(in: .calories)
     )
@@ -203,28 +226,21 @@ private struct LabelCheck: View {
   }
 
   private var addAnother: (@MainActor () -> Void)? {
-    guard taker.isFirst else { return nil }
-    return { submit { $0.list } }
+    let add: @MainActor () -> Void = { submit(.addAnother) }
+    return taker.ifFirst(add)
   }
 
-  /// Why it was not saved, or why it cannot be.
   private var note: String? {
-    if let refusal { return refusal }
-    if saving.failed {
-      return
-        "That didn't save. Your choices are still here, so try \(taker.saveTitle) again."
-    }
-    return proposal.problem.map { $0.words(for: proposal, in: unit) }
+    LabelResultScreen.note(
+      problem: proposal.problem.map { $0.words(for: proposal, in: unit) }, refusal: refusal,
+      failure: saving.failureWords("Your choices are", again: taker.saveTitle))
   }
 
-  private func submit(
-    _ way: (FoodTaker) -> @MainActor ([MealFood], Saving) throws(Meal.FoodsRefusal) -> Void
-  ) {
+  private func submit(_ way: FoodTaker.Way) {
     guard let food = try? label.draft.food() else { return }
     saving.clear()
     // The draft is finished only once the food is saved or listed.
-    let use = way(taker.after { label.finish() })
-    refusal = refusalWords { () throws(Meal.FoodsRefusal) in try use([food], saving) }
+    refusal = taker.after { label.finish() }.put(food, way, with: saving)
   }
 }
 

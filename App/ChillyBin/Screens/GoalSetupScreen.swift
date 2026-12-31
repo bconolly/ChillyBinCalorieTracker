@@ -142,8 +142,8 @@ struct GoalSetupScreen: View {
       }
       CardNotes {
         targetNotes
-        if saving.failed {
-          Text("That didn't save. Your choices are still here, so try Save goal again.")
+        if let failed = saving.failureWords("Your choices are", again: "Save goal") {
+          Text(failed)
             .foregroundStyle(Theme.Pair.body.text.color)
         }
       }
