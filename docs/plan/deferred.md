@@ -131,7 +131,9 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T4.4-sec-1 | T4.4 | App/ChillyBin/Screens/CaptureScreen.swift the camera would run if the lock were missing from the environment: make it required | inquisitor | fixed in T4.5 |
 | T4.4-sec-2 | T4.4 | App/ChillyBin/Adapters/CameraPhotoSource.swift a photo that timed out is not cancelled, so a retry can overlap it: refuse while one is running | inquisitor | fixed in T4.5 |
 | T4.4-sec-3 | T4.4 | the camera needs checking on a real iPhone: light off on Cancel, "Type it in", after a photo, on leaving and behind the lock; the app switcher picture; focus, zoom, orientation and size | inquisitor | planned in T2.1 |
-| T5.3-code-10 | T5.3 | Domain/Sources/Tracking/Resources/everyday-foods.txt:134 calamari points to plain cooked squid, about 40% low for the coated rings people usually eat; add fried calamari and calamari rings | commissar | planned in T5.4 |
-| T5.3-code-11 | T5.3 | Domain/Sources/Tracking/Resources/everyday-foods.txt:164 chicken wing points to meat without skin, about 26% low: use the skin and fat one | commissar | planned in T5.4 |
-| T5.3-code-12 | T5.3 | Domain/Tests/TrackingTests/FoodMatcherTests.swift:101 no test notices if a cup or glass is dropped without "of" after it | commissar | planned in T5.4 |
-| T5.3-code-13 | T5.3 | Domain/Tests/TrackingTests/EverydayFoodsTests.swift:57 the figure expected for coffee is the table's own, so it checks nothing | commissar | planned in T5.4 |
+| T5.3-code-10 | T5.3 | Domain/Sources/Tracking/Resources/everyday-foods.txt:134 calamari points to plain cooked squid, about 40% low for the coated rings people usually eat; add fried calamari and calamari rings | commissar | fixed in T5.4 |
+| T5.3-code-11 | T5.3 | Domain/Sources/Tracking/Resources/everyday-foods.txt:164 chicken wing points to meat without skin, about 26% low: use the skin and fat one | commissar | fixed in T5.4 |
+| T5.3-code-12 | T5.3 | Domain/Tests/TrackingTests/FoodMatcherTests.swift:101 no test notices if a cup or glass is dropped without "of" after it | commissar | fixed in T5.4 |
+| T5.3-code-13 | T5.3 | Domain/Tests/TrackingTests/EverydayFoodsTests.swift:57 the figure expected for coffee is the table's own, so it checks nothing | commissar | fixed in T5.4 |
+| T5.4-code-10 | T5.4 | Domain/Sources/Tracking/Resources/everyday-foods.txt:245 boiled potato, beef, pumpkin, kiwi and mandarin are marked `many`, so a right count of 4 or more reads as one: mark them `one` | commissar | planned in T5.5 |
+| T5.4-code-11 | T5.4 | Domain/Sources/Tracking/EverydayFoods.swift:64 no test notices if the name check for a food chosen by hand is removed | commissar | planned in T5.5 |
