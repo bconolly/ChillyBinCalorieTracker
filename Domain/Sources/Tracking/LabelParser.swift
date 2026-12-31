@@ -49,7 +49,13 @@ public struct LabelReading: Equatable, Sendable {
     // Once, so that the limits hold for every read, the one that finds the panel included.
     let pieces = LabelToken.readable(pieces)
     self = Self.settled(
-      Self.read(pieces, levelling: true), against: Self.read(pieces, levelling: false))
+      Self.read(pieces, levelling: true), against: Self.read(pieces, levelling: false),
+      asPlaced: Self.asPlaced(pieces))
+  }
+
+  /// The pieces read just as they are: nothing levelled, and nothing left out.
+  static func asPlaced(_ pieces: [LabelPiece]) -> LabelReading {
+    LabelReading(rows: LabelToken.rows(of: pieces, levelling: false).rows, isLevelled: false)
   }
 
   static func read(_ pieces: [LabelPiece], levelling: Bool) -> LabelReading {
@@ -62,28 +68,40 @@ public struct LabelReading: Equatable, Sendable {
     return LabelReading(rows: rows, isLevelled: isLevelled)
   }
 
-  /// Print that slants, and boxes that are uneven, can pass for a tilt, so a levelled reading is
-  /// held against the pieces as placed. Levelling may find a figure but never vouches for one
-  /// alone. Where the two offer different energies, it is that of the surer of them, or of two
-  /// alike the one as placed.
+  /// Which of two readings without the print beside the panel is offered, one of them levelled,
+  /// and whether it stands. Levelling and leaving print out may each find a figure but never vouch
+  /// for one: it is confirmed only where the pieces as placed, with nothing left out, confirm that
+  /// same figure. Where the two readings offer different energies, it is that of the surer of
+  /// them, or of two alike the one not levelled, and it is checked.
   private static func settled(
-    _ levelled: LabelReading, against placed: LabelReading
+    _ levelled: LabelReading, against unlevelled: LabelReading, asPlaced: LabelReading
   ) -> LabelReading {
-    guard let ours = levelled.offered else { return placed }
-    guard let theirs = placed.offered else { return levelled.checked() }
-    // One figure reads a little differently where only its Cal one was found.
-    let isSameFigure = theirs.energy.kilojoules.isWithin(
-      percent: Rules.unitAgreementPercent, of: ours.energy.kilojoules)
-    if isSameFigure && ours.basis == theirs.basis {
-      if theirs.needsChecking { return levelled.checked() }
-      if ours.needsChecking { return placed }
-      // What is confirmed is the figure as placed, to the kilojoule.
-      return ours == theirs ? levelled : levelled.checked()
-    }
     func sureness(_ reading: LabelReading) -> Int {
       reading.offered?.needsChecking == false ? 2 : reading.agrees ? 1 : 0
     }
-    return (sureness(levelled) > sureness(placed) ? levelled : placed).checked()
+    var chosen = unlevelled
+    var isContradicted = false
+    if let ours = levelled.offered {
+      if let theirs = unlevelled.offered {
+        // One figure reads a little differently where only its Cal one was found.
+        let isSameFigure =
+          ours.basis == theirs.basis
+          && theirs.energy.kilojoules.isWithin(
+            percent: Rules.unitAgreementPercent, of: ours.energy.kilojoules)
+        isContradicted = !isSameFigure
+        let isLevelledTaken =
+          isSameFigure
+          ? theirs.needsChecking || !ours.needsChecking
+          : sureness(levelled) > sureness(unlevelled)
+        if isLevelledTaken { chosen = levelled }
+      } else {
+        chosen = levelled
+      }
+    }
+    // The one place that decides what stays confirmed.
+    let isVouched =
+      !isContradicted && chosen.offered == unlevelled.offered && chosen.offered == asPlaced.offered
+    return isVouched ? chosen : chosen.checked()
   }
 
   private func checked() -> LabelReading {

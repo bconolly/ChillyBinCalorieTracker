@@ -134,30 +134,34 @@ private func mayBeConfirmed(_ reading: LabelReading, of panel: Panel) -> Bool {
   return isNear(fromCalories, Double(figure.kilojoules), within: 0.05)
 }
 
-/// Whether what `reading` confirms of `seen` passes the checks, or is what the pieces as placed
-/// confirm, which no levelling then vouched for.
-private func isRightOrAsPlaced(
-  _ reading: LabelReading, of panel: Panel, seen: [LabelPiece]
-) -> Bool {
-  mayBeConfirmed(reading, of: panel)
-    || LabelReading.read(seen, levelling: false).offered == reading.offered
+private func isAsPlaced(_ reading: LabelReading, seen: [LabelPiece]) -> Bool {
+  LabelReading.asPlaced(LabelToken.readable(seen)).offered == reading.offered
 }
 
-/// Reads many generated pictures of panels, and holds what is confirmed to `isRightOrAsPlaced`.
-private func confirmsOnlyWhatIsRightOrAsPlaced(
-  _ name: String = #function, of picture: (inout SeededGenerator) -> (Panel, seen: [LabelPiece])
+/// Reads many generated pictures of panels. Nothing is confirmed of one, right or wrong, that the
+/// pieces as placed, with nothing left out, do not confirm.
+private func confirmsOnlyWhatIsAsPlaced(
+  _ name: String = #function, of picture: (inout SeededGenerator) -> [LabelPiece]
 ) {
   var confirmed = 0
   #expect(
     checkProperty(name, cases: 2000) { random in
-      let (panel, seen) = picture(&random)
+      let seen = picture(&random)
       let reading = LabelReading(seen)
       guard reading.offered?.needsChecking == false else { return true }
       confirmed += 1
-      return isRightOrAsPlaced(reading, of: panel, seen: seen)
+      return isAsPlaced(reading, seen: seen)
     })
   // Otherwise the property above would hold of nothing.
   #expect(confirmed > 100)
+}
+
+/// Print such as sits to the right of a panel.
+private func beside(_ random: inout SeededGenerator, top: Double) -> LabelPiece {
+  LabelPiece(
+    ["2 BEVERAG", "MADE IN AI", "FL", "3043, AUST", "10 c REFUND", "1800 244 MARKS"]
+      .randomElement(using: &random)!,
+    left: .random(in: 0.85...0.9, using: &random), top: top, width: 0.1, height: 0.03)
 }
 
 private let alphabet: [String] = [
@@ -230,8 +234,8 @@ struct LabelParserPropertyTests {
   }
 
   /// The tilt and the print's slant are each their own, so either can outvote the other.
-  @Test func tiltAndSlantedPrintConfirmNoNumberThatFailsACheck() {
-    confirmsOnlyWhatIsRightOrAsPlaced { random in
+  @Test func tiltAndSlantedPrintConfirmOnlyWhatThePiecesAsPlacedDo() {
+    confirmsOnlyWhatIsAsPlaced { random in
       let panel = doubtfulPanel(&random)
       let slope = Double.random(in: -0.15...0.15, using: &random)
       let top = Double.random(in: 0.4...0.8, using: &random)
@@ -241,14 +245,15 @@ struct LabelParserPropertyTests {
           "Meadow", left: left, top: top + slope * left, width: 0.05, height: 0.03)
       }
       let degrees = Double.random(in: -5...5, using: &random)
-      return (panel, turned(panel.pieces() + print, degrees: degrees))
+      return turned(panel.pieces() + print, degrees: degrees)
     }
   }
 
   /// Print that slants from just under the energy down, a second row in kJ, a claim of the energy
-  /// per 100 g beside or below the panel, and pieces lost. Levelling vouches for none of it.
+  /// per 100 g beside or below the panel, and pieces lost. Neither levelling nor leaving
+  /// print out vouches for any of it.
   @Test func nothingWrongIsConfirmedThatThePiecesAsPlacedDoNotConfirm() {
-    confirmsOnlyWhatIsRightOrAsPlaced { random in
+    confirmsOnlyWhatIsAsPlaced { random in
       let panel = doubtfulPanel(&random)
       var pieces = panel.pieces()
       let energy = pieces.first { $0.text == "Energy" }?.top ?? 0.1
@@ -276,7 +281,7 @@ struct LabelParserPropertyTests {
       }
       pieces = pieces.filter { _ in Int.random(in: 0..<12, using: &random) > 0 }
       let degrees = Double.random(in: -5...5, using: &random)
-      return (panel, turned(pieces, degrees: degrees))
+      return turned(pieces, degrees: degrees)
     }
   }
 
@@ -294,11 +299,20 @@ struct LabelParserPropertyTests {
       checkProperty { random in
         let pieces = soundPanel(&random).pieces()
         let print = (0..<Int.random(in: 1...6, using: &random)).map { _ in
-          LabelPiece(
-            ["2 BEVERAG", "MADE IN AI", "FL", "3043, AUST", "10 c REFUND", "1800 244 MARKS"]
-              .randomElement(using: &random)!,
-            left: .random(in: 0.85...0.9, using: &random),
-            top: .random(in: 0...0.35, using: &random), width: 0.1, height: 0.03)
+          beside(&random, top: .random(in: 0...0.35, using: &random))
+        }
+        return readsAs(LabelReading(pieces + print), LabelReading(pieces))
+      })
+  }
+
+  @Test func printBesideThePanelButInNoRowOfItChangesNothing() {
+    #expect(
+      checkProperty { random in
+        let pieces = soundPanel(&random).pieces()
+        let foot = pieces.map { $0.top + $0.height }.max()!
+        let print = (0..<Int.random(in: 1...6, using: &random)).map { _ in
+          let top = Bool.random(using: &random) ? -0.3 : foot + 0.02
+          return beside(&random, top: top + .random(in: 0...0.2, using: &random))
         }
         return LabelReading(pieces + print) == LabelReading(pieces)
       })

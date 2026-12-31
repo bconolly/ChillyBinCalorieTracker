@@ -155,6 +155,11 @@ struct LabelCanTests {
 
   @Test func leavesOutPrintBesideThePanel() {
     let print = LabelPiece("2 BEVERAG", left: 0.92, top: 0.1, width: 0.08, height: 0.03)
+    #expect(readsAs(LabelReading(panel() + [print]), LabelReading(panel())))
+  }
+
+  @Test func printBesideThePanelButBelowItChangesNothing() {
+    let print = LabelPiece("2 BEVERAG", left: 0.92, top: 0.3, width: 0.08, height: 0.03)
     #expect(LabelReading(panel() + [print]) == LabelReading(panel()))
   }
 
@@ -243,6 +248,26 @@ struct LabelCanTests {
     }
     let offer = LabelReading(pieces).offered
     #expect(offer?.needsChecking != false || offer?.energy == kilojoules(2266))
+  }
+
+  /// The stray words in the energy's row keep it from being read as placed. Dropped as print
+  /// beside the panel, they would let a claim's "per serve" head the column per 100 g.
+  @Test func confirmsNothingThatOnlyDroppingPrintFinds() {
+    let table: [(String, Double, Double, Double, Double)] = [
+      ("NUTRITION INFORMATION", 0.116, -0.100, 0.330, 0.030),
+      ("Servings per package: 4", 0.116, -0.060, 0.250, 0.028),
+      ("1313 kJ (314 Cal)", 0.443, -0.016, 0.180, 0.030),
+      ("per serve", 0.443, 0.019, 0.100, 0.028), ("Serving size: 93 g", 0.116, 0.080, 0.220, 0.028),
+      ("Energy", 0.116, 0.177, 0.100, 0.024), ("1412 kJ (337 Cal)", 0.392, 0.177, 0.175, 0.025),
+      ("Crisp", 0.044, 0.182, 0.060, 0.030), ("Meadow", 0.224, 0.170, 0.060, 0.030),
+      ("Golden", 0.314, 0.165, 0.060, 0.030), ("Protein", 0.116, 0.220, 0.100, 0.026),
+      ("6.0 g", 0.392, 0.220, 0.060, 0.026), ("Fat, total", 0.116, 0.256, 0.120, 0.026),
+      ("3 g", 0.392, 0.256, 0.040, 0.026),
+    ]
+    let pieces = table.map {
+      LabelPiece($0.0, left: $0.1, top: $0.2, width: $0.3, height: $0.4)
+    }
+    #expect(LabelReading(pieces).offered?.needsChecking != false)
   }
 
   @Test func aSlightTiltKeepsWhatThePiecesAsPlacedConfirm() {
