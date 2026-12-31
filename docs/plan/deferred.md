@@ -64,7 +64,7 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | S2-fix1-code-5 | S2-fix1 | minor: the activity menu test reads the label the app sets, so it would not notice the description missing on screen; the screenshot shows it (AboutYouScreen.swift:115) | commissar | open |
 | T7.1-code-5 | T7.1 | scripts/build-food-table.py:128 no test covers a cooked food whose cup is already ahead of its tablespoon | commissar | fixed in T7.2 |
 | T7.1-code-6 | T7.1 | .github/workflows/ci.yml does not run scripts/tests/build-food-table.test.py; done on 30/12/2026 in pull request 9, which was not a task | commissar | open |
-| T7.1-sec-2 | T7.1 | Meal now takes names up to 160 characters, so the photo model's 40-character limit (architecture.md, Photos to calories) needs its own check | inquisitor | planned in T5.3 |
+| T7.1-sec-2 | T7.1 | Meal now takes names up to 160 characters, so the photo model's 40-character limit (architecture.md, Photos to calories) needs its own check | inquisitor | fixed in T5.3 |
 | T7.3-code-7 | T7.3 | App/ChillyBin/Screens/FoodServeScreen.swift not looked at with many serves, a long name, the largest text sizes or dark mode while the number pad is up | commissar | open |
 | T3.2-sec-3 | T3.2 | App/Tests/SwiftDataStoreTests.swift a saved energy of the wrong type may still read as 0 Cal without a note; look at what the Mac run gives | inquisitor | open |
 | T3.2-sec-4 | T3.2 | App/ChillyBin/Adapters/SwiftDataStore.swift a lost growth row reads as a new Sprig even when day records exist; no path in the app removes it alone | inquisitor | open |
@@ -131,3 +131,7 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T4.4-sec-1 | T4.4 | App/ChillyBin/Screens/CaptureScreen.swift the camera would run if the lock were missing from the environment: make it required | inquisitor | fixed in T4.5 |
 | T4.4-sec-2 | T4.4 | App/ChillyBin/Adapters/CameraPhotoSource.swift a photo that timed out is not cancelled, so a retry can overlap it: refuse while one is running | inquisitor | fixed in T4.5 |
 | T4.4-sec-3 | T4.4 | the camera needs checking on a real iPhone: light off on Cancel, "Type it in", after a photo, on leaving and behind the lock; the app switcher picture; focus, zoom, orientation and size | inquisitor | planned in T2.1 |
+| T5.3-code-10 | T5.3 | Domain/Sources/Tracking/Resources/everyday-foods.txt:134 calamari points to plain cooked squid, about 40% low for the coated rings people usually eat; add fried calamari and calamari rings | commissar | planned in T5.4 |
+| T5.3-code-11 | T5.3 | Domain/Sources/Tracking/Resources/everyday-foods.txt:164 chicken wing points to meat without skin, about 26% low: use the skin and fat one | commissar | planned in T5.4 |
+| T5.3-code-12 | T5.3 | Domain/Tests/TrackingTests/FoodMatcherTests.swift:101 no test notices if a cup or glass is dropped without "of" after it | commissar | planned in T5.4 |
+| T5.3-code-13 | T5.3 | Domain/Tests/TrackingTests/EverydayFoodsTests.swift:57 the figure expected for coffee is the table's own, so it checks nothing | commissar | planned in T5.4 |
