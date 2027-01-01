@@ -49,7 +49,7 @@ struct OnDeviceFoodChooser: FoodChooser {
 
   /// The name is the photo model's own words, so it is only ever quoted, and cannot end its quote.
   static func question(about name: String, among choices: [String]) -> String {
-    let scalars = name.unicodeScalars.filter { !$0.properties.isQuotationMark }
+    let scalars = name.lowercased().unicodeScalars.filter { !$0.properties.isQuotationMark }
     let said = String(String.UnicodeScalarView(scalars))
     return """
       Someone called one food in this photo "\(said)", which may be wrong. Which of these is it: \
