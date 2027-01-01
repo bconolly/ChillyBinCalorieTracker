@@ -214,6 +214,18 @@ private struct Held: LabelTextReader, LabelAsker {
     #expect(!keeper.holdsWhatWasRead)
   }
 
+  @Test(arguments: [true, false])
+  func aLookThatIsNoLongerWantedFindsNoLabel(isCancelled: Bool) async throws {
+    let held = Held()
+    let keeper = keeperWithNoModel(held)
+    let look = Task { try await keeper.showsPanel(labelPhoto) }
+    try await held.quick.reached()
+    if isCancelled { look.cancel() } else { keeper.draft.discard() }
+    await held.quick.answer(.success(unreadPanel))
+    _ = try? await look.value
+    #expect(!keeper.foundPanel)
+  }
+
   @Test func readingAnotherPictureLetsGoAtOnce() async throws {
     let held = Held()
     let keeper = keeperWithNoModel(held)

@@ -8,8 +8,13 @@ import Observation
   public var draft = MealDraft() {
     didSet {
       if draft.state == .discarded || draft.attempt != oldValue.attempt { letGo() }
+      // Not for a discard, which would change the screen as it is being left.
+      if draft.attempt != oldValue.attempt { foundPanel = false }
     }
   }
+  /// Whether the photo in hand, looked at with `showsPanel`, is of a label, so that it is the
+  /// label's screen that shows it.
+  public private(set) var foundPanel = false
   /// Where in the picture the label is.
   public private(set) var crop = LabelCrop.whole
   var given: LabelProposal?
@@ -40,6 +45,7 @@ import Observation
   /// label. No where that cannot be told. What was read of one that does is kept for `read`.
   public func showsPanel(_ picture: Data) async throws -> Bool {
     letGo()
+    foundPanel = false
     let mine = look
     do {
       let pieces = try await unlessCancelled {
@@ -47,7 +53,10 @@ import Observation
       }
       try Task.checkCancellation()
       let isShown = LabelCrop.showsPanel(pieces)
-      if isShown && mine == look { glance = (picture, pieces) }
+      if isShown && mine == look {
+        glance = (picture, pieces)
+        foundPanel = true
+      }
       return isShown
     } catch let error as CancellationError {
       throw error
