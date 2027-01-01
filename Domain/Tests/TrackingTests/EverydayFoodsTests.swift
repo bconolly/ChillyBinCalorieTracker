@@ -84,6 +84,8 @@ struct EverydayFoodsTests {
     "burger", "hamburger", "beef burger", "cheeseburger", "chicken burger", "fish burger",
     "meat pie", "apple pie", "sausage roll", "muffin", "blueberry muffin", "chocolate muffin",
     "banana muffin", "bagel", "danish", "danish pastry", "samosa", "fried chicken",
+    "burrito", "chicken wrap", "falafel wrap", "kebab", "salad wrap", "lemon meringue pie",
+    "custard tart",
   ]
 
   @Test func aBigServeMultipliesAboveThreeOnlyWhereNamedHere() throws {
