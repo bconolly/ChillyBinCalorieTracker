@@ -34,18 +34,51 @@ public struct FoodMatcher: Sendable {
 
   /// The same, with what one of the food is taken to be.
   private func find(_ name: String) -> (food: Food, serve: FirstServe)? {
-    let words = FoodSearch.words(name).map { Self.spellings[$0] ?? $0 }
-    let trimmed = Self.trimmed(words)
+    let words = Self.spelled(name)
     // Only for the list, as the table itself says "roasted".
-    let named = words.map { Self.cookingSpellings[$0] ?? $0 }
-    if let listed = Self.listed(named, Self.trimmed(named)),
-      let food = search.food(id: listed.id), food.name == listed.foodName
-    {
-      return (food, listed.firstServe(of: food))
+    let named = Self.listSpelled(words)
+    if let listed = Self.listed(named, Self.trimmed(named)), let found = inTable(listed) {
+      return found
     }
-    return onlyLikely(trimmed).map {
+    return onlyLikely(Self.trimmed(words)).map {
       ($0, FirstServe(.serve($0.usualServe), isOnePiece: false))
     }
+  }
+
+  /// The food of a name that is in the list, with what one of it is taken to be. Nil where the
+  /// name is not listed, or the table no longer has its food.
+  func chosen(_ name: String) -> (food: Food, serve: FirstServe)? {
+    EverydayFoods.named(Self.spelled(name)).flatMap(inTable)
+  }
+
+  private func inTable(_ listed: EverydayFood) -> (food: Food, serve: FirstServe)? {
+    guard let food = search.food(id: listed.id), food.name == listed.foodName else { return nil }
+    return (food, listed.firstServe(of: food))
+  }
+
+  /// A name's words without amount, filler, shapes and cuts, as they still say how it was cooked,
+  /// and then without cooking that changes its energy little too.
+  static func essentials(
+    of name: String
+  ) -> (cooked: [FoodSearch.Word], plain: [FoodSearch.Word]) {
+    let cooked = uncut(trimmed(listSpelled(spelled(name))))
+    return (cooked, plain(cooked))
+  }
+
+  private static func spelled(_ name: String) -> [FoodSearch.Word] {
+    FoodSearch.words(name).map { spellings[$0] ?? $0 }
+  }
+
+  private static func listSpelled(_ words: [FoodSearch.Word]) -> [FoodSearch.Word] {
+    words.map { cookingSpellings[$0] ?? $0 }
+  }
+
+  private static func uncut(_ words: [FoodSearch.Word]) -> [FoodSearch.Word] {
+    words.filter { !isOne($0, of: cuts) }
+  }
+
+  private static func plain(_ words: [FoodSearch.Word]) -> [FoodSearch.Word] {
+    words.filter { !isOne($0, of: mildCooking) }
   }
 
   /// The name as said, or with fewer words: without amount and filler, then also without how it
@@ -53,9 +86,8 @@ public struct FoodMatcher: Sendable {
   private static func listed(
     _ words: [FoodSearch.Word], _ trimmed: [FoodSearch.Word]
   ) -> EverydayFood? {
-    let uncut = trimmed.filter { !isOne($0, of: cuts) }
-    let plain = uncut.filter { !isOne($0, of: mildCooking) }
-    return [words, trimmed, uncut, plain].lazy.compactMap(EverydayFoods.named).first
+    let uncut = uncut(trimmed)
+    return [words, trimmed, uncut, plain(uncut)].lazy.compactMap(EverydayFoods.named).first
   }
 
   /// A food in which every word is a whole word, that the words name: its whole first part is
@@ -84,7 +116,7 @@ public struct FoodMatcher: Sendable {
   /// Whether the words say only a kind that may be sweet or savoury, however it was cut or
   /// cooked, so that the person has to say which.
   private static func isAskedAbout(_ words: [FoodSearch.Word]) -> Bool {
-    let kind = words.filter { !isOne($0, of: cuts) && !isOne($0, of: mildCooking) }
+    let kind = plain(uncut(words))
     return kind.count == 1 && isOne(kind[0], of: askedKinds)
   }
 
@@ -112,7 +144,7 @@ public struct FoodMatcher: Sendable {
   }
 
   /// Whether `word` is one of `list`, or its plural.
-  private static func isOne(_ word: FoodSearch.Word, of list: [FoodSearch.Word]) -> Bool {
+  static func isOne(_ word: FoodSearch.Word, of list: [FoodSearch.Word]) -> Bool {
     list.contains(where: FoodSearch.Wanted.whole(word).isWhole)
   }
 

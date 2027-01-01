@@ -1,0 +1,11 @@
+# Each line is: kind words | choices, both separated by commas, the choices in alphabetical order.
+# A name that says no more than its kind is asked about again, from these choices. Each choice is a
+# name in everyday-foods.txt. The wording was tried on photos, so any change needs trying again.
+cake, pie, pastry, tart, cupcake, dessert | apple pie, banana bread, brownie, caramel slice, carrot cake, cheesecake, chocolate cake, chocolate muffin, croissant, custard tart, danish, doughnut, fruit cake, lamington, lemon meringue pie, meat pie, muffin, pavlova, quiche, sausage roll, scone, sponge cake, strudel, tiramisu
+pasta, spaghetti, noodle | carbonara, chicken pasta, egg noodles, fried noodles, gnocchi, instant noodle, lasagne, macaroni cheese, pad thai, pasta with tomato sauce, plain pasta, ramen, spaghetti bolognese, tuna pasta
+curry | beef curry, butter chicken, chicken curry, chickpea curry, dhal, fish curry, green curry, lamb curry, vegetable curry
+salad | caesar salad, caprese salad, chicken salad, coleslaw, garden salad, greek salad, pasta salad, potato salad, tuna salad
+soup | chicken soup, laksa, minestrone, pea soup, pumpkin soup, ramen, tomato soup, vegetable soup
+wrap | burrito, chicken wrap, falafel wrap, kebab, salad wrap
+sandwich | cheese sandwich, cheese toastie, chicken sandwich, egg sandwich, ham and cheese sandwich, ham sandwich, jam sandwich, salad sandwich, tuna sandwich, vegemite sandwich
+chicken | butter chicken, chicken breast, chicken curry, chicken drumstick, chicken nugget, chicken parmigiana, chicken salad, chicken schnitzel, chicken thigh, chicken wing, fried chicken, roast chicken
