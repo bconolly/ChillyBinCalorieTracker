@@ -122,7 +122,7 @@ private struct Held: LabelTextReader, LabelAsker {
 @MainActor @Suite(.timeLimit(.minutes(1))) struct LabelPanelGlanceTests {
   @Test func saysWhetherAPhotoShowsAPanelFromAQuickLook() async throws {
     let reader = ScriptedLabelReader([unreadPanel, unsureLabel])
-    let keeper = LabelKeeper(reader: reader)
+    let keeper = keeperWithNoModel(reader)
     #expect(try await keeper.showsPanel(labelPhoto))
     #expect(try await !keeper.showsPanel(other))
     #expect(await reader.details == [.quick, .quick])
@@ -130,14 +130,14 @@ private struct Held: LabelTextReader, LabelAsker {
 
   @Test(arguments: [TimedOut(), UnreadablePicture()] as [any Error])
   func aPhotoThatCannotBeReadShowsNoPanel(error: any Error) async throws {
-    let keeper = LabelKeeper(reader: ScriptedLabelReader(results: [.failure(error)]))
+    let keeper = keeperWithNoModel(ScriptedLabelReader(results: [.failure(error)]))
     #expect(try await !keeper.showsPanel(labelPhoto))
   }
 
-  @Test func cancellingTheLookIsNotAnAnswer() async {
-    let keeper = LabelKeeper(
-      reader: ScriptedLabelReader(results: [.failure(CancellationError())]))
-    await #expect(throws: CancellationError.self) { try await keeper.showsPanel(labelPhoto) }
+  @Test func aCancellationNobodyAskedForShowsNoPanel() async throws {
+    let keeper = keeperWithNoModel(
+      ScriptedLabelReader(results: [.failure(CancellationError())]))
+    #expect(try await !keeper.showsPanel(labelPhoto))
   }
 
   /// The looks at a picture that a read takes after each of these, besides its full one.
@@ -172,7 +172,7 @@ private struct Held: LabelTextReader, LabelAsker {
 
   @Test func whatWasReadOfADiscardedPictureIsLetGo() async throws {
     let reader = ScriptedLabelReader([unreadPanel])
-    let keeper = LabelKeeper(reader: reader)
+    let keeper = keeperWithNoModel(reader)
     _ = try await keeper.showsPanel(labelPhoto)
     #expect(keeper.holdsWhatWasRead)
     keeper.draft.discard()
@@ -180,7 +180,7 @@ private struct Held: LabelTextReader, LabelAsker {
   }
 
   @Test func nothingReadOfAPictureIsHeldPastItsUse() async throws {
-    let food = LabelKeeper(reader: ScriptedLabelReader([unsureLabel]))
+    let food = keeperWithNoModel(ScriptedLabelReader([unsureLabel]))
     _ = try await food.showsPanel(labelPhoto)
     #expect(!food.holdsWhatWasRead)
     let label = LabelKeeper(
@@ -194,7 +194,7 @@ private struct Held: LabelTextReader, LabelAsker {
 
   @Test func aLookThatEndsAfterADiscardKeepsNothing() async throws {
     let held = Held()
-    let keeper = LabelKeeper(reader: held)
+    let keeper = keeperWithNoModel(held)
     let look = Task { try await keeper.showsPanel(labelPhoto) }
     try await held.quick.reached()
     keeper.draft.discard()
@@ -205,7 +205,7 @@ private struct Held: LabelTextReader, LabelAsker {
 
   @Test func aLookCancelledWhileItWasTakenIsNotAnAnswer() async throws {
     let held = Held()
-    let keeper = LabelKeeper(reader: held)
+    let keeper = keeperWithNoModel(held)
     let look = Task { try await keeper.showsPanel(labelPhoto) }
     try await held.quick.reached()
     look.cancel()
@@ -216,7 +216,7 @@ private struct Held: LabelTextReader, LabelAsker {
 
   @Test func readingAnotherPictureLetsGoAtOnce() async throws {
     let held = Held()
-    let keeper = LabelKeeper(reader: held)
+    let keeper = keeperWithNoModel(held)
     let look = Task { try await keeper.showsPanel(labelPhoto) }
     try await held.quick.reached()
     await held.quick.answer(.success(unreadPanel))
@@ -225,6 +225,9 @@ private struct Held: LabelTextReader, LabelAsker {
     try await held.full.reached()
     #expect(!keeper.holdsWhatWasRead)
     await held.full.answer(.success(unsureLabel))
+    // Not sure, so the smaller copy is read before the model would be asked.
+    try await held.quick.reached(2)
+    await held.quick.answer(.success(unreadPanel))
     await reading.value
   }
 

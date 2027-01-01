@@ -1,4 +1,5 @@
 import Foundation
+import TestSupport
 import Tracking
 
 let labelPhoto = Data([1, 2, 3])
@@ -16,4 +17,9 @@ func servingAnswer(_ energy: String) -> LabelAnswer {
   LabelAnswer(
     showsEnergy: true, firstColumn: "Per serve", secondColumn: "Per 100 g", servingSize: "30 g",
     energyPerServing: energy, energyPer100: "none")
+}
+
+/// A keeper whose model cannot be asked.
+@MainActor func keeperWithNoModel(_ reader: any LabelTextReader) -> LabelKeeper {
+  LabelKeeper(reader: reader, asker: ScriptedLabelAsker())
 }

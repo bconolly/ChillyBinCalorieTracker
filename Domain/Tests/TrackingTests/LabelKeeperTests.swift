@@ -32,18 +32,18 @@ private actor HeldReader: LabelTextReader {
 @MainActor @Suite(.timeLimit(.minutes(1))) struct LabelKeeperTests {
   @Test func readsThePictureIntoAProposal() async throws {
     let reader = ScriptedLabelReader([unsure])
-    let keeper = LabelKeeper(reader: reader)
+    let keeper = keeperWithNoModel(reader)
     #expect(keeper.proposal == nil)
     #expect(keeper.crop == .whole)
     await keeper.read(picture)
     #expect(keeper.proposal?.read == kilojoules(1050))
     #expect(keeper.proposal?.needsChecking == true)
     #expect(keeper.crop == LabelCrop(unsure))
-    #expect(await reader.pictures == [picture])
+    #expect(await reader.details == [.full, .quick])
     // Once proposed, nothing is read again, so what was changed is kept.
     keeper.draft.rename("Bar")
     await keeper.read(picture)
-    #expect(await reader.pictures == [picture])
+    #expect(await reader.details == [.full, .quick])
     #expect(keeper.proposal?.name == "Bar")
   }
 
@@ -52,13 +52,13 @@ private actor HeldReader: LabelTextReader {
     (UnreadablePicture(), .unreadablePicture),
   ])
   func saysWhyAReadFailed(error: any Error & Sendable, reason: MealDraft.Reason) async {
-    let keeper = LabelKeeper(reader: Failing(error: error))
+    let keeper = keeperWithNoModel(Failing(error: error))
     await keeper.read(picture)
     #expect(keeper.draft.state == .unavailable(reason))
   }
 
   @Test func aPictureWithNoLabelCanBeTakenAgain() async {
-    let keeper = LabelKeeper(reader: ScriptedLabelReader([[], unsure]))
+    let keeper = keeperWithNoModel(ScriptedLabelReader([[], [], unsure]))
     await keeper.read(picture)
     #expect(keeper.draft.state == .unavailable(.noEnergyFound))
     keeper.draft.retake()
@@ -68,7 +68,7 @@ private actor HeldReader: LabelTextReader {
 
   @Test func anAnswerForAnEarlierPictureChangesNothing() async {
     let reader = HeldReader()
-    let keeper = LabelKeeper(reader: reader)
+    let keeper = keeperWithNoModel(reader)
     let first = Task { await keeper.read(picture) }
     while await reader.reads < 1 { await Task.yield() }
     keeper.draft.discard()
@@ -79,7 +79,7 @@ private actor HeldReader: LabelTextReader {
   }
 
   @Test func whatWasGivenIsStillThereToShowWhileTheScreenCloses() async throws {
-    let keeper = LabelKeeper(reader: ScriptedLabelReader([unsure]))
+    let keeper = keeperWithNoModel(ScriptedLabelReader([unsure]))
     await keeper.read(picture)
     // Not to be given until it is confirmed.
     keeper.finish()
@@ -95,7 +95,7 @@ private actor HeldReader: LabelTextReader {
 @MainActor @Suite struct LabelLimitTests {
   @Test(arguments: [("Per serve", Energy.mostPerMeal), ("Per 100 g", Rules.mostEnergyPer100g)])
   func saysTheMostItsNumberCanBe(heading: String, most: Energy) async {
-    let keeper = LabelKeeper(reader: ScriptedLabelReader([lines([heading, "Energy 1050 kJ"])]))
+    let keeper = keeperWithNoModel(ScriptedLabelReader([lines([heading, "Energy 1050 kJ"])]))
     await keeper.read(picture)
     #expect(keeper.proposal?.limit == most)
   }

@@ -25,10 +25,6 @@ private let answers: [Said] = [
   .failure(RecogniserUnavailable()), .failure(UnreadablePicture()), .failure(CancellationError()),
 ]
 
-private func isCancellation<Value>(_ result: Result<Value, any Error>) -> Bool {
-  if case .failure(let error) = result { error is CancellationError } else { false }
-}
-
 @MainActor @Suite struct LabelAskingPropertyTests {
   @Test func keepsTheCheckAndThePhonesOwnReadingWhateverHappens() async {
     var proposed = 0
@@ -40,12 +36,14 @@ private func isCancellation<Value>(_ result: Result<Value, any Error>) -> Bool {
       let keeper = LabelKeeper(
         reader: ScriptedLabelReader(results: [full, quick]), asker: asker)
       await keeper.read(labelPhoto)
-      let alone = LabelKeeper(reader: ScriptedLabelReader(results: [full]))
+      // The same reading where the model cannot be asked.
+      let alone = LabelKeeper(
+        reader: ScriptedLabelReader(results: [full]), asker: ScriptedLabelAsker())
       await alone.read(labelPhoto)
       let asked = await !asker.pictures.isEmpty
-      let wasCancelled =
-        isCancellation(full) || isCancellation(quick) || isCancellation(said)
-      if keeper.draft.state == .analysing { return wasCancelled }
+      // Nobody cancels here, so not even a reader or model that says it was cancelled may leave
+      // the draft waiting.
+      if keeper.draft.state == .analysing { return false }
       if (try? full.get()).map({ LabelReading($0).offered?.needsChecking == false }) == true {
         return !asked && keeper.draft.state == alone.draft.state
       }

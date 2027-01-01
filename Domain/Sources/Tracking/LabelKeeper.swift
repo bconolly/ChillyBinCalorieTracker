@@ -14,14 +14,14 @@ import Observation
   public private(set) var crop = LabelCrop.whole
   var given: LabelProposal?
   private let reader: any LabelTextReader
-  private let asker: (any LabelAsker)?
+  private let asker: any LabelAsker
   /// The smaller copy's words of a photo that shows a panel, until it is read. They are the
   /// person's own data, so they are only ever in memory, and no longer than they are of use.
   private var glance: (picture: Data, pieces: [LabelPiece])?
   /// Changes when a look still being taken is no longer to be kept.
   private var look = DraftAttempt()
 
-  public init(reader: any LabelTextReader, asker: (any LabelAsker)? = nil) {
+  public init(reader: any LabelTextReader, asker: any LabelAsker) {
     self.reader = reader
     self.asker = asker
   }
@@ -42,7 +42,9 @@ import Observation
     letGo()
     let mine = look
     do {
-      let pieces = try await reader.read(picture, detail: .quick)
+      let pieces = try await unlessCancelled {
+        try await reader.read(picture, detail: .quick)
+      }
       try Task.checkCancellation()
       let isShown = LabelCrop.showsPanel(pieces)
       if isShown && mine == look { glance = (picture, pieces) }
@@ -80,17 +82,17 @@ import Observation
     var own: Label?
     var words: [LabelPiece] = []
     do {
-      words = try await reader.read(picture, detail: .full)
+      words = try await unlessCancelled { try await reader.read(picture, detail: .full) }
       own = (LabelReading(words), LabelCrop(words))
     } catch is TimedOut {
       // The smaller copy may still be read, and the model asked.
     }
     var isLate = false
-    if own?.reading.offered?.needsChecking != false, let asker {
+    if own?.reading.offered?.needsChecking != false {
       try checkStillWanted(attempt)
       var answered: Label?
       do {
-        answered = try await ask(asker, about: picture, fullWords: words, for: attempt)
+        answered = try await askModel(about: picture, fullWords: words, for: attempt)
       } catch let error as CancellationError {
         throw error
       } catch {
@@ -104,28 +106,47 @@ import Observation
   }
 
   /// The model's reading of the panel, or nil where it is not asked or offers no figure.
-  private func ask(
-    _ asker: any LabelAsker, about picture: Data, fullWords: [LabelPiece],
-    for attempt: DraftAttempt
+  private func askModel(
+    about picture: Data, fullWords: [LabelPiece], for attempt: DraftAttempt
   ) async throws -> Label? {
-    let pieces: [LabelPiece]
+    let quick = try await quickWords(picture)
+    try checkStillWanted(attempt)
+    let words = quick ?? []
+    // Small print can be lost from the smaller copy, so a sign in either read will do.
+    guard LabelCrop.hintsAtPanel(words) || LabelCrop.hintsAtPanel(fullWords) else { return nil }
+    var crop = LabelCrop.panel(of: words)
+    if crop == .whole { crop = LabelCrop.panel(of: fullWords) }
+    // With no look at the smaller copy and no place for the panel, the whole picture is not sent.
+    guard quick != nil || crop != .whole else { return nil }
+    let answer = try await unlessCancelled {
+      try await asker.answer(for: picture, within: crop)
+    }
+    let reading = LabelReading(answer)
+    return reading.offered == nil ? nil : (reading, crop)
+  }
+
+  /// The smaller copy's words, or nil where it cannot be read.
+  private func quickWords(_ picture: Data) async throws -> [LabelPiece]? {
+    if let glance, glance.picture == picture { return glance.pieces }
     do {
-      pieces =
-        if let glance, glance.picture == picture { glance.pieces } else {
-          try await reader.read(picture, detail: .quick)
-        }
+      return try await unlessCancelled { try await reader.read(picture, detail: .quick) }
     } catch let error as CancellationError {
       throw error
     } catch {
-      // With no place for the panel, the whole picture is not sent.
       return nil
     }
-    try checkStillWanted(attempt)
-    // Small print can be lost from the smaller copy, so a sign in either read will do.
-    guard LabelCrop.hintsAtPanel(pieces) || LabelCrop.hintsAtPanel(fullWords) else { return nil }
-    let crop = LabelCrop.panel(of: pieces)
-    let reading = LabelReading(try await asker.answer(for: picture, within: crop))
-    return reading.offered == nil ? nil : (reading, crop)
+  }
+
+  /// A cancellation that nobody asked for is a failure like any other, as taking it for one would
+  /// leave the draft analysing for good.
+  private func unlessCancelled<Value: Sendable>(
+    _ work: () async throws -> Value
+  ) async throws -> Value {
+    do {
+      return try await work()
+    } catch is CancellationError where !Task.isCancelled {
+      throw StrayCancellation()
+    }
   }
 
   /// Stops a read that was cancelled, or whose draft waits no more, before anything further is
@@ -135,3 +156,5 @@ import Observation
     guard draft.isAwaiting(attempt) else { throw CancellationError() }
   }
 }
+
+private struct StrayCancellation: Error {}

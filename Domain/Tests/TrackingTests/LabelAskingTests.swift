@@ -121,6 +121,40 @@ private struct Failed: Error {}
     }
   }
 
+  /// Where the smaller copy gives no place for the panel, or cannot be read.
+  @Test(
+    arguments: [
+      .success(lines(["Crunchy oats"])), .success([]), .failure(TimedOut()), .failure(Failed()),
+      .failure(CancellationError()),
+    ] as [Result<[LabelPiece], any Error>])
+  func cutsToThePanelOfTheFullReadWhereTheSmallerCopyGivesNone(
+    quick: Result<[LabelPiece], any Error>
+  ) async {
+    let full = lines(["NUTRITION INFORMATION", "Per serve", "Energy 900 kJ"])
+    let (keeper, _, asker) = await read(
+      [.success(full), quick], [.success(servingAnswer("636 kJ"))])
+    #expect(await asker.crops == [LabelCrop.panel(of: full)])
+    #expect(LabelCrop.panel(of: full) != .whole)
+    #expect(keeper.crop == LabelCrop.panel(of: full))
+    #expect(keeper.proposal?.read == kilojoules(636))
+  }
+
+  @Test func aCancellationNobodyAskedForFromTheModelIsAFailureLikeAnyOther() async {
+    let (keeper, _, _) = await read(
+      [.success(unsureLabel), .success(unreadPanel)], [.failure(CancellationError())])
+    #expect(keeper.proposal?.read == kilojoules(900))
+    let (empty, _, _) = await read(
+      [.success(unreadPanel), .success(unreadPanel)], [.failure(CancellationError())])
+    #expect(empty.draft.state == .unavailable(.noEnergyFound))
+  }
+
+  @Test func aCancellationNobodyAskedForFromTheReaderNeverLeavesTheDraftAnalysing() async {
+    let (full, _, _) = await read([.failure(CancellationError())], [])
+    #expect(full.draft.state == .unavailable(.unreadablePicture))
+    let (quick, _, _) = await read([.success(unsureLabel), .failure(CancellationError())], [])
+    #expect(quick.proposal?.read == kilojoules(900))
+  }
+
   @Test func aPictureThatCannotBeOpenedEndsThere() async {
     let (keeper, reader, asker) = await read([.failure(UnreadablePicture())], [])
     #expect(keeper.draft.state == .unavailable(.unreadablePicture))
