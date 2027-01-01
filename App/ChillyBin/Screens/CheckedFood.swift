@@ -81,11 +81,7 @@ extension UIImage {
       guard let whole = try? UprightPicture.decode(data, longestSide: longestSide) else {
         return nil
       }
-      let (width, height) = (Double(whole.width), Double(whole.height))
-      let part = CGRect(
-        x: crop.left * width, y: crop.top * height, width: crop.width * width,
-        height: crop.height * height)
-      return UIImage(cgImage: whole.cropping(to: part.integral) ?? whole)
+      return UIImage(cgImage: UprightPicture.cut(whole, to: crop))
     }.value
   }
 }

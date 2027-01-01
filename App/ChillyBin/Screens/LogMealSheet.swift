@@ -101,13 +101,14 @@ struct LogWayScreen: View {
   let typeIt: @MainActor (String) -> Void
   @Environment(\.photoSource) private var photoSource
   @Environment(\.labelReader) private var labelReader
+  @Environment(\.labelAsker) private var labelAsker
   @Environment(\.foodRecogniser) private var foodRecogniser
 
   var body: some View {
     switch way {
     case .scanning(let subject):
       CaptureScreen(
-        subject: subject, source: photoSource, reader: labelReader,
+        subject: subject, source: photoSource, reader: labelReader, asker: labelAsker,
         recogniser: foodRecogniser, library: library, taker: taker
       ) { typeIt("") }
     case .finding:

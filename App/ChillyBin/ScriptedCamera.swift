@@ -116,4 +116,11 @@
       }
     }
   }
+
+  /// Stands in for the model that reads a label, as one that cannot be asked.
+  struct ScriptedAsker: LabelAsker {
+    func answer(for picture: Data, within crop: LabelCrop) async throws -> LabelAnswer {
+      throw RecogniserUnavailable()
+    }
+  }
 #endif

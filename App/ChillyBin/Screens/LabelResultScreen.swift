@@ -5,6 +5,8 @@ import UIKit
 extension EnvironmentValues {
   /// How the capture screen reads a photo of a label.
   @Entry var labelReader: any LabelTextReader = VisionLabelReader()
+  /// What reads the panel where the reader is not sure.
+  @Entry var labelAsker: any LabelAsker = OnDeviceLabelAsker()
 }
 
 /// The photo of a label being read, then what was read, to be checked before it is kept.
