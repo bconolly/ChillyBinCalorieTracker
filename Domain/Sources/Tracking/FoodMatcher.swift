@@ -56,6 +56,14 @@ public struct FoodMatcher: Sendable {
     return (food, listed.firstServe(of: food))
   }
 
+  /// A name's words without amount and filler. One that is nothing but those, such as "a slice",
+  /// keeps its last word, as that is then what it names.
+  static func wholeWords(of name: String) -> [FoodSearch.Word] {
+    let words = spelled(name)
+    let trimmed = trimmed(words)
+    return trimmed.isEmpty ? Array(words.suffix(1)) : trimmed
+  }
+
   /// A name's words without amount, filler, shapes and cuts, as they still say how it was cooked,
   /// and then without cooking that changes its energy little too.
   static func essentials(

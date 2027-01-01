@@ -1,0 +1,24 @@
+# Each line is: dish | its usual parts, separated by commas. The dish is a name in
+# everyday-foods.txt. A part is a whole name as a model would list it. What is commonly served
+# beside a dish, such as rice with a curry, is no part of it.
+caesar salad | salad, lettuce, cos lettuce, bacon, parmesan, parmesan cheese, cheese, crouton, egg, anchovy, caesar dressing, dressing
+greek salad | salad, feta, feta cheese, cheese, tomato, cucumber, olive, black olive, red onion, onion, capsicum, lettuce, olive oil, dressing
+caprese salad | salad, tomato, mozzarella, mozzarella cheese, cheese, basil, olive oil, dressing
+garden salad | salad, lettuce, tomato, cucumber, carrot, red onion, onion, capsicum, dressing
+sushi | rice, sushi rice, seaweed, nori, salmon, tuna, crab, prawn, eel, egg, avocado, cucumber, fish
+pavlova | cake, layer cake, slice, meringue, cream, whipped cream, fruit, berry, strawberry, blueberry, raspberry, kiwi, kiwi fruit, mango, passionfruit
+spaghetti bolognese | spaghetti, pasta, noodle, mince, beef mince, beef, meat sauce, bolognese sauce, tomato sauce, sauce, tomato, parmesan, parmesan cheese, cheese
+carbonara | spaghetti, fettuccine, pasta, bacon, ham, egg, cream, sauce, parmesan, parmesan cheese, cheese
+lasagne | pasta, mince, beef mince, beef, meat sauce, tomato sauce, white sauce, sauce, tomato, cheese, mozzarella, parmesan
+macaroni cheese | macaroni, pasta, cheese, cheese sauce, sauce
+pad thai | noodle, rice noodle, egg, chicken, prawn, tofu, bean sprout, peanut, spring onion, lime
+fried rice | rice, white rice, egg, carrot, pea, corn, capsicum, spring onion, ham, bacon, prawn
+ramen | noodle soup, soup, noodle, broth, egg, boiled egg, pork, chicken, mushroom, corn, bean sprout, bamboo shoot, spring onion, seaweed, nori
+laksa | noodle soup, soup, noodle, rice noodle, broth, coconut milk, chicken, prawn, tofu, egg, boiled egg, bean sprout
+nachos | corn chip, tortilla chip, chip, cheese, salsa, guacamole, avocado, sour cream, bean, mince, beef mince, tomato, jalapeno
+green curry | curry, chicken, eggplant, green bean, capsicum, bamboo shoot, basil, coconut milk, sauce
+butter chicken | curry, chicken, chicken curry, curry sauce, sauce
+tiramisu | cake, layer cake, slice, sponge, sponge cake, cream, mascarpone, cocoa, cocoa powder
+cheesecake | cake, pie, layer cake, slice, cream cheese, biscuit, biscuit base, crust
+apple pie | pie, cake, layer cake, slice, apple, pastry, crust
+lemon meringue pie | pie, cake, layer cake, slice, meringue, lemon curd, pastry, crust

@@ -1,0 +1,162 @@
+import TestSupport
+import Testing
+
+@testable import Tracking
+
+private func foods(_ names: [String]) -> [SeenFood] {
+  names.map { SeenFood(name: $0, count: 1) }
+}
+
+private func listed(_ names: [String], _ menuName: String?) -> [String] {
+  SeenFood.listed(foods(names), showsFoodOrDrink: true, menuName: menuName).map(\.name)
+}
+
+struct DishesTests {
+  @Test(arguments: [
+    (
+      "Greek salad", ["feta", "tomato", "cucumber", "olives", "bread"],
+      ["greek salad", "bread"]
+    ),
+    ("Sushi", ["salmon", "crab", "tuna", "eel"], ["sushi"]),
+    ("Pad Thai", ["noodles"], ["pad thai"]),
+    ("Spaghetti Bolognese", ["spaghetti", "tomato sauce"], ["spaghetti bolognese"]),
+    ("Pavlova", ["strawberry", "blueberry", "coffee"], ["pavlova", "coffee"]),
+    ("fried rice", ["rice", "carrot", "pea", "egg"], ["fried rice"]),
+    ("Green curry", ["curry", "rice"], ["green curry", "rice"]),
+    (
+      "caesar salad", ["chicken breast", "lettuce", "croutons"], ["chicken breast", "caesar salad"]
+    ),
+    ("a cheesecake", ["ice cream", "a slice of cake", "2 slices"], ["ice cream", "cheesecake"]),
+    ("cheesecakes", ["a slice"], ["cheesecake"]),
+  ])
+  func aDishTakesThePlaceOfItsParts(menuName: String, said: [String], expected: [String]) {
+    #expect(listed(said, menuName) == expected)
+  }
+
+  /// A wrong menu name has none of the foods among its parts, or is no dish.
+  @Test(arguments: [
+    ("burger", ["burger"]), ("burger", ["meat pie"]), ("omelette", ["bacon", "eggs"]),
+    ("caesar salad", ["meat pie"]), ("sushi", ["salmon bagel", "sushi rice cake"]),
+    ("green curry", ["green beans and curry"]), ("apple pie", ["meat pie"]),
+    ("", ["curry"]), ("a slice of", ["cake"]),
+    (String(repeating: "sushi ", count: 100_000), ["salmon"]),
+  ])
+  func aNameThatIsNotTrustedChangesNothing(menuName: String, said: [String]) {
+    #expect(listed(said, menuName) == said)
+  }
+
+  @Test func aFoodWhoseNameWasCutIsNoPart() {
+    let long = "rice" + String(repeating: " ", count: 100_000) + "pudding"
+    #expect(listed([long], "fried rice") == [long])
+  }
+
+  @Test func withNoMenuNameTheListStands() {
+    #expect(listed(["curry", "rice"], nil) == ["curry", "rice"])
+    #expect(SeenFood.listed(foods(["curry"]), showsFoodOrDrink: true) == foods(["curry"]))
+  }
+
+  @Test func nothingIsListedWhereNoFoodIsShown() {
+    let none = SeenFood.listed(foods(["curry"]), showsFoodOrDrink: false, menuName: "green curry")
+    #expect(none.isEmpty)
+  }
+
+  @Test func aDishAlreadyListedKeepsItsPlaceAndCount() {
+    let said = [
+      SeenFood(name: "feta", count: 3), SeenFood(name: "bread", count: 2),
+      SeenFood(name: "Greek salads", count: 2), SeenFood(name: "olives", count: 5),
+    ]
+    let result = SeenFood.listed(said, showsFoodOrDrink: true, menuName: "greek salad")
+    #expect(result == [said[1], said[2]])
+  }
+
+  @Test(arguments: [
+    ([2, 3], 5), ([15, 15], 20), ([Int.max, Int.max], 20), ([Int.min, -4], 2),
+  ])
+  func aDishEatenByThePieceCountsItsParts(counts: [Int], expected: Int) {
+    let said = zip(["salmon", "tuna"], counts).map { SeenFood(name: $0, count: $1) }
+    let result = SeenFood.listed(said, showsFoodOrDrink: true, menuName: "sushi")
+    #expect(result == [SeenFood(name: "sushi", count: expected)])
+  }
+
+  @Test func anyOtherDishIsCountedOnce() {
+    let said = [SeenFood(name: "noodles", count: 6), SeenFood(name: "egg", count: 2)]
+    let result = SeenFood.listed(said, showsFoodOrDrink: true, menuName: "ramen")
+    #expect(result == [SeenFood(name: "ramen", count: 1)])
+  }
+
+  @Test func onlyTheFirstEntriesAreLookedAt() {
+    let others = Array(repeating: "bread", count: Rules.mostAnswerEntries)
+    #expect(listed(others + ["salmon"], "sushi") == others + ["salmon"])
+    #expect(listed(["salmon"] + others + ["tuna"], "sushi") == ["sushi"] + others + ["tuna"])
+  }
+
+  @Test func everyDishIsAnEverydayNameWhoseFoodIsInTheTableAndNoPartOfItself() throws {
+    let matcher = FoodMatcher(search: FoodSearch(foods: try FoodTable.bundled().foods))
+    let lines = Dishes.text.split(separator: "\n").filter { !$0.hasPrefix("#") }
+    #expect(Dishes.bundled.count == lines.count)
+    #expect(Dishes.bundled.count == 21)
+    for dish in Dishes.bundled {
+      #expect(EverydayFoods.bundled.contains { $0.name == dish.name }, "\(dish.name)")
+      #expect(matcher.chosen(dish.name) != nil, "\(dish.name)")
+      #expect(!dish.parts.isEmpty, "\(dish.name)")
+      let own = FoodMatcher.wholeWords(of: dish.name).map(FoodSearch.Wanted.whole)
+      #expect(!dish.parts.contains { FoodSearch.isSame(own, $0) }, "\(dish.name)")
+    }
+  }
+}
+
+/// Parts of some dish or other, dishes, and foods that are part of none.
+private let heard = [
+  "curry", "rice", "noodles", "salmon", "egg", "cheese", "cake", "slices", "lettuce", "tomatoes",
+  "sushi", "green curry", "bread", "coffee", "ice cream", "meat pie", "chicken breast", "unicorn",
+]
+
+struct DishesPropertyTests {
+  private static let dishNames = Dishes.bundled.map(\.name)
+
+  private static func answer(_ random: inout SeededGenerator) -> [SeenFood] {
+    (0..<Int.random(in: 0...8, using: &random)).map { _ in
+      let name =
+        Bool.random(using: &random)
+        ? heard.randomElement(using: &random)! : anyText(&random)
+      return SeenFood(name: name, count: Int.random(in: .min ... .max, using: &random))
+    }
+  }
+
+  private static func menuName(_ random: inout SeededGenerator) -> String {
+    Bool.random(using: &random)
+      ? dishNames.randomElement(using: &random)! : anyText(&random)
+  }
+
+  @Test func aFoodThatIsNoPartOfTheDishIsNeverDroppedAndTheListNeverGrows() {
+    #expect(
+      checkProperty(cases: 2000) { random in
+        let said = Self.answer(&random)
+        let menuName = Self.menuName(&random)
+        let result = SeenFood.listed(said, showsFoodOrDrink: true, menuName: menuName)
+        let dish = Dishes.bundled.first { $0.name == menuName }
+        let others = said.filter { food in
+          let words = FoodMatcher.wholeWords(of: food.name).map(FoodSearch.Wanted.whole)
+          return !(dish?.parts.contains { FoodSearch.isSame(words, $0) } ?? false)
+        }
+        // In their order, among what is left.
+        var left = result[...]
+        let isKept = others.allSatisfy { food in
+          guard let place = left.firstIndex(of: food) else { return false }
+          left = left[(place + 1)...]
+          return true
+        }
+        return isKept && result.count <= said.count
+      })
+  }
+
+  @Test func aNameThatIsNotADishChangesNothing() {
+    #expect(
+      checkProperty(cases: 2000) { random in
+        let said = Self.answer(&random)
+        let menuName = ["omelette", "burger", "soup", anyText(&random)]
+          .randomElement(using: &random)!
+        return SeenFood.listed(said, showsFoodOrDrink: true, menuName: menuName) == said
+      })
+  }
+}

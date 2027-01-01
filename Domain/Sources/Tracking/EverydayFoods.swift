@@ -53,6 +53,11 @@ func listRows(_ text: String) -> [[String]] {
     .map { $0.split(separator: " | ").map(String.init) }
 }
 
+/// The names in one field of such a line.
+func listNames(_ field: String) -> [String] {
+  field.split(separator: ", ").map(String.init)
+}
+
 /// The names checked by hand. A match is corrected in `Resources/everyday-foods.txt`.
 enum EverydayFoods {
   /// A line for each name: `name | id | the food's name | one serve of it | one or many`, the last
@@ -79,8 +84,6 @@ enum EverydayFoods {
   /// The listed name that is these words in this order, each in the singular or the plural.
   static func named(_ words: [FoodSearch.Word]) -> EverydayFood? {
     let said = words.map(FoodSearch.Wanted.whole)
-    return keyed.first { listed in
-      listed.words.count == said.count && zip(said, listed.words).allSatisfy { $0.isWhole($1) }
-    }?.food
+    return keyed.first { FoodSearch.isSame(said, $0.words) }?.food
   }
 }

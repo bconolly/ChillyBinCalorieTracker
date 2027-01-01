@@ -13,19 +13,15 @@ enum FoodKinds {
     guard fields.count == 2, fields[0] != neverHeading else { return nil }
     return Kind(
       words: FoodSearch.words(fields[0]),
-      choices: names(fields[1]))
+      choices: listNames(fields[1]))
   }
 
   /// Foods that end in a kind but that none of its choices is right for.
   static let neverAsked: [[FoodSearch.Word]] = listRows(text)
     .filter { $0.count == 2 && $0[0] == neverHeading }
-    .flatMap { names($0[1]).map { FoodSearch.words($0) } }
+    .flatMap { listNames($0[1]).map { FoodSearch.words($0) } }
 
   private static let neverHeading = "never asked about"
-
-  private static func names(_ field: String) -> [String] {
-    field.split(separator: ", ").map(String.init)
-  }
 
   /// Whether the words end in those of a food never asked about, each in either number.
   private static func isNeverAsked(_ words: [FoodSearch.Word]) -> Bool {

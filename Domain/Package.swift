@@ -16,7 +16,7 @@ let package = Package(
       name: "Tracking", dependencies: ["FamilySharing"],
       resources: [
         .copy("Resources/foods.json"), .copy("Resources/everyday-foods.txt"),
-        .copy("Resources/food-kinds.txt"),
+        .copy("Resources/food-kinds.txt"), .copy("Resources/dishes.txt"),
       ],
       swiftSettings: strict),
     .target(name: "TestSupport", dependencies: ["Tracking"], swiftSettings: strict),
