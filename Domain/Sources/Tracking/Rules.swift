@@ -77,6 +77,11 @@ public enum Rules {
   /// What is kept round a label's words when its picture is cut to them, as a share of the
   /// picture's width and height.
   static let labelCropMargin = 0.05
+  /// The same for the part of a picture that the model is given: the pieces with a panel's words
+  /// that it takes to say where the panel is, and what is kept round them.
+  static let leastPanelPieces = 3
+  static let panelCropMarginAcross = 0.04
+  static let panelCropMarginDown = 0.03
   /// How long the camera may take to give a photo.
   public static let photoTakingLimit = Duration.seconds(10)
   /// The longest side a picture is decoded at, in pixels, so that no file can use up the memory.
