@@ -12,6 +12,8 @@ enum Dishes {
     /// The parts whose count is the dish's, as "pie" x2 is two pies: whichever of them is listed
     /// most, and one where none is. The words of each.
     let counted: [[FoodSearch.Word]]
+    /// Whether the dish is eaten by the piece, such as sushi, so that those counts are added up.
+    let isSummed: Bool
   }
 
   /// A line for each dish, as `Resources/dishes.txt` says.
@@ -20,13 +22,18 @@ enum Dishes {
   static let bundled: [Dish] = listRows(text).compactMap { fields in
     guard fields.count == 3 else { return nil }
     let names = listNames(fields[0])
+    let isSummed = fields[2].hasPrefix(sumMark)
+    let counted = isSummed ? String(fields[2].dropFirst(sumMark.count)) : fields[2]
     return names.first.map {
       Dish(
         name: $0, names: names.map { FoodSearch.words($0) },
         parts: listNames(fields[1]).map { FoodSearch.words($0) },
-        counted: fields[2] == "once" ? [] : listNames(fields[2]).map { FoodSearch.words($0) })
+        counted: counted == "once" ? [] : listNames(counted).map { FoodSearch.words($0) },
+        isSummed: isSummed)
     }
   }
+
+  private static let sumMark = "sum of "
 
   /// The foods with the parts of the dish the menu names listed once, by its name. The list is
   /// as it was where that name is no dish, or none of the foods is a part of it. No food that is
@@ -52,8 +59,13 @@ enum Dishes {
   }
 
   private static func count(of dish: Dish, from foods: [SeenFood]) -> Int {
-    Rules.seenCounts.holding(
-      foods.filter { isOne($0.name, of: dish.counted) }.map(\.count).max() ?? 1)
+    // Each held first, as a count may be any number at all.
+    let counts = foods.filter { isOne($0.name, of: dish.counted) }
+      .map { Rules.seenCounts.holding($0.count) }
+    let count =
+      dish.isSummed
+      ? counts.reduce(0) { min($0 + $1, Rules.seenCounts.upperBound) } : counts.max() ?? 1
+    return Rules.seenCounts.holding(count)
   }
 
   private static func isOne(_ name: String, of names: [[FoodSearch.Word]]) -> Bool {

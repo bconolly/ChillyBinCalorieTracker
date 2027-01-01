@@ -1,12 +1,13 @@
 # Each line is: dish | its usual parts | how it is counted, each separated by commas. The dish may
 # go by several names, the first being the one in everyday-foods.txt that it is listed by. A part is
 # a whole name as a model would list it. What is commonly served beside a dish, such as rice with a
-# curry, is no part of it. The count is "once" for one, or the parts whose count is the dish's.
+# curry, is no part of it. The count is "once" for one, or the parts whose count is the dish's: the
+# largest of theirs, or their total where it starts "sum of", as for a dish eaten by the piece.
 caesar salad | salad, lettuce, cos lettuce, bacon, parmesan, parmesan cheese, cheese, crouton, egg, anchovy, caesar dressing, dressing, romaine lettuce, boiled egg, grated parmesan | salad
 greek salad | salad, feta, feta cheese, cheese, tomato, cucumber, olive, black olive, red onion, onion, capsicum, lettuce, olive oil, dressing, cherry tomato, kalamata olive, romaine lettuce | salad
 caprese salad | salad, tomato, mozzarella, mozzarella cheese, cheese, basil, olive oil, dressing, cherry tomato | salad
 garden salad | salad, lettuce, tomato, cucumber, carrot, red onion, onion, capsicum, dressing, cherry tomato, romaine lettuce | salad
-sushi, sushi platter | rice, sushi rice, seaweed, nori, salmon, tuna, crab, prawn, eel, egg, avocado, cucumber, fish, squid, white fish, shellfish, nigiri, sushi roll | salmon, tuna, crab, prawn, eel, egg, avocado, cucumber, fish, squid, white fish, shellfish, nigiri, sushi roll
+sushi, sushi platter | rice, sushi rice, seaweed, nori, salmon, tuna, crab, prawn, eel, egg, avocado, cucumber, fish, squid, white fish, shellfish, nigiri, sushi roll | sum of salmon, tuna, crab, prawn, eel, egg, avocado, cucumber, fish, squid, white fish, shellfish, nigiri, sushi roll
 pavlova | cake, layer cake, slice, meringue, cream, whipped cream, fruit, berry, strawberry, blueberry, raspberry, kiwi, kiwi fruit, mango, passionfruit | once
 spaghetti bolognese, spaghetti bolognaise, pasta bolognese, pasta bolognaise | spaghetti, pasta, noodle, mince, beef mince, beef, meat sauce, bolognese sauce, tomato sauce, sauce, tomato, parmesan, parmesan cheese, cheese | once
 carbonara, spaghetti carbonara, pasta carbonara, fettuccine carbonara | spaghetti, fettuccine, pasta, bacon, ham, egg, cream, sauce, parmesan, parmesan cheese, cheese | once

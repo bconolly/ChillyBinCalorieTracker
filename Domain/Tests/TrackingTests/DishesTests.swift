@@ -100,11 +100,12 @@ struct DishesTests {
   /// Rice and seaweed are what the pieces are made with, and no pieces of their own.
   @Test(
     arguments: [
-      (["salmon", "tuna"], [2, 3], 3), (["rice", "tuna"], [6, 2], 2),
+      (["salmon", "tuna"], [2, 3], 5),
+    (["rice", "salmon", "seaweed", "tuna"], [1, 2, 1, 3], 5), (["salmon", "tuna"], [Int.max, Int.max], 20), (["rice", "tuna"], [6, 2], 2),
       (["sushi rice", "seaweed", "nori", "salmon"], [9, 9, 9, 1], 1), (["nigiri"], [Int.max], 20),
-      (["sushi roll", "avocado"], [6, 1], 6), (["rice", "seaweed"], [4, 4], 1),
+      (["sushi roll", "avocado"], [6, 1], 7), (["rice", "seaweed"], [4, 4], 1),
     ] as [([String], [Int], Int)])
-  func sushiIsCountedByItsToppings(names: [String], counts: [Int], expected: Int) {
+  func sushiIsTheSumOfItsToppings(names: [String], counts: [Int], expected: Int) {
     let said = zip(names, counts).map { SeenFood(name: $0, count: $1) }
     let result = SeenFood.listed(said, showsFoodOrDrink: true, menuName: "sushi")
     #expect(result == [SeenFood(name: "sushi", count: expected)])
