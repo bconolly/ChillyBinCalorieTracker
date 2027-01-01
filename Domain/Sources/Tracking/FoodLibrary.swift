@@ -20,6 +20,12 @@
     return await Self.matched(seen, in: search)
   }
 
+  /// As `FoodMatcher.choices` gives them, and none when the table cannot be read.
+  func choices(_ answer: [String], of offered: [String]) async -> [PhotoMeal.Choice] {
+    guard let search = await built() else { return [] }
+    return await Self.choices(answer, of: offered, in: search)
+  }
+
   /// Nil when the table cannot be read.
   public func count() async -> Int? {
     await built()?.count
@@ -43,5 +49,11 @@
     _ seen: SeenFoods, in search: FoodSearch
   ) async -> [MatchedFood] {
     FoodMatcher(search: search).matched(seen)
+  }
+
+  @concurrent private static func choices(
+    _ answer: [String], of offered: [String], in search: FoodSearch
+  ) async -> [PhotoMeal.Choice] {
+    FoodMatcher(search: search).choices(answer, of: offered)
   }
 }

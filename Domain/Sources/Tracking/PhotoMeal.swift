@@ -70,6 +70,21 @@ public struct PhotoMeal: PictureDraft, Sendable {
   public typealias Attempt = DraftAttempt
   public typealias State = DraftState<[Row], Reason>
 
+  /// A food that one of a photo's may be.
+  public struct Choice: Identifiable, Equatable, Sendable {
+    public let name: String
+    public let food: Food
+    let serve: FirstServe
+
+    init(name: String, food: Food, serve: FirstServe) {
+      self.name = PhotoMeal.capitalised(name)
+      self.food = food
+      self.serve = serve
+    }
+
+    public var id: Food.ID { food.id }
+  }
+
   /// One food of the photo.
   public struct Row: Identifiable, Equatable, Sendable {
     public let id = UUID()
@@ -79,11 +94,22 @@ public struct PhotoMeal: PictureDraft, Sendable {
     public let seenName: String
     /// What a food chosen for the row starts from.
     fileprivate let count: Int
+    /// What the food may be, the row's own among them, or none.
+    fileprivate var choices: [Choice]
+
+    /// The choices that the food is not now.
+    public var otherChoices: [Choice] { choices.filter { $0.id != portion?.food.id } }
 
     public var name: String { portion?.food.name ?? seenName }
     public var energy: Energy? { portion?.energy }
     public var canLower: Bool { portion?.stepped(up: false) != nil }
     public var canRaise: Bool { portion?.stepped(up: true) != nil }
+
+    /// A portion chosen by hand. The choices go for good once it is of none of them.
+    fileprivate mutating func put(_ portion: Portion) {
+      self.portion = portion
+      if !choices.contains(where: { $0.id == portion.food.id }) { choices = [] }
+    }
   }
 
   /// Why there is nothing to propose.
@@ -117,15 +143,20 @@ public struct PhotoMeal: PictureDraft, Sendable {
   /// The foods seen, matched to the table, as `FoodLibrary.matched` gives them.
   public mutating func found(_ foods: [MatchedFood], for attempt: Attempt) {
     let rows = foods.map { matched in
-      Row(
-        portion: matched.food.map {
-          Portion.first(of: $0, count: matched.seen.count, serve: matched.serve)
+      let first = matched.choices.first
+      return Row(
+        portion: (first?.food ?? matched.food).map {
+          Portion.first(of: $0, count: matched.seen.count, serve: first?.serve ?? matched.serve)
         },
         // Only as it is shown: the food was matched before this.
-        seenName: matched.seen.name.prefix(1).uppercased() + matched.seen.name.dropFirst(),
-        count: matched.seen.count)
+        seenName: Self.capitalised(matched.seen.name),
+        count: matched.seen.count, choices: matched.choices)
     }
     progress.answer(rows.isEmpty ? .unavailable(.noFoodFound) : .proposed(rows), for: attempt)
+  }
+
+  private static func capitalised(_ name: String) -> String {
+    name.prefix(1).uppercased() + name.dropFirst()
   }
 
   /// The read ended with an error, as a `FoodRecogniser` throws.
@@ -170,14 +201,19 @@ public struct PhotoMeal: PictureDraft, Sendable {
 
   /// A portion chosen on the food's own screen, of the row's food or another.
   public mutating func set(_ portion: Portion, for row: Row.ID) {
-    change(row) { $0.portion = portion }
+    change(row) { $0.put(portion) }
   }
 
   /// A food for the row, in the serve the list names for it, or else its usual one, as many times
   /// as were seen.
   public mutating func choose(_ food: Food, for row: Row.ID) {
     let serve = EverydayFoods.firstServe(of: food)
-    change(row) { $0.portion = .first(of: food, count: $0.count, serve: serve) }
+    change(row) { $0.put(.first(of: food, count: $0.count, serve: serve)) }
+  }
+
+  /// One of the row's choices, in its own serve, as many times as were seen.
+  public mutating func take(_ choice: Choice, for row: Row.ID) {
+    change(row) { $0.put(.first(of: choice.food, count: $0.count, serve: choice.serve)) }
   }
 
   public mutating func remove(_ row: Row.ID) {

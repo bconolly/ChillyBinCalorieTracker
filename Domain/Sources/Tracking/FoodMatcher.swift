@@ -7,6 +7,8 @@ public struct MatchedFood: Equatable, Sendable {
   public let food: Food?
   /// What one of it is taken to be. Nil with no food.
   public let serve: FirstServe?
+  /// What it may be, the likeliest first, where it was asked about again.
+  var choices: [PhotoMeal.Choice] = []
 }
 
 /// Finds the food of the table that a recogniser's name means. A wrong one is worse than none, as
@@ -49,6 +51,19 @@ public struct FoodMatcher: Sendable {
   /// name is not listed, or the table no longer has its food.
   func chosen(_ name: String) -> (food: Food, serve: FirstServe)? {
     EverydayFoods.named(Self.spelled(name)).flatMap(inTable)
+  }
+
+  /// The foods of an answer to which of `offered` a food is: only names exactly as offered, each
+  /// food of the table once, and no more than are shown.
+  func choices(_ answer: [String], of offered: [String]) -> [PhotoMeal.Choice] {
+    var kept: [PhotoMeal.Choice] = []
+    for name in answer where offered.contains(name) {
+      guard kept.count < Rules.mostFoodChoices else { break }
+      if let found = chosen(name), !kept.contains(where: { $0.food.id == found.food.id }) {
+        kept.append(PhotoMeal.Choice(name: name, food: found.food, serve: found.serve))
+      }
+    }
+    return kept
   }
 
   private func inTable(_ listed: EverydayFood) -> (food: Food, serve: FirstServe)? {

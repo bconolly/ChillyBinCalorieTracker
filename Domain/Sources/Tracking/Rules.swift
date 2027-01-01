@@ -136,6 +136,12 @@ public enum Rules {
   /// More serves than this of one food are offered as a weight, as nobody counts so many.
   static let mostFirstServes = 10
 
+  /// A photo's foods that are named only by their kind are asked about again: this many of them,
+  /// all within this time, and this many choices kept for each.
+  static let mostFoodsAskedAgain = 2
+  public static let foodChoiceLimit = Duration.seconds(10)
+  static let mostFoodChoices = 3
+
   /// How far apart in energy the foods a name could mean may be for one of them to be taken.
   static let mostMatchSpreadPercent = 25
 
