@@ -81,6 +81,28 @@ final class LabelFlowTests: XCTestCase {
   }
 
   @MainActor
+  func testAFigureTheModelReadIsConfirmedBeforeItIsSaved() throws {
+    continueAfterFailure = false
+    let app = launch(camera: "unsure")
+    scan(app)
+    confirmAndSaveTheModelsFigure(in: app)
+  }
+
+  @MainActor
+  func testALabelPhotographedAsFoodIsCheckedAndSaved() throws {
+    continueAfterFailure = false
+    let app = launch(camera: "unsure")
+    openLog(app)
+    app.buttons["takePhoto"].tap()
+    takePhoto(app)
+    XCTAssertTrue(app.navigationBars["Check the label"].waitForExistence(timeout: 90))
+    XCTAssertTrue(app.staticTexts["Check this number"].waitForExistence(timeout: 10))
+    assertShown(["Photo of the label"], in: app)
+    try saveProof("label-result-from-food")
+    confirmAndSaveTheModelsFigure(in: app)
+  }
+
+  @MainActor
   func testAPictureWithNoLabelCanBeTakenAgainOrTypedIn() throws {
     continueAfterFailure = false
     let app = launch(camera: "blank")
@@ -135,6 +157,20 @@ final class LabelFlowTests: XCTestCase {
       addHalfAServing(in: app)
       type(name + "\n", into: "Name", of: app)
     }
+  }
+
+  /// The script's model reads 1,180 kJ where the reader read 1,050.
+  @MainActor
+  private func confirmAndSaveTheModelsFigure(in app: XCUIApplication) {
+    XCTAssertTrue(app.staticTexts["Check this number"].exists)
+    assertShown(["Total, 1,180 kilojoules", "282 calories"], in: app)
+    let save = app.buttons["Save meal"]
+    XCTAssertFalse(save.isEnabled)
+    app.swipeUp()
+    app.buttons["This number is right"].tap()
+    XCTAssertTrue(save.isEnabled)
+    save.tap()
+    assertShown(["Total today, 282 calories"], in: app)
   }
 
   @MainActor

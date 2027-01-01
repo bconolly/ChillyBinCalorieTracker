@@ -11,6 +11,11 @@
       case photo
       /// A label with two columns that agree.
       case label
+      /// A label panel whose one figure the reader is not sure of, and whose figure the model reads
+      /// otherwise.
+      case unsure
+      /// A label panel with no energy figure, which the model cannot be asked about.
+      case noFigure
       /// A label with one figure and nothing to check it against.
       case doubtful
       /// A picture with no words.
@@ -23,6 +28,14 @@
       case noFood
       /// A plate that is still being checked when a test is done.
       case checking
+
+      /// Whether its picture is the plate, which has no words.
+      var isPlate: Bool {
+        switch self {
+        case .meal, .unknown, .noFood, .checking: true
+        case .refused, .photo, .label, .unsure, .noFigure, .doubtful, .blank: false
+        }
+      }
     }
 
     private let script: Script
@@ -46,6 +59,16 @@
           ["NUTRITION INFORMATION"], ["Serving size: 60 g"],
           ["", "Per serve", "Per 100 g"], ["Energy", "1050 kJ", "1750 kJ"],
           ["Protein", "6.0 g", "10.0 g"], ["Sodium", "90 mg", "150 mg"],
+        ])
+      case .unsure:
+        Self.drawn([
+          ["NUTRITION INFORMATION"], ["Serving size: 60 g"], ["", "Per serve"],
+          ["Energy", "1050 kJ"], ["Protein", "6.0 g"],
+        ])
+      case .noFigure:
+        Self.drawn([
+          ["NUTRITION INFORMATION"], ["Serving size: 60 g"], ["Energy"], ["Protein", "6.0 g"],
+          ["Sodium", "90 mg"],
         ])
       case .doubtful: Self.drawn([["", "Per serve"], ["Energy", "1050 kJ"]])
       case .blank: Self.drawn([])
@@ -112,15 +135,27 @@
         // Longer than any test waits, and ended when the screen is left.
         try await Task.sleep(for: .seconds(600))
         return []
-      case .refused, .photo, .label, .doubtful, .blank, .noFood: return []
+      case .refused, .photo, .label, .unsure, .noFigure, .doubtful, .blank, .noFood: return []
       }
     }
   }
 
-  /// Stands in for the model that reads a label, as one that cannot be asked.
+  /// Stands in for the model that reads a label. It can be asked only where the script has an
+  /// answer for it.
   struct ScriptedAsker: LabelAsker {
+    let script: ScriptedCamera.Script
+
     func answer(for picture: Data, within crop: LabelCrop) async throws -> LabelAnswer {
-      throw RecogniserUnavailable()
+      guard script == .unsure else { throw RecogniserUnavailable() }
+      return LabelAnswer(
+        showsEnergy: true, firstColumn: "Per serve", secondColumn: "none", servingSize: "60 g",
+        energyPerServing: "1180 kJ", energyPer100: "none")
     }
+  }
+
+  /// Stands in for the reader on the plate. A simulator just started is slow to find that it has
+  /// no words, which would hold up every test of a meal.
+  struct WordlessReader: LabelTextReader {
+    func read(_ picture: Data, detail: LabelTextDetail) async throws -> [LabelPiece] { [] }
   }
 #endif

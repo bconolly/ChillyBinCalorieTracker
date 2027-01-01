@@ -37,7 +37,7 @@ struct LabelResultScreen: View {
 
   private var reading: some View {
     VStack(spacing: 8) {
-      Notice(words: Self.readingWords)
+      Notice(words: Self.readingWords, note: PhotoResultScreen.momentWords)
         .clipShape(.rect(cornerRadius: Theme.corner))
       typeItButton
     }

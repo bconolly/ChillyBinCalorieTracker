@@ -95,6 +95,20 @@ final class PhotoFlowTests: XCTestCase {
   }
 
   @MainActor
+  func testALabelPhotographedAsFoodWithNoFigureIsRetakenAsFood() throws {
+    continueAfterFailure = false
+    let app = try openPhoto(camera: "noFigure")
+    let words = app.staticTexts["No energy figure was found on a label in this photo."]
+    XCTAssertTrue(words.waitForExistence(timeout: 90))
+    XCTAssertFalse(app.staticTexts["Food not recognised"].exists)
+    app.buttons["Retake photo"].tap()
+    let food = app.segmentedControls.buttons["Food"]
+    XCTAssertTrue(food.waitForExistence(timeout: 10))
+    XCTAssertTrue(food.isSelected)
+    assertShown(["Camera view of your meal"], in: app)
+  }
+
+  @MainActor
   func testAFoodNotInTheListStopsTheMealBeingSaved() throws {
     continueAfterFailure = false
     let app = try openPhoto(camera: "unknown")

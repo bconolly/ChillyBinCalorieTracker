@@ -681,15 +681,20 @@ struct PinnedNote: View {
 /// fit.
 struct Notice: View {
   let words: String
+  /// A smaller line under the words.
+  var note: String?
 
   var body: some View {
     GeometryReader { space in
       ScrollView {
-        Text(words)
-          .multilineTextAlignment(.center)
-          .foregroundStyle(Theme.Pair.field.text.color)
-          .padding(16)
-          .frame(maxWidth: .infinity, minHeight: space.size.height)
+        VStack(spacing: 4) {
+          Text(words)
+          if let note { Text(note).font(.subheadline) }
+        }
+        .multilineTextAlignment(.center)
+        .foregroundStyle(Theme.Pair.field.text.color)
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: space.size.height)
       }
       .scrollBounceBehavior(.basedOnSize)
     }

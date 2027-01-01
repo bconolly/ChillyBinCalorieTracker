@@ -118,15 +118,18 @@ struct ChillyBinApp: App {
   private static var labelReader: any LabelTextReader {
     #if DEBUG
       // Longer for tests of the screens, as a simulator just started is slow to read its first.
-      if cameraScript != nil { return VisionLabelReader(limit: .seconds(60)) }
+      if let script = cameraScript {
+        if script.isPlate { return WordlessReader() }
+        return VisionLabelReader(limit: .seconds(60))
+      }
     #endif
     return VisionLabelReader()
   }
 
   private static var labelAsker: any LabelAsker {
     #if DEBUG
-      // As for the foods, and so that a test of the screens sees only what the reader read.
-      if cameraScript != nil { return ScriptedAsker() }
+      // As for the foods.
+      if let script = cameraScript { return ScriptedAsker(script: script) }
     #endif
     return OnDeviceLabelAsker()
   }
