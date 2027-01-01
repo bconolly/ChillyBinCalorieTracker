@@ -101,7 +101,8 @@ struct DishesTests {
   @Test(
     arguments: [
       (["salmon", "tuna"], [2, 3], 5),
-    (["rice", "salmon", "seaweed", "tuna"], [1, 2, 1, 3], 5), (["salmon", "tuna"], [Int.max, Int.max], 20), (["rice", "tuna"], [6, 2], 2),
+      (["rice", "salmon", "seaweed", "tuna"], [1, 2, 1, 3], 5),
+      (["salmon", "tuna"], [Int.max, Int.max], 20), (["rice", "tuna"], [6, 2], 2),
       (["sushi rice", "seaweed", "nori", "salmon"], [9, 9, 9, 1], 1), (["nigiri"], [Int.max], 20),
       (["sushi roll", "avocado"], [6, 1], 7), (["rice", "seaweed"], [4, 4], 1),
     ] as [([String], [Int], Int)])
