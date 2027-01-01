@@ -31,6 +31,11 @@ enum FoodKinds {
     }
   }
 
+  /// Whether the word is that of a kind the food is one of, as "pie" is for "apple pie".
+  static func isKind(_ word: FoodSearch.Word, of name: String) -> Bool {
+    bundled.contains { $0.choices.contains(name) && FoodMatcher.isOne(word, of: $0.words) }
+  }
+
   /// The foods to ask which of them a seen one is, or nil where its name is not to be asked
   /// about. It is where the name ends in a kind of food, and either says no more than that or is
   /// no food the matcher knows, unless none of the choices could be right.

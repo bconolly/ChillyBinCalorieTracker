@@ -2,22 +2,30 @@
 /// as foods, but it can also name the wrong dish, so the name is taken only where the foods bear
 /// it out.
 enum Dishes {
+  enum Counted: String, Sendable {
+    /// Eaten by the piece, such as sushi, so that every piece listed is one of it.
+    case pieces
+    /// One, unless a part that says only what kind of food it is was counted, as "pie" x2 is.
+    case whole
+  }
+
   struct Dish: Sendable {
     /// A name in the everyday list.
     let name: String
     let words: [FoodSearch.Word]
     /// The words of each food a model is likely to list as a part of it.
     let parts: [[FoodSearch.Word]]
+    let counted: Counted
   }
 
   /// A line for each dish, as `Resources/dishes.txt` says.
   static let text = bundledList("dishes")
 
   static let bundled: [Dish] = listRows(text).compactMap { fields in
-    guard fields.count == 2 else { return nil }
+    guard fields.count == 3, let counted = Counted(rawValue: fields[2]) else { return nil }
     return Dish(
       name: fields[0], words: FoodSearch.words(fields[0]),
-      parts: listNames(fields[1]).map { FoodSearch.words($0) })
+      parts: listNames(fields[1]).map { FoodSearch.words($0) }, counted: counted)
   }
 
   /// The foods with the parts of the dish the menu names listed once, by its name. The list is
@@ -47,13 +55,22 @@ enum Dishes {
     return whole
   }
 
-  /// One, unless the dish is eaten by the piece, such as sushi. Then it is every piece listed.
   private static func count(of dish: Dish, from parts: [SeenFood]) -> Int {
-    guard EverydayFoods.named(dish.words)?.isOnePiece == true else { return 1 }
-    // Held at each step, as a count may be any number at all.
-    return parts.reduce(0) { total, part in
-      min(total + Rules.seenCounts.holding(part.count), Rules.seenCounts.upperBound)
+    switch dish.counted {
+    case .pieces:
+      // Held at each step, as a count may be any number at all.
+      parts.reduce(0) { total, part in
+        min(total + Rules.seenCounts.holding(part.count), Rules.seenCounts.upperBound)
+      }
+    case .whole:
+      Rules.seenCounts.holding(
+        parts.filter { isKindAlone($0.name, of: dish) }.map(\.count).max() ?? 1)
     }
+  }
+
+  private static func isKindAlone(_ name: String, of dish: Dish) -> Bool {
+    guard let said = words(of: name), said.count == 1 else { return false }
+    return FoodKinds.isKind(said[0].typed, of: dish.name)
   }
 
   /// The words a name is compared by. Nil for a name cut short, which may have been any food.

@@ -78,10 +78,29 @@ struct DishesTests {
     #expect(result == [SeenFood(name: "sushi", count: expected)])
   }
 
-  @Test func anyOtherDishIsCountedOnce() {
-    let said = [SeenFood(name: "noodles", count: 6), SeenFood(name: "egg", count: 2)]
-    let result = SeenFood.listed(said, showsFoodOrDrink: true, menuName: "ramen")
-    #expect(result == [SeenFood(name: "ramen", count: 1)])
+  @Test(arguments: [
+    ("apple pie", ["pie", "apple"], [1, 6], 1), ("apple pie", ["pie", "apple"], [2, 6], 2),
+    ("cheesecake", ["a slice of cake"], [2], 2), ("green curry", ["curry"], [1], 1),
+    ("apple pie", ["pies", "cake"], [2, 3], 3), ("apple pie", ["pie"], [Int.max], 20),
+    ("apple pie", ["pie"], [Int.min], 1), ("cheesecake", ["slice", "cream cheese"], [3, 4], 1),
+    ("ramen", ["egg", "pork"], [2, 6], 1), ("ramen", ["noodle soup"], [4], 1),
+    ("green curry", ["chicken"], [3], 1),
+  ])
+  func anyOtherDishTakesTheCountOfAPartThatOnlyNamesItsKind(
+    menuName: String, names: [String], counts: [Int], expected: Int
+  ) {
+    let said = zip(names, counts).map { SeenFood(name: $0, count: $1) }
+    let result = SeenFood.listed(said, showsFoodOrDrink: true, menuName: menuName)
+    #expect(result == [SeenFood(name: menuName, count: expected)])
+  }
+
+  /// Served beside the dish as often as in it.
+  @Test(arguments: [
+    ("nachos", "corn chips", ["guacamole", "sour cream", "mince", "beef mince"]),
+    ("cheesecake", "cake", ["biscuit"]),
+  ])
+  func aFoodOftenServedBesideADishIsNoPartOfIt(menuName: String, part: String, beside: [String]) {
+    #expect(listed([part] + beside, menuName) == [menuName] + beside)
   }
 
   @Test func onlyTheFirstEntriesAreLookedAt() {
