@@ -82,6 +82,9 @@ public enum Rules {
   static let leastPanelPieces = 3
   static let panelCropMarginAcross = 0.04
   static let panelCropMarginDown = 0.03
+  /// How many different things a panel says, beside naming the energy, that it takes to tell one
+  /// from other print with energy in it, as a menu's.
+  static let leastPanelSigns = 2
   /// How long the camera may take to give a photo.
   public static let photoTakingLimit = Duration.seconds(10)
   /// The longest side a picture is decoded at, in pixels, so that no file can use up the memory.

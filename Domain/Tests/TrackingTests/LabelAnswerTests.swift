@@ -26,7 +26,8 @@ struct LabelAnswerTests {
   @Test(arguments: [
     ("16 kJ", 16), ("850kJ", 850), ("1,050 kJ", 1050), ("388 kJ (93 Cal)", 388),
     ("38 kJ (9.1 Cal)", 38), ("108 Cal", 452), ("203 Cal / 850 kJ", 850), ("0 kJ", 0),
-    ("83600 kJ", 83_600),
+    ("83600 kJ", 83_600), ("|850 kJ|", 850), ("| 850 kJ |", 850), ("850 kJ.", 850),
+    ("850 kJ, 203 Cal", 850), ("850 kJ,203 Cal.", 850), ("(203 Cal), 850 kJ", 850),
   ])
   func readsAFigureWithItsUnit(text: String, figure: Int) {
     #expect(LabelReading(answer(serving: text)).offered == offered(figure, .serving))
@@ -35,7 +36,9 @@ struct LabelAnswerTests {
   @Test(arguments: [
     "Less than 1 kJ", "<1 kJ", "-5 kJ", ".5 kJ", "none", "", " none", "9%", "9 %", "203",
     "kJ 850", "1 050 kJ", "10,5 kJ", "850 kJ 900 kJ", "200 Cal 300 Cal", "850 kJ (93 Cal)",
-    "850 kJ 10%", "30 g", "83700 kJ", "99999999999999999999 kJ", "energy",
+    "850 kJ 10%", "l050 kJ", "85O kJ", "i kJ", ",5 kJ", "850 kJ, .5 Cal", "850 kJ, 900 kJ",
+    "(.5 kJ)", "/ ,5 kJ", "30 g",
+    "83700 kJ", "99999999999999999999 kJ", "energy",
   ])
   func givesNoFigureForWhatIsNotOne(text: String) {
     // Each column on its own, as one figure in both is dropped for that alone.

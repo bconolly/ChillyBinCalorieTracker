@@ -63,29 +63,42 @@ extension LabelCrop {
   }
 
   /// Whether the picture shows a nutrition panel. Stricter than finding where to cut, as a menu
-  /// or a book beside a meal has some of a panel's letters: whole words count, and the energy has
-  /// to be named among them.
+  /// beside a meal gives its energy too: the energy has to be named, and two different things that
+  /// a panel says, whether nutrients it lists or what its title and headings say.
   public static func showsPanel(_ pieces: [LabelPiece]) -> Bool {
-    let found = LabelToken.readable(pieces).map { LabelToken.tokens(of: $0.text) }
-      .filter(hasPanelWord)
-    return found.count >= Rules.leastPanelPieces
-      && found.joined().contains {
-        LabelPanel.energyUnit($0) != nil || $0.word?.hasPrefix("energy") == true
-      }
+    let read = LabelToken.readable(pieces).map {
+      LabelToken.tokens(of: $0.text, isCameraRead: true)
+    }
+    let words = Set(read.joined().compactMap(\.word))
+    let namesEnergy =
+      words.contains("energy") || read.joined().contains { LabelPanel.energyUnit($0) != nil }
+    let nutrients = LabelToken.nutrientNames.filter { !words.isDisjoint(with: $0) }
+    let headings = Set(
+      read.flatMap { tokens in tokens.indices.compactMap { PanelHeading(at: $0, of: tokens) } })
+    return namesEnergy && nutrients.count + headings.count >= Rules.leastPanelSigns
   }
 
   private static let cropMarks = [
     "nutrition", "serv", "energy", "protein", "fat", "carb", "sugar", "sodium", "per 100", "kj",
   ]
-  /// Other words start with these too, as "fatigue" and "carbonara" do.
-  private static let panelWholeWords: Set = ["fat", "fats", "carb", "carbs", "kj"]
-  private static let panelWordStarts = [
-    "nutrition", "serv", "energy", "protein", "carbohydrate", "sugar", "sodium",
-  ]
+}
 
-  private static func hasPanelWord(_ tokens: [LabelToken]) -> Bool {
-    tokens.compactMap(\.word).contains { word in
-      panelWholeWords.contains(word) || panelWordStarts.contains(where: word.hasPrefix)
-    } || zip(tokens, tokens.dropFirst()).contains { $0.word == "per" && $1.tenths == 1000 }
+/// What a panel says of itself, each counted once however often it is printed.
+private enum PanelHeading {
+  case title, perServing, per100, servingSize
+
+  /// The one that starts at `index` of a piece's tokens.
+  init?(at index: Int, of tokens: [LabelToken]) {
+    func token(_ offset: Int) -> LabelToken? {
+      tokens.indices.contains(index + offset) ? tokens[index + offset] : nil
+    }
+    switch (token(0)?.word, token(1)?.word) {
+    case ("nutrition", _): self = .title
+    case ("per", "serve"), ("per", "serving"): self = .perServing
+    case ("serve", "size"), ("serving", "size"), ("servings", "per"): self = .servingSize
+    case ("per", _) where token(1)?.tenths == 1000 && LabelReading.unit(token(2)) != nil:
+      self = .per100
+    default: return nil
+    }
   }
 }

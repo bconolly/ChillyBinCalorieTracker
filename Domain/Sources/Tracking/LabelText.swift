@@ -192,10 +192,14 @@ struct LabelToken {
 
   private static let energyWords: Set = ["energy", "calories", "kj", "kcal", "cal"]
 
-  static let nutrientWords: Set = [
-    "energy", "protein", "proteins", "fat", "fats", "saturated", "saturates", "carbohydrate",
-    "carbohydrates", "sugar", "sugars", "fibre", "fibres", "fiber", "sodium",
+  /// What a panel lists beside the energy, each by all the words it goes by.
+  static let nutrientNames: [Set<String>] = [
+    ["protein", "proteins"], ["fat", "fats", "saturated", "saturates"],
+    ["carbohydrate", "carbohydrates"], ["sugar", "sugars"], ["fibre", "fibres", "fiber"],
+    ["sodium"],
   ]
+
+  static let nutrientWords: Set = nutrientNames.reduce(["energy"]) { $0.union($1) }
 
   private static let panelWords: Set = [
     "energy", "kcal", "per", "serve", "serving", "servings", "size",
@@ -210,12 +214,16 @@ struct LabelToken {
     "o": "0", "l": "1", "i": "1", "|": "1",
   ]
 
-  /// The words, numbers and marks of text that is not from a picture, so its places mean nothing.
-  static func tokens(of text: String) -> [LabelToken] {
-    tokens(in: LabelPiece(text, left: 0, top: 0, width: 0, height: 0), number: 0)
+  /// The words, numbers and marks of text apart from its place. Only where a camera read it are
+  /// letters ever taken for digits.
+  static func tokens(of text: String, isCameraRead: Bool) -> [LabelToken] {
+    let piece = LabelPiece(text, left: 0, top: 0, width: 0, height: 0)
+    return tokens(in: piece, number: 0, misread: isCameraRead ? misread : [:])
   }
 
-  private static func tokens(in piece: LabelPiece, number: Int) -> [LabelToken] {
+  private static func tokens(
+    in piece: LabelPiece, number: Int, misread: [Unicode.Scalar: Unicode.Scalar] = Self.misread
+  ) -> [LabelToken] {
     let scalars = Array(piece.text.lowercased().unicodeScalars)
     let left = finite(piece.left)
     let width = max(0, finite(piece.width))

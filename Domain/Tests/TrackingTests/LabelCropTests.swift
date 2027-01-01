@@ -77,6 +77,12 @@ struct LabelCropTests {
   @Test(arguments: [
     ["NUTRITION INFORMATION", "Energy", "Protein"], ["Servings per pack", "1050kJ", "Fat, total"],
     ["CARBOHYDRATE", "- Sugars 2 g", "Fat 250 Cal"], ["Per 100 g", "SODIUM", "ENERGY"],
+    ["NUTRITION INFORMATION", "Energy 850 kJ Protein 5 g Fat 3 g"],
+    // The names of the nutrients can be lost where the headings are read.
+    ["NUTRITION INFORMATION", "Per 100 g", "2081 kJ"],
+    ["Serving size: 55 mL", "Per serving 12 kJ"],
+    // A camera can take the noughts for letters.
+    ["Energy", "Protein", "Per 1OO g"],
   ])
   func showsAPanel(words: [String]) {
     #expect(LabelCrop.showsPanel(column(words)))
@@ -89,6 +95,12 @@ struct LabelCropTests {
     ["Energy", "Protein"],
     // Only inside other words.
     ["Buffet table", "Fatigue", "Deserve", "Energy"], ["Calendar", "Nutmeg", "Super 100", "kJ"],
+    // Menus.
+    ["Cheeseburger 2100 kJ", "Fries 1500 kJ", "Shake 1800 kJ"],
+    ["Serves 2", "Served with chips", "3200 kJ"],
+    ["Protein pancakes 650 Cal", "Served with fries 400 Cal", "Served with salad"],
+    // One nutrient, or one heading, however often and by whatever names.
+    ["Fat 3 g", "Saturated fats", "Energy"], ["Per serve 900 kJ", "Per serving 1200 kJ"],
   ])
   func showsNoPanel(words: [String]) {
     #expect(!LabelCrop.showsPanel(column(words)))
@@ -118,5 +130,23 @@ struct LabelCropTests {
               .allSatisfy { holds(crop, $0) })
       })
     #expect(cut > 100)
+  }
+
+  @Test func countsAPanelsSignsOnceInAnyOrder() {
+    let words = [
+      "Energy", "850 kJ", "Protein", "Fat", "Saturated", "NUTRITION", "Per 100 g", "Per serve",
+      "Serving size", "Served with salad", "",
+    ]
+    var shown = 0
+    #expect(
+      checkProperty(cases: 2000) { random in
+        let some = (0..<Int.random(in: 0...5, using: &random)).map { _ in
+          words.randomElement(using: &random)!
+        }
+        let isShown = LabelCrop.showsPanel(column(some))
+        shown += isShown ? 1 : 0
+        return LabelCrop.showsPanel(column((some + some).shuffled(using: &random))) == isShown
+      })
+    #expect(shown > 100)
   }
 }

@@ -27,7 +27,7 @@ extension LabelReading {
     func read(_ text: String) -> [LabelToken] {
       // A long one is left unread, as a cut could change a number.
       answer.showsEnergy && text.unicodeScalars.count <= Rules.longestLabelAnswer
-        ? LabelToken.tokens(of: text) : []
+        ? LabelToken.tokens(of: text, isCameraRead: false) : []
     }
     var serving = Self.energy(in: read(answer.energyPerServing))
     var hundred = Self.energy(in: read(answer.energyPer100))
@@ -49,12 +49,13 @@ extension LabelReading {
 
   /// The energy of a field that holds nothing but figures, each with its unit after it. Any other
   /// word or mark, as in "less than 1 kJ", "9%" or "1 050 kJ", leaves it unread, as do two
-  /// figures in one unit.
+  /// figures in one unit. A full stop or comma may only follow a unit or a bracket, as one before
+  /// a number could change it.
   private static func energy(in tokens: [LabelToken]) -> Energy? {
     var found: [EnergyUnit: Energy] = [:]
     var index = 0
     while index < tokens.count {
-      if case .mark(let mark) = tokens[index].kind, "()/|;".unicodeScalars.contains(mark) {
+      if isSeparator(at: index, of: tokens) {
         index += 1
         continue
       }
@@ -67,5 +68,13 @@ extension LabelReading {
     }
     let column = LabelColumn(kilojoules: found[.kilojoules], calories: found[.calories])
     return column.unitsAgree ? column.energy : nil
+  }
+
+  private static func isSeparator(at index: Int, of tokens: [LabelToken]) -> Bool {
+    guard case .mark(let mark) = tokens[index].kind else { return false }
+    if "()/|;".unicodeScalars.contains(mark) { return true }
+    guard ".,".unicodeScalars.contains(mark), index > 0 else { return false }
+    let before = tokens[index - 1]
+    return before.kind == .mark(")") || LabelPanel.energyUnit(before) != nil
   }
 }
