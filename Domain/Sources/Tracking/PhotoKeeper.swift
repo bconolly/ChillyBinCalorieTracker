@@ -1,3 +1,4 @@
+import FamilySharing
 import Foundation
 import Observation
 
@@ -6,12 +7,21 @@ import Observation
   public var draft = PhotoMeal()
   var given: [PhotoMeal.Row]?
   private let recogniser: any FoodRecogniser
+  /// Asked again about a food named only by its kind. Nil where there is none to ask.
+  private let chooser: (any FoodChooser)?
+  /// One for all the questions of a photo.
+  private let limit: TimeLimit
   /// Also searched when a food is chosen by hand.
   public let library: FoodLibrary
 
-  public init(recogniser: any FoodRecogniser, library: FoodLibrary) {
+  public init(
+    recogniser: any FoodRecogniser, library: FoodLibrary, chooser: (any FoodChooser)? = nil,
+    limit: TimeLimit = TimeLimit(Rules.foodChoiceLimit)
+  ) {
     self.recogniser = recogniser
     self.library = library
+    self.chooser = chooser
+    self.limit = limit
   }
 
   /// Nil until there are foods to show.
@@ -26,13 +36,73 @@ import Observation
   }
 
   public func read(_ picture: Data) async {
+    let attempt = draft.attempt
     await ask {
       let seen = SeenFoods(try await recogniser.foods(in: picture))
       // Without the food list there is nothing a food can be found in.
       guard let matched = await library.matched(seen) else { throw RecogniserUnavailable() }
-      return matched
+      return try await askedAgain(matched, in: picture, for: attempt)
     } found: { matched, attempt in
       draft.found(matched, for: attempt)
     }
+  }
+
+  private struct Question: Sendable {
+    /// Of the food asked about, among those seen.
+    let place: Int
+    let name: String
+    let offered: [String]
+  }
+
+  /// What was answered, kept where the limit that ends the asking cannot lose it.
+  private actor Answers {
+    private(set) var kept: [(question: Question, said: [String])] = []
+
+    func keep(_ said: [String], to question: Question) {
+      kept.append((question, Array(said.prefix(Rules.mostAnswerEntries))))
+    }
+  }
+
+  /// The foods with the choices of those whose names say only a kind, as far as the chooser gave
+  /// any in time. Whatever goes wrong in asking, the foods are returned. Only a cancelled read
+  /// throws.
+  private func askedAgain(
+    _ foods: [MatchedFood], in picture: Data, for attempt: DraftAttempt
+  ) async throws -> [MatchedFood] {
+    let questions = questions(about: foods)
+    guard let chooser, !questions.isEmpty else { return foods }
+    let answers = Answers()
+    do {
+      try await limit.run {
+        for question in questions {
+          guard await self.draft.isAwaiting(attempt) else { return }
+          do {
+            let said = try await chooser.likeliest(
+              of: question.offered, for: question.name, in: picture)
+            // Too late once the limit has passed.
+            try Task.checkCancellation()
+            await answers.keep(said, to: question)
+          } catch {
+            return
+          }
+        }
+      }
+    } catch is TimedOut {
+      // What was answered before it stands.
+    }
+    var asked = foods
+    for (question, said) in await answers.kept {
+      asked[question.place].choices = await library.choices(said, of: question.offered)
+    }
+    return asked
+  }
+
+  private func questions(about foods: [MatchedFood]) -> [Question] {
+    let all = foods.enumerated().compactMap { place, matched in
+      FoodKinds.choices(for: matched).map {
+        Question(place: place, name: matched.seen.name, offered: $0)
+      }
+    }
+    return Array(all.prefix(Rules.mostFoodsAskedAgain))
   }
 }
