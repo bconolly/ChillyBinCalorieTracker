@@ -81,12 +81,16 @@ struct DishesTests {
   @Test(arguments: [
     ("apple pie", ["pie", "apple"], [1, 6], 1), ("apple pie", ["pie", "apple"], [2, 6], 2),
     ("cheesecake", ["a slice of cake"], [2], 2), ("green curry", ["curry"], [1], 1),
-    ("apple pie", ["pies", "cake"], [2, 3], 3), ("apple pie", ["pie"], [Int.max], 20),
-    ("apple pie", ["pie"], [Int.min], 1), ("cheesecake", ["slice", "cream cheese"], [3, 4], 1),
+    ("apple pie", ["pies", "cake"], [2, 3], 2), ("apple pie", ["pie"], [Int.max], 20),
+    ("apple pie", ["pie"], [Int.min], 1), ("cheesecake", ["slice", "cream cheese"], [3, 4], 3),
     ("ramen", ["egg", "pork"], [2, 6], 1), ("ramen", ["noodle soup"], [4], 1),
     ("green curry", ["chicken"], [3], 1),
+    ("butter chicken", ["chicken"], [3], 1), ("butter chicken", ["curry", "chicken"], [2, 3], 2),
+    ("pad thai", ["noodles"], [6], 1), ("carbonara", ["pasta", "spaghetti"], [2, 2], 1),
+    ("apple pie", ["pastry"], [3], 1), ("greek salad", ["salads", "olives"], [2, 9], 2),
+    ("cheesecake", ["cake", "pie"], [2, 3], 3), ("tiramisu", ["2 slices"], [3], 3),
   ])
-  func anyOtherDishTakesTheCountOfAPartThatOnlyNamesItsKind(
+  func anyOtherDishTakesOnlyTheCountOfItsCountedParts(
     menuName: String, names: [String], counts: [Int], expected: Int
   ) {
     let said = zip(names, counts).map { SeenFood(name: $0, count: $1) }
@@ -96,7 +100,7 @@ struct DishesTests {
 
   /// Served beside the dish as often as in it.
   @Test(arguments: [
-    ("nachos", "corn chips", ["guacamole", "sour cream", "mince", "beef mince"]),
+    ("nachos", "corn chips", ["guacamole", "avocado", "sour cream", "mince", "beef mince"]),
     ("cheesecake", "cake", ["biscuit"]),
   ])
   func aFoodOftenServedBesideADishIsNoPartOfIt(menuName: String, part: String, beside: [String]) {
@@ -118,6 +122,9 @@ struct DishesTests {
       #expect(EverydayFoods.bundled.contains { $0.name == dish.name }, "\(dish.name)")
       #expect(matcher.chosen(dish.name) != nil, "\(dish.name)")
       #expect(!dish.parts.isEmpty, "\(dish.name)")
+      if case .parts(let counted) = dish.counted {
+        #expect(counted.allSatisfy { dish.parts.contains($0) }, "\(dish.name)")
+      }
       let own = FoodMatcher.wholeWords(of: dish.name).map(FoodSearch.Wanted.whole)
       #expect(!dish.parts.contains { FoodSearch.isSame(own, $0) }, "\(dish.name)")
     }

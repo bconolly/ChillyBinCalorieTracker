@@ -2,11 +2,12 @@
 /// as foods, but it can also name the wrong dish, so the name is taken only where the foods bear
 /// it out.
 enum Dishes {
-  enum Counted: String, Sendable {
+  enum Counted: Sendable {
     /// Eaten by the piece, such as sushi, so that every piece listed is one of it.
-    case pieces
-    /// One, unless a part that says only what kind of food it is was counted, as "pie" x2 is.
-    case whole
+    case all
+    /// The count of whichever of these parts is listed most, as "pie" x2 is two pies, and one
+    /// where none is listed. The words of each.
+    case parts([[FoodSearch.Word]])
   }
 
   struct Dish: Sendable {
@@ -22,10 +23,18 @@ enum Dishes {
   static let text = bundledList("dishes")
 
   static let bundled: [Dish] = listRows(text).compactMap { fields in
-    guard fields.count == 3, let counted = Counted(rawValue: fields[2]) else { return nil }
+    guard fields.count == 3 else { return nil }
     return Dish(
       name: fields[0], words: FoodSearch.words(fields[0]),
-      parts: listNames(fields[1]).map { FoodSearch.words($0) }, counted: counted)
+      parts: listNames(fields[1]).map { FoodSearch.words($0) }, counted: counted(fields[2]))
+  }
+
+  private static func counted(_ field: String) -> Counted {
+    switch field {
+    case "all": .all
+    case "once": .parts([])
+    default: .parts(listNames(field).map { FoodSearch.words($0) })
+    }
   }
 
   /// The foods with the parts of the dish the menu names listed once, by its name. The list is
@@ -35,15 +44,11 @@ enum Dishes {
     guard let said = words(of: menuName),
       let dish = bundled.first(where: { FoodSearch.isSame(said, $0.words) })
     else { return foods }
-    let names = foods.prefix(Rules.mostAnswerEntries).map { words(of: $0.name) }
-    let parts = names.indices.filter { place in
-      names[place].map { name in dish.parts.contains { FoodSearch.isSame(name, $0) } } ?? false
-    }
+    let looked = foods.prefix(Rules.mostAnswerEntries)
+    let parts = looked.indices.filter { isOne(looked[$0].name, of: dish.parts) }
     guard let first = parts.first else { return foods }
     var whole = foods
-    let isListed = names.contains { name in
-      name.map { FoodSearch.isSame($0, dish.words) } ?? false
-    }
+    let isListed = looked.contains { isOne($0.name, of: [dish.words]) }
     // From the last, so that the places before stay as they are.
     for place in parts.reversed() {
       whole.remove(at: place)
@@ -55,22 +60,21 @@ enum Dishes {
     return whole
   }
 
-  private static func count(of dish: Dish, from parts: [SeenFood]) -> Int {
+  private static func count(of dish: Dish, from foods: [SeenFood]) -> Int {
     switch dish.counted {
-    case .pieces:
+    case .all:
       // Held at each step, as a count may be any number at all.
-      parts.reduce(0) { total, part in
-        min(total + Rules.seenCounts.holding(part.count), Rules.seenCounts.upperBound)
+      foods.reduce(0) { total, food in
+        min(total + Rules.seenCounts.holding(food.count), Rules.seenCounts.upperBound)
       }
-    case .whole:
+    case .parts(let counted):
       Rules.seenCounts.holding(
-        parts.filter { isKindAlone($0.name, of: dish) }.map(\.count).max() ?? 1)
+        foods.filter { isOne($0.name, of: counted) }.map(\.count).max() ?? 1)
     }
   }
 
-  private static func isKindAlone(_ name: String, of dish: Dish) -> Bool {
-    guard let said = words(of: name), said.count == 1 else { return false }
-    return FoodKinds.isKind(said[0].typed, of: dish.name)
+  private static func isOne(_ name: String, of parts: [[FoodSearch.Word]]) -> Bool {
+    words(of: name).map { said in parts.contains { FoodSearch.isSame(said, $0) } } ?? false
   }
 
   /// The words a name is compared by. Nil for a name cut short, which may have been any food.
