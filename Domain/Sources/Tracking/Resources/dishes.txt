@@ -1,25 +1,25 @@
-# Each line is: dish | its usual parts, separated by commas | how it is counted. The dish is a name
-# in everyday-foods.txt. A part is a whole name as a model would list it. What is commonly served
-# beside a dish, such as rice with a curry, is no part of it. The count is "all" for every part
-# listed, "once" for one, or the parts whose count is the dish's, separated by commas.
-caesar salad | salad, lettuce, cos lettuce, bacon, parmesan, parmesan cheese, cheese, crouton, egg, anchovy, caesar dressing, dressing | salad
-greek salad | salad, feta, feta cheese, cheese, tomato, cucumber, olive, black olive, red onion, onion, capsicum, lettuce, olive oil, dressing | salad
-caprese salad | salad, tomato, mozzarella, mozzarella cheese, cheese, basil, olive oil, dressing | salad
-garden salad | salad, lettuce, tomato, cucumber, carrot, red onion, onion, capsicum, dressing | salad
-sushi | rice, sushi rice, seaweed, nori, salmon, tuna, crab, prawn, eel, egg, avocado, cucumber, fish | all
+# Each line is: dish | its usual parts | how it is counted, each separated by commas. The dish may
+# go by several names, the first being the one in everyday-foods.txt that it is listed by. A part is
+# a whole name as a model would list it. What is commonly served beside a dish, such as rice with a
+# curry, is no part of it. The count is "once" for one, or the parts whose count is the dish's.
+caesar salad | salad, lettuce, cos lettuce, bacon, parmesan, parmesan cheese, cheese, crouton, egg, anchovy, caesar dressing, dressing, romaine lettuce, boiled egg, grated parmesan | salad
+greek salad | salad, feta, feta cheese, cheese, tomato, cucumber, olive, black olive, red onion, onion, capsicum, lettuce, olive oil, dressing, cherry tomato, kalamata olive, romaine lettuce | salad
+caprese salad | salad, tomato, mozzarella, mozzarella cheese, cheese, basil, olive oil, dressing, cherry tomato | salad
+garden salad | salad, lettuce, tomato, cucumber, carrot, red onion, onion, capsicum, dressing, cherry tomato, romaine lettuce | salad
+sushi, sushi platter | rice, sushi rice, seaweed, nori, salmon, tuna, crab, prawn, eel, egg, avocado, cucumber, fish, squid, white fish, shellfish, nigiri, sushi roll | salmon, tuna, crab, prawn, eel, egg, avocado, cucumber, fish, squid, white fish, shellfish, nigiri, sushi roll
 pavlova | cake, layer cake, slice, meringue, cream, whipped cream, fruit, berry, strawberry, blueberry, raspberry, kiwi, kiwi fruit, mango, passionfruit | once
-spaghetti bolognese | spaghetti, pasta, noodle, mince, beef mince, beef, meat sauce, bolognese sauce, tomato sauce, sauce, tomato, parmesan, parmesan cheese, cheese | once
-carbonara | spaghetti, fettuccine, pasta, bacon, ham, egg, cream, sauce, parmesan, parmesan cheese, cheese | once
-lasagne | pasta, mince, beef mince, beef, meat sauce, tomato sauce, white sauce, sauce, tomato, cheese, mozzarella, parmesan | once
-macaroni cheese | macaroni, pasta, cheese, cheese sauce, sauce | once
-pad thai | noodle, rice noodle, egg, chicken, prawn, tofu, bean sprout, peanut, spring onion, lime | once
-fried rice | rice, white rice, egg, carrot, pea, corn, capsicum, spring onion, ham, bacon, prawn | once
+spaghetti bolognese, spaghetti bolognaise, pasta bolognese, pasta bolognaise | spaghetti, pasta, noodle, mince, beef mince, beef, meat sauce, bolognese sauce, tomato sauce, sauce, tomato, parmesan, parmesan cheese, cheese | once
+carbonara, spaghetti carbonara, pasta carbonara, fettuccine carbonara | spaghetti, fettuccine, pasta, bacon, ham, egg, cream, sauce, parmesan, parmesan cheese, cheese | once
+lasagne, lasagna, beef lasagne, beef lasagna | pasta, mince, beef mince, beef, meat sauce, tomato sauce, white sauce, sauce, tomato, cheese, mozzarella, parmesan | once
+macaroni cheese, mac and cheese, macaroni and cheese, mac cheese | macaroni, pasta, cheese, cheese sauce, sauce | once
+pad thai, chicken pad thai, prawn pad thai | noodle, rice noodle, egg, chicken, prawn, tofu, bean sprout, peanut, spring onion, lime | once
+fried rice, egg fried rice | rice, white rice, egg, carrot, pea, corn, capsicum, spring onion, ham, bacon, prawn | once
 ramen | noodle soup, soup, noodle, broth, egg, boiled egg, pork, chicken, mushroom, corn, bean sprout, bamboo shoot, spring onion, seaweed, nori | once
 laksa | noodle soup, soup, noodle, rice noodle, broth, coconut milk, chicken, prawn, tofu, egg, boiled egg, bean sprout | once
 nachos | corn chip, tortilla chip, chip, cheese, salsa, bean, tomato, jalapeno | once
-green curry | curry, chicken, eggplant, green bean, capsicum, bamboo shoot, basil, coconut milk, sauce | curry
-butter chicken | curry, chicken, chicken curry, curry sauce, sauce | curry
+green curry, thai green curry, chicken green curry, green chicken curry | curry, chicken, eggplant, green bean, capsicum, bamboo shoot, basil, coconut milk, sauce | curry
+butter chicken, butter chicken curry | curry, chicken, chicken curry, curry sauce, sauce | curry
 tiramisu | cake, layer cake, slice, sponge, sponge cake, cream, mascarpone, cocoa, cocoa powder | cake, layer cake, slice
 cheesecake | cake, pie, layer cake, slice, cream cheese, biscuit base, crust | cake, layer cake, slice, pie
 apple pie | pie, cake, layer cake, slice, apple, pastry, crust | pie
-lemon meringue pie | pie, cake, layer cake, slice, meringue, lemon curd, pastry, crust | pie
+lemon meringue pie, lemon meringue | pie, cake, layer cake, slice, meringue, lemon curd, pastry, crust | pie

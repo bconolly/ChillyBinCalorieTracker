@@ -12,35 +12,63 @@ private func listed(_ names: [String], _ menuName: String?) -> [String] {
 }
 
 struct DishesTests {
-  @Test(arguments: [
-    (
-      "Greek salad", ["feta", "tomato", "cucumber", "olives", "bread"],
-      ["greek salad", "bread"]
-    ),
-    ("Sushi", ["salmon", "crab", "tuna", "eel"], ["sushi"]),
-    ("Pad Thai", ["noodles"], ["pad thai"]),
-    ("Spaghetti Bolognese", ["spaghetti", "tomato sauce"], ["spaghetti bolognese"]),
-    ("Pavlova", ["strawberry", "blueberry", "coffee"], ["pavlova", "coffee"]),
-    ("fried rice", ["rice", "carrot", "pea", "egg"], ["fried rice"]),
-    ("Green curry", ["curry", "rice"], ["green curry", "rice"]),
-    (
-      "caesar salad", ["chicken breast", "lettuce", "croutons"], ["chicken breast", "caesar salad"]
-    ),
-    ("a cheesecake", ["ice cream", "a slice of cake", "2 slices"], ["ice cream", "cheesecake"]),
-    ("cheesecakes", ["a slice"], ["cheesecake"]),
-  ])
+  @Test(
+    arguments: [
+      (
+        "Greek salad", ["feta", "tomato", "cucumber", "olives", "bread"],
+        ["greek salad", "bread"]
+      ),
+      ("Sushi", ["salmon", "crab", "tuna", "eel"], ["sushi"]),
+      ("Pad Thai", ["noodles"], ["pad thai"]),
+      ("Spaghetti Bolognese", ["spaghetti", "tomato sauce"], ["spaghetti bolognese"]),
+      ("Pavlova", ["strawberry", "blueberry", "coffee"], ["pavlova", "coffee"]),
+      ("fried rice", ["rice", "carrot", "pea", "egg"], ["fried rice"]),
+      ("Green curry", ["curry", "rice"], ["green curry", "rice"]),
+      (
+        "caesar salad", ["chicken breast", "lettuce", "croutons"],
+        ["chicken breast", "caesar salad"]
+      ),
+      ("a cheesecake", ["ice cream", "a slice of cake", "2 slices"], ["ice cream", "cheesecake"]),
+      ("cheesecakes", ["a slice"], ["cheesecake"]),
+    ] as [(String, [String], [String])])
   func aDishTakesThePlaceOfItsParts(menuName: String, said: [String], expected: [String]) {
     #expect(listed(said, menuName) == expected)
   }
 
+  @Test(
+    arguments: [
+      ("Spaghetti Carbonara", ["spaghetti", "bacon"], ["carbonara"]),
+      ("pasta bolognese", ["pasta", "mince"], ["spaghetti bolognese"]),
+      ("Beef lasagne", ["pasta", "beef mince"], ["lasagne"]),
+      ("Mac and cheese", ["macaroni", "cheese sauce"], ["macaroni cheese"]),
+      ("lasagna", ["lasagna", "cheese"], ["lasagna"]),
+      ("Thai green curry", ["curry", "rice"], ["green curry", "rice"]),
+      ("sushi", ["nigiri", "squid", "white fish", "shellfish", "sushi rolls"], ["sushi"]),
+      (
+        "greek salad", ["cherry tomatoes", "sliced cucumber", "kalamata olives", "diced feta"],
+        ["greek salad"]
+      ),
+      (
+        "caesar salad", ["romaine lettuce", "boiled egg", "grated parmesan", "chopped bacon"],
+        ["caesar salad"]
+      ),
+    ] as [(String, [String], [String])])
+  func aDishIsKnownByItsOtherNamesAndItsPartsHoweverCut(
+    menuName: String, said: [String], expected: [String]
+  ) {
+    #expect(listed(said, menuName) == expected)
+  }
+
   /// A wrong menu name has none of the foods among its parts, or is no dish.
-  @Test(arguments: [
-    ("burger", ["burger"]), ("burger", ["meat pie"]), ("omelette", ["bacon", "eggs"]),
-    ("caesar salad", ["meat pie"]), ("sushi", ["salmon bagel", "sushi rice cake"]),
-    ("green curry", ["green beans and curry"]), ("apple pie", ["meat pie"]),
-    ("", ["curry"]), ("a slice of", ["cake"]),
-    (String(repeating: "sushi ", count: 100_000), ["salmon"]),
-  ])
+  @Test(
+    arguments: [
+      ("burger", ["burger"]), ("burger", ["meat pie"]), ("omelette", ["bacon", "eggs"]),
+      ("caesar salad", ["meat pie"]), ("sushi", ["salmon bagel", "sushi rice cake"]),
+      ("green curry", ["green beans and curry"]), ("chicken curry", ["curry"]),
+      ("sushi", ["vegetables"]), ("apple pie", ["meat pie"]),
+      ("", ["curry"]), ("a slice of", ["cake"]),
+      (String(repeating: "sushi ", count: 100_000), ["salmon"]),
+    ] as [(String, [String])])
   func aNameThatIsNotTrustedChangesNothing(menuName: String, said: [String]) {
     #expect(listed(said, menuName) == said)
   }
@@ -69,27 +97,33 @@ struct DishesTests {
     #expect(result == [said[1], said[2]])
   }
 
-  @Test(arguments: [
-    ([2, 3], 5), ([15, 15], 20), ([Int.max, Int.max], 20), ([Int.min, -4], 2),
-  ])
-  func aDishEatenByThePieceCountsItsParts(counts: [Int], expected: Int) {
-    let said = zip(["salmon", "tuna"], counts).map { SeenFood(name: $0, count: $1) }
+  /// Rice and seaweed are what the pieces are made with, and no pieces of their own.
+  @Test(
+    arguments: [
+      (["salmon", "tuna"], [2, 3], 3), (["rice", "tuna"], [6, 2], 2),
+      (["sushi rice", "seaweed", "nori", "salmon"], [9, 9, 9, 1], 1), (["nigiri"], [Int.max], 20),
+      (["sushi roll", "avocado"], [6, 1], 6), (["rice", "seaweed"], [4, 4], 1),
+    ] as [([String], [Int], Int)])
+  func sushiIsCountedByItsToppings(names: [String], counts: [Int], expected: Int) {
+    let said = zip(names, counts).map { SeenFood(name: $0, count: $1) }
     let result = SeenFood.listed(said, showsFoodOrDrink: true, menuName: "sushi")
     #expect(result == [SeenFood(name: "sushi", count: expected)])
   }
 
-  @Test(arguments: [
-    ("apple pie", ["pie", "apple"], [1, 6], 1), ("apple pie", ["pie", "apple"], [2, 6], 2),
-    ("cheesecake", ["a slice of cake"], [2], 2), ("green curry", ["curry"], [1], 1),
-    ("apple pie", ["pies", "cake"], [2, 3], 2), ("apple pie", ["pie"], [Int.max], 20),
-    ("apple pie", ["pie"], [Int.min], 1), ("cheesecake", ["slice", "cream cheese"], [3, 4], 3),
-    ("ramen", ["egg", "pork"], [2, 6], 1), ("ramen", ["noodle soup"], [4], 1),
-    ("green curry", ["chicken"], [3], 1),
-    ("butter chicken", ["chicken"], [3], 1), ("butter chicken", ["curry", "chicken"], [2, 3], 2),
-    ("pad thai", ["noodles"], [6], 1), ("carbonara", ["pasta", "spaghetti"], [2, 2], 1),
-    ("apple pie", ["pastry"], [3], 1), ("greek salad", ["salads", "olives"], [2, 9], 2),
-    ("cheesecake", ["cake", "pie"], [2, 3], 3), ("tiramisu", ["2 slices"], [3], 3),
-  ])
+  @Test(
+    arguments: [
+      ("apple pie", ["pie", "apple"], [1, 6], 1), ("apple pie", ["pie", "apple"], [2, 6], 2),
+      ("cheesecake", ["a slice of cake"], [2], 2), ("green curry", ["curry"], [1], 1),
+      ("apple pie", ["pies", "cake"], [2, 3], 2), ("apple pie", ["pie"], [Int.max], 20),
+      ("apple pie", ["pie"], [Int.min], 1), ("cheesecake", ["slice", "cream cheese"], [3, 4], 3),
+      ("ramen", ["egg", "pork"], [2, 6], 1), ("ramen", ["noodle soup"], [4], 1),
+      ("green curry", ["chicken"], [3], 1),
+      ("butter chicken", ["chicken"], [3], 1),
+      ("butter chicken", ["curry", "chicken"], [2, 3], 2),
+      ("pad thai", ["noodles"], [6], 1), ("carbonara", ["pasta", "spaghetti"], [2, 2], 1),
+      ("apple pie", ["pastry"], [3], 1), ("greek salad", ["salads", "olives"], [2, 9], 2),
+      ("cheesecake", ["cake", "pie"], [2, 3], 3), ("tiramisu", ["2 slices"], [3], 3),
+    ] as [(String, [String], [Int], Int)])
   func anyOtherDishTakesOnlyTheCountOfItsCountedParts(
     menuName: String, names: [String], counts: [Int], expected: Int
   ) {
@@ -122,11 +156,13 @@ struct DishesTests {
       #expect(EverydayFoods.bundled.contains { $0.name == dish.name }, "\(dish.name)")
       #expect(matcher.chosen(dish.name) != nil, "\(dish.name)")
       #expect(!dish.parts.isEmpty, "\(dish.name)")
-      if case .parts(let counted) = dish.counted {
-        #expect(counted.allSatisfy { dish.parts.contains($0) }, "\(dish.name)")
+      #expect(dish.counted.allSatisfy { dish.parts.contains($0) }, "\(dish.name)")
+      // Another name that were a part too would have the dish taken out with its parts.
+      for other in dish.names {
+        let words = other.map(FoodSearch.Wanted.whole)
+        #expect(!dish.parts.contains { FoodSearch.isSame(words, $0) }, "\(dish.name)")
+        #expect(Dishes.bundled.filter { $0.names.contains(other) }.count == 1, "\(dish.name)")
       }
-      let own = FoodMatcher.wholeWords(of: dish.name).map(FoodSearch.Wanted.whole)
-      #expect(!dish.parts.contains { FoodSearch.isSame(own, $0) }, "\(dish.name)")
     }
   }
 }
