@@ -74,8 +74,8 @@ struct EverydayFoodsTests {
     ("barbecued chicken", "F002568"), ("roasted tomato", "F009193"),
     ("roast tomato", "F009193"), ("barbecued sausages", "F008106"), ("chips", "F007238"),
     ("hot chips", "F007238"), ("potato chips", "F007238"), ("packet of chips", "F007193"),
-    ("crisps", "F007193"), ("shepherd's pie", "F006662"), ("shepherds pie", "F006662"),
-    ("shepherd’s pie", "F006662"), ("cottage pie", "F006662"),
+    ("crisps", "F007193"), ("shepherd's pie", "F006674"), ("shepherds pie", "F006674"),
+    ("shepherd’s pie", "F006674"), ("cottage pie", "F006674"),
   ])
   func takesEachNameAsTheFoodMeant(name: String, id: String) {
     #expect(FoodMatcher(search: FoodSearch(foods: table)).match(name)?.id == id)
