@@ -70,12 +70,16 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - AC-59: A food in a photo that is not in the food list shows "Not in the food list" and "Choose a food". Its energy is not counted, and "Save meal" stays off until a food is chosen or it is removed.
 - AC-60: On a day Apple's photo limit is reached, the Food camera says so in a line of text, not an alert, and photos can still be taken.
 - AC-61: A label is still read when the photo is tilted by up to 5 degrees, when other print sits beside the panel, when its column headings touch, or when dirt hides the "100" heading. In the last case the energy per serve is offered but must be checked before saving. The regression test `readsTheCanLabel` passes, it fails for the reported bug before the fix, and the full suite passes.
-- AC-62: A food in a photo that is only called "pie", with or without words of amount, is given no food by itself. It shows as in AC-59 with "Choose a food". "Meat pie" and "apple pie" are still matched. The regression test `aPlainPieIsNoOneFood` passes, it fails for the reported bug before the fix, and the full suite passes.
+- AC-62: A food in a photo that is only called "pie", with or without words of amount, is given no food by its name alone. Unless the second question of AC-69 gives one, it shows as in AC-59 with "Choose a food". "Meat pie" and "apple pie" are still matched. The regression test `aPlainPieIsNoOneFood` passes, it fails for the reported bug before the fix, and the full suite passes.
 - AC-63: The name typed for a food on "Check the label" keeps every letter, however fast it is typed. The regression test `testANameTypedOnceKeepsEveryLetter` passes without typing anything twice, it fails for the reported bug before the fix, and the full suite passes.
 - AC-64: When the phone's own label reader is sure of a figure, it is shown as before and Apple's AI is not asked.
 - AC-65: When that reader finds no figure or is not sure, Apple's on-device AI reads the nutrition panel, with no network. A figure from it always shows "Check this number" and cannot be saved until it is confirmed or corrected. A percentage, a figure with no unit, or one out of range is never offered.
 - AC-66: If Apple's AI is unavailable, declines, finds nothing or passes its 10 second limit, what the phone's own reader found stands, or the screen says why there is no figure, with "Retake photo" and "Type it in".
 - AC-67: A photo taken under Food that shows a nutrition panel opens "Check the label", the same as one taken under Label. Any other photo taken under Food is read for foods as before, also when its text cannot be read.
+- AC-68: A well-known dish made of several foods, such as a Caesar salad, is listed once by its name and not as its parts. Any other food beside it stays listed.
+- AC-69: When Apple's AI gives a food only a vague name, such as "pie", "cake" or "pasta", it is asked again and can only answer from the app's list of that kind of food. Its first choice is shown as the food, with "Or is it" and up to two other choices below. One tap on a choice changes the food and the total.
+- AC-70: If the second question is unavailable, declined or fails, or its 10 seconds for the photo are up, the first answer stands, so a plain "pie" still shows "Choose a food". It is asked for at most two foods of a photo, with no network.
+- AC-71: Each choice is a button at least 44 points high, says to VoiceOver which food it would replace, and stays readable at the largest text size. The choices go once another food is chosen by hand.
 
 ## Architecture
 
@@ -120,6 +124,7 @@ No accounts of our own. Family sharing uses each person's Apple Account, and Clo
 - S4 Labels. Try it: photograph a food label and save the meal, with no network.
 - S5 Food photos. Try it: photograph dinner, fix a portion and save it.
 - S10 Apple's AI for labels, built before the rest of S5. Try it: photograph a can under Food or Label and check the figure it offers.
+- S11 Naming foods in two steps, built before the rest of S5. Try it: photograph a slice of cake and tap another of its choices.
 - S6 Family. Try it: invite your family, let the kids play with Sprig and get a cheer.
 
 S1 is approved by the owner before S2 starts. Notes on stop conditions and spikes are under each slice in `architecture.md`.
@@ -171,6 +176,11 @@ S1 is approved by the owner before S2 starts. Notes on stop conditions and spike
 | T10.2 | Ask the AI when unsure | S10 | AC-64, AC-65, AC-66, AC-67 | `Domain/Sources/Tracking/LabelAsker.swift`, `Domain/Sources/Tracking/LabelKeeper.swift`, `Domain/Sources/Tracking/MealDraft.swift`, `Domain/Tests/TrackingTests/LabelKeeperTests.swift` | 360 | A sure reading never asks the AI; an AI figure is never given before it is confirmed or corrected; any failure of the AI leaves the phone's own reading; an answer for an earlier photo changes nothing |
 | T10.3 | On-device label AI | S10 | AC-65, AC-66, AC-31, AC-39 | `App/ChillyBin/Adapters/OnDeviceLabelAsker.swift`, `App/ChillyBin/Adapters/OnDeviceFoodRecogniser.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/LabelAskerTests.swift` | 340 | Every call ends by its time limit |
 | T10.4 | Labels from either setting | S10 | AC-33, AC-64, AC-65, AC-66, AC-67 | `App/ChillyBin/Screens/CaptureScreen.swift`, `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/ChillyBin/ScriptedCamera.swift`, `App/Tests/UI/LabelFlowTests.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 340 | n/a: screens only, rules tested in T10.2. The flow test writes a screenshot. |
+| T11.1 | Lists for vague names | S11 | AC-62, AC-69 | `Domain/Sources/Tracking/Resources/everyday-foods.txt`, `Domain/Sources/Tracking/Resources/food-kinds.txt`, `Domain/Sources/Tracking/FoodKinds.swift`, `Domain/Sources/Tracking/FoodMatcher.swift`, `Domain/Tests/TrackingTests/FoodKindsTests.swift`, `Domain/Tests/TrackingTests/EverydayFoodsTests.swift` | 360 | Every choice is a name in the everyday list; amounts and filler around a vague name never change its list; a name that says which food it is never gets a list |
+| T11.2 | Name a dish whole | S11 | AC-68 | `Domain/Sources/Tracking/Resources/dishes.txt`, `Domain/Sources/Tracking/Dishes.swift`, `Domain/Sources/Tracking/FoodRecogniser.swift`, `Domain/Tests/TrackingTests/DishesTests.swift` | 280 | A food that is not one of the dish's parts is never dropped; a name that is not a listed dish changes nothing; the list is never longer than before |
+| T11.3 | Ask again and keep the choices | S11 | AC-69, AC-70 | `Domain/Sources/Tracking/FoodChooser.swift`, `Domain/Sources/Tracking/PhotoKeeper.swift`, `Domain/Sources/Tracking/PhotoMeal.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/PhotoKeeperTests.swift`, `Domain/Tests/TrackingTests/PhotoMealTests.swift` | 390 | Only names on the list are ever used; any failure leaves the first answer; never more than two questions a photo; the total equals the sum of the foods after any choice; an answer for an earlier photo changes nothing |
+| T11.4 | On-device wording and choice | S11 | AC-68, AC-69, AC-70, AC-31, AC-39 | `App/ChillyBin/Adapters/OnDeviceFoodRecogniser.swift`, `App/ChillyBin/Adapters/OnDeviceFoodChooser.swift`, `App/Tests/FoodRecogniserTests.swift`, `App/Tests/FoodChooserTests.swift` | 300 | Every call ends by its time limit |
+| T11.5 | Show the other choices | S11 | AC-33, AC-69, AC-70, AC-71 | `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/ChillyBin/ScriptedCamera.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 300 | n/a: screen only, rules tested in T11.3. The flow test writes a screenshot. |
 | T6.1 | Spike: child accepts a share | S6 | AC-24, AC-29 | `Spikes/FamilyShare`, `docs/plan/research.md` | 250 | n/a: throwaway, on real phones. Can a child's Apple Account accept? Can a single-use link carry the role? Can a member raise their own permission? |
 | T6.2 | What the family receives | S6 | AC-25, AC-27, AC-42 | `Domain/Sources/FamilySharing/FamilySnapshot.swift`, `Domain/Sources/Tracking/FamilySnapshot+Growth.swift`, `Domain/Tests/FamilySharingTests/FamilySnapshotTests.swift` | 240 | Encodes and decodes unchanged; only version, name and level are ever present; level never goes down as Sprig grows; any two trackers at the same level and name send identical data |
 | T6.3 | Roles and members | S6 | AC-24, AC-29 | `Domain/Sources/FamilySharing/Role.swift`, `Domain/Sources/FamilySharing/Member.swift`, `Domain/Tests/FamilySharingTests/MemberTests.swift` | 260 | Any unknown permission gives Child; only listed moves are possible; Removed is reached only after confirmation |
@@ -191,8 +201,8 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 ## Planning gate checklist
 
 - [x] Intent framed through the interview: docs/plan/intent.md, confirmed 29/12/2026
-- [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026, food list screens and the "Log a meal" options added 30/12/2026, meals with several foods and the photo screens added 31/12/2026
-- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-60, AC-61 to AC-63 for fixes, and AC-64 to AC-67 for S10
+- [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026, food list screens and the "Log a meal" options added 30/12/2026, meals with several foods and the photo screens added 31/12/2026, the choices on a photo added 02/01/2027
+- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-60, AC-61 to AC-63 for fixes, and AC-64 to AC-67 for S10, AC-68 to AC-71 for S11
 - [x] Architecture uses DDD and vertical slices: architecture.md, Domains and Slices
 - [x] SOLID principles applied: architecture.md, Ports and Tiers
 - [x] ACID transactions wherever there is a data store: architecture.md, Data stores and transactions
@@ -206,4 +216,4 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 - [ ] CI security checks in place before PR acceptance
 - [x] Costs considered: Cost section, two items unknown
 - [x] CI planned and deployment assessed: CI and deployment section
-- [x] Plan approved: by the owner, 01/01/2027, "Approve, build it next" (S10), after "Approve the name fix" (FIX-3), "Approve the fix" (FIX-1) and "Seems sensible" to "Ask me which pie" (FIX-2)
+- [x] Plan approved: by the owner, 02/01/2027, "Approve, build it next" (S11), after the same words for S10 (01/01/2027), "Approve the name fix" (FIX-3), "Approve the fix" (FIX-1) and "Seems sensible" to "Ask me which pie" (FIX-2)

@@ -40,6 +40,7 @@ The first three hold or derive from health data and share one package target, `T
 | `TrackerStore` | read; commit a set of changes, all or nothing | SwiftData | in memory |
 | `PhotoSource` | get one photo | camera | fixed image |
 | `FoodRecogniser` | image to proposed foods and counts | on-device model, and PCC | scripted answers |
+| `FoodChooser` | image, a vague name and a list of foods to the likeliest of them | on-device model | scripted answers |
 | `LabelTextReader` | image to lines of text | Vision | scripted lines |
 | `LabelAsker` | nutrition panel to the figures as printed | on-device model | scripted answers |
 | `FamilyShare` | publish, fetch, invite, remove, cheer | CloudKit | in memory |
@@ -184,8 +185,12 @@ There is no end state. The app starts Locked. Its contents are covered whenever 
 - A food not in the table shows "Not in the food list". The person chooses a food for it or removes it before saving. "Add another food" can also type one in.
 - Accuracy is checked as the owner uses the app, by the owner's choice on 31/12/2026 ("We can just do the check as we go"). When it suits, the owner weighs a meal and compares it with the photo's estimate. Only the number of meals and the typical error go in `research.md`, never photos, weights or meals. If the median error over the first 20 is above 40%, work on photos stops and the owner decides. For scale, the best 2024 models were off by about 36%.
 
+**Two steps**
+1. The on-device model names the main item as a menu would, then lists the foods and counts them. Where that name is a dish in `dishes.txt`, it replaces the listed foods that are the dish's usual parts. With none of them listed, the name is not trusted and the list stands.
+2. A food whose name says only its kind, such as "cake", is asked about again, with the foods of that kind in `food-kinds.txt`. The model can only answer with names from that list, and the app drops anything else. It gives its three likeliest: the first becomes the food and the others are offered as choices. This is done for at most two foods, within 10 seconds altogether, and a failure leaves the first answer.
+
 **Order of attempts**
-1. On-device model.
+1. On-device model, in the two steps above.
 2. PCC, only if the first finds nothing or finds a food not in the table, and PCC is available.
 3. "Type it in" or "Retake photo".
 
@@ -491,6 +496,20 @@ Try it: photograph a can under Food or Label and check the figure it offers.
 
 The model may not run in the simulator, so screen tests use a scripted answer, and reading a real label is tried on the owner's iPhone. Photos of the owner's own packets are never committed.
 S10 is reviewed per task, because a wrong figure from the model would end up in health data.
+
+### S11 Naming foods in two steps
+Try it: photograph a slice of cake and tap another of its choices.
+
+| Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
+|---|---|---|---|---|---|---|
+| T11.1 | Lists for vague names | S11 | AC-62, AC-69 | `Domain/Sources/Tracking/Resources/everyday-foods.txt`, `Domain/Sources/Tracking/Resources/food-kinds.txt`, `Domain/Sources/Tracking/FoodKinds.swift`, `Domain/Sources/Tracking/FoodMatcher.swift`, `Domain/Tests/TrackingTests/FoodKindsTests.swift`, `Domain/Tests/TrackingTests/EverydayFoodsTests.swift` | 360 | Every choice is a name in the everyday list; amounts and filler around a vague name never change its list; a name that says which food it is never gets a list |
+| T11.2 | Name a dish whole | S11 | AC-68 | `Domain/Sources/Tracking/Resources/dishes.txt`, `Domain/Sources/Tracking/Dishes.swift`, `Domain/Sources/Tracking/FoodRecogniser.swift`, `Domain/Tests/TrackingTests/DishesTests.swift` | 280 | A food that is not one of the dish's parts is never dropped; a name that is not a listed dish changes nothing; the list is never longer than before |
+| T11.3 | Ask again and keep the choices | S11 | AC-69, AC-70 | `Domain/Sources/Tracking/FoodChooser.swift`, `Domain/Sources/Tracking/PhotoKeeper.swift`, `Domain/Sources/Tracking/PhotoMeal.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/PhotoKeeperTests.swift`, `Domain/Tests/TrackingTests/PhotoMealTests.swift` | 390 | Only names on the list are ever used; any failure leaves the first answer; never more than two questions a photo; the total equals the sum of the foods after any choice; an answer for an earlier photo changes nothing |
+| T11.4 | On-device wording and choice | S11 | AC-68, AC-69, AC-70, AC-31, AC-39 | `App/ChillyBin/Adapters/OnDeviceFoodRecogniser.swift`, `App/ChillyBin/Adapters/OnDeviceFoodChooser.swift`, `App/Tests/FoodRecogniserTests.swift`, `App/Tests/FoodChooserTests.swift` | 300 | Every call ends by its time limit |
+| T11.5 | Show the other choices | S11 | AC-33, AC-69, AC-70, AC-71 | `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/ChillyBin/ScriptedCamera.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 300 | n/a: screen only, rules tested in T11.3. The flow test writes a screenshot. |
+
+The wording and the lists were chosen by trying them on photos (`research.md`), so changing either needs trying again. Screen tests use a scripted answer. The built app is checked on photos it was not chosen with, and timed on the owner's iPhone. Photos are never committed.
+S11 is reviewed per task, because a wrong food from the model would end up in health data.
 
 ### S6 Family
 Try it: invite your family, let the kids play with Sprig and get a cheer.
