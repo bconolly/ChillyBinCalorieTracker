@@ -111,9 +111,6 @@ struct FoodChooserTests {
   /// The limit is the app's own.
   @Test(.enabled(if: OnDeviceModel.isReady()), .timeLimit(.minutes(1)))
   func theRealModelEnds() async throws {
-    let picture = try plate()
-    try await endsAsAPortAllows {
-      try await OnDeviceFoodChooser().likeliest(of: offered, for: "pie", in: picture)
-    }
+    try await endsAsAPortAllows { try await likeliest(OnDeviceFoodChooser()) }
   }
 }
