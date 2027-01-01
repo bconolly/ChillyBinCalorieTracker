@@ -18,6 +18,7 @@ struct ChillyBinApp: App {
   private let labelReader: any LabelTextReader
   private let labelAsker: any LabelAsker
   private let foodRecogniser: any FoodRecogniser
+  private let foodChooser: any FoodChooser
 
   init() {
     // One log for both tabs, so that the store is opened once.
@@ -40,6 +41,7 @@ struct ChillyBinApp: App {
     labelReader = ChillyBinApp.labelReader
     labelAsker = ChillyBinApp.labelAsker
     foodRecogniser = ChillyBinApp.foodRecogniser
+    foodChooser = ChillyBinApp.foodChooser
   }
 
   var body: some Scene {
@@ -70,6 +72,7 @@ struct ChillyBinApp: App {
         .environment(\.labelReader, labelReader)
         .environment(\.labelAsker, labelAsker)
         .environment(\.foodRecogniser, foodRecogniser)
+        .environment(\.foodChooser, foodChooser)
         // Inside the gate, so that the lock's own window covers this as it does every screen.
         .fullScreenCover(item: $goal.celebration) { celebration in
           CelebrationScreen(
@@ -140,6 +143,14 @@ struct ChillyBinApp: App {
       if let script = cameraScript { return ScriptedRecogniser(script: script) }
     #endif
     return OnDeviceFoodRecogniser()
+  }
+
+  private static var foodChooser: any FoodChooser {
+    #if DEBUG
+      // As for the foods.
+      if let script = cameraScript { return ScriptedChooser(script: script) }
+    #endif
+    return OnDeviceFoodChooser()
   }
 
   #if DEBUG

@@ -45,7 +45,8 @@ struct CaptureScreen: View {
 
   init(
     subject: CaptureSubject, source: any PhotoSource, reader: any LabelTextReader,
-    asker: any LabelAsker, recogniser: any FoodRecogniser, library: FoodLibrary, taker: FoodTaker,
+    asker: any LabelAsker, recogniser: any FoodRecogniser, chooser: any FoodChooser,
+    library: FoodLibrary, taker: FoodTaker,
     typeIt: @escaping @MainActor () -> Void
   ) {
     self.source = source
@@ -53,7 +54,8 @@ struct CaptureScreen: View {
     self.typeIt = typeIt
     _keeper = State(initialValue: CaptureKeeper(source: source))
     _label = State(initialValue: LabelKeeper(reader: reader, asker: asker))
-    _photo = State(initialValue: PhotoKeeper(recogniser: recogniser, library: library))
+    _photo = State(
+      initialValue: PhotoKeeper(recogniser: recogniser, library: library, chooser: chooser))
     _subject = State(initialValue: subject)
   }
 

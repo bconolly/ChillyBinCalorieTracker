@@ -5,6 +5,8 @@ import UIKit
 extension EnvironmentValues {
   /// What finds the foods in the capture screen's photo of a meal.
   @Entry var foodRecogniser: any FoodRecogniser = OnDeviceFoodRecogniser()
+  /// What says which food one of them is, where its name gives only its kind.
+  @Entry var foodChooser: any FoodChooser = OnDeviceFoodChooser()
 }
 
 /// The photo of a meal being checked, then the foods found in it, to be looked over before they
@@ -132,18 +134,31 @@ struct PhotoResultScreen: View {
 
   @ViewBuilder private func foodRow(_ row: PhotoMeal.Row) -> some View {
     if let portion = row.portion {
-      let amount = portion.shortAmountText
-      // The names are the food list's, or were seen in the photo, and are shown as they are.
-      CountRow(
-        label: row.name, note: "About \(portion.energy.text(in: unit))", count: amount,
-        lowerLabel: "Less \(row.name)", raiseLabel: "More \(row.name)",
-        canLower: row.canLower, canRaise: row.canRaise,
-        spoken: "\(row.name), \(amount), about \(portion.energy.spoken(in: unit))",
-        nameLines: Self.nameLines, open: { opened = Opened(row: row, isChoosing: false) },
-        step: { step(row.id, $0) })
+      // One row of the card, so that nothing divides a food from its other choices.
+      VStack(alignment: .leading, spacing: 0) {
+        countRow(row, portion)
+        if !row.otherChoices.isEmpty {
+          OtherChoices(food: row.name, choices: row.otherChoices) { take($0, for: row.id) }
+        }
+      }
     } else {
       unlistedRow(row)
     }
+  }
+
+  private func countRow(_ row: PhotoMeal.Row, _ portion: Portion) -> some View {
+    // The names are the food list's, or were seen in the photo, and are shown as they are.
+    CountRow(
+      label: row.name, note: "About \(portion.energy.text(in: unit))",
+      count: portion.shortAmountText, lowerLabel: "Less \(row.name)",
+      raiseLabel: "More \(row.name)", canLower: row.canLower, canRaise: row.canRaise,
+      spoken: spoken(row, portion), nameLines: Self.nameLines,
+      open: { opened = Opened(row: row, isChoosing: false) }, step: { step(row.id, $0) })
+  }
+
+  /// What is read out for a food's row.
+  private func spoken(_ row: PhotoMeal.Row, _ portion: Portion) -> String {
+    "\(row.name), \(portion.shortAmountText), about \(portion.energy.spoken(in: unit))"
   }
 
   private func unlistedRow(_ row: PhotoMeal.Row) -> some View {
@@ -212,6 +227,14 @@ struct PhotoResultScreen: View {
     announce("\(portion.shortAmountText), about \(portion.energy.spoken(in: unit))")
   }
 
+  private func take(_ choice: PhotoMeal.Choice, for id: PhotoMeal.Row.ID) {
+    photo.draft.take(choice, for: id)
+    guard let row = photo.rows?.first(where: { $0.id == id }), let portion = row.portion else {
+      return
+    }
+    announce(spoken(row, portion))
+  }
+
   private func submit(_ way: FoodTaker.Way) {
     // Refused in the words already above the button.
     guard let foods = try? photo.draft.foods() else {
@@ -242,6 +265,45 @@ struct PhotoResultScreen: View {
         .padding(.horizontal, 16)
     }
     .padding(.bottom, 8)
+  }
+}
+
+/// The other foods one of the photo may be, each a button that makes it that one.
+private struct OtherChoices: View {
+  /// The name of the food as it is now.
+  let food: String
+  let choices: [PhotoMeal.Choice]
+  let take: @MainActor (PhotoMeal.Choice) -> Void
+
+  var body: some View {
+    FlowLayout {
+      Text("Or is it")
+        .font(.subheadline)
+        .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+      ForEach(choices) { pill($0) }
+    }
+    .cardRow(minHeight: 44, verticalPadding: 6)
+  }
+
+  private func pill(_ choice: PhotoMeal.Choice) -> some View {
+    // Built first, as a literal would be looked up as words to translate.
+    let spoken = "Change \(food) to \(choice.name)"
+    // Rounded to a pill at its least height, and still sound where its name takes more lines.
+    let shape = RoundedRectangle(cornerRadius: 22)
+    return Button {
+      take(choice)
+    } label: {
+      Text(choice.name)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .frame(minWidth: 44, minHeight: 44)
+        .foregroundStyle(Theme.Pair.tinted.text.color)
+        .background(Theme.Pair.tinted.background.color, in: shape)
+        .contentShape(shape)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(spoken)
   }
 }
 
