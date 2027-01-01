@@ -66,6 +66,19 @@ extension LabelCrop {
   /// beside a meal gives its energy too: the energy has to be named, and two different things that
   /// a panel says, whether nutrients it lists or what its title and headings say.
   public static func showsPanel(_ pieces: [LabelPiece]) -> Bool {
+    let found = signs(in: pieces)
+    return found.namesEnergy && found.count >= Rules.leastPanelSigns
+  }
+
+  /// Whether there is any sign of a panel at all: the energy, a nutrient, or a title or heading.
+  /// With none, asking the model would take its time and could only get a made up figure.
+  static func hintsAtPanel(_ pieces: [LabelPiece]) -> Bool {
+    let found = signs(in: pieces)
+    return found.namesEnergy || found.count > 0
+  }
+
+  /// Whether the energy is named, and how many different other things a panel says are there.
+  private static func signs(in pieces: [LabelPiece]) -> (namesEnergy: Bool, count: Int) {
     let read = LabelToken.readable(pieces).map {
       LabelToken.tokens(of: $0.text, isCameraRead: true)
     }
@@ -75,7 +88,7 @@ extension LabelCrop {
     let nutrients = LabelToken.nutrientNames.filter { !words.isDisjoint(with: $0) }
     let headings = Set(
       read.flatMap { tokens in tokens.indices.compactMap { PanelHeading(at: $0, of: tokens) } })
-    return namesEnergy && nutrients.count + headings.count >= Rules.leastPanelSigns
+    return (namesEnergy, nutrients.count + headings.count)
   }
 
   private static let cropMarks = [

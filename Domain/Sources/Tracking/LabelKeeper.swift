@@ -1,32 +1,137 @@
+import FamilySharing
 import Foundation
 import Observation
 
-/// Reads the picture of a label into a draft, for the screen that shows it.
+/// Reads the picture of a label into a draft, for the screen that shows it. The phone's own
+/// reader goes first, and its model is asked only where that is not sure.
 @MainActor @Observable public final class LabelKeeper: PictureKeeper {
-  public var draft = MealDraft()
+  public var draft = MealDraft() {
+    didSet {
+      if draft.state == .discarded || draft.attempt != oldValue.attempt { letGo() }
+    }
+  }
   /// Where in the picture the label is.
   public private(set) var crop = LabelCrop.whole
   var given: LabelProposal?
   private let reader: any LabelTextReader
+  private let asker: (any LabelAsker)?
+  /// The smaller copy's words of a photo that shows a panel, until it is read. They are the
+  /// person's own data, so they are only ever in memory, and no longer than they are of use.
+  private var glance: (picture: Data, pieces: [LabelPiece])?
+  /// Changes when a look still being taken is no longer to be kept.
+  private var look = DraftAttempt()
 
-  public init(reader: any LabelTextReader) {
+  public init(reader: any LabelTextReader, asker: (any LabelAsker)? = nil) {
     self.reader = reader
+    self.asker = asker
   }
 
   /// The food to show: the one proposed, or the one just given while its screen closes.
   public var proposal: LabelProposal? { shown }
+
+  var holdsWhatWasRead: Bool { glance != nil }
 
   /// To be called once the food is saved or listed.
   public func finish() {
     give()
   }
 
-  public func read(_ picture: Data) async {
-    await ask {
-      try await reader.read(picture)
-    } found: { pieces, attempt in
-      crop = LabelCrop(pieces)
-      draft.found(LabelReading(pieces), for: attempt)
+  /// Whether a photo taken as one of food shows a nutrition panel, and so is to be read as a
+  /// label. No where that cannot be told. What was read of one that does is kept for `read`.
+  public func showsPanel(_ picture: Data) async throws -> Bool {
+    letGo()
+    let mine = look
+    do {
+      let pieces = try await reader.read(picture, detail: .quick)
+      try Task.checkCancellation()
+      let isShown = LabelCrop.showsPanel(pieces)
+      if isShown && mine == look { glance = (picture, pieces) }
+      return isShown
+    } catch let error as CancellationError {
+      throw error
+    } catch {
+      return false
     }
+  }
+
+  public func read(_ picture: Data) async {
+    if glance?.picture != picture { letGo() }
+    let attempt = draft.attempt
+    await ask {
+      try await label(in: picture, for: attempt)
+    } found: { label, attempt in
+      crop = label.crop
+      draft.found(label.reading, for: attempt)
+    }
+    if draft.state != .analysing { letGo() }
+  }
+
+  private func letGo() {
+    glance = nil
+    look = DraftAttempt()
+  }
+
+  /// What was read, and the part of the picture it was read from.
+  private typealias Label = (reading: LabelReading, crop: LabelCrop)
+
+  /// The phone's own reading where it is sure, else the model's where that offers a figure, else
+  /// the phone's own after all. Throws `TimedOut` where time ran out with no figure to offer.
+  private func label(in picture: Data, for attempt: DraftAttempt) async throws -> Label {
+    var own: Label?
+    var words: [LabelPiece] = []
+    do {
+      words = try await reader.read(picture, detail: .full)
+      own = (LabelReading(words), LabelCrop(words))
+    } catch is TimedOut {
+      // The smaller copy may still be read, and the model asked.
+    }
+    var isLate = false
+    if own?.reading.offered?.needsChecking != false, let asker {
+      try checkStillWanted(attempt)
+      var answered: Label?
+      do {
+        answered = try await ask(asker, about: picture, fullWords: words, for: attempt)
+      } catch let error as CancellationError {
+        throw error
+      } catch {
+        isLate = error is TimedOut
+      }
+      try checkStillWanted(attempt)
+      if let answered { return answered }
+    }
+    guard let own, own.reading.offered != nil || !isLate else { throw TimedOut() }
+    return own
+  }
+
+  /// The model's reading of the panel, or nil where it is not asked or offers no figure.
+  private func ask(
+    _ asker: any LabelAsker, about picture: Data, fullWords: [LabelPiece],
+    for attempt: DraftAttempt
+  ) async throws -> Label? {
+    let pieces: [LabelPiece]
+    do {
+      pieces =
+        if let glance, glance.picture == picture { glance.pieces } else {
+          try await reader.read(picture, detail: .quick)
+        }
+    } catch let error as CancellationError {
+      throw error
+    } catch {
+      // With no place for the panel, the whole picture is not sent.
+      return nil
+    }
+    try checkStillWanted(attempt)
+    // Small print can be lost from the smaller copy, so a sign in either read will do.
+    guard LabelCrop.hintsAtPanel(pieces) || LabelCrop.hintsAtPanel(fullWords) else { return nil }
+    let crop = LabelCrop.panel(of: pieces)
+    let reading = LabelReading(try await asker.answer(for: picture, within: crop))
+    return reading.offered == nil ? nil : (reading, crop)
+  }
+
+  /// Stops a read that was cancelled, or whose draft waits no more, before anything further is
+  /// asked or shown.
+  private func checkStillWanted(_ attempt: DraftAttempt) throws {
+    try Task.checkCancellation()
+    guard draft.isAwaiting(attempt) else { throw CancellationError() }
   }
 }
