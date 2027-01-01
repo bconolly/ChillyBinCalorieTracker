@@ -143,7 +143,7 @@ struct LabelAnswerTests {
   @Test func neverGivesAFigureOutOfRangeOrOneThatNeedsNoCheck() {
     var offers = 0
     #expect(
-      checkProperty(cases: 5000) { random in
+      checkProperty(cases: 10_000) { random in
         let reading = LabelReading(
           answer(
             first: Self.text(&random), second: Self.text(&random), size: Self.text(&random),
