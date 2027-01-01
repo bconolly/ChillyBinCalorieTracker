@@ -43,7 +43,7 @@ struct DishesTests {
       ("Mac and cheese", ["macaroni", "cheese sauce"], ["macaroni cheese"]),
       ("lasagna", ["lasagna", "cheese"], ["lasagna"]),
       ("Thai green curry", ["curry", "rice"], ["green curry", "rice"]),
-      ("sushi", ["nigiri", "squid", "white fish", "shellfish", "sushi rolls"], ["sushi"]),
+      ("sushi", ["nigiri", "squid", "white fish", "shellfish"], ["sushi"]),
       (
         "greek salad", ["cherry tomatoes", "sliced cucumber", "kalamata olives", "diced feta"],
         ["greek salad"]
@@ -57,6 +57,14 @@ struct DishesTests {
     menuName: String, said: [String], expected: [String]
   ) {
     #expect(listed(said, menuName) == expected)
+  }
+
+  /// A roll may be one piece or a whole roll cut up, so the person is asked about it.
+  @Test func aSushiRollIsNoPartOfSushi() throws {
+    let matcher = FoodMatcher(search: FoodSearch(foods: try FoodTable.bundled().foods))
+    #expect(listed(["sushi roll"], "sushi") == ["sushi roll"])
+    #expect(listed(["salmon", "sushi roll"], "sushi") == ["sushi", "sushi roll"])
+    #expect(matcher.match("sushi roll") == nil)
   }
 
   /// A wrong menu name has none of the foods among its parts, or is no dish.
@@ -104,7 +112,7 @@ struct DishesTests {
       (["rice", "salmon", "seaweed", "tuna"], [1, 2, 1, 3], 5),
       (["salmon", "tuna"], [Int.max, Int.max], 20), (["rice", "tuna"], [6, 2], 2),
       (["sushi rice", "seaweed", "nori", "salmon"], [9, 9, 9, 1], 1), (["nigiri"], [Int.max], 20),
-      (["sushi roll", "avocado"], [6, 1], 7), (["rice", "seaweed"], [4, 4], 1),
+      (["rice", "seaweed"], [4, 4], 1),
     ] as [([String], [Int], Int)])
   func sushiIsTheSumOfItsToppings(names: [String], counts: [Int], expected: Int) {
     let said = zip(names, counts).map { SeenFood(name: $0, count: $1) }

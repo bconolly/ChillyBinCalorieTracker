@@ -11,19 +11,22 @@ private func seen(_ names: [String], count: Int = 1) -> [SeenFood] {
   names.map { SeenFood(name: $0, count: count) }
 }
 
+/// Read once for the suite, as reading it takes about a second.
+@MainActor private let library = FoodLibrary()
+
 @MainActor private func keeper(
   _ foods: [SeenFood], _ chooser: (any FoodChooser)?,
   limit: TimeLimit = TimeLimit(.seconds(3600))
 ) -> PhotoKeeper {
   PhotoKeeper(
-    recogniser: ScriptedFoodRecogniser([foods]), library: FoodLibrary(), chooser: chooser,
+    recogniser: ScriptedFoodRecogniser([foods]), library: library, chooser: chooser,
     limit: limit)
 }
 
 /// A keeper whose food list is already read, which takes longer than a held call is waited for.
 @MainActor private func loaded(_ held: Held) async -> PhotoKeeper {
   let photo = keeper(seen(["pie", "cake"]), held, limit: held.limit)
-  _ = await photo.library.count()
+  _ = await library.count()
   return photo
 }
 
@@ -77,6 +80,20 @@ private struct Held: FoodChooser {
     #expect(await chooser.names == ["pie"])
     #expect(await chooser.offered == [FoodKinds.bundled[0].choices])
     #expect(await chooser.pictures == [picture])
+  }
+
+  /// The list's serve of carbonara is a plate of 350 g, which is not the table's usual one.
+  @Test func aChoiceIsShownAndTakenInItsOwnServe() async throws {
+    let photo = keeper(seen(["pasta"]), ScriptedFoodChooser([.success(["carbonara", "pad thai"])]))
+    await photo.read(picture)
+    let row = try #require(photo.rows?.first)
+    #expect(row.portion?.amount == .grams(350))
+    let food = try #require(row.portion?.food)
+    #expect(food.usualServe.tenthsOfAGram != 3500)
+    photo.draft.take(try #require(row.otherChoices.first), for: row.id)
+    let other = try #require(photo.rows?.first)
+    photo.draft.take(try #require(other.otherChoices.first), for: row.id)
+    #expect(photo.rows?.first?.portion?.amount == .grams(350))
   }
 
   /// A plain "pie" is no food of its own, so it is left to the person.
@@ -184,7 +201,6 @@ private func anyReply(_ random: inout SeededGenerator) -> Result<[String], any E
 
 @MainActor @Suite(.timeLimit(.minutes(5))) struct PhotoChoicePropertyTests {
   @Test func onlyOfferedNamesAreUsedAndNeverMoreThanTwoQuestionsAreAsked() async {
-    let library = FoodLibrary()
     let holds = await checkAsyncProperty { random in
       let names = (0..<Int.random(in: 1...6, using: &random)).map { _ in
         heard.randomElement(using: &random)!

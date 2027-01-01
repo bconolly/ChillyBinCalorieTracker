@@ -7,7 +7,7 @@ caesar salad | salad, lettuce, cos lettuce, bacon, parmesan, parmesan cheese, ch
 greek salad | salad, feta, feta cheese, cheese, tomato, cucumber, olive, black olive, red onion, onion, capsicum, lettuce, olive oil, dressing, cherry tomato, kalamata olive, romaine lettuce | salad
 caprese salad | salad, tomato, mozzarella, mozzarella cheese, cheese, basil, olive oil, dressing, cherry tomato | salad
 garden salad | salad, lettuce, tomato, cucumber, carrot, red onion, onion, capsicum, dressing, cherry tomato, romaine lettuce | salad
-sushi, sushi platter | rice, sushi rice, seaweed, nori, salmon, tuna, crab, prawn, eel, egg, avocado, cucumber, fish, squid, white fish, shellfish, nigiri, sushi roll | sum of salmon, tuna, crab, prawn, eel, egg, avocado, cucumber, fish, squid, white fish, shellfish, nigiri, sushi roll
+sushi, sushi platter | rice, sushi rice, seaweed, nori, salmon, tuna, crab, prawn, eel, egg, avocado, cucumber, fish, squid, white fish, shellfish, nigiri | sum of salmon, tuna, crab, prawn, eel, egg, avocado, cucumber, fish, squid, white fish, shellfish, nigiri
 pavlova | cake, layer cake, slice, meringue, cream, whipped cream, fruit, berry, strawberry, blueberry, raspberry, kiwi, kiwi fruit, mango, passionfruit | once
 spaghetti bolognese, spaghetti bolognaise, pasta bolognese, pasta bolognaise | spaghetti, pasta, noodle, mince, beef mince, beef, meat sauce, bolognese sauce, tomato sauce, sauce, tomato, parmesan, parmesan cheese, cheese | once
 carbonara, spaghetti carbonara, pasta carbonara, fettuccine carbonara | spaghetti, fettuccine, pasta, bacon, ham, egg, cream, sauce, parmesan, parmesan cheese, cheese | once
