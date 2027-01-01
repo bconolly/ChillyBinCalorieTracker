@@ -14,6 +14,18 @@ struct LabelTextReaderTests {
     #expect(await reader.pictures == [Data([1]), Data([2]), Data([3])])
   }
 
+  @Test func theScriptedReaderSaysHowCloselyItWasAskedToLook() async throws {
+    let reader = ScriptedLabelReader([[], []])
+    _ = try await reader.read(Data([1]))
+    _ = try await reader.read(Data([1]), detail: .quick)
+    #expect(await reader.details == [.full, .quick])
+  }
+
+  @Test func aQuickLookIsAtASmallerCopy() {
+    #expect(LabelTextDetail.full.longestSide == Rules.longestPictureSide)
+    #expect(LabelTextDetail.quick.longestSide == 1024)
+  }
+
   @Test func aLabelIsGivenFiveSeconds() {
     #expect(Rules.labelReadingLimit == .seconds(5))
   }

@@ -1,19 +1,25 @@
 import Foundation
 import Tracking
 
-/// The `LabelTextReader` for tests. Each read takes the next answer, and finds the picture
-/// unreadable when there is none.
+/// The `LabelTextReader` for tests. Each read, whatever its detail, takes the next answer, and
+/// finds the picture unreadable when there is none.
 public actor ScriptedLabelReader: LabelTextReader {
   public private(set) var pictures: [Data] = []
-  private var answers: [[LabelPiece]]
+  public private(set) var details: [LabelTextDetail] = []
+  private var answers: [Result<[LabelPiece], any Error>]
 
   public init(_ answers: [[LabelPiece]] = []) {
-    self.answers = answers
+    self.answers = answers.map { .success($0) }
   }
 
-  public func read(_ picture: Data) throws -> [LabelPiece] {
+  public init(results: [Result<[LabelPiece], any Error>]) {
+    answers = results
+  }
+
+  public func read(_ picture: Data, detail: LabelTextDetail) throws -> [LabelPiece] {
     pictures.append(picture)
+    details.append(detail)
     guard !answers.isEmpty else { throw UnreadablePicture() }
-    return answers.removeFirst()
+    return try answers.removeFirst().get()
   }
 }

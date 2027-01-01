@@ -74,6 +74,17 @@ private let australian = [
     #expect(decoded.width < decoded.height)
   }
 
+  /// The quick look finds a panel's words on a smaller copy.
+  @Test func readsAPanelQuicklyFromASmallerCopy() async throws {
+    let large = panel(australian, size: CGSize(width: 2400, height: 1200), fontSize: 80)
+    let picture = try #require(large.pngData())
+    let smaller = try VisionLabelReader.decoded(picture, detail: .quick)
+    #expect(smaller.width == Rules.quickPictureSide)
+    #expect(try VisionLabelReader.decoded(picture, detail: .full).width == 2400)
+    let pieces = try await reader.read(picture, detail: .quick)
+    #expect(LabelCrop.showsPanel(pieces))
+  }
+
   @Test func findsNoTextInABlankPicture() async throws {
     let blank = try #require(panel([]).pngData())
     #expect(try await reader.read(blank).isEmpty)

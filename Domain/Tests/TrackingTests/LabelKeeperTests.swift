@@ -11,7 +11,7 @@ private let unsure = lines(["Per serve", "Energy 1050 kJ"])
 private struct Failing: LabelTextReader {
   let error: any Error & Sendable
 
-  func read(_ picture: Data) throws -> [LabelPiece] { throw error }
+  func read(_ picture: Data, detail: LabelTextDetail) throws -> [LabelPiece] { throw error }
 }
 
 /// Answers only when it is told to.
@@ -19,7 +19,7 @@ private actor HeldReader: LabelTextReader {
   private(set) var reads = 0
   private var waiting: [CheckedContinuation<[LabelPiece], Never>] = []
 
-  func read(_ picture: Data) async -> [LabelPiece] {
+  func read(_ picture: Data, detail: LabelTextDetail) async -> [LabelPiece] {
     reads += 1
     return await withCheckedContinuation { waiting.append($0) }
   }

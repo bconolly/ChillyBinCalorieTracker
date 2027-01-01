@@ -18,6 +18,11 @@ public struct LabelAnswer: Sendable {
     self.energyPerServing = energyPerServing
     self.energyPer100 = energyPer100
   }
+
+  /// No energy shown.
+  public static let nothing = LabelAnswer(
+    showsEnergy: false, firstColumn: "", secondColumn: "", servingSize: "", energyPerServing: "",
+    energyPer100: "")
 }
 
 extension LabelReading {

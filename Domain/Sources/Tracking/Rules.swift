@@ -90,6 +90,8 @@ public enum Rules {
   /// The longest side a picture is decoded at, in pixels, so that no file can use up the memory.
   /// A 12 megapixel photo is kept whole.
   public static let longestPictureSide = 4096
+  /// The longest side of the smaller copy read for where a nutrition panel is.
+  public static let quickPictureSide = 1024
   /// The smallest print looked for, as a share of the picture's height, so that a panel is read
   /// in a photo of a whole packet.
   public static let smallestLabelText: Float = 0.01

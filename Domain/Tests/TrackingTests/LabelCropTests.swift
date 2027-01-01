@@ -82,7 +82,7 @@ struct LabelCropTests {
     ["NUTRITION INFORMATION", "Per 100 g", "2081 kJ"],
     ["Serving size: 55 mL", "Per serving 12 kJ"],
     // A camera can take the noughts for letters.
-    ["Energy", "Protein", "Per 1OO g"],
+    ["Energy", "Protein", "Per 1OO g"], ["Serve size 55 mL", "Per serving 12 kJ"],
   ])
   func showsAPanel(words: [String]) {
     #expect(LabelCrop.showsPanel(column(words)))
@@ -101,6 +101,8 @@ struct LabelCropTests {
     ["Protein pancakes 650 Cal", "Served with fries 400 Cal", "Served with salad"],
     // One nutrient, or one heading, however often and by whatever names.
     ["Fat 3 g", "Saturated fats", "Energy"], ["Per serve 900 kJ", "Per serving 1200 kJ"],
+    // "Per 100" of something that is not weighed or measured.
+    ["Per 100 guests", "Protein", "kJ"],
   ])
   func showsNoPanel(words: [String]) {
     #expect(!LabelCrop.showsPanel(column(words)))
