@@ -68,3 +68,5 @@ S4 app tests, with T4.2, T4.4 and T4.5, on the same Mac and simulator, 31/12/202
 S5 app tests (T5.3, T5.4, T5.5, T5.7 and the four fixes), on the same Mac and simulator, 31/12/2026: 148 of 150 passed at 843bd12, 153 of 153 at 6186ab4. New scroll tests then found that a short drag also opened the food under the finger. With that fixed, 156 of 156 passed at abcc276.
 
 T2.1 file protection check, on the same Mac and simulator, 31/12/2026: the affected tests passed at 3a3a7ab, 52 of 52, and Debug and Release both built without warnings. The simulator cannot report file protection, so the result still has to come from the owner's iPhone.
+
+FIX-1, FIX-2 and FIX-3 app tests, on the same Mac and simulator, 01/01/2027: 166 of 166 passed at 2b9aac9, in 32 minutes, with Xcode's DeviceHub app closed. With it open, two older screen tests failed about half the time, also before these fixes.
