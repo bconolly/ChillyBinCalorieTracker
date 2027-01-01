@@ -45,14 +45,14 @@ struct CaptureScreen: View {
 
   init(
     subject: CaptureSubject, source: any PhotoSource, reader: any LabelTextReader,
-    recogniser: any FoodRecogniser, library: FoodLibrary, taker: FoodTaker,
+    asker: any LabelAsker, recogniser: any FoodRecogniser, library: FoodLibrary, taker: FoodTaker,
     typeIt: @escaping @MainActor () -> Void
   ) {
     self.source = source
     self.taker = taker
     self.typeIt = typeIt
     _keeper = State(initialValue: CaptureKeeper(source: source))
-    _label = State(initialValue: LabelKeeper(reader: reader))
+    _label = State(initialValue: LabelKeeper(reader: reader, asker: asker))
     _photo = State(initialValue: PhotoKeeper(recogniser: recogniser, library: library))
     _subject = State(initialValue: subject)
   }
@@ -67,9 +67,10 @@ struct CaptureScreen: View {
       if case .taken(let picture) = keeper.phase {
         let taken = TakenPhoto(
           picture: picture, used: keeper.dropPicture, retake: retake, typeIt: typeInstead)
-        switch subject {
-        case .food: PhotoResultScreen(taker: taker, photo: photo, taken: taken)
-        case .label: LabelResultScreen(taker: taker, label: label, taken: taken)
+        if showsMeal {
+          PhotoResultScreen(taker: taker, photo: photo, label: label, taken: taken)
+        } else {
+          LabelResultScreen(taker: taker, label: label, taken: taken)
         }
       } else {
         camera
@@ -80,14 +81,22 @@ struct CaptureScreen: View {
     .navigationBarTitleDisplayMode(.inline)
     .task(id: isCameraOn) { if isCameraOn { await keeper.watch() } }
     .onChange(of: keeper.phase) { old, new in say(new, after: old) }
+    // As a photo taken under Label says when it is taken.
+    .onChange(of: label.foundPanel) { _, found in
+      if found { announce(LabelResultScreen.readingWords) }
+    }
     .onChange(of: keeper.failed) { _, failed in
       if failed { announce(Self.failedWords) }
     }
   }
 
+  /// Whether a photo taken is shown as one of a meal: one taken under Food is, until it is found
+  /// to show a nutrition panel.
+  private var showsMeal: Bool { subject == .food && !label.foundPanel }
+
   private var title: String {
     if label.proposal != nil { return "Check the label" }
-    if case .taken = keeper.phase, subject == .food { return "Check your meal" }
+    if case .taken = keeper.phase, showsMeal { return "Check your meal" }
     return "Log a meal"
   }
 

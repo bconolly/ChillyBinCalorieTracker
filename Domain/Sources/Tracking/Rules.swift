@@ -65,21 +65,35 @@ public enum Rules {
   /// How long reading the text of a picture may take.
   public static let labelReadingLimit = Duration.seconds(5)
 
-  /// How long the phone's own model may take over a photo.
+  /// How long the phone's own model may take over a picture, of a meal or of a label.
   public static let photoRecognitionLimit = Duration.seconds(10)
   /// The longest side of a photo as the model is given it: enough to tell foods apart, and small
   /// enough to leave the time limit to the model, which scales pictures itself.
   public static let longestModelPictureSide = 1024
   /// Room for a full answer of foods, and no more.
   public static let mostAnswerTokens = 800
+  /// The same for the few figures copied from a label.
+  public static let mostLabelAnswerTokens = 500
+  /// In Unicode scalars. Far more than a figure, a size or a heading takes.
+  static let longestLabelAnswer = 80
   /// What is kept round a label's words when its picture is cut to them, as a share of the
   /// picture's width and height.
   static let labelCropMargin = 0.05
+  /// The same for the part of a picture that the model is given: the pieces with a panel's words
+  /// that it takes to say where the panel is, and what is kept round them.
+  static let leastPanelPieces = 3
+  static let panelCropMarginAcross = 0.04
+  static let panelCropMarginDown = 0.03
+  /// How many different things a panel says, beside naming the energy, that it takes to tell one
+  /// from other print with energy in it, as a menu's.
+  static let leastPanelSigns = 2
   /// How long the camera may take to give a photo.
   public static let photoTakingLimit = Duration.seconds(10)
   /// The longest side a picture is decoded at, in pixels, so that no file can use up the memory.
   /// A 12 megapixel photo is kept whole.
   public static let longestPictureSide = 4096
+  /// The longest side of the smaller copy read for where a nutrition panel is.
+  public static let quickPictureSide = 1024
   /// The smallest print looked for, as a share of the picture's height, so that a panel is read
   /// in a photo of a whole packet.
   public static let smallestLabelText: Float = 0.01

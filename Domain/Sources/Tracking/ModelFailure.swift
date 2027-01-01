@@ -9,11 +9,11 @@ public enum ModelFailure: Error, Equatable, Sendable {
   case declined
   case tookTooLong
 
-  /// What the `FoodRecogniser` gives for it.
-  public func answer() throws -> [SeenFood] {
+  /// What the recogniser or asker gives for it. A model that will not answer gives `nothing`.
+  public func answer<Answer>(declined nothing: Answer) throws -> Answer {
     switch self {
     case .cannotBeAsked: throw RecogniserUnavailable()
-    case .declined: []
+    case .declined: nothing
     case .tookTooLong: throw TimedOut()
     }
   }

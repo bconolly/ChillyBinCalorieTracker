@@ -112,6 +112,21 @@ public struct LabelReading: Equatable, Sendable {
     return reading
   }
 
+  /// Figures that nothing on the label vouches for: any offered one has to be checked.
+  init(
+    unconfirmed servingSize: LabelAmount?, perServing: Energy?, per100: Energy?,
+    per100Unit: LabelAmount.Unit?
+  ) {
+    self.servingSize = servingSize
+    self.perServing = perServing
+    self.per100 = per100
+    self.per100Unit = per100Unit
+    agrees = false
+    offered = (perServing ?? per100).map {
+      Offered(energy: $0, basis: perServing == nil ? .per100 : .serving, needsChecking: true)
+    }
+  }
+
   private init(rows: [[LabelToken]], isLevelled: Bool) {
     let panel = LabelPanel(rows)
     let serving = panel.column(.serving)
@@ -169,15 +184,24 @@ public struct LabelReading: Equatable, Sendable {
           row[$0].word == "size" && ["serve", "serving"].contains(row[$0 - 1].word)
         })
       else { continue }
-      for index in start..<row.count - 1 {
-        if let tenths = row[index].tenths, let unit = unit(row[index + 1]) {
-          found.insert(LabelAmount(tenths: tenths, unit: unit))
-        }
-      }
+      found.formUnion(amounts(in: row[start...]))
     }
     if found.isEmpty {
       found.formUnion(headed)
     }
+    return onlyServingSize(among: found)
+  }
+
+  /// Every weight or volume printed, as in "30 g".
+  static func amounts(in tokens: some Collection<LabelToken>) -> [LabelAmount] {
+    zip(tokens, tokens.dropFirst()).compactMap { number, measure in
+      guard let tenths = number.tenths, let unit = unit(measure) else { return nil }
+      return LabelAmount(tenths: tenths, unit: unit)
+    }
+  }
+
+  /// The serving size, where `found` gives just one and it is in range.
+  static func onlyServingSize(among found: Set<LabelAmount>) -> LabelAmount? {
     guard found.count == 1, let size = found.first,
       Rules.serveTenths.contains(size.tenths)
     else { return nil }

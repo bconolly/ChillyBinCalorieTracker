@@ -16,4 +16,13 @@ enum UprightPicture {
     else { throw UnreadablePicture() }
     return image
   }
+
+  /// The part of the picture within `crop`, and all of it where that cannot be cut.
+  static func cut(_ image: CGImage, to crop: LabelCrop) -> CGImage {
+    let (width, height) = (Double(image.width), Double(image.height))
+    let part = CGRect(
+      x: crop.left * width, y: crop.top * height, width: crop.width * width,
+      height: crop.height * height)
+    return image.cropping(to: part.integral) ?? image
+  }
 }

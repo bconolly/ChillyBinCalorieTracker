@@ -3,7 +3,6 @@ import Foundation
 import Testing
 import Tracking
 import UIKit
-import os
 
 @testable import ChillyBin
 
@@ -28,27 +27,8 @@ private func recogniser(
   ask: @escaping OnDeviceFoodRecogniser.Ask
 ) -> OnDeviceFoodRecogniser {
   OnDeviceFoodRecogniser(
-    limit: limit, turn: OneAtATime(), canBeAsked: { canBeAsked }, ask: ask)
+    call: ModelCall(limit: limit, turn: OneAtATime(), canBeAsked: { canBeAsked }), ask: ask)
 }
-
-/// Says when it has started and when it was told to stop, and never answers by itself.
-private struct SlowModel: Sendable {
-  let started = AsyncStream.makeStream(of: Void.self)
-  let stopped = AsyncStream.makeStream(of: Void.self)
-
-  var ask: OnDeviceFoodRecogniser.Ask {
-    { [start = started.continuation, stop = stopped.continuation] _ in
-      start.yield()
-      do { try await Task.sleep(for: .seconds(600)) } catch {
-        stop.yield()
-        throw error
-      }
-      return []
-    }
-  }
-}
-
-private struct OtherError: Error {}
 
 struct FoodRecogniserTests {
   @Test func givesTheModelsAnswer() async throws {
@@ -85,6 +65,12 @@ struct FoodRecogniserTests {
     await #expect(throws: TimedOut.self) { try await model.foods(in: plate()) }
   }
 
+  /// So that the screen is not left analysing.
+  @Test func findsNoFoodAfterACancellationNobodyAskedFor() async throws {
+    let model = recogniser { _ in throw CancellationError() }
+    #expect(try await model.foods(in: plate()) == [])
+  }
+
   /// Such as an answer that cannot be read, so that the screen offers a retake.
   @Test func findsNoFoodAfterAnyOtherError() async throws {
     let model = recogniser { _ in throw OtherError() }
@@ -105,13 +91,13 @@ struct FoodRecogniserTests {
       context.fill(CGRect(origin: .zero, size: size))
     }
     let photo = try VisionLabelReaderTests.jpeg(tall, orientation: .right)
-    let given = OSAllocatedUnfairLock(initialState: (width: 0, height: 0))
+    let given = Given<(width: Int, height: Int)>()
     let model = recogniser { image in
-      given.withLock { $0 = (image.width, image.height) }
+      given.keep((image.width, image.height))
       return rice
     }
     _ = try await model.foods(in: photo)
-    let (width, height) = given.withLock { $0 }
+    let (width, height) = try #require(given.value)
     #expect(height == longest)
     // Turned the right way up.
     #expect(width > 0 && width < height)
@@ -122,7 +108,8 @@ struct FoodRecogniserTests {
     let slow = SlowModel()
     let picture = try plate()
     let first = OnDeviceFoodRecogniser(
-      limit: .seconds(600), turn: turn, canBeAsked: { true }, ask: slow.ask)
+      call: ModelCall(limit: .seconds(600), turn: turn, canBeAsked: { true }),
+      ask: { try await slow.ask($0) })
     let holding = Task { try await first.foods(in: picture) }
     var started = slow.started.stream.makeAsyncIterator()
     _ = await started.next()
@@ -131,61 +118,45 @@ struct FoodRecogniserTests {
       return rice
     }
     let second = OnDeviceFoodRecogniser(
-      limit: .milliseconds(200), turn: turn, canBeAsked: { true }, ask: outOfTurn)
+      call: ModelCall(limit: .milliseconds(200), turn: turn, canBeAsked: { true }), ask: outOfTurn)
     await #expect(throws: TimedOut.self) { try await second.foods(in: picture) }
     holding.cancel()
     await #expect(throws: CancellationError.self) { try await holding.value }
   }
 
   @Test func givesUpAtItsTimeLimit() async {
-    let model = recogniser(limit: .milliseconds(200), ask: SlowModel().ask)
+    let model = recogniser(limit: .milliseconds(200), ask: { try await SlowModel().ask($0) })
     await #expect(throws: TimedOut.self) { try await model.foods(in: plate()) }
   }
 
   @Test func stopsTheModelWhenCancelled() async throws {
     let slow = SlowModel()
-    let model = recogniser(ask: slow.ask)
+    let model = recogniser { try await slow.ask($0) }
     let picture = try plate()
-    let call = Task { try await model.foods(in: picture) }
-    var started = slow.started.stream.makeAsyncIterator()
-    _ = await started.next()
-    call.cancel()
-    await #expect(throws: CancellationError.self) { try await call.value }
-    var stopped = slow.stopped.stream.makeAsyncIterator()
-    _ = await stopped.next()
+    await slow.isStoppedByCancelling { try await model.foods(in: picture) }
   }
 
-  /// No turn is given, so these share the app's own.
+  /// No turn is given to either, so each takes the app's own.
   @Test func twoRecognisersAskOneAtATime() async throws {
-    let asked = OSAllocatedUnfairLock(initialState: (now: 0, most: 0))
-    let ask: OnDeviceFoodRecogniser.Ask = { _ in
-      asked.withLock {
-        $0.now += 1
-        $0.most = max($0.most, $0.now)
-      }
-      try await Task.sleep(for: .milliseconds(50))
-      asked.withLock { $0.now -= 1 }
-      return rice
-    }
+    let asked = AskedAtOnce()
+    let ask: OnDeviceFoodRecogniser.Ask = { _ in try await asked.answering(rice) }
     let picture = try plate()
-    let one = OnDeviceFoodRecogniser(limit: .seconds(60), canBeAsked: { true }, ask: ask)
-    let other = OnDeviceFoodRecogniser(limit: .seconds(60), canBeAsked: { true }, ask: ask)
+    let one = OnDeviceFoodRecogniser(
+      call: ModelCall(limit: .seconds(60), canBeAsked: { true }), ask: ask)
+    let other = OnDeviceFoodRecogniser(
+      call: ModelCall(limit: .seconds(60), canBeAsked: { true }), ask: ask)
     async let first = one.foods(in: picture)
     async let second = other.foods(in: picture)
     _ = try await (first, second)
-    #expect(asked.withLock { $0.most } == 1)
+    #expect(asked.most == 1)
   }
 
-  /// A simulator may say it has the model and still not run it, so any of the port's errors will
-  /// do. The limit is the app's own.
-  @Test(.enabled(if: OnDeviceFoodRecogniser.isReady()), .timeLimit(.minutes(1)))
+  /// The limit is the app's own.
+  @Test(.enabled(if: OnDeviceModel.isReady()), .timeLimit(.minutes(1)))
   func theRealModelEnds() async throws {
     let picture = try plate()
-    do {
-      _ = try await OnDeviceFoodRecogniser().foods(in: picture)
-    } catch is TimedOut {
-    } catch is RecogniserUnavailable {
-    } catch is UnreadablePicture {
+    try await endsAsAPortAllows {
+      try await OnDeviceFoodRecogniser().foods(in: picture)
     }
   }
 }

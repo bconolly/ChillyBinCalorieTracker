@@ -72,6 +72,10 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - AC-61: A label is still read when the photo is tilted by up to 5 degrees, when other print sits beside the panel, when its column headings touch, or when dirt hides the "100" heading. In the last case the energy per serve is offered but must be checked before saving. The regression test `readsTheCanLabel` passes, it fails for the reported bug before the fix, and the full suite passes.
 - AC-62: A food in a photo that is only called "pie", with or without words of amount, is given no food by itself. It shows as in AC-59 with "Choose a food". "Meat pie" and "apple pie" are still matched. The regression test `aPlainPieIsNoOneFood` passes, it fails for the reported bug before the fix, and the full suite passes.
 - AC-63: The name typed for a food on "Check the label" keeps every letter, however fast it is typed. The regression test `testANameTypedOnceKeepsEveryLetter` passes without typing anything twice, it fails for the reported bug before the fix, and the full suite passes.
+- AC-64: When the phone's own label reader is sure of a figure, it is shown as before and Apple's AI is not asked.
+- AC-65: When that reader finds no figure or is not sure, Apple's on-device AI reads the nutrition panel, with no network. A figure from it always shows "Check this number" and cannot be saved until it is confirmed or corrected. A percentage, a figure with no unit, or one out of range is never offered.
+- AC-66: If Apple's AI is unavailable, declines, finds nothing or passes its 10 second limit, what the phone's own reader found stands, or the screen says why there is no figure, with "Retake photo" and "Type it in".
+- AC-67: A photo taken under Food that shows a nutrition panel opens "Check the label", the same as one taken under Label. Any other photo taken under Food is read for foods as before, also when its text cannot be read.
 
 ## Architecture
 
@@ -79,7 +83,7 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - All rules sit in a plain Swift package tested without a simulator.
 - Health data is in one store on the phone. The code that talks to iCloud is a separate package that cannot see health types.
 - Photos go to the on-device model first, then Apple's Private Cloud Compute, then typing it in. A food table on the phone supplies the calories, and the searchable food list.
-- Labels are read on the phone.
+- Labels are read on the phone: its own reader first, then Apple's on-device AI when that is not sure.
 
 Full text: `architecture.md`. Sources: `research.md`.
 
@@ -115,6 +119,7 @@ No accounts of our own. Family sharing uses each person's Apple Account, and Clo
 - S9 Meals with several foods, built after T4.1 and T4.3 and before the rest of S4. Try it: before 11 am, log toast and a banana as one meal and see "Breakfast" on Today.
 - S4 Labels. Try it: photograph a food label and save the meal, with no network.
 - S5 Food photos. Try it: photograph dinner, fix a portion and save it.
+- S10 Apple's AI for labels, built before the rest of S5. Try it: photograph a can under Food or Label and check the figure it offers.
 - S6 Family. Try it: invite your family, let the kids play with Sprig and get a cheer.
 
 S1 is approved by the owner before S2 starts. Notes on stop conditions and spikes are under each slice in `architecture.md`.
@@ -162,6 +167,10 @@ S1 is approved by the owner before S2 starts. Notes on stop conditions and spike
 | T5.5 | Camera switch and photo result | S5 | AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-33, AC-44, AC-58 | `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 390 | n/a: screen only. The flow test checks four taps and writes a screenshot. |
 | T5.7 | Fix one food of a photo | S5 | AC-13, AC-33, AC-58, AC-59 | `App/ChillyBin/Screens/PhotoFoodScreen.swift`, `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 300 | n/a: screen only. The flow test writes a screenshot. |
 | T5.6 | PCC and daily limit | S5 | AC-16, AC-18, AC-39, AC-40, AC-60 | `App/ChillyBin/Adapters/PCCFoodRecogniser.swift`, `Domain/Sources/Tracking/RecogniserPolicy.swift`, `Domain/Tests/TrackingTests/RecogniserPolicyTests.swift` | 320 | PCC is never called before the on-device model, more than once per photo, or again on a day its limit was reported |
+| T10.1 | Panel and AI answer checks | S10 | AC-65, AC-67 | `Domain/Sources/Tracking/LabelAnswer.swift`, `Domain/Sources/Tracking/LabelParser.swift`, `Domain/Sources/Tracking/LabelCrop.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/LabelAnswerTests.swift`, `Domain/Tests/TrackingTests/LabelCropTests.swift` | 380 | Any answer text never crashes and never gives a figure out of range or one that needs no checking; a percentage or a figure with no unit never gives one; a printed figure reads back to itself; the panel's crop is always inside the picture and round every panel word |
+| T10.2 | Ask the AI when unsure | S10 | AC-64, AC-65, AC-66, AC-67 | `Domain/Sources/Tracking/LabelAsker.swift`, `Domain/Sources/Tracking/LabelKeeper.swift`, `Domain/Sources/Tracking/MealDraft.swift`, `Domain/Tests/TrackingTests/LabelKeeperTests.swift` | 360 | A sure reading never asks the AI; an AI figure is never given before it is confirmed or corrected; any failure of the AI leaves the phone's own reading; an answer for an earlier photo changes nothing |
+| T10.3 | On-device label AI | S10 | AC-65, AC-66, AC-31, AC-39 | `App/ChillyBin/Adapters/OnDeviceLabelAsker.swift`, `App/ChillyBin/Adapters/OnDeviceFoodRecogniser.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/LabelAskerTests.swift` | 340 | Every call ends by its time limit |
+| T10.4 | Labels from either setting | S10 | AC-33, AC-64, AC-65, AC-66, AC-67 | `App/ChillyBin/Screens/CaptureScreen.swift`, `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/ChillyBin/ScriptedCamera.swift`, `App/Tests/UI/LabelFlowTests.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 340 | n/a: screens only, rules tested in T10.2. The flow test writes a screenshot. |
 | T6.1 | Spike: child accepts a share | S6 | AC-24, AC-29 | `Spikes/FamilyShare`, `docs/plan/research.md` | 250 | n/a: throwaway, on real phones. Can a child's Apple Account accept? Can a single-use link carry the role? Can a member raise their own permission? |
 | T6.2 | What the family receives | S6 | AC-25, AC-27, AC-42 | `Domain/Sources/FamilySharing/FamilySnapshot.swift`, `Domain/Sources/Tracking/FamilySnapshot+Growth.swift`, `Domain/Tests/FamilySharingTests/FamilySnapshotTests.swift` | 240 | Encodes and decodes unchanged; only version, name and level are ever present; level never goes down as Sprig grows; any two trackers at the same level and name send identical data |
 | T6.3 | Roles and members | S6 | AC-24, AC-29 | `Domain/Sources/FamilySharing/Role.swift`, `Domain/Sources/FamilySharing/Member.swift`, `Domain/Tests/FamilySharingTests/MemberTests.swift` | 260 | Any unknown permission gives Child; only listed moves are possible; Removed is reached only after confirmation |
@@ -183,7 +192,7 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 
 - [x] Intent framed through the interview: docs/plan/intent.md, confirmed 29/12/2026
 - [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026, food list screens and the "Log a meal" options added 30/12/2026, meals with several foods and the photo screens added 31/12/2026
-- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-60, and AC-61 to AC-63 for fixes
+- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-60, AC-61 to AC-63 for fixes, and AC-64 to AC-67 for S10
 - [x] Architecture uses DDD and vertical slices: architecture.md, Domains and Slices
 - [x] SOLID principles applied: architecture.md, Ports and Tiers
 - [x] ACID transactions wherever there is a data store: architecture.md, Data stores and transactions
@@ -197,4 +206,4 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 - [ ] CI security checks in place before PR acceptance
 - [x] Costs considered: Cost section, two items unknown
 - [x] CI planned and deployment assessed: CI and deployment section
-- [x] Plan approved: by the owner, 01/01/2027, "Approve the name fix" (FIX-3, after "Approve the fix" for FIX-1 and "Seems sensible" to "Ask me which pie" for FIX-2)
+- [x] Plan approved: by the owner, 01/01/2027, "Approve, build it next" (S10), after "Approve the name fix" (FIX-3), "Approve the fix" (FIX-1) and "Seems sensible" to "Ask me which pie" (FIX-2)

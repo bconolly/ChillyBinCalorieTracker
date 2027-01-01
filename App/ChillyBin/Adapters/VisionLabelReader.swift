@@ -16,13 +16,21 @@ struct VisionLabelReader: LabelTextReader {
     self.limit = TimeLimit(limit)
   }
 
-  func read(_ picture: Data) async throws -> [LabelPiece] {
-    try await limit.run { try await Self.turn.run { try await Self.recognise(picture) } }
+  func read(_ picture: Data, detail: LabelTextDetail) async throws -> [LabelPiece] {
+    try await limit.run {
+      try await Self.turn.run { try await Self.recognise(picture, detail: detail) }
+    }
+  }
+
+  /// The picture the way up it was taken, no larger than `detail` looks at.
+  static func decoded(_ picture: Data, detail: LabelTextDetail) throws -> CGImage {
+    try UprightPicture.decode(picture, longestSide: detail.longestSide)
   }
 
   /// `beforeVision` is called once the picture is decoded, so that a test can cancel there.
   static func recognise(
-    _ picture: Data, beforeVision: @escaping @Sendable () -> Void = {}
+    _ picture: Data, detail: LabelTextDetail = .full,
+    beforeVision: @escaping @Sendable () -> Void = {}
   ) async throws -> [LabelPiece] {
     // Shared only so that it can be cancelled while it runs.
     nonisolated(unsafe) let request = VNRecognizeTextRequest()
@@ -44,8 +52,7 @@ struct VisionLabelReader: LabelTextReader {
                 if isCancelled.withLock({ $0 }) { throw CancellationError() }
               }
               try stopIfCancelled()
-              let image = try UprightPicture.decode(
-                picture, longestSide: Rules.longestPictureSide)
+              let image = try decoded(picture, detail: detail)
               beforeVision()
               try stopIfCancelled()
               return try pieces(of: image, using: request)

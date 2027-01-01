@@ -8,10 +8,11 @@ extension EnvironmentValues {
 }
 
 /// The photo of a meal being checked, then the foods found in it, to be looked over before they
-/// are kept.
+/// are kept. A photo that turns out to be of a label is left to the label's screen.
 struct PhotoResultScreen: View {
   let taker: FoodTaker
   let photo: PhotoKeeper
+  let label: LabelKeeper
   let taken: TakenPhoto
   /// The photo as it is shown, which is held only in memory and goes with this screen.
   @State private var image: UIImage?
@@ -23,6 +24,8 @@ struct PhotoResultScreen: View {
   @Environment(\.dynamicTypeSize) private var typeSize
 
   static let checkingWords = "Checking photo"
+  /// Shown while a photo takes the phone a while.
+  static let momentWords = "This can take a moment."
   private static let estimateWords = "An estimate from your photo. Change any portion."
   /// The longest side the photo is decoded at, enough to fill its box on the largest phone.
   private static let shownSide = 1600
@@ -54,6 +57,8 @@ struct PhotoResultScreen: View {
   private func read() async {
     guard photo.draft.state == .analysing else { return }
     if image == nil { image = await UIImage.shown(taken.picture, longestSide: Self.shownSide) }
+    // Cancelled, or a label, which its own screen reads.
+    guard let isLabel = try? await label.showsPanel(taken.picture), !isLabel else { return }
     await photo.read(taken.picture)
     // Cancelled, so the bytes are needed to check it again.
     guard photo.draft.state != .analysing else { return }
@@ -96,7 +101,7 @@ struct PhotoResultScreen: View {
     Page(spacing: 12) {
       box(height: Self.photoHeight)
       TitleRow(
-        title: Self.checkingWords, note: "This can take a moment.", hasGear: false, colours: .mute)
+        title: Self.checkingWords, note: Self.momentWords, hasGear: false, colours: .mute)
       PlaceholderRows(isFirst: taker.isFirst)
     }
     .footer(taker.saveTitle, isEnabled: false) {}
