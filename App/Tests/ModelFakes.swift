@@ -1,6 +1,8 @@
 import CoreGraphics
+import FamilySharing
 import Foundation
 import Testing
+import Tracking
 import os
 
 /// Says when it has started and when it was told to stop, and never answers by itself.
@@ -46,6 +48,17 @@ struct AskedAtOnce: Sendable {
     try await Task.sleep(for: .milliseconds(50))
     asked.withLock { $0.now -= 1 }
     return answer
+  }
+}
+
+/// For a call to the phone's own model. A simulator may say it has the model and still not run it,
+/// so any of the port's errors will do.
+func endsAsAPortAllows<Answer: Sendable>(_ call: () async throws -> Answer) async throws {
+  do {
+    _ = try await call()
+  } catch is TimedOut {
+  } catch is RecogniserUnavailable {
+  } catch is UnreadablePicture {
   }
 }
 

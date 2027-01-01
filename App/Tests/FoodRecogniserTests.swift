@@ -151,16 +151,12 @@ struct FoodRecogniserTests {
     #expect(asked.most == 1)
   }
 
-  /// A simulator may say it has the model and still not run it, so any of the port's errors will
-  /// do. The limit is the app's own.
+  /// The limit is the app's own.
   @Test(.enabled(if: OnDeviceModel.isReady()), .timeLimit(.minutes(1)))
   func theRealModelEnds() async throws {
     let picture = try plate()
-    do {
-      _ = try await OnDeviceFoodRecogniser().foods(in: picture)
-    } catch is TimedOut {
-    } catch is RecogniserUnavailable {
-    } catch is UnreadablePicture {
+    try await endsAsAPortAllows {
+      try await OnDeviceFoodRecogniser().foods(in: picture)
     }
   }
 }
