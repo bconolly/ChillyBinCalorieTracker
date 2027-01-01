@@ -74,3 +74,5 @@ S5 app tests (T5.3, T5.4, T5.5, T5.7 and the four fixes), on the same Mac and si
 T2.1 file protection check, on the same Mac and simulator, 31/12/2026: the affected tests passed at 3a3a7ab, 52 of 52, and Debug and Release both built without warnings. The simulator cannot report file protection, so the result still has to come from the owner's iPhone.
 
 FIX-1, FIX-2 and FIX-3 app tests, on the same Mac and simulator, 01/01/2027: 166 of 166 passed at 2b9aac9, in 32 minutes, with Xcode's DeviceHub app closed. With it open, two older screen tests failed about half the time, also before these fixes.
+
+S10 app tests (T10.1 to T10.4), on the same Mac and simulator, 01/01/2027: 183 of 183 passed at ec6264d, in 33 minutes, with Xcode's DeviceHub app closed. With the model's turn no longer shared, the two one-at-a-time tests failed, as they should.
