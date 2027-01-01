@@ -46,11 +46,7 @@ struct OnDeviceLabelAsker: LabelAsker {
         "Copy the energy and the serving size from this nutrition panel."
         Attachment(image).label("label")
       }
-      let label = response.content
-      return LabelAnswer(
-        showsEnergy: label.showsEnergy, firstColumn: label.firstColumn,
-        secondColumn: label.secondColumn, servingSize: label.servingSize,
-        energyPerServing: label.energyPerServing, energyPer100: label.energyPer100)
+      return LabelAnswer(response.content)
     } catch {
       throw OnDeviceModel.plain(error)
     }
@@ -76,5 +72,14 @@ struct OnDeviceLabelAsker: LabelAsker {
 
     @Guide(description: "Energy per 100 g or 100 mL as printed with its unit kJ, or none")
     var energyPer100: String
+  }
+}
+
+extension LabelAnswer {
+  init(_ label: OnDeviceLabelAsker.Label) {
+    self.init(
+      showsEnergy: label.showsEnergy, firstColumn: label.firstColumn,
+      secondColumn: label.secondColumn, servingSize: label.servingSize,
+      energyPerServing: label.energyPerServing, energyPer100: label.energyPer100)
   }
 }

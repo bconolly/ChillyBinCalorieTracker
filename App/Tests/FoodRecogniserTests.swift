@@ -136,14 +136,15 @@ struct FoodRecogniserTests {
     await slow.isStoppedByCancelling { try await model.foods(in: picture) }
   }
 
-  /// No turn is given, so these share the app's own.
+  /// No turn is given to either, so each takes the app's own.
   @Test func twoRecognisersAskOneAtATime() async throws {
     let asked = AskedAtOnce()
     let ask: OnDeviceFoodRecogniser.Ask = { _ in try await asked.answering(rice) }
     let picture = try plate()
-    let call = ModelCall(limit: .seconds(60), canBeAsked: { true })
-    let one = OnDeviceFoodRecogniser(call: call, ask: ask)
-    let other = OnDeviceFoodRecogniser(call: call, ask: ask)
+    let one = OnDeviceFoodRecogniser(
+      call: ModelCall(limit: .seconds(60), canBeAsked: { true }), ask: ask)
+    let other = OnDeviceFoodRecogniser(
+      call: ModelCall(limit: .seconds(60), canBeAsked: { true }), ask: ask)
     async let first = one.foods(in: picture)
     async let second = other.foods(in: picture)
     _ = try await (first, second)

@@ -138,16 +138,46 @@ struct LabelAskerTests {
     #expect(!isRed(panel, across: 0.01, down: 0.01))
   }
 
-  /// No turn is given, so these share the app's own.
+  /// No turn is given to either, so each takes the app's own.
   @Test func aLabelAndAMealAreAskedOneAtATime() async throws {
     let asked = AskedAtOnce()
-    let call = ModelCall(limit: .seconds(60), canBeAsked: { true })
-    let label = OnDeviceLabelAsker(call: call) { _ in try await asked.answering(printed) }
-    let meal = OnDeviceFoodRecogniser(call: call) { _ in try await asked.answering([SeenFood]()) }
+    let label = OnDeviceLabelAsker(call: ModelCall(limit: .seconds(60), canBeAsked: { true })) {
+      _ in try await asked.answering(printed)
+    }
+    let meal = OnDeviceFoodRecogniser(call: ModelCall(limit: .seconds(60), canBeAsked: { true })) {
+      _ in try await asked.answering([SeenFood]())
+    }
     let picture = try photo()
     async let first = label.answer(for: picture, within: .whole)
     async let second = meal.foods(in: picture)
     _ = try await (first, second)
     #expect(asked.most == 1)
+  }
+
+  /// Each field is given something of its own, so that no two can be swapped unnoticed.
+  @Test func keepsEachFieldOfTheModelsAnswer() {
+    let answer = LabelAnswer(
+      OnDeviceLabelAsker.Label(
+        showsEnergy: true, firstColumn: "first", secondColumn: "second", servingSize: "serving",
+        energyPerServing: "per serving", energyPer100: "per 100"))
+    #expect(answer.showsEnergy)
+    #expect(answer.firstColumn == "first")
+    #expect(answer.secondColumn == "second")
+    #expect(answer.servingSize == "serving")
+    #expect(answer.energyPerServing == "per serving")
+    #expect(answer.energyPer100 == "per 100")
+  }
+
+  /// A simulator may say it has the model and still not run it, so any of the port's errors will
+  /// do. The limit is the app's own.
+  @Test(.enabled(if: OnDeviceModel.isReady()), .timeLimit(.minutes(1)))
+  func theRealModelEnds() async throws {
+    let picture = try photo()
+    do {
+      _ = try await OnDeviceLabelAsker().answer(for: picture, within: .whole)
+    } catch is TimedOut {
+    } catch is RecogniserUnavailable {
+    } catch is UnreadablePicture {
+    }
   }
 }
