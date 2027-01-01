@@ -41,6 +41,7 @@ The first three hold or derive from health data and share one package target, `T
 | `PhotoSource` | get one photo | camera | fixed image |
 | `FoodRecogniser` | image to proposed foods and counts | on-device model, and PCC | scripted answers |
 | `LabelTextReader` | image to lines of text | Vision | scripted lines |
+| `LabelAsker` | nutrition panel to the figures as printed | on-device model | scripted answers |
 | `FamilyShare` | publish, fetch, invite, remove, cheer | CloudKit | in memory |
 | `DeviceUnlock` | can this phone check its owner; check now | Face ID with the passcode as fallback | scripted answers |
 | `Clock` | now, and today's local date | system | fixed |
@@ -199,7 +200,13 @@ The model's answer is untrusted: at most 12 foods, names up to 40 characters, a 
 
 ## Reading labels
 
-**Recommendation: Vision reads the text on the phone, and our own parser finds the numbers.** It works offline, uses no quota and can be tested on Linux with saved text. The model could cope with odd layouts, but it can invent a number.
+**Recommendation: Vision reads the text on the phone, and our own parser finds the numbers.** It works offline, uses no quota and can be tested on Linux with saved text.
+
+**When the parser is not sure or finds nothing, the on-device model copies the figures from the nutrition panel.** In a try-out on 38 labels it read 34 right where the parser read 16, but 4 were wrong and 2 of those still passed the checks below (`research.md`). So the parser goes first, and a figure from the model is always checked by the person.
+- Vision's words say where the panel is, and only that part of the photo goes to the model.
+- The model only copies what is printed, as text. Our own code turns that text into a figure, and drops a percentage, a figure with no unit and one out of range.
+- If the model is unavailable, declines, is too slow or finds nothing, the parser's reading stands.
+- The same words tell a label from food in a photo taken under Food. Asking the model what kind of photo it is failed often.
 
 Checks before a number is offered:
 - Energy per 100 g is above 0 and no more than 3,700 kJ, that of pure fat (confirmed in T2.2).
@@ -268,6 +275,7 @@ Plain values passed in the app within one transaction. No event bus.
 | On-device model | 10 s | None. The person retakes. | No, it is local |
 | PCC | 15 s, and 20 s for both attempts together | None, because each try uses the person's quota | Yes: after the daily limit is reported, no calls until the next day |
 | Vision text | 5 s | None | No, it is local |
+| On-device model, for a label | 10 s, after the text | None. The parser's reading stands. | No, it is local |
 | CloudKit fetch, publish, cheer, remove | 10 s | Up to 3 tries. Waits of about 1, 2 and 4 s with jitter, or Apple's requested wait if longer. Then at the next app open. | No, 3 tries per app open is the cap |
 | CloudKit create invite | 10 s | None. The person taps again. | No |
 
@@ -470,6 +478,19 @@ Try it: photograph dinner, fix a portion and save it.
 The food table comes from T7.1. Build order: T5.3, T5.4, T5.5, T5.7, then a pull request. The model may not run in the simulator, so screen tests use a scripted answer, and recognising real food is tried on the owner's iPhone.
 T5.1 and T5.6 wait for the PCC entitlement (O-6) and come in their own pull request, without holding up S6. T5.6 goes ahead only if T5.1 shows PCC accepts images. Otherwise photos stay on-device and the owner is told. The owner times AC-11 on the phone.
 S5 is reviewed per task, because it sends photos outside the phone and uses an entitlement.
+
+### S10 Apple's AI for labels
+Try it: photograph a can under Food or Label and check the figure it offers.
+
+| Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
+|---|---|---|---|---|---|---|
+| T10.1 | Panel and AI answer checks | S10 | AC-65, AC-67 | `Domain/Sources/Tracking/LabelAnswer.swift`, `Domain/Sources/Tracking/LabelParser.swift`, `Domain/Sources/Tracking/LabelCrop.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/LabelAnswerTests.swift`, `Domain/Tests/TrackingTests/LabelCropTests.swift` | 380 | Any answer text never crashes and never gives a figure out of range or one that needs no checking; a percentage or a figure with no unit never gives one; a printed figure reads back to itself; the panel's crop is always inside the picture and round every panel word |
+| T10.2 | Ask the AI when unsure | S10 | AC-64, AC-65, AC-66, AC-67 | `Domain/Sources/Tracking/LabelAsker.swift`, `Domain/Sources/Tracking/LabelKeeper.swift`, `Domain/Sources/Tracking/MealDraft.swift`, `Domain/Tests/TrackingTests/LabelKeeperTests.swift` | 360 | A sure reading never asks the AI; an AI figure is never given before it is confirmed or corrected; any failure of the AI leaves the phone's own reading; an answer for an earlier photo changes nothing |
+| T10.3 | On-device label AI | S10 | AC-65, AC-66, AC-31, AC-39 | `App/ChillyBin/Adapters/OnDeviceLabelAsker.swift`, `App/ChillyBin/Adapters/OnDeviceFoodRecogniser.swift`, `App/ChillyBin/ChillyBinApp.swift`, `App/Tests/LabelAskerTests.swift` | 340 | Every call ends by its time limit |
+| T10.4 | Labels from either setting | S10 | AC-33, AC-64, AC-65, AC-66, AC-67 | `App/ChillyBin/Screens/CaptureScreen.swift`, `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/ChillyBin/ScriptedCamera.swift`, `App/Tests/UI/LabelFlowTests.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 340 | n/a: screens only, rules tested in T10.2. The flow test writes a screenshot. |
+
+The model may not run in the simulator, so screen tests use a scripted answer, and reading a real label is tried on the owner's iPhone. Photos of the owner's own packets are never committed.
+S10 is reviewed per task, because a wrong figure from the model would end up in health data.
 
 ### S6 Family
 Try it: invite your family, let the kids play with Sprig and get a cheer.
