@@ -51,8 +51,9 @@
 | S5-fix3 | done | 1 | base: 7e0708e896450c5380c62cb63c82cf5c7cd76b52, head: 480fe66c3e7eaa3986a2c42c9805596326b5ec99, code: PASS, sec: PASS, 0 deferred, closed: none |
 | S5-fix4 | done | 1 | base: c4f95d1cbdd918fb28979bdbe59f396c07ad0784, head: abcc276df423b1f1271658a4bda5abc66927cabb, code: PASS, sec: PASS, 2 deferred, closed: code-1@1d, code-2@1w, sec-1@1d |
 | T2.1 | done | 1 | base: 38773f478aa2658e7d3974641b0b5167f408355c, head: 3a3a7abd2c03d49b8bdbad7317b4f75661b1f191, code: PASS, sec: PASS, 4 deferred, closed: code-1@1d, sec-1@1d, sec-2@1d, sec-3@1d |
-| FIX-1 | reviewing | 3 | base: fe360079a42a98af5ebbc2f5a56cb67f0eb224e5, head: 34efab384374a10c9a8c99cf039c633a60d127cd, code: PASS, sec: PASS, sec-2 raised to serious by the main session as a wrong figure could be offered without a check; turn 3 at b44de86: sec PASS, code CHANGES (code-8), a fourth turn needs the owner's yes |
+| FIX-1 | done | 4 | base: fe360079a42a98af5ebbc2f5a56cb67f0eb224e5, head: e8e3b78860a9354d08c4c61b471ab43fea1338e1, code: PASS, sec: CHANGES, turn 4 authorised, msg: "Yes, fix it and review again", 4 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@1d, code-5@3f, code-6@3f, code-7@3f, code-8@4f, code-9@4d, sec-1@2f, sec-2@2f, sec-3@3f, sec-4@3f, sec-5@4a, sec-6@4d, sec-7@4d, owner accepted FIX-1-sec-5, 01/01/2027, msg: "Yes, sign it off" |
 | FIX-2 | done | 1 | base: 638cd6b725841afe89981c56292a4bbfa56fec15, head: 9e04d8cfdb0936025cb18811487c5e2e0a862416, code: PASS, sec: PASS, 2 deferred, closed: code-1@1d, code-2@1d |
+| FIX-3 | building | 2 | base: 1d0e65702562becfecfd37bcd4fe8498ff200726, head: e526e00580c6be1cb8fad62a2f560e289c19bf22, code: PASS, sec: PASS, turn 2 PASS at e526e00, but the test fails without the fix in only 1 of 3 Mac runs, so it is made stronger |
 
 S3 per task from here
 
