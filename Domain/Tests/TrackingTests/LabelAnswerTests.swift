@@ -38,7 +38,9 @@ struct LabelAnswerTests {
     "850 kJ 10%", "30 g", "83700 kJ", "99999999999999999999 kJ", "energy",
   ])
   func givesNoFigureForWhatIsNotOne(text: String) {
-    #expect(LabelReading(answer(serving: text, hundred: text)).offered == nil)
+    // Each column on its own, as one figure in both is dropped for that alone.
+    #expect(LabelReading(answer(serving: text)).offered == nil)
+    #expect(LabelReading(answer(hundred: text)).offered == nil)
   }
 
   @Test func offersPerServingAndElsePer100() {
@@ -160,7 +162,8 @@ struct LabelAnswerTests {
         let written = [number.groupedText, String(number), "\(number).\(number % 10)"]
           .randomElement(using: &random)!
         let text = written + ["", "%", " %", " g", " mg"].randomElement(using: &random)!
-        return LabelReading(answer(serving: text, hundred: text)).offered == nil
+        return LabelReading(answer(serving: text)).offered == nil
+          && LabelReading(answer(hundred: text)).offered == nil
       })
   }
 
