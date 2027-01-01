@@ -33,6 +33,10 @@ struct FoodKindsTests {
     ("chocolate cupcake", "chocolate muffin"), ("yellow soup", "pumpkin soup"),
     ("noodles", "ramen"), ("cooked pasta", "plain pasta"), ("sliced wrap", "kebab"),
     ("purple curry", "dhal"), ("a sandwich", "jam sandwich"), ("beige salad", "greek salad"),
+    // Both are the food of "chicken" alone, so neither says which chicken it is.
+    ("grilled chicken", "chicken thigh"), ("cooked chicken", "roast chicken"),
+    // "Barbecued" is the same mild cooking as "bbq", which is how the list spells it.
+    ("barbecued noodles", "ramen"),
   ])
   func aVagueNameIsOfferedTheFoodsOfItsKind(name: String, choice: String) throws {
     #expect(try #require(offered(name)).contains(choice))
@@ -44,8 +48,21 @@ struct FoodKindsTests {
     "a piece of roasted chicken", "fried chicken", "plain pasta", "",
     // The table has one lemon pie, so the matcher finds it.
     "lemon pie",
+    // The same food as "roast chicken", which is not what "chicken" alone is taken to be.
+    "bbq chicken", "barbecued chicken", "shepherd's pie", "shepherds pie", "cottage pie",
   ])
   func aNameThatSaysWhichFoodItIsIsNotAskedAbout(name: String) {
+    #expect(offered(name) == nil)
+  }
+
+  /// None of its kind's foods is right, so it is for the person to choose one.
+  @Test(arguments: [
+    "fish cake", "two fish cakes", "a crab cake", "salmon cake", "sliced potato cake",
+    "thai fish cakes", "ice cream sandwich",
+  ])
+  func aFoodThatNoChoiceIsRightForIsNeverAskedAbout(name: String) {
+    let matched = matcher.matched(SeenFoods([SeenFood(name: name, count: 1)]))
+    #expect(matched.map(\.food) == [nil])
     #expect(offered(name) == nil)
   }
 
@@ -63,7 +80,9 @@ struct FoodKindsTests {
 
   @Test func everyKindIsReadWithAtLeastFourChoicesInOrderAndNoWordTwice() {
     let lines = FoodKinds.text.split(separator: "\n").filter { !$0.hasPrefix("#") }
-    #expect(FoodKinds.bundled.count == lines.count)
+    // One line names what is never asked about.
+    #expect(FoodKinds.bundled.count == lines.count - 1)
+    #expect(!FoodKinds.neverAsked.isEmpty)
     #expect(FoodKinds.bundled.count == 8)
     let words = FoodKinds.bundled.flatMap(\.words)
     #expect(Set(words).count == words.count)

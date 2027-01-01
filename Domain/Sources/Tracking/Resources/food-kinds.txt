@@ -1,6 +1,8 @@
 # Each line is: kind words | choices, both separated by commas, the choices in alphabetical order.
 # A name that says no more than its kind is asked about again, from these choices. Each choice is a
 # name in everyday-foods.txt. The wording was tried on photos, so any change needs trying again.
+# The "never asked about" line names foods that no choice of their kind is right for.
+never asked about | crab cake, fish cake, ice cream sandwich, potato cake, salmon cake
 cake, pie, pastry, tart, cupcake, dessert | apple pie, banana bread, brownie, caramel slice, carrot cake, cheesecake, chocolate cake, chocolate muffin, croissant, custard tart, danish, doughnut, fruit cake, lamington, lemon meringue pie, meat pie, muffin, pavlova, quiche, sausage roll, scone, sponge cake, strudel, tiramisu
 pasta, spaghetti, noodle | carbonara, chicken pasta, egg noodles, fried noodles, gnocchi, instant noodle, lasagne, macaroni cheese, pad thai, pasta with tomato sauce, plain pasta, ramen, spaghetti bolognese, tuna pasta
 curry | beef curry, butter chicken, chicken curry, chickpea curry, dhal, fish curry, green curry, lamb curry, vegetable curry
