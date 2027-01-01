@@ -1,7 +1,8 @@
 import Foundation
 import TestSupport
 import Testing
-import Tracking
+
+@testable import Tracking
 
 /// What a generated panel prints, per serve and then per 100 g.
 private struct Panel {
@@ -133,6 +134,36 @@ private func mayBeConfirmed(_ reading: LabelReading, of panel: Panel) -> Bool {
   return isNear(fromCalories, Double(figure.kilojoules), within: 0.05)
 }
 
+private func isAsPlaced(_ reading: LabelReading, seen: [LabelPiece]) -> Bool {
+  LabelReading.asPlaced(LabelToken.readable(seen)).offered == reading.offered
+}
+
+/// Reads many generated pictures of panels. Nothing is confirmed of one, right or wrong, that the
+/// pieces as placed, with nothing left out, do not confirm.
+private func confirmsOnlyWhatIsAsPlaced(
+  _ name: String = #function, of picture: (inout SeededGenerator) -> [LabelPiece]
+) {
+  var confirmed = 0
+  #expect(
+    checkProperty(name, cases: 2000) { random in
+      let seen = picture(&random)
+      let reading = LabelReading(seen)
+      guard reading.offered?.needsChecking == false else { return true }
+      confirmed += 1
+      return isAsPlaced(reading, seen: seen)
+    })
+  // Otherwise the property above would hold of nothing.
+  #expect(confirmed > 100)
+}
+
+/// Print such as sits to the right of a panel.
+private func beside(_ random: inout SeededGenerator, top: Double) -> LabelPiece {
+  LabelPiece(
+    ["2 BEVERAG", "MADE IN AI", "FL", "3043, AUST", "10 c REFUND", "1800 244 MARKS"]
+      .randomElement(using: &random)!,
+    left: .random(in: 0.85...0.9, using: &random), top: top, width: 0.1, height: 0.03)
+}
+
 private let alphabet: [String] = [
   "Energy", "energy", "Calories", "Per", "serve", "serving", "size", "100", "g", "mL", "kJ",
   "Cal", "kcal", "%", "DI", " ", " ", " ", ",", ".", "-", "<", "(", ")", "0", "1", "5", "9",
@@ -176,11 +207,11 @@ struct LabelParserPropertyTests {
       })
   }
 
-  @Test func aNumberThatFailsACheckIsNeverOfferedAsConfirmed() {
+  private func neverConfirmsAFailedCheck(seed: UInt64) {
     var confirmed = 0
     var confirmedAlone = 0
     #expect(
-      checkProperty(cases: 2000) { random in
+      checkProperty(cases: 2000, seed: seed) { random in
         let panel = doubtfulPanel(&random)
         let reading = LabelReading(panel.pieces())
         guard reading.offered?.needsChecking == false else { return true }
@@ -191,5 +222,116 @@ struct LabelParserPropertyTests {
     // Otherwise the property above would hold of nothing.
     #expect(confirmed > 100)
     #expect(confirmedAlone > 10)
+  }
+
+  @Test func aNumberThatFailsACheckIsNeverOfferedAsConfirmed() {
+    neverConfirmsAFailedCheck(seed: propertySeed())
+  }
+
+  /// These cases hold a claim whose amount was lost, leaving "per serve" to look like a heading.
+  @Test func aClaimThatLostItsAmountConfirmsNothing() {
+    neverConfirmsAFailedCheck(seed: 10_538_952_267_187_771_373)
+  }
+
+  /// The tilt and the print's slant are each their own, so either can outvote the other.
+  @Test func tiltAndSlantedPrintConfirmOnlyWhatThePiecesAsPlacedDo() {
+    confirmsOnlyWhatIsAsPlaced { random in
+      let panel = doubtfulPanel(&random)
+      let slope = Double.random(in: -0.15...0.15, using: &random)
+      let top = Double.random(in: 0.4...0.8, using: &random)
+      let print = (0..<Int.random(in: 0...10, using: &random)).map { index in
+        let left = 0.08 * Double(index)
+        return LabelPiece(
+          "Meadow", left: left, top: top + slope * left, width: 0.05, height: 0.03)
+      }
+      let degrees = Double.random(in: -5...5, using: &random)
+      return turned(panel.pieces() + print, degrees: degrees)
+    }
+  }
+
+  /// Print that slants from just under the energy down, a second row in kJ, a claim of the energy
+  /// per 100 g beside or below the panel, and pieces lost. Neither levelling nor leaving
+  /// print out vouches for any of it.
+  @Test func nothingWrongIsConfirmedThatThePiecesAsPlacedDoNotConfirm() {
+    confirmsOnlyWhatIsAsPlaced { random in
+      let panel = doubtfulPanel(&random)
+      var pieces = panel.pieces()
+      let energy = pieces.first { $0.text == "Energy" }?.top ?? 0.1
+      func add(_ text: String, _ left: Double, _ top: Double, _ width: Double) {
+        pieces.append(LabelPiece(text, left: left, top: top, width: width, height: 0.03))
+      }
+      if Bool.random(using: &random) {
+        let row = energy + .random(in: 0.03...0.1, using: &random)
+        add("From fat", 0, row, 0.18)
+        add("\(Int.random(in: 100...900, using: &random)) kJ", 0.4, row, 0.18)
+        add("\(Int.random(in: 100...900, using: &random)) kJ", 0.6, row, 0.18)
+      }
+      if Bool.random(using: &random) {
+        let left = Double.random(in: 0.4...0.8, using: &random)
+        let top = energy + .random(in: 0.05...0.25, using: &random)
+        let claim = panel.kilojoules[1]
+        add("\(claim) kJ (\(Energy(kilojoules: claim)?.calories ?? 0) Cal)", left, top, 0.18)
+        add("per 100 g", left, top + 0.035, 0.1)
+      }
+      let slope = Double.random(in: -0.15...0.15, using: &random)
+      let top = energy + .random(in: 0.02...0.6, using: &random)
+      for index in 0..<Int.random(in: 0...10, using: &random) {
+        let left = 0.09 * Double(index)
+        add("Meadow", left, top + slope * left, 0.06)
+      }
+      pieces = pieces.filter { _ in Int.random(in: 0..<12, using: &random) > 0 }
+      let degrees = Double.random(in: -5...5, using: &random)
+      return turned(pieces, degrees: degrees)
+    }
+  }
+
+  @Test func aTiltOfUpToFiveDegreesChangesNothing() {
+    #expect(
+      checkProperty { random in
+        let pieces = soundPanel(&random).pieces()
+        let degrees = Double.random(in: -5...5, using: &random)
+        return readsAs(LabelReading(turned(pieces, degrees: degrees)), LabelReading(pieces))
+      })
+  }
+
+  @Test func printBesideThePanelChangesNothing() {
+    #expect(
+      checkProperty { random in
+        let pieces = soundPanel(&random).pieces()
+        let print = (0..<Int.random(in: 1...6, using: &random)).map { _ in
+          beside(&random, top: .random(in: 0...0.35, using: &random))
+        }
+        return readsAs(LabelReading(pieces + print), LabelReading(pieces))
+      })
+  }
+
+  @Test func printBesideThePanelButInNoRowOfItChangesNothing() {
+    #expect(
+      checkProperty { random in
+        let pieces = soundPanel(&random).pieces()
+        let foot = pieces.map { $0.top + $0.height }.max()!
+        let print = (0..<Int.random(in: 1...6, using: &random)).map { _ in
+          let top = Bool.random(using: &random) ? -0.3 : foot + 0.02
+          return beside(&random, top: top + .random(in: 0...0.2, using: &random))
+        }
+        return LabelReading(pieces + print) == LabelReading(pieces)
+      })
+  }
+
+  @Test func aHeadingNotUnderstoodAlwaysNeedsChecking() {
+    #expect(
+      checkProperty { random in
+        let panel = soundPanel(&random)
+        let tenths = Int.random(in: 10...9990, using: &random)
+        guard tenths != 1000 else { return true }
+        let heading = "Per \(tenths / 10).\(tenths % 10) g"
+        let pieces = panel.pieces().map { piece in
+          LabelPiece(
+            piece.text.replacingOccurrences(of: "Per 100 g", with: heading), left: piece.left,
+            top: piece.top, width: piece.width, height: piece.height)
+        }
+        let reading = LabelReading(pieces)
+        return reading.per100 == nil && reading.offered?.needsChecking != false
+      })
   }
 }

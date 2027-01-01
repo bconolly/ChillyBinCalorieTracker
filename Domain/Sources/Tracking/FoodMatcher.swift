@@ -62,7 +62,9 @@ public struct FoodMatcher: Sendable {
   /// said, and so is the last word said, which in English says what a thing is. None where the
   /// foods holding the words are too far apart in energy to guess between.
   private func onlyLikely(_ words: [FoodSearch.Word]) -> Food? {
-    guard let last = words.last.map(FoodSearch.Wanted.whole) else { return nil }
+    guard let last = words.last.map(FoodSearch.Wanted.whole), !Self.isAskedAbout(words) else {
+      return nil
+    }
     let wanted = words.map(FoodSearch.Wanted.whole)
     let isSaid = { (word: FoodSearch.Word) in wanted.contains { $0.isWhole(word) } }
     let holding = search.wholeMatches(wanted).filter { Self.isAsEaten($0, isSaid) }
@@ -77,6 +79,13 @@ public struct FoodMatcher: Sendable {
       most.isWithin(percent: Rules.mostMatchSpreadPercent, of: least)
     else { return nil }
     return first.food
+  }
+
+  /// Whether the words say only a kind that may be sweet or savoury, however it was cut or
+  /// cooked, so that the person has to say which.
+  private static func isAskedAbout(_ words: [FoodSearch.Word]) -> Bool {
+    let kind = words.filter { !isOne($0, of: cuts) && !isOne($0, of: mildCooking) }
+    return kind.count == 1 && isOne(kind[0], of: askedKinds)
   }
 
   /// Whether the food is not in a form that is bought rather than eaten, unless that was said.
@@ -116,6 +125,7 @@ public struct FoodMatcher: Sendable {
     list("roasted")[0]: list("roast")[0], list("barbecued")[0]: list("bbq")[0],
     list("barbecue")[0]: list("bbq")[0],
   ]
+  private static let askedKinds = list("pie")
   private static let of = list("of")[0]
   private static let filler = list("a an the some of fresh half one two three four")
   private static let shapes = list(

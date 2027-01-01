@@ -41,10 +41,78 @@ public struct LabelReading: Equatable, Sendable {
   public let per100: Energy?
   /// Whether `per100` is per 100 g or per 100 mL.
   public let per100Unit: LabelAmount.Unit?
-  public let offered: Offered?
+  public private(set) var offered: Offered?
+  /// Whether nothing that was read speaks against anything else.
+  private let agrees: Bool
 
   public init(_ pieces: [LabelPiece]) {
-    let rows = LabelToken.rows(of: pieces)
+    // Once, so that the limits hold for every read, the one that finds the panel included.
+    let pieces = LabelToken.readable(pieces)
+    self = Self.settled(
+      Self.read(pieces, levelling: true), against: Self.read(pieces, levelling: false),
+      asPlaced: Self.asPlaced(pieces))
+  }
+
+  /// The pieces read just as they are: nothing levelled, and nothing left out.
+  static func asPlaced(_ pieces: [LabelPiece]) -> LabelReading {
+    LabelReading(rows: LabelToken.rows(of: pieces, levelling: false).rows, isLevelled: false)
+  }
+
+  static func read(_ pieces: [LabelPiece], levelling: Bool) -> LabelReading {
+    var (rows, isLevelled) = LabelToken.rows(of: pieces, levelling: levelling)
+    // Read again without the print beside the panel, which can sit in one of its rows.
+    if let span = LabelPanel.span(of: rows) {
+      (rows, isLevelled) = LabelToken.rows(
+        of: pieces.filter { !LabelToken.isBeside(span, $0) }, levelling: levelling)
+    }
+    return LabelReading(rows: rows, isLevelled: isLevelled)
+  }
+
+  /// Which of two readings without the print beside the panel is offered, one of them levelled,
+  /// and whether it stands. Levelling and leaving print out may each find a figure but never vouch
+  /// for one: it is confirmed only where the pieces as placed, with nothing left out, confirm that
+  /// same figure. Where the two readings offer different energies, it is that of the surer of
+  /// them, or of two alike the one not levelled, and it is checked.
+  private static func settled(
+    _ levelled: LabelReading, against unlevelled: LabelReading, asPlaced: LabelReading
+  ) -> LabelReading {
+    func sureness(_ reading: LabelReading) -> Int {
+      reading.offered?.needsChecking == false ? 2 : reading.agrees ? 1 : 0
+    }
+    var chosen = unlevelled
+    var isContradicted = false
+    if let ours = levelled.offered {
+      if let theirs = unlevelled.offered {
+        // One figure reads a little differently where only its Cal one was found.
+        let isSameFigure =
+          ours.basis == theirs.basis
+          && theirs.energy.kilojoules.isWithin(
+            percent: Rules.unitAgreementPercent, of: ours.energy.kilojoules)
+        isContradicted = !isSameFigure
+        let isLevelledTaken =
+          isSameFigure
+          ? theirs.needsChecking || !ours.needsChecking
+          : sureness(levelled) > sureness(unlevelled)
+        if isLevelledTaken { chosen = levelled }
+      } else {
+        chosen = levelled
+      }
+    }
+    // The one place that decides what stays confirmed.
+    let isVouched =
+      !isContradicted && chosen.offered == unlevelled.offered && chosen.offered == asPlaced.offered
+    return isVouched ? chosen : chosen.checked()
+  }
+
+  private func checked() -> LabelReading {
+    var reading = self
+    reading.offered = offered.map {
+      Offered(energy: $0.energy, basis: $0.basis, needsChecking: true)
+    }
+    return reading
+  }
+
+  private init(rows: [[LabelToken]], isLevelled: Bool) {
     let panel = LabelPanel(rows)
     let serving = panel.column(.serving)
     let hundred = panel.column(.per100)
@@ -71,7 +139,9 @@ public struct LabelReading: Equatable, Sendable {
     // Two columns vouch only for each other: kJ and Cal can agree in the wrong column.
     let isAlone = serving.energy == nil || hundred.energy == nil
     let isProven = isAlone ? column.hasBothUnits && !panel.hasWholeLines : doColumnsAgree
-    let isConfirmed = !isFailed && isProven
+    // A wrong tilt can put another row's bare figures, as of sodium, on the energy's row.
+    agrees = !isFailed && !(isLevelled && panel.hasBareFigures)
+    let isConfirmed = agrees && isProven && !panel.hasUnsureHeading
     offered = column.energy.map {
       Offered(
         energy: $0, basis: serving.energy == nil ? .per100 : .serving,

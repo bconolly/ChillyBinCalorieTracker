@@ -81,7 +81,7 @@ struct EverydayFoodsTests {
 
   /// Each of these is over 100 g and comes by the piece, so that several can really be meant.
   private static let bigPieces: Set = [
-    "burger", "hamburger", "beef burger", "cheeseburger", "chicken burger", "fish burger", "pie",
+    "burger", "hamburger", "beef burger", "cheeseburger", "chicken burger", "fish burger",
     "meat pie", "apple pie", "sausage roll", "muffin", "blueberry muffin", "chocolate muffin",
     "banana muffin", "bagel", "danish", "danish pastry", "samosa", "fried chicken",
   ]
@@ -199,7 +199,7 @@ private let heard: [(String, Int?)] = [
   ("beef stew", 600), ("pasta", 600), ("steak", 650), ("broccoli", 130), ("carrot", 150),
   ("carrots", 150), ("chicken leg", 950), ("garlic clove", 520), ("burger", 750),
   ("chicken salad", 300), ("lettuce", 60), ("dressing", 1500), ("banana", 370), ("meat pie", 950),
-  ("salmon nigiri", 690), ("chicken breast", 650), ("roasted potatoes", 600),
+  ("pie", nil), ("salmon nigiri", 690), ("chicken breast", 650), ("roasted potatoes", 600),
   ("grilled prawns", 420), ("steamed peas", 280), ("baked fish", 600), ("sliced tomato", 75),
   ("cooked rice", 650), ("chopped cooked carrots", 150), ("barbecued sausages", 1000),
   ("diced boiled potato", 280), ("hot chips", 1000), ("crisps", 2150), ("packet of chips", 2150),

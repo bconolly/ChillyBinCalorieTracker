@@ -124,7 +124,6 @@ supreme pizza | F006801 | Pizza, meat & vegetable (e.g. supreme), homemade | 1 s
 cheese pizza | F006730 | Pizza, cheese, homemade | 1 slice | one
 margherita pizza | F006730 | Pizza, cheese, homemade | 1 slice | one
 pepperoni pizza | F006776 | Pizza, meat (e.g. meat lovers, pepperoni), homemade | 1 slice | one
-pie | F006665 | Pie, savoury, meat | 1 pie, individual | one
 meat pie | F006665 | Pie, savoury, meat | 1 pie, individual | one
 sausage roll | F008098 | Sausage roll | 1 sausage roll, individual | one
 spring roll | F008794 | Spring roll, meat & vegetable, takeaway, deep fried | 1 spring roll, regular | one

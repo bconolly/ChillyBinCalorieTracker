@@ -24,6 +24,13 @@ struct LabelSpan: Equatable {
   func overlaps(_ other: LabelSpan) -> Bool {
     from < other.to && other.from < to
   }
+
+  /// Whether they overlap by more than the boxes of neighbours do.
+  func crowds(_ other: LabelSpan) -> Bool {
+    let shared = min(to, other.to) - max(from, other.from)
+    let narrower = min(to - from, other.to - other.from)
+    return overlaps(other) && shared >= Rules.neighbourOverlap * narrower
+  }
 }
 
 /// A word, number or mark of a label, and where it is.
@@ -57,14 +64,31 @@ struct LabelToken {
     if case .number = kind { true } else { false }
   }
 
-  /// The rows of a label from the top down, each from left to right. Only so much is read, and a
-  /// piece or row too long to be part of a panel is left out whole, as a cut could change a number.
-  static func rows(of pieces: [LabelPiece]) -> [[LabelToken]] {
-    let placed = pieces.prefix(Rules.mostLabelPieces)
+  /// The pieces that are read. Only so much is, and a piece too long to be part of a panel is left
+  /// out whole, as a cut could change a number.
+  static func readable(_ pieces: [LabelPiece]) -> [LabelPiece] {
+    pieces.prefix(Rules.mostLabelPieces)
       .filter { $0.text.unicodeScalars.count <= Rules.longestLabelPiece }
-      .map { piece in
-        let height = max(0, finite(piece.height))
-        return (piece: piece, middle: finite(piece.top) + height / 2, height: height)
+  }
+
+  /// The rows of a label from the top down, each from left to right, and whether the pieces were
+  /// levelled to find them. A row too long to be part of a panel is left out whole.
+  static func rows(
+    of pieces: [LabelPiece], levelling: Bool
+  ) -> (rows: [[LabelToken]], isLevelled: Bool) {
+    let upright = pieces.map { piece in
+      let height = max(0, finite(piece.height))
+      return (piece: piece, middle: finite(piece.top) + height / 2, height: height)
+    }
+    let slope = levelling ? tilt(of: upright) : 0
+    let placed =
+      upright.map { piece, middle, height in
+        // The box round a tilted piece is as much higher as its text climbs across it.
+        let width = max(0, finite(piece.width))
+        return (
+          piece: piece, middle: middle - slope * (finite(piece.left) + width / 2),
+          height: max(height - abs(slope) * width, height / 2)
+        )
       }
       .sorted {
         ($0.middle, finite($0.piece.left), $0.piece.text)
@@ -80,12 +104,102 @@ struct LabelToken {
         rows.append([(number, next.piece, next.middle, next.height)])
       }
     }
-    return rows.map { row in
+    let read = rows.map { row in
       row.sorted { finite($0.piece.left) < finite($1.piece.left) }.flatMap {
         tokens(in: $0.piece, number: $0.number)
       }
     }.filter { $0.count <= Rules.mostRowTokens }
+    return (read, slope != 0)
   }
+
+  /// How far text climbs or falls, as a share of the picture's height over its width, going by
+  /// the slope that best lines up pieces set apart from one another. Only pieces near the energy
+  /// count, as print elsewhere on a pack can slant its own way. None without clear evidence,
+  /// so that a level label is read just as it is placed.
+  private static func tilt(of pieces: [(piece: LabelPiece, middle: Double, height: Double)])
+    -> Double
+  {
+    let energy = pieces.filter { piece, _, _ in
+      tokens(in: piece, number: 0).contains { $0.word.map(energyWords.contains) ?? false }
+    }.map(\.middle)
+    let near = pieces.filter { piece in
+      energy.contains { abs($0 - piece.middle) <= Rules.tiltReach }
+    }
+    let short = near.map { piece, middle, height in
+      let width = max(0, finite(piece.width))
+      return (across: finite(piece.left) + width / 2, middle: middle, height: height, width: width)
+    }.filter {
+      // Anything far outside the picture is damaged data, and no evidence.
+      $0.width <= Rules.widestTiltPiece && abs($0.across) <= 2 && abs($0.middle) <= 2
+        && $0.height <= 1
+    }
+    let steps = Int((Rules.mostTilt / Rules.tiltStep).rounded())
+    var scores = [Double](repeating: 0, count: 2 * steps + 1)
+    for (index, first) in short.enumerated() {
+      for second in short.dropFirst(index + 1) {
+        let run = abs(second.across - first.across)
+        let rise = (second.middle - first.middle) * (second.across < first.across ? -1 : 1)
+        let within = min(first.height, second.height) / 8
+        guard run >= Rules.leastTiltRun, within > 0, abs(rise) <= Rules.mostTilt * run + within
+        else {
+          continue
+        }
+        let from = max(-steps, Int(((rise - within) / run / Rules.tiltStep).rounded(.up)))
+        let to = min(steps, Int(((rise + within) / run / Rules.tiltStep).rounded(.down)))
+        for step in stride(from: from, through: to, by: 1) {
+          let miss = abs(rise - Double(step) * Rules.tiltStep * run)
+          scores[step + steps] += max(0, 1 - miss / within)
+        }
+      }
+    }
+    // The gentlest of equals.
+    let best = (-steps...steps).reduce(0) { best, step in
+      (scores[step + steps], -abs(step)) > (scores[best + steps], -abs(best)) ? step : best
+    }
+    let slope = Double(best) * Rules.tiltStep
+    let isClear = scores[best + steps] >= scores[steps] + Rules.leastTiltGain
+    return isClear && abs(slope) >= Rules.leastTilt ? slope : 0
+  }
+
+  /// Print to one side of the panel, whose columns run across `panel`. Never a figure in energy
+  /// units, a heading or a serving size, wherever it is.
+  static func isBeside(_ panel: LabelSpan, _ piece: LabelPiece) -> Bool {
+    let left = finite(piece.left)
+    let right = left + max(0, finite(piece.width))
+    guard left > panel.to + Rules.besidePanel || right < panel.from - Rules.besidePanel else {
+      return false
+    }
+    return isOtherPrint(tokens(in: piece, number: 0))
+  }
+
+  /// Words that say nothing of the panel, which short scraps and figures are not.
+  static func isOtherPrint(_ tokens: [LabelToken]) -> Bool {
+    // A claim's number can come apart from its unit.
+    if tokens.last(where: { !$0.isMark })?.isNumber == true { return false }
+    let words = tokens.compactMap(\.word)
+    // A unit that was misread or run into the next word still marks a figure as the panel's.
+    let isOfPanel = words.contains { word in
+      // A nutrient's name stays, as it shows that a "per serve" in its row may be a claim's.
+      panelWords.contains(word) || nutrientWords.contains(word)
+        || ["kj", "kil", "cal"].contains(where: word.hasPrefix)
+    }
+    // As in the claim "Protein 5 g": without it, the "per serve" after would head a column.
+    let hasAmount = zip(tokens, tokens.dropFirst()).contains {
+      $0.isNumber && ["g", "mg", "ml"].contains($1.word)
+    }
+    return !isOfPanel && !hasAmount && words.contains { $0.count >= 4 }
+  }
+
+  private static let energyWords: Set = ["energy", "calories", "kj", "kcal", "cal"]
+
+  static let nutrientWords: Set = [
+    "energy", "protein", "proteins", "fat", "fats", "saturated", "saturates", "carbohydrate",
+    "carbohydrates", "sugar", "sugars", "fibre", "fibres", "fiber", "sodium",
+  ]
+
+  private static let panelWords: Set = [
+    "energy", "kcal", "per", "serve", "serving", "servings", "size",
+  ]
 
   private static func finite(_ value: Double) -> Double {
     value.isFinite ? value : 0

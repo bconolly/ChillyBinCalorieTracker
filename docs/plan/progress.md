@@ -51,6 +51,9 @@
 | S5-fix3 | done | 1 | base: 7e0708e896450c5380c62cb63c82cf5c7cd76b52, head: 480fe66c3e7eaa3986a2c42c9805596326b5ec99, code: PASS, sec: PASS, 0 deferred, closed: none |
 | S5-fix4 | done | 1 | base: c4f95d1cbdd918fb28979bdbe59f396c07ad0784, head: abcc276df423b1f1271658a4bda5abc66927cabb, code: PASS, sec: PASS, 2 deferred, closed: code-1@1d, code-2@1w, sec-1@1d |
 | T2.1 | done | 1 | base: 38773f478aa2658e7d3974641b0b5167f408355c, head: 3a3a7abd2c03d49b8bdbad7317b4f75661b1f191, code: PASS, sec: PASS, 4 deferred, closed: code-1@1d, sec-1@1d, sec-2@1d, sec-3@1d |
+| FIX-1 | done | 4 | base: fe360079a42a98af5ebbc2f5a56cb67f0eb224e5, head: e8e3b78860a9354d08c4c61b471ab43fea1338e1, code: PASS, sec: CHANGES, turn 4 authorised, msg: "Yes, fix it and review again", 4 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@1d, code-5@3f, code-6@3f, code-7@3f, code-8@4f, code-9@4d, sec-1@2f, sec-2@2f, sec-3@3f, sec-4@3f, sec-5@4a, sec-6@4d, sec-7@4d, owner accepted FIX-1-sec-5, 01/01/2027, msg: "Yes, sign it off" |
+| FIX-2 | done | 1 | base: 638cd6b725841afe89981c56292a4bbfa56fec15, head: 9e04d8cfdb0936025cb18811487c5e2e0a862416, code: PASS, sec: PASS, 2 deferred, closed: code-1@1d, code-2@1d |
+| FIX-3 | done | 3 | base: 1d0e65702562becfecfd37bcd4fe8498ff200726, head: 10b06c4f3d83e477b8fd89b8c6dcc210ac406925, code: PASS, sec: PASS, at 10b06c4 the test failed 5 of 5 without the fix and passed 8 of 8 with it, 2 deferred, closed: code-1@2f, code-2@2f, code-3@3d, sec-1@2d |
 
 S3 per task from here
 
@@ -65,3 +68,5 @@ S4 app tests, with T4.2, T4.4 and T4.5, on the same Mac and simulator, 31/12/202
 S5 app tests (T5.3, T5.4, T5.5, T5.7 and the four fixes), on the same Mac and simulator, 31/12/2026: 148 of 150 passed at 843bd12, 153 of 153 at 6186ab4. New scroll tests then found that a short drag also opened the food under the finger. With that fixed, 156 of 156 passed at abcc276.
 
 T2.1 file protection check, on the same Mac and simulator, 31/12/2026: the affected tests passed at 3a3a7ab, 52 of 52, and Debug and Release both built without warnings. The simulator cannot report file protection, so the result still has to come from the owner's iPhone.
+
+FIX-1, FIX-2 and FIX-3 app tests, on the same Mac and simulator, 01/01/2027: 166 of 166 passed at 2b9aac9, in 32 minutes, with Xcode's DeviceHub app closed. With it open, two older screen tests failed about half the time, also before these fixes.
