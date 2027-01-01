@@ -72,6 +72,8 @@ public enum Rules {
   public static let longestModelPictureSide = 1024
   /// Room for a full answer of foods, and no more.
   public static let mostAnswerTokens = 800
+  /// The same for the few words of a choice between foods.
+  public static let mostChoiceAnswerTokens = 400
   /// The same for the few figures copied from a label.
   public static let mostLabelAnswerTokens = 500
   /// In Unicode scalars. Far more than a figure, a size or a heading takes.
