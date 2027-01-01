@@ -291,6 +291,74 @@ final class PhotoFlowTests: XCTestCase {
   }
 
   @MainActor
+  func testAFoodNamedByItsKindIsChangedInOneTap() throws {
+    continueAfterFailure = false
+    let app = try openPhoto(camera: "vague")
+    let quiche = otherChoice("Quiche", for: Self.cheesecakeName, in: app)
+    XCTAssertTrue(quiche.waitForExistence(timeout: 30))
+    assertShown([Self.cheesecakeRow, "Or is it"], in: app)
+    assertTotal("About 480 calories", in: app)
+    let tart = otherChoice("Custard tart", for: Self.cheesecakeName, in: app)
+    for pill in [quiche, tart] {
+      assertTouchSize(pill.frame.height)
+      assertTouchSize(pill.frame.width)
+    }
+    XCTAssertFalse(quiche.frame.intersects(tart.frame))
+    // One food, "Add another food" and the meal's type fit without scrolling.
+    XCTAssertTrue(app.buttons["Add another food"].isHittable)
+    XCTAssertTrue(element("meal-type", in: app).isHittable)
+    try saveProof("s11-photo-result-choices")
+    quiche.tap()
+    assertShown(["Quiche, lorraine, 1 quiche, individual, about 474 calories"], in: app)
+    assertTotal("About 474 calories", in: app)
+    XCTAssertTrue(otherChoice("Cheesecake", for: "Quiche, lorraine", in: app).exists)
+    XCTAssertTrue(otherChoice("Custard tart", for: "Quiche, lorraine", in: app).exists)
+    XCTAssertEqual(otherChoices(in: app).count, 2)
+    app.buttons["Save meal"].tap()
+    assertShown(["Total today, 474 calories"], in: app)
+    assertMeal("474 calories", in: app)
+    // A food chosen by hand that is none of them takes the choices away.
+    openLog(app)
+    app.buttons["takePhoto"].tap()
+    takePhoto(app)
+    openFood(Self.cheesecakeRow, in: app)
+    app.buttons["Choose a different food"].tap()
+    try chooseSatay(insteadOf: "Cake", in: app)
+    assertShown(["Sauce, satay, 1 tbsp, about 60 calories"], in: app)
+    XCTAssertFalse(app.staticTexts["Or is it"].exists)
+    XCTAssertEqual(otherChoices(in: app).count, 0)
+  }
+
+  @MainActor
+  func testTheOtherChoicesWrapAtTheLargestTextSize() throws {
+    continueAfterFailure = false
+    let app = launch(camera: "vague", with: largestText)
+    openLog(app)
+    app.buttons["takePhoto"].tap()
+    takePhoto(app)
+    let quiche = otherChoice("Quiche", for: Self.cheesecakeName, in: app)
+    let tart = otherChoice("Custard tart", for: Self.cheesecakeName, in: app)
+    XCTAssertTrue(quiche.waitForExistence(timeout: 30))
+    for _ in 0..<10 where !tart.isHittable {
+      app.swipeUp()
+    }
+    XCTAssertTrue(tart.isHittable)
+    try saveProof("s11-photo-result-choices-large")
+    let plus = app.buttons["More \(Self.cheesecakeName)"]
+    let another = app.buttons["Add another food"]
+    for pill in [quiche, tart] {
+      assertTouchSize(pill.frame.height)
+      assertTouchSize(pill.frame.width)
+      XCTAssertGreaterThanOrEqual(pill.frame.minX, 0)
+      XCTAssertLessThanOrEqual(pill.frame.maxX, app.frame.width)
+      // Below the food's own row and above what follows it.
+      XCTAssertLessThanOrEqual(plus.frame.maxY, pill.frame.minY)
+      XCTAssertLessThanOrEqual(pill.frame.maxY, another.frame.minY)
+    }
+    XCTAssertFalse(quiche.frame.intersects(tart.frame))
+  }
+
+  @MainActor
   func testTheCameraAndResultCanBeUsedAtTheLargestTextSize() throws {
     continueAfterFailure = false
     let app = launch(camera: "meal", with: largestText)
@@ -320,6 +388,23 @@ final class PhotoFlowTests: XCTestCase {
     openFood(name, in: app)
     XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.buttons["Done"].isHittable)
+  }
+
+  /// The food list's name for the first choice of the scripted cake, and its row.
+  private static let cheesecakeName = "Cake, cheesecake, biscuit base, plain"
+  private static let cheesecakeRow = "\(cheesecakeName), 1 slice, about 480 calories"
+
+  /// The button under a food that makes it another of its choices.
+  @MainActor
+  private func otherChoice(
+    _ choice: String, for food: String, in app: XCUIApplication
+  ) -> XCUIElement {
+    app.buttons["Change \(food) to \(choice)"]
+  }
+
+  @MainActor
+  private func otherChoices(in app: XCUIApplication) -> XCUIElementQuery {
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Change "))
   }
 
   /// Opens a food of the photo by its name, which says the words of its row.
