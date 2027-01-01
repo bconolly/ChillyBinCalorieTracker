@@ -210,6 +210,11 @@ struct LabelToken {
     "o": "0", "l": "1", "i": "1", "|": "1",
   ]
 
+  /// The words, numbers and marks of text that is not from a picture, so its places mean nothing.
+  static func tokens(of text: String) -> [LabelToken] {
+    tokens(in: LabelPiece(text, left: 0, top: 0, width: 0, height: 0), number: 0)
+  }
+
   private static func tokens(in piece: LabelPiece, number: Int) -> [LabelToken] {
     let scalars = Array(piece.text.lowercased().unicodeScalars)
     let left = finite(piece.left)

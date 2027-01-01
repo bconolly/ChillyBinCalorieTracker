@@ -302,7 +302,7 @@ struct LabelPanel {
     let previous = index > 0 ? row[index - 1] : nil
     var energy: Energy?
     if let tenths = token.tenths, !Self.isPartOfANumber(previous, before: tenths) {
-      energy = Energy(figure: (tenths + 5) / 10, in: unit).flatMap { $0.fitsAMeal ? $0 : nil }
+      energy = Self.energy(tenths: tenths, in: unit)
     }
     // A cell of figures alone shows where its column is better than a place in its text.
     // "Calories" reads as a unit, but at the start of a piece it is the name of the row.
@@ -324,7 +324,12 @@ struct LabelPanel {
     }
   }
 
-  private static func energyUnit(_ token: LabelToken) -> EnergyUnit? {
+  /// A printed figure as whole energy, or nil where it is more than a meal can have.
+  static func energy(tenths: Int, in unit: EnergyUnit) -> Energy? {
+    Energy(figure: (tenths + 5) / 10, in: unit).flatMap { $0.fitsAMeal ? $0 : nil }
+  }
+
+  static func energyUnit(_ token: LabelToken) -> EnergyUnit? {
     switch token.word {
     case "kj": .kilojoules
     case "cal", "kcal", "calories": .calories
