@@ -65,13 +65,15 @@ public enum Rules {
   /// How long reading the text of a picture may take.
   public static let labelReadingLimit = Duration.seconds(5)
 
-  /// How long the phone's own model may take over a photo.
+  /// How long the phone's own model may take over a picture, of a meal or of a label.
   public static let photoRecognitionLimit = Duration.seconds(10)
   /// The longest side of a photo as the model is given it: enough to tell foods apart, and small
   /// enough to leave the time limit to the model, which scales pictures itself.
   public static let longestModelPictureSide = 1024
   /// Room for a full answer of foods, and no more.
   public static let mostAnswerTokens = 800
+  /// The same for the few figures copied from a label.
+  public static let mostLabelAnswerTokens = 500
   /// In Unicode scalars. Far more than a figure, a size or a heading takes.
   static let longestLabelAnswer = 80
   /// What is kept round a label's words when its picture is cut to them, as a share of the
