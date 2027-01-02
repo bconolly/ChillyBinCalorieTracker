@@ -22,6 +22,9 @@ struct EditMealScreen: View {
   @State private var againID = UUID()
   /// What came of logging the meal again, which takes the button's place.
   @State private var againOutcome: String?
+  @Environment(AppLockKeeper.self) private var lock
+
+  private static let logFailedWords = "That didn't log. Try Log it again today once more."
 
   init(
     model: TodayModel, library: FoodLibrary, meal: Meal, onDone: @escaping @MainActor () -> Void
@@ -55,6 +58,11 @@ struct EditMealScreen: View {
     .toolbar(.hidden, for: .tabBar)
     .asksBeforeLeaving(builder.losesOnCancel, isSaving: saving.isRunning)
     .themed()
+    // What was said of a try to log it no longer stands once the foods are others.
+    .onChange(of: builder.foods) { again.clear() }
+    .onChange(of: again.failed) { _, failed in
+      if failed { announce(Self.logFailedWords, unlessCoveredBy: lock) }
+    }
     .alert("Delete this meal?", isPresented: $isAsking) {
       Button("Delete", role: .destructive, action: delete)
       Button("Cancel", role: .cancel) {}
@@ -88,7 +96,7 @@ struct EditMealScreen: View {
 
   private func tell(_ outcome: String) {
     againOutcome = outcome
-    announce(outcome)
+    announce(outcome, unlessCoveredBy: lock)
   }
 
   /// Foods added here are listed, never saved as a meal of their own.
@@ -104,7 +112,7 @@ struct EditMealScreen: View {
 
   private var problem: String? {
     if let refusal { return refusal }
-    if again.failed { return "That didn't log. Try Log it again today once more." }
+    if again.failed { return Self.logFailedWords }
     if saving.failed && isDeleting {
       return "That didn't delete. The meal is still here, so try Delete meal again."
     }
@@ -131,6 +139,7 @@ struct EditMealScreen: View {
       let new = try builder.meal(clock: model.clock)
       guard !saving.isRunning else { return }
       isDeleting = false
+      again.clear()
       saving.start {
         try await model.change(meal, to: new)
         onDone()
@@ -142,6 +151,7 @@ struct EditMealScreen: View {
     guard !saving.isRunning else { return }
     refusal = nil
     isDeleting = true
+    again.clear()
     saving.start {
       try await model.delete(meal)
       onDone()
