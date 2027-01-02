@@ -63,8 +63,15 @@ final class FamilyModel {
         person.permission = permission
         share.addParticipant(person)
       }
-      try await save([share], in: owned)
-      return "zone, made-up record and share saved. " + (try await list())
+      let records: [CKRecord]
+      do {
+        records = try await save([share], in: owned)
+      } catch {
+        log("INFO", "Links", "the share that carries the one-time links was not saved")
+        throw error
+      }
+      guard let saved = records.first as? CKShare else { throw Missing.share }
+      return "zone, made-up record and share saved. " + show(saved)
     }
   }
 
@@ -93,14 +100,25 @@ final class FamilyModel {
     }
   }
 
-  /// Reads the share afresh, and with it the people and any link not yet used.
   private func list() async throws -> String {
-    let share = try await share(in: owned, zoneID)
+    show(try await share(in: owned, zoneID))
+  }
+
+  /// Lists the people on the share, and takes any link not yet used.
+  private func show(_ share: CKShare) -> String {
     let others = share.participants.filter { $0.role != .owner }
     people = others.map { Person(id: $0.participantID, words: Self.words($0)) }
-    for person in others {
-      guard let link = share.oneTimeURL(for: person.participantID) else { continue }
-      if person.permission == .readOnly { childLink = link } else { adultLink = link }
+    if #available(iOS 26, *) {
+      for person in others where person.acceptanceStatus == .pending {
+        let link = share.oneTimeURL(for: person.participantID)
+        log(
+          "INFO", "Link",
+          "\(Self.words(person)): there is \(link == nil ? "NO link" : "a link")")
+        guard let link else { continue }
+        if person.permission == .readOnly { childLink = link } else { adultLink = link }
+      }
+    } else {
+      log("INFO", "Link", "this device cannot give links. The owner needs iOS 26 or later")
     }
     return "\(others.count) on the share: " + people.map(\.words).joined(separator: "; ")
   }
@@ -117,7 +135,6 @@ final class FamilyModel {
           + "\(metadata.containerIdentifier == Self.containerID), offered as \(offered)")
       _ = try await container.accept(metadata)
       joinedZone = metadata.share.recordID.zoneID
-      UserDefaults.standard.set(true, forKey: "accepted")
       return "accepted. " + (try await myStanding())
     }
   }
@@ -146,39 +163,51 @@ final class FamilyModel {
         return "REFUSED by the server, as it should be for read only: \(Self.describe(error))"
       }
       guard permission == .readWrite else {
-        throw Unwanted(words: "ALLOWED, though this account is not read and write")
+        throw NotPassed(words: "ALLOWED, though this account is not read and write")
       }
       return "allowed, as it should be for read and write"
     }
   }
 
   func becomeAdult() {
-    tryToRaise("Raise own permission") { $0.currentUserParticipant?.permission = .readWrite }
+    tryToRaise("Raise own permission", by: [.readOnly]) {
+      $0.currentUserParticipant?.permission = .readWrite
+    }
   }
 
+  /// Tried by an adult too, who may write, which makes it the harder test.
   func openToAll() {
-    tryToRaise("Raise public permission") { $0.publicPermission = .readWrite }
+    tryToRaise("Raise public permission", by: [.readOnly, .readWrite]) {
+      $0.publicPermission = .readWrite
+    }
   }
 
-  /// Changes the share, saves it, and judges by what the server then holds.
-  private func tryToRaise(_ name: String, _ change: @escaping @MainActor (CKShare) -> Void) {
+  /// Changes the share, saves it, and judges by what the server then holds. Nothing is changed
+  /// unless this account's permission is one of `tryers`, as the test would prove nothing.
+  private func tryToRaise(
+    _ name: String, by tryers: [CKShare.ParticipantPermission],
+    _ change: @escaping @MainActor (CKShare) -> Void
+  ) {
     run(name) { [self] in
       let share = try await myShare()
-      let before = share.currentUserParticipant?.permission
+      let mine = share.currentUserParticipant?.permission
+      guard let before = mine, tryers.contains(before) else {
+        throw NotPassed(
+          mark: "NOT TRIED", words: "nothing was changed: own permission is \(Self.word(mine))")
+      }
       change(share)
+      let outcome: SaveOutcome
       do {
         try await save([share], in: joined)
-        log("INFO", name, "the save was ALLOWED")
+        outcome = .allowed
       } catch {
-        log("INFO", name, "the save was refused or failed: \(Self.describe(error))")
+        outcome = Self.isRefusal(error) ? .refused : .failed(Self.describe(error))
       }
+      log("INFO", name, outcome.words)
       let held = try await myShare()
-      let now = held.currentUserParticipant?.permission
-      let found =
-        "the server holds own permission \(Self.word(now)), "
-        + "public permission \(Self.word(held.publicPermission))"
-      if now != before || held.publicPermission != .none { throw Unwanted(words: found) }
-      return "nothing was raised: \(found)"
+      return try Self.verdict(
+        outcome, before: before, held: held.currentUserParticipant?.permission,
+        open: held.publicPermission)
     }
   }
 
@@ -208,7 +237,7 @@ final class FamilyModel {
     run("iCloud account") { [self] in
       let status = try await container.accountStatus()
       guard status == .available else {
-        throw Unwanted(words: "not available, status \(status.rawValue)")
+        throw NotPassed(words: "not available, status \(status.rawValue)")
       }
       return "available"
     }
@@ -224,13 +253,16 @@ final class FamilyModel {
     return share
   }
 
-  private func save(_ records: [CKRecord], in database: CKDatabase) async throws {
+  /// Gives the records as the server saved them.
+  @discardableResult
+  private func save(_ records: [CKRecord], in database: CKDatabase) async throws -> [CKRecord] {
     let (saved, _) = try await database.modifyRecords(
       saving: records, deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: true)
     let errors = saved.values.compactMap { result -> (any Error)? in
       if case .failure(let error) = result { error } else { nil }
     }
     if !errors.isEmpty { throw RecordFailures(errors: errors) }
+    return saved.values.compactMap { try? $0.get() }
   }
 
   /// One step at a time, ended within 30 seconds, with its outcome logged. A step waits its
@@ -240,7 +272,7 @@ final class FamilyModel {
     last = Task { [previous = last] in
       await previous?.value
       do { log("PASS", name, try await within30Seconds(work)) } catch {
-        log("FAIL", name, Self.describe(error))
+        log((error as? NotPassed)?.mark ?? "FAIL", name, Self.describe(error))
       }
       unfinished -= 1
     }

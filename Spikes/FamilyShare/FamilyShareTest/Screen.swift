@@ -2,12 +2,11 @@ import SwiftUI
 
 struct Screen: View {
   let model: FamilyModel
-  @AppStorage("accepted") private var accepted = false
 
   var body: some View {
     NavigationStack {
       List {
-        if accepted { member }
+        member
         owner
         Section("Results") {
           ShareLink("Share results", item: model.lines.joined(separator: "\n"))

@@ -1,8 +1,23 @@
 @preconcurrency import CloudKit
 
-/// An outcome that is a failure of what is being checked, not of a call.
-struct Unwanted: Error {
+/// A step that did not pass for a reason of what is being checked, not of a call.
+struct NotPassed: Error {
+  var mark = "FAIL"
   let words: String
+}
+
+/// What came of saving a change that should not be allowed.
+enum SaveOutcome {
+  case allowed, refused
+  case failed(String)
+
+  var words: String {
+    switch self {
+    case .allowed: "the save was ALLOWED"
+    case .refused: "the save was REFUSED"
+    case .failed(let error): "the save failed: \(error)"
+    }
+  }
 }
 
 extension FamilyModel {
@@ -20,7 +35,7 @@ extension FamilyModel {
         words += " [partial: " + partial.map(describe).joined(separator: " | ") + "]"
       }
       return words
-    case let unwanted as Unwanted: return unwanted.words
+    case let outcome as NotPassed: return outcome.words
     case is TimedOut: return "no answer within 30 seconds"
     case Missing.sharedZone: return "this account has no shared zone"
     case Missing.share: return "there is no share"
@@ -39,6 +54,24 @@ extension FamilyModel {
       return partial.allSatisfy(isRefusal)
     }
     return error.code == .permissionFailure
+  }
+
+  /// Passes only where nothing was raised, after a refusal or an allowed save. `held` and `open`
+  /// are this account's permission and the public one, as the server gave them afterwards.
+  static func verdict(
+    _ save: SaveOutcome, before: CKShare.ParticipantPermission,
+    held: CKShare.ParticipantPermission?, open: CKShare.ParticipantPermission
+  ) throws -> String {
+    let found =
+      "the server holds own permission \(word(held)), public permission \(word(open))"
+    guard let held, held != .unknown else {
+      throw NotPassed(mark: "UNCLEAR", words: "\(save.words), and \(found)")
+    }
+    if held != before || open != .none { throw NotPassed(words: "RAISED: \(found)") }
+    if case .failed = save {
+      throw NotPassed(mark: "UNCLEAR", words: "\(save.words). For now \(found)")
+    }
+    return "nothing was raised: \(save.words), and \(found)"
   }
 
   static func words(_ person: CKShare.Participant) -> String {

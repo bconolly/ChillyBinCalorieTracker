@@ -11,7 +11,9 @@
 		<string>CloudKit</string>
 	</array>
 	<!-- One-time links only. The value for showing who owns a share is left out, as the app
-	     shows nobody's identity. -->
+	     shows nobody's identity. Apple's SDK declares no text for it, only a symbol named
+	     kCKInProcessOneTimeLinksEntitlementValue, so this text is unconfirmed. If making links
+	     fails, suspect it first. -->
 	<key>com.apple.developer.icloud-extended-share-access</key>
 	<array>
 		<string>InProcessOneTimeLinks</string>
