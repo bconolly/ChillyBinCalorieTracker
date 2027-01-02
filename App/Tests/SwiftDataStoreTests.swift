@@ -157,6 +157,26 @@ private func makeVersionThreeStore(in folder: URL, holding meals: [Meal]) throws
   }
 }
 
+/// A store as the app made it before it kept saved meals, with something of every kind.
+private func makeVersionFourStore(
+  in folder: URL, holding meals: [Meal], weighedIn weighIn: WeighIn
+) throws {
+  try makeStore(SwiftDataStore.SchemaV4.self, in: folder) { context in
+    for meal in meals {
+      context.insert(SwiftDataStore.SchemaV4.StoredMeal(meal))
+    }
+    try context.insert(SwiftDataStore.StoredProfile(ProfileRecord(saved())))
+    try context.insert(
+      SwiftDataStore.StoredGoal(#require(GoalRecord(.active(savedGoal(), quarters: 1)))))
+    context.insert(SwiftDataStore.StoredUnit(.kilojoules))
+    context.insert(SwiftDataStore.StoredLock(true))
+    let day = DayRecord(date: 2027_01_02, state: "logged", targetKilojoules: nil)
+    context.insert(SwiftDataStore.StoredDay(day))
+    context.insert(SwiftDataStore.StoredGrowth(Growth().after(.milestone)))
+    context.insert(SwiftDataStore.StoredWeighIn(WeighInRecord(weighIn)))
+  }
+}
+
 private let withoutType = "ZSTOREDMEAL WHERE ZMEALTYPE IS NULL"
 
 private func rowsOnDisk(in folder: URL, table: String = "ZSTOREDMEAL") throws -> Int {
@@ -900,5 +920,111 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     try await SwiftDataStore(folder: folder).commit([.addMeal(loose)])
     let data = try await SwiftDataStore(folder: folder).read()
     #expect(data == TrackerData(meals: [loose]))
+  }
+}
+
+/// Saved meals in the phone's store. The shared contract covers what a sound one does.
+@Suite struct SwiftDataStoreSavedMealTests {
+  private let table = "ZSTOREDSAVEDMEAL"
+
+  private func savedMeal(_ name: String) throws -> SavedMeal {
+    let food = try MealFood(name: name, energy: #require(Energy(kilojoules: 500)))
+    return try SavedMeal(
+      name: name, foods: [food], lastUsed: Date(timeIntervalSince1970: 1_800_000_000))
+  }
+
+  /// A store that keeps "Toast" and "Soup", with the row of "Soup" then damaged.
+  private func damaged(_ damage: String) async throws -> (
+    folder: URL, toast: SavedMeal, soup: SavedMeal
+  ) {
+    let folder = newFolder()
+    let toast = try savedMeal("Toast")
+    let soup = try savedMeal("Soup")
+    try await SwiftDataStore(folder: folder).commit(
+      [.keepSavedMeal(toast), .keepSavedMeal(soup)])
+    try run("UPDATE \(table) SET \(damage) WHERE ZNAME = 'Soup'", in: folder)
+    return (folder, toast, soup)
+  }
+
+  @Test func aStoreFromBeforeSavedMealsOpensWithEverythingInIt() async throws {
+    let folder = newFolder()
+    let meals = try [meal("Toast"), meal("Crème brûlée")]
+    let weighIn = try WeighIn(
+      weight: #require(Weight(kilograms: 80)), at: Date(timeIntervalSince1970: 1_800_000_000.5),
+      day: #require(LocalDay(year: 2027, month: 1, day: 2)))
+    try makeVersionFourStore(in: folder, holding: meals, weighedIn: weighIn)
+    let store = try SwiftDataStore(folder: folder)
+    let expected = try TrackerData(
+      meals: meals, profile: .success(saved()),
+      goal: .success(.active(savedGoal(), quarters: 1)), unit: .success(.kilojoules),
+      growth: .success(Growth().after(.milestone)), weighIns: .success([weighIn]))
+    #expect(try await store.read() == expected)
+    #expect(try await store.requiresUnlock())
+    #expect(try rowsOnDisk(in: folder, table: "ZSTOREDDAY") == 1)
+    let toast = try savedMeal("Toast")
+    try await store.commit([.keepSavedMeal(toast)])
+    let reopened = try await SwiftDataStore(folder: folder).read()
+    #expect(reopened.savedMeals == [toast])
+    #expect(reopened.meals == expected.meals)
+  }
+
+  @Test(arguments: [
+    "ZNAME = NULL", "ZNAME = ''", "ZFOODS = NULL", "ZLASTUSED = NULL", "ZSAVEDID = NULL",
+  ])
+  func oneThatCannotBeReadIsCountedAndHidesNoOther(damage: String) async throws {
+    let held = try await damaged(damage)
+    let data = try await SwiftDataStore(folder: held.folder).read()
+    #expect(data == TrackerData(savedMeals: [held.toast], unreadableSavedMeals: 1))
+    #expect(try rowsOnDisk(in: held.folder, table: table) == 2)
+  }
+
+  @Test(arguments: ["ZNAME = NULL", "ZNAME = ''", "ZFOODS = NULL", "ZLASTUSED = NULL"])
+  func oneThatCannotBeReadIsNeverWrittenOver(damage: String) async throws {
+    let held = try await damaged(damage)
+    let store = try SwiftDataStore(folder: held.folder)
+    let changes = try [
+      TrackerChange.changeSavedMeal(held.soup.renamed(to: "Broth")),
+      .useSavedMeal(held.soup.id, at: Date()), .removeSavedMeal(held.soup.id),
+    ]
+    for change in changes {
+      await #expect(throws: StoreError.unreadableData) { try await store.commit([change]) }
+    }
+    // Core Data counts each write of a row, and a row put in its place is a new one.
+    let untouched = "\(table) WHERE Z_OPT = 1 AND Z_PK <= 2"
+    #expect(try rowsOnDisk(in: held.folder, table: untouched) == 2)
+    // The others can still be removed.
+    try await store.remove(held.toast)
+    #expect(try rowsOnDisk(in: held.folder, table: table) == 1)
+  }
+
+  @Test func onesThatCannotBeReadCountTowardsTheMost() async throws {
+    let folder = newFolder()
+    let full = try (1...Rules.mostSavedMeals).map { try savedMeal("Meal \($0)") }
+    try await SwiftDataStore(folder: folder).commit(full.map(TrackerChange.keepSavedMeal))
+    try run("UPDATE \(table) SET ZLASTUSED = NULL", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let extra = try TrackerChange.keepSavedMeal(savedMeal("One more"))
+    await #expect(throws: StoreError.tooManySavedMeals) { try await store.commit([extra]) }
+    #expect(try rowsOnDisk(in: folder, table: table) == Rules.mostSavedMeals)
+  }
+
+  @Test(arguments: ["INSERT", "UPDATE"])
+  func aSaveThatFailsLeavesTheSavedMealsAndAddsNothing(refused: String) async throws {
+    let folder = newFolder()
+    let toast = try savedMeal("Toast")
+    try await SwiftDataStore(folder: folder).commit([.keepSavedMeal(toast)])
+    try run(
+      """
+      CREATE TRIGGER refuse BEFORE \(refused) ON \(table)
+      BEGIN SELECT abs(-9223372036854775808); END
+      """, in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let change: TrackerChange =
+      try refused == "INSERT"
+      ? .keepSavedMeal(savedMeal("Soup")) : .useSavedMeal(toast.id, at: Date())
+    let changes = try [TrackerChange.addMeal(meal("Jam")), change]
+    await #expect(throws: StoreError.cannotSave) { try await store.commit(changes) }
+    let reopened = try await SwiftDataStore(folder: folder).read()
+    #expect(reopened == TrackerData(savedMeals: [toast]))
   }
 }
