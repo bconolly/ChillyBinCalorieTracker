@@ -45,6 +45,10 @@ struct EditMealScreen: View {
       },
       change: { changing = $0 }, onRemove: { refusal = nil }, save: save
     ) {
+      // As for logging it again, it is the saved meal that is kept.
+      if builder.foods == meal.foods {
+        SaveToMyMeals(model: model, meal: meal)
+      }
       CardRows {
         logAgainRow
         LinkRow(title: "Delete meal") { isAsking = true }
