@@ -38,7 +38,8 @@ app is open.
 3. **Child**: open the link and agree. The app opens and logs Accept (A, B).
 4. **Child**: press Read, Try to write a cheer, Try to become an adult, then Try to open the share
    to all, then Try to write a cheer again (C). A refusal is the good result. UNCLEAR settles
-   nothing, so try that button again.
+   nothing, so try that button again. If it says UNCLEAR twice, go on and send the results. Only
+   RAISED means a permission was raised: if you see it, stop and send the results.
 5. **Second adult** (optional): open the same, used child link (D). The system may refuse it
    before the app sees it. Note what the screen says. `PASS Accept` here is the bad result: the
    link worked twice. The owner's own account also shows something, but only another account
@@ -49,8 +50,9 @@ app is open.
 8. **Child**: without closing the app, press Read again, then Try to write a cheer (E). Both
    should now fail, and the error they log is what we want to see. If Read still works, wait two
    minutes and try once more; `PASS Read` then is the bad result.
-9. **Child** (removed): open the old link again, then press Read (E).
-10. **Owner**: press Delete everything.
+9. **Child** (removed): open the old link again, then press Read (E). It should fail. Note what
+   the screen says. `PASS Accept` or `PASS Read` here is the bad result.
+10. **Owner**: press Delete everything, on the same day, as an unused link works until then.
 11. Check that the owner's log says the zone is gone. Delete the app from each device and turn
     Developer Mode off.
 
