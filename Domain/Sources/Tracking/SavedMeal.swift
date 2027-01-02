@@ -28,6 +28,11 @@ public struct SavedMeal: Identifiable, Hashable, Sendable {
     foods.listedNames
   }
 
+  /// The foods as they are said under the name. Nil where the name already says them.
+  public var foodsNote: String? {
+    name.lowercased() == foodNames.lowercased() ? nil : foodNames
+  }
+
   /// Always the sum of the foods.
   public var energy: Energy {
     foods.energy

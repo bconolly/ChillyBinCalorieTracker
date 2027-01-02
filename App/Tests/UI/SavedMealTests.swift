@@ -109,7 +109,8 @@ final class SavedMealTests: XCTestCase {
     assertAdd("Breakfast toast, 270", in: app)
     try saveProof("s12-my-meals")
 
-    open("Porridge, ", in: app)
+    // Its one food says no more than its name, so it is said once.
+    open("Porridge, 620", in: app)
     retype("Oats", over: "Name", of: app)
     // Leaving now would lose the name, so it is asked about.
     app.navigationBars.buttons["Cancel"].tap()

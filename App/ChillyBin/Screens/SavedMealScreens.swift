@@ -154,7 +154,7 @@ struct SavedMealRow: View {
   @ViewBuilder private var words: some View {
     let layout = typeSize.rowLayout
     let shown = layout {
-      NameAndNote(name: saved.name, note: saved.foodNames)
+      NameAndNote(name: saved.name, note: saved.foodsNote ?? "")
       Text(saved.energy.text(in: unit))
     }
     .frame(minHeight: 44)
@@ -163,7 +163,8 @@ struct SavedMealRow: View {
       Button(action: open) { shown }
         .buttonStyle(.plain)
         .accessibilityLabel(
-          "\(saved.name), \(saved.foodNames), \(saved.energy.spoken(in: unit))"
+          [saved.name, saved.foodsNote, saved.energy.spoken(in: unit)].compactMap(\.self)
+            .joined(separator: ", ")
         )
         .accessibilityHint("Rename or remove")
         .accessibilityIdentifier("saved-meal")
@@ -171,7 +172,8 @@ struct SavedMealRow: View {
       // The button says the name and the energy.
       shown
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(saved.foodNames)
+        .accessibilityLabel(saved.foodsNote ?? "")
+        .accessibilityHidden(saved.foodsNote == nil)
     }
   }
 }

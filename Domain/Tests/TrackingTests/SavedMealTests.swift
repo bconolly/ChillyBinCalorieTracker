@@ -41,6 +41,29 @@ struct KeptMealTests {
     #expect(try saved("Work lunch", names.map { try food($0) }).foodNames == listed)
   }
 
+  @Test(
+    arguments: [
+      ("Toast", ["Toast"], nil), ("toast", ["Toast"], nil),
+      ("Toast and banana", ["Toast", "Banana"], nil),
+      ("Breakfast", ["Toast"], "Toast"), ("Toast", ["Toast, white"], "Toast, white"),
+    ] as [(String, [String], String?)])
+  func saysItsFoodsUnderItsNameUnlessTheNameSaysThem(
+    name: String, foods: [String], note: String?
+  ) throws {
+    #expect(try saved(name, foods.map { try food($0) }).foodsNote == note)
+  }
+
+  @Test func leavesTheNoteOutOnlyWhereItRepeatsTheName() throws {
+    var random = SeededGenerator(seed: 12)
+    for _ in 0..<500 {
+      let meal = anySaved(&random)
+      let repeats = meal.name.lowercased() == meal.foodNames.lowercased()
+      #expect(meal.foodsNote == (repeats ? nil : meal.foodNames))
+      guard meal.foodNames.count <= Rules.longestSavedMealName else { continue }
+      #expect(try meal.renamed(to: meal.foodNames).foodsNote == nil)
+    }
+  }
+
   @Test func keepsItsNameAsAFoodsNameIsKeptAndAddsUpItsFoods() throws {
     let meal = try saved("  Work lunch ", [food(calories: 200), food("Jam", calories: 50)])
     #expect(meal.name == "Work lunch")
