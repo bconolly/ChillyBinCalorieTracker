@@ -118,6 +118,7 @@ Garden is the outcome reached, and it keeps growing. There is no failed state an
 |---|---|---|
 | Empty | first meal saved | Logged, +2 |
 | Logged | meal added, changed or deleted | Logged, no points change |
+| Empty, Closed | a missed meal added later | unchanged, no points (AC-75) |
 | Logged | a later date is seen, total near target | Closed, +1 |
 | Logged | a later date is seen, total not near target, or no target | Closed |
 
@@ -256,11 +257,11 @@ Names typed for members stay on the tracker's phone. A cheer's sender comes from
 
 | Store | Holds | Protection |
 |---|---|---|
-| SwiftData, Application Support folder | Profile, goals, weigh-ins, meals, days, growth, unit setting, member names, last Sprig seen for each family | iOS complete file protection. Included in the iPhone backup. |
+| SwiftData, Application Support folder | Profile, goals, weigh-ins, meals, saved meals, days, growth, unit setting, member names, last Sprig seen for each family | iOS complete file protection. Included in the iPhone backup. |
 | CloudKit private zone | The records above | Invited people only |
 
 - SwiftData's own CloudKit sync must be **switched off explicitly**. Once the app has the iCloud capability, the default may turn sync on (**to verify** in T1.4) and would send health data to iCloud. T1.4 tests the setting.
-- One transaction each: save meal (meal, day, growth, "needs publishing" mark), record weight (weigh-in, quarters, growth, mark), save goal (old goal closed, new goal), change or delete meal, close past days.
+- One transaction each: save meal (meal, day, growth, "needs publishing" mark), record weight (weigh-in, quarters, growth, mark), save goal (old goal closed, new goal), change or delete meal, add a missed meal (close past days, meal), log a saved meal (day, meal, when it was last used, growth), close past days.
 - If the store cannot be opened, the app says so and stops. It never deletes or recreates the store.
 - Later slices only add fields. A store from the previous slice must open with nothing lost.
 
@@ -511,6 +512,25 @@ Try it: photograph a slice of cake and tap another of its choices.
 The wording and the lists were chosen by trying them on photos (`research.md`), so changing either needs trying again. Screen tests use a scripted answer. The built app is checked on photos it was not chosen with, and timed on the owner's iPhone. Photos are never committed.
 S11 is reviewed per task, because a wrong food from the model would end up in health data.
 
+### S12 History and saved meals
+Try it: open yesterday, add a missed snack, save a breakfast to my meals and add it today in one tap.
+
+| Task id | Name | Slice | AC ids | Files | Size estimate (lines) | Properties |
+|---|---|---|---|---|---|---|
+| T12.1 | Look back | S12 | AC-72, AC-73, AC-74 | `Domain/Sources/Tracking/History.swift`, `Domain/Sources/Tracking/LocalDay.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/HistoryTests.swift`, `Domain/Tests/TrackingTests/LocalDayTests.swift` | 340 | Every readable meal of an earlier day is counted in exactly one day; day totals add up to the meals; the average lies between the lowest and highest logged day; a day moved back and forward is the same day; weekdays repeat every seven days |
+| T12.2 | Missed meals | S12 | AC-75, AC-77 | `Domain/Sources/Tracking/MealBuilder.swift`, `Domain/Sources/Tracking/MealType.swift`, `Domain/Sources/Tracking/TodayLog.swift`, `Domain/Tests/TrackingTests/MissedMealTests.swift`, `Domain/Tests/TrackingTests/MealBuilderTests.swift` | 300 | A meal added to an earlier day never changes growth or what that day has earned, in any order with other changes; it changes no other day |
+| T12.3 | Saved meals | S12 | AC-76, AC-77, AC-78, AC-79, AC-80 | `Domain/Sources/Tracking/SavedMeal.swift`, `Domain/Sources/Tracking/TrackerStore.swift`, `Domain/Sources/Tracking/TodayLog.swift`, `Domain/Sources/TestSupport/InMemoryTrackerStore.swift`, `Domain/Tests/TrackingTests/SavedMealTests.swift` | 390 | A saved meal survives keeping and reading unchanged; changing or removing it never changes a logged meal; the latest used is always first; using one logs exactly its foods |
+| T12.4 | Keep saved meals on the phone | S12 | AC-79, AC-80 | `App/ChillyBin/Adapters/SwiftDataStore.swift`, `App/Tests/SwiftDataStoreTests.swift` | 300 | n/a: the same changes as T12.3 against the real store. A store from S9 opens with everything in it |
+| T12.5 | History and day screens | S12 | AC-33, AC-72, AC-73, AC-74 | `App/ChillyBin/Screens/HistoryScreen.swift`, `App/ChillyBin/Screens/DayScreen.swift`, `App/ChillyBin/Screens/TodayScreen.swift`, `App/ChillyBin/TodayModel.swift`, `App/Tests/UI/HistoryTests.swift` | 390 | n/a: screen only, rules tested in T12.1. The flow test writes a screenshot. |
+| T12.6 | Add a missed meal | S12 | AC-33, AC-75, AC-77 | `App/ChillyBin/Screens/DayScreen.swift`, `App/ChillyBin/Screens/LogMealSheet.swift`, `App/ChillyBin/Screens/EditMealScreen.swift`, `App/ChillyBin/TodayModel.swift`, `App/Tests/UI/MissedMealTests.swift` | 320 | n/a: screen only, rules tested in T12.2. The flow test writes a screenshot. |
+| T12.7 | Save a meal and add it in a tap | S12 | AC-33, AC-76, AC-78, AC-79 | `App/ChillyBin/Screens/SavedMealScreens.swift`, `App/ChillyBin/Screens/EditMealScreen.swift`, `App/ChillyBin/Screens/LogMealSheet.swift`, `App/ChillyBin/TodayModel.swift`, `App/Tests/UI/SavedMealTests.swift` | 390 | n/a: screen only, rules tested in T12.3. The flow test writes a screenshot. |
+
+- Targets of earlier days are not kept, so every day is shown against the target now in force.
+- A missed meal is saved without a "first meal" event, after every earlier day is closed in the same transaction, so nothing it does can reach Sprig.
+- Its time is when it was logged. Its type starts as the first of breakfast, lunch and dinner that the day lacks, else a snack.
+- A saved meal is a copy of a meal's foods under a name. It has no link to the meals logged from it.
+S12 is reviewed per task, because T12.3 and T12.4 change how health data is stored.
+
 ### S6 Family
 Try it: invite your family, let the kids play with Sprig and get a cheer.
 
@@ -540,7 +560,6 @@ S6 is reviewed per task, because it covers roles, access and real accounts.
 - CKSyncEngine: a tracker publishes one small record.
 - Push notifications and weigh-in reminders: no criterion asks for them.
 - Stored meal photos: no agreed screen shows them.
-- Logging to a past day: no criterion asks for it.
 - Weight charts and history: no criterion asks for them.
 - Apple Health: no criterion asks for it.
 - Third-party packages, including for property tests.
