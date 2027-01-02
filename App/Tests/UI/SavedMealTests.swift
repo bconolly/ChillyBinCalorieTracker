@@ -105,6 +105,7 @@ final class SavedMealTests: XCTestCase {
   private func renameAndRemove(in app: XCUIApplication) throws {
     app.buttons["See all 4"].tap()
     XCTAssertTrue(app.navigationBars["My meals"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.navigationBars.buttons["Done"].exists)
     assertAdd("Breakfast toast, 270", in: app)
     try saveProof("s12-my-meals")
 

@@ -50,7 +50,10 @@ struct LogMealSheet: View {
       if isListed {
         yourMeal
       } else if isListingSaved {
-        CancellableSheet(canCancel: !isSaving) { allSavedMeals }
+        // "Done", as a rename or removal made there is already kept.
+        BarSheet(button: "Done", placement: .confirmationAction, isEnabled: !isSaving) {
+          allSavedMeals
+        }
       } else if let way {
         CancellableSheet(canCancel: !isSaving) { screen(way, isFirst: true) }
       } else {
