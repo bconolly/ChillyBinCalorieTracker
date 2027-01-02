@@ -3,12 +3,23 @@ import Tracking
 
 /// What the screens watch. The rules are in `TodayLog`.
 @MainActor @Observable final class TodayModel {
-  enum State: Equatable {
+  /// What a screen has of something it reads.
+  enum Reading<Value> {
     case loading, failed
-    case ready(DaySummary)
+    case ready(Value)
+
+    /// Nil is what could not be read.
+    init(_ value: Value?) {
+      self = value.map(Self.ready) ?? .failed
+    }
   }
 
+  typealias State = Reading<DaySummary>
+
   private(set) var state = State.loading
+  /// Counts the reads of today. History and a day read again when it moves, as what they show may
+  /// have changed too.
+  private(set) var reads = 0
   private let log: TodayLog
   var clock: any Tracking.Clock { log.clock }
   var unit: EnergyUnit {
@@ -26,11 +37,16 @@ import Tracking
 
   /// A failure leaves everything saved where it is.
   func refresh() async {
-    do {
-      state = .ready(try await log.today())
-    } catch {
-      state = .failed
-    }
+    state = State(try? await log.today())
+    reads += 1
+  }
+
+  func history() async -> Reading<History> {
+    Reading(try? await log.history())
+  }
+
+  func summary(on day: LocalDay) async -> Reading<DaySummary> {
+    Reading(try? await log.summary(on: day))
   }
 
   /// Nil when they cannot be read.
@@ -53,3 +69,5 @@ import Tracking
     await refresh()
   }
 }
+
+extension TodayModel.Reading: Equatable where Value: Equatable {}
