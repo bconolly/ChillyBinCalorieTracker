@@ -118,7 +118,8 @@ Garden is the outcome reached, and it keeps growing. There is no failed state an
 |---|---|---|
 | Empty | first meal saved | Logged, +2 |
 | Logged | meal added, changed or deleted | Logged, no points change |
-| Empty, Closed | a missed meal added later | unchanged, no points (AC-75) |
+| Empty, or Logged on an earlier date | a missed meal added later | Closed. An empty date earns nothing, and a logged one is settled without the missed meal (AC-75). |
+| Closed | a missed meal added later | Closed, no points change |
 | Logged | a later date is seen, total near target | Closed, +1 |
 | Logged | a later date is seen, total not near target, or no target | Closed |
 
