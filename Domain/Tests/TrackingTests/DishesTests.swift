@@ -221,8 +221,9 @@ struct DishesPropertyTests {
         var left = result[...]
         let isKept = others.allSatisfy { food in
           let isTheDish = dish?.isSummed == true && food.name == menuName
+          // A kind's bare word also takes in the list, to give way to it where no dish is chosen.
           let isSame = { (kept: SeenFood) in
-            kept == food
+            kept.name == food.name && kept.count == food.count
               || isTheDish && kept.name == food.name
                 && kept.count >= Rules.seenCounts.holding(food.count)
           }

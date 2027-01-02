@@ -71,10 +71,18 @@ struct DishKindsTests {
       ("sandwich", ["ham sandwich", "butter"]), ("sandwich", ["cheese toastie", "cheese"]),
       ("curry", ["butter chicken", "lamb"]), ("curry", ["dhal", "chicken"]),
       ("wrap", ["kebabs", "lettuce"]), ("pasta", ["lasagne", "mince"]),
-      ("pasta", ["pasta", "tomato sauce"]),
     ] as [(String, [String])])
   func aFoodOfTheKindAlreadyListedLeavesTheListAlone(menuName: String, said: [String]) {
     #expect(listed(said, menuName) == said)
+  }
+
+  /// Where its parts come after more foods than are read, the dish still takes the first part's
+  /// place, so that it is read in their stead.
+  @Test func theBareKindWordTakesThePlaceOfTheFirstPart() {
+    let others = ["rice", "apple", "banana", "grapes", "milk", "tea", "coffee", "kiwi"]
+    #expect(
+      listed(["ham"] + others + ["sandwich"], "sandwich") == ["sandwich"] + others)
+    #expect(listed(["toast", "sandwich", "avocado"], "sandwich") == ["sandwich"])
   }
 
   /// Toast with a thing on it is two foods that are right as they are.

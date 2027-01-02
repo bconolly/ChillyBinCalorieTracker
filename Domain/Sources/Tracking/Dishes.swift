@@ -67,7 +67,8 @@ enum Dishes {
   /// The foods with the parts of the dish the menu names listed once, by its name. The list is
   /// as it was where that name is no dish, or none of the foods is a part of it. No food that is
   /// not a part is dropped. A kind also leaves the list as it was where a food already says which
-  /// of the kind it is, and carries the list as it was, for where it is given no such food.
+  /// of the kind it is. A kind that takes in parts, listed by its bare word or not, carries the
+  /// list as it was, for where it is given no such food.
   static func whole(_ foods: [SeenFood], menuName: String) -> [SeenFood] {
     guard let said = words(of: menuName),
       let dish = bundled.first(where: { isOne(said, of: $0.names) })
@@ -75,16 +76,17 @@ enum Dishes {
     let looked = foods.prefix(Rules.mostAnswerEntries)
     let parts = looked.indices.filter { isPart(looked[$0].name, of: dish) }
     guard let first = parts.first else { return foods }
-    let kind = dish.kind
-    if let kind {
-      let isNamed = looked.contains { food in
-        !isPart(food.name, of: dish)
-          && (isOne(food.name, of: dish.names) || isOne(food.name, ofKind: kind))
+    let listed = looked.indices.first { isOne(looked[$0].name, of: dish.names) }
+    if let kind = dish.kind {
+      let saysWhich = looked.contains { food in
+        !isPart(food.name, of: dish) && !isOne(food.name, of: dish.names)
+          && isOne(food.name, ofKind: kind)
       }
-      if isNamed || isToastWithATopping(parts.map { looked[$0].name }, in: dish) { return foods }
+      let names = parts.map { looked[$0].name }
+      if saysWhich || listed == nil && isToastWithATopping(names, in: dish) { return foods }
+      return gathered(foods, taking: parts, and: listed, as: dish)
     }
     var whole = foods
-    let listed = looked.indices.first { isOne(looked[$0].name, of: dish.names) }
     // The pieces may be the ones already counted by the name, so they are not added to it.
     if dish.isSummed, let listed {
       let pieces = count(of: dish, from: parts.map { foods[$0] })
@@ -96,12 +98,25 @@ enum Dishes {
       whole.remove(at: place)
     }
     if listed == nil {
-      var gathered = SeenFood(
-        name: dish.name, count: count(of: dish, from: parts.map { foods[$0] }))
-      if kind != nil { gathered.ungathered = foods }
-      whole.insert(gathered, at: first)
+      let counted = count(of: dish, from: parts.map { foods[$0] })
+      whole.insert(SeenFood(name: dish.name, count: counted), at: first)
     }
     return whole
+  }
+
+  /// The foods with a kind's parts, and its bare word where that is listed, as one food in the
+  /// first of their places, so that it is read wherever any of them was.
+  private static func gathered(
+    _ foods: [SeenFood], taking parts: [Int], and listed: Int?, as dish: Dish
+  ) -> [SeenFood] {
+    let counted = count(of: dish, from: parts.map { foods[$0] })
+    var one = listed.map { foods[$0] } ?? SeenFood(name: dish.name, count: counted)
+    one.ungathered = foods
+    let taken = Set(parts + [listed].compactMap(\.self))
+    var kept = foods.indices.filter { !taken.contains($0) }.map { foods[$0] }
+    // Every place before the first taken is kept, so it is the same place among those.
+    kept.insert(one, at: taken.min() ?? kept.endIndex)
+    return kept
   }
 
   /// Toast with one thing on it is two foods that are right as they are.

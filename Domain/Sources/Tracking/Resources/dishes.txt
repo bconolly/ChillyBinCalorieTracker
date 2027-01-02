@@ -5,7 +5,8 @@
 # curry, is no part of it. The count is "once" for one, or the parts whose count is the dish's: the
 # largest of theirs, or their total where it starts "sum of", as for a dish eaten by the piece. Such
 # a piece may also be named with "nigiri", "sushi" or "sashimi" after it. A dish listed by a kind
-# stands only where it is then given a food of that kind, and otherwise its parts do.
+# stands only where it is then given a food of that kind, and otherwise its parts do. Its bare word
+# listed beside its parts is that one dish.
 caesar salad | salad, lettuce, cos lettuce, bacon, parmesan, parmesan cheese, cheese, crouton, egg, anchovy, caesar dressing, dressing, romaine lettuce, boiled egg, grated parmesan | salad
 greek salad | salad, feta, feta cheese, cheese, tomato, cucumber, olive, black olive, red onion, onion, capsicum, lettuce, olive oil, dressing, cherry tomato, kalamata olive, romaine lettuce | salad
 caprese salad | salad, tomato, mozzarella, mozzarella cheese, cheese, basil, olive oil, dressing, cherry tomato | salad
