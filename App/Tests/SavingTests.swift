@@ -69,8 +69,7 @@ import Tracking
 
   @Test(.timeLimit(.minutes(1)))
   func aMealSavedThroughATakerBuiltForYesterdayEarnsNothing() async throws {
-    let folder = URL.temporaryDirectory.appending(
-      path: UUID().uuidString, directoryHint: .isDirectory)
+    let folder = newFolder()
     defer { try? FileManager.default.removeItem(at: folder) }
     let store = try SwiftDataStore(folder: folder)
     let log = TodayLog(clock: SystemClock()) { () throws(StoreError) -> any TrackerStore in store }
