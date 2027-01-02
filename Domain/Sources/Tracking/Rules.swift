@@ -112,6 +112,11 @@ public enum Rules {
 
   /// How many foods one meal can be made of.
   public static let foodsInAMeal = 1...30
+  public static let mostSavedMeals = 100
+  /// Short enough to show in a row.
+  public static let longestSavedMealName = 60
+  /// How many saved meals are offered when a meal is to be logged.
+  static let savedMealsOnPanel = 3
   /// Room for a count, the longest serve name of the food table and its weight.
   public static let longestAmount = 200
 

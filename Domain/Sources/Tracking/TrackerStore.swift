@@ -25,13 +25,23 @@ public struct TrackerData: Hashable, Sendable {
   /// told. The rows are left where they are.
   public let unreadableMeals: [LocalDay?]
 
+  /// The latest used first.
+  public let savedMeals: [SavedMeal]
+  public let unreadableSavedMeals: Int
+
   public init(
     meals: [Meal] = [], profile: Result<SavedProfile?, StoreError> = .success(nil),
     goal: Result<Goal, StoreError> = .success(.notSet),
     unit: Result<EnergyUnit, StoreError> = .success(.calories),
     growth: Result<Growth, StoreError> = .success(Growth()),
-    weighIns: Result<[WeighIn], StoreError> = .success([]), unreadableMeals: [LocalDay?] = []
+    weighIns: Result<[WeighIn], StoreError> = .success([]), unreadableMeals: [LocalDay?] = [],
+    savedMeals: [SavedMeal] = [], unreadableSavedMeals: Int = 0
   ) {
+    self.unreadableSavedMeals = unreadableSavedMeals
+    // The id settles those used in the same instant, as for meals.
+    self.savedMeals = savedMeals.sorted {
+      ($1.lastUsed, $0.id.uuidString) < ($0.lastUsed, $1.id.uuidString)
+    }
     self.profile = profile
     self.goal = goal
     self.unit = unit
@@ -130,6 +140,10 @@ public struct DaySummary: Hashable, Sendable {
 }
 
 extension TrackerData {
+  public var savedMealList: SavedMealList {
+    SavedMealList(all: savedMeals, unreadable: unreadableSavedMeals)
+  }
+
   /// The unit to show energy in. One that cannot be read does not stop anything being shown.
   public var shownUnit: EnergyUnit {
     (try? unit.get()) ?? .calories

@@ -29,14 +29,19 @@ public struct MealRecord: Hashable, Sendable {
   }
 
   public init(_ meal: Meal) {
-    let foods = meal.foods.map {
+    self.init(
+      name: meal.name, kilojoules: meal.energy.kilojoules, type: meal.type.rawValue,
+      foods: Self.encoded(meal.foods))
+  }
+
+  /// The foods as a store keeps them, which `decoded` reads back.
+  static func encoded(_ foods: [MealFood]) -> Data {
+    let kept = foods.map {
       Food(name: $0.name, amount: $0.amount, kilojoules: $0.energy.kilojoules)
     }
     // Text and whole numbers always encode. Were that to fail, empty bytes read as damaged,
     // where no bytes would read as a meal of one food.
-    let bytes = (try? JSONEncoder().encode(foods)) ?? Data()
-    self.init(
-      name: meal.name, kilojoules: meal.energy.kilojoules, type: meal.type.rawValue, foods: bytes)
+    return (try? JSONEncoder().encode(kept)) ?? Data()
   }
 
   /// Nil when the record is damaged. A type that is missing or not known does not lose the meal:
@@ -57,7 +62,8 @@ public struct MealRecord: Hashable, Sendable {
       loggedAt: loggedAt)
   }
 
-  private static func decoded(_ bytes: Data) -> [MealFood]? {
+  /// Nil when any food is damaged, so that none is lost.
+  static func decoded(_ bytes: Data) -> [MealFood]? {
     guard bytes.count <= mostFoodsBytes,
       let kept = try? JSONDecoder().decode([Food].self, from: bytes)
     else { return nil }
