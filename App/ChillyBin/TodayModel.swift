@@ -76,6 +76,33 @@ import Tracking
     await refresh()
   }
 
+  /// Nil when nothing can be read.
+  func savedMeals() async -> SavedMealList? {
+    try? await log.savedMeals()
+  }
+
+  /// See `TodayLog.keep`.
+  func keep(_ meal: Meal, as name: String, id: UUID) async throws -> KeptMeal {
+    try await log.keep(meal, as: name, id: id)
+  }
+
+  /// See `TodayLog.add`.
+  func add(_ saved: SavedMeal, missedOn day: LocalDay?, as id: UUID) async throws {
+    try await log.add(saved, missedOn: day, as: id)
+    await refresh()
+  }
+
+  /// Reads again after, so that a list of saved meals does too.
+  func rename(_ saved: SavedMeal, to name: String) async throws {
+    try await log.rename(saved, to: name)
+    await refresh()
+  }
+
+  func remove(_ saved: SavedMeal) async throws(StoreError) {
+    try await log.remove(saved)
+    await refresh()
+  }
+
   func change(_ meal: Meal, to new: Meal) async throws(StoreError) {
     try await log.change(meal, to: new)
     await refresh()
