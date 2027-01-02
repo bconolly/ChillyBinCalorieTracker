@@ -55,7 +55,7 @@ final class MissedMealTests: XCTestCase {
   private func logAgainToday(_ meal: String, in app: XCUIApplication) throws {
     mealRows(meal, in: app).firstMatch.tap()
     let again = app.buttons["Log it again today"]
-    XCTAssertTrue(again.waitForExistence(timeout: 10))
+    dragAboveSaveChanges(again, in: app)
     assertTouchSize(again.frame.height)
     again.tap()
     assertShown(["Logged today"], in: app)

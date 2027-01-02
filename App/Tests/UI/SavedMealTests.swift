@@ -83,9 +83,12 @@ final class SavedMealTests: XCTestCase {
     XCTAssertTrue(row.waitForExistence(timeout: 30), meal)
     row.tap()
     let save = app.buttons["Save to my meals"]
-    XCTAssertTrue(save.waitForExistence(timeout: 10))
+    dragAboveSaveChanges(save, in: app)
     assertTouchSize(save.frame.height)
-    if let name { retype(name, over: "Name", of: app) }
+    if let name {
+      dragAboveSaveChanges(app.textFields["Name"], in: app)
+      retype(name, over: "Name", of: app)
+    }
     save.tap()
     assertShown(["Saved to my meals"], in: app)
     if let proof { try saveProof(proof) }

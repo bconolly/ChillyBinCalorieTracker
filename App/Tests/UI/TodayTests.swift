@@ -157,7 +157,7 @@ final class TodayTests: XCTestCase {
   @MainActor
   private func delete(_ row: XCUIElement, in app: XCUIApplication) {
     row.tap()
-    XCTAssertTrue(app.buttons["Delete meal"].waitForExistence(timeout: 10))
+    dragAboveSaveChanges(app.buttons["Delete meal"], in: app)
     app.buttons["Delete meal"].tap()
     let question = app.alerts["Delete this meal?"]
     XCTAssertTrue(question.waitForExistence(timeout: 10))

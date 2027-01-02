@@ -19,7 +19,7 @@ final class HistoryTests: XCTestCase {
     try saveProof("s12-day")
     mealRows("Chicken sandwich, 560 calories", in: app).firstMatch.tap()
     let delete = app.buttons["Delete meal"]
-    XCTAssertTrue(delete.waitForExistence(timeout: 10))
+    dragAboveSaveChanges(delete, in: app)
     delete.tap()
     app.alerts["Delete this meal?"].buttons["Delete"].tap()
     assertShown(["Total, 270 calories"], in: app)

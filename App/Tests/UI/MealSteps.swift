@@ -17,11 +17,30 @@ extension XCTestCase {
   func dragBelowTitleBar(_ element: XCUIElement, in app: XCUIApplication) {
     let top = app.navigationBars.firstMatch.frame.maxY
     for _ in 0..<10 where element.frame.minY < top {
-      app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(
-        forDuration: 0.1,
-        thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+      drag(app, from: 0.4, to: 0.55)
     }
     XCTAssertGreaterThanOrEqual(element.frame.minY, top)
+  }
+
+  /// Drags an opened meal up until `element` is clear of "Save changes", which is pinned at the
+  /// foot and would take a tap on what lies behind it.
+  @MainActor
+  func dragAboveSaveChanges(_ element: XCUIElement, in app: XCUIApplication) {
+    let save = app.buttons["Save changes"]
+    XCTAssertTrue(element.waitForExistence(timeout: 10))
+    for _ in 0..<10 where element.frame.maxY > save.frame.minY {
+      drag(app, from: 0.55, to: 0.4)
+    }
+    XCTAssertLessThanOrEqual(element.frame.maxY, save.frame.minY)
+  }
+
+  /// A short slow drag, so that the screen is not flung past what is looked for. The heights are
+  /// parts of the screen's.
+  @MainActor
+  private func drag(_ app: XCUIApplication, from: CGFloat, to: CGFloat) {
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from)).press(
+      forDuration: 0.1,
+      thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
   }
 
   @MainActor
