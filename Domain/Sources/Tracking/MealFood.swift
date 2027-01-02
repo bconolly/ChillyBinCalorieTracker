@@ -58,4 +58,12 @@ extension Sequence<MealFood> {
   var energy: Energy {
     reduce(.zero) { $0 + $1.energy }
   }
+
+  /// The foods' names in one line, to be shown and read out. Food names have commas of their
+  /// own, so three or more are parted by semicolons: "A; B and C".
+  var listedNames: String {
+    let names = map(\.name)
+    guard names.count > 1, let last = names.last else { return names.first ?? "" }
+    return "\(names.dropLast().joined(separator: "; ")) and \(last)"
+  }
 }

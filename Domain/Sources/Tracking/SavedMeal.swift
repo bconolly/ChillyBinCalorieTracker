@@ -23,6 +23,11 @@ public struct SavedMeal: Identifiable, Hashable, Sendable {
   /// When it was kept, or last logged since.
   public fileprivate(set) var lastUsed: Date
 
+  /// The foods' names, as a meal of them is named.
+  public var foodNames: String {
+    foods.listedNames
+  }
+
   /// Always the sum of the foods.
   public var energy: Energy {
     foods.energy

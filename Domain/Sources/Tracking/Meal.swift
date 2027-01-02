@@ -29,12 +29,9 @@ public struct Meal: Identifiable, Hashable, Sendable {
     foods.energy
   }
 
-  /// The foods' names in one line, to be shown and read out. Food names have commas of their
-  /// own, so three or more are parted by semicolons: "A; B and C".
+  /// The foods' names, see `listedNames`.
   public var name: String {
-    let names = foods.map(\.name)
-    guard names.count > 1, let last = names.last else { return names.first ?? "" }
-    return "\(names.dropLast().joined(separator: "; ")) and \(last)"
+    foods.listedNames
   }
 
   /// For a meal of foods whose day is already known.

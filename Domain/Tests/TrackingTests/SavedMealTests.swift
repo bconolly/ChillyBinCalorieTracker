@@ -33,6 +33,14 @@ private func anySaved(_ random: inout SeededGenerator) -> SavedMeal {
 }
 
 struct KeptMealTests {
+  @Test(arguments: [
+    (["Toast"], "Toast"), (["Toast", "Banana"], "Toast and Banana"),
+    (["Toast, white", "Jam", "Banana"], "Toast, white; Jam and Banana"),
+  ])
+  func listsItsFoodsAsAMealOfThemIsNamed(names: [String], listed: String) throws {
+    #expect(try saved("Work lunch", names.map { try food($0) }).foodNames == listed)
+  }
+
   @Test func keepsItsNameAsAFoodsNameIsKeptAndAddsUpItsFoods() throws {
     let meal = try saved("  Work lunch ", [food(calories: 200), food("Jam", calories: 50)])
     #expect(meal.name == "Work lunch")
