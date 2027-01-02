@@ -66,6 +66,7 @@
 | T12.1 | done | 1 | base: c266897fa88e608c29e018b9466d3306187433d1, head: 921a30166f4c1c3e4d0ba7a60cd305d426a48e8b, code: PASS, sec: PASS, 3 deferred, closed: code-1@1d, code-2@1d, code-3@1d |
 | T12.2 | done | 1 | base: 843d362e8faff80b8cb217c63b2a9dad5100982f, head: 38e6924993eb31101bbf0f36678048bef418206a, code: PASS, sec: PASS, 3 deferred, closed: code-1@1d, code-2@1d, code-3@1d |
 | T12.3 | done | 2 | base: 7048d52b331bcaaaa6091ec887d12e1a55eb4c68, head: e745c252687d8000fa78e3e975d5ccaaedac9bc7, code: PASS, sec: PASS, 0 deferred, closed: sec-1@2f, code-1@2f, code-2@2f, code-3@2f |
+| T12.4 | done | 2 | base: 178458e7e580d79bcee7219cea24a12986651a1a, head: b33b06c4bca090d01fb96a47fc069d1e3d40dadf, code: PASS, sec: PASS, 53 of 53 store tests passed on the Mac, 1 deferred, closed: code-1@2f, code-2@2d |
 
 S3 per task from here
 
