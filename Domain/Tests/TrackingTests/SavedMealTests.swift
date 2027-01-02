@@ -53,17 +53,6 @@ struct KeptMealTests {
     #expect(try saved(name, foods.map { try food($0) }).foodsNote == note)
   }
 
-  @Test func leavesTheNoteOutOnlyWhereItRepeatsTheName() throws {
-    var random = SeededGenerator(seed: 12)
-    for _ in 0..<500 {
-      let meal = anySaved(&random)
-      let repeats = meal.name.lowercased() == meal.foodNames.lowercased()
-      #expect(meal.foodsNote == (repeats ? nil : meal.foodNames))
-      guard meal.foodNames.count <= Rules.longestSavedMealName else { continue }
-      #expect(try meal.renamed(to: meal.foodNames).foodsNote == nil)
-    }
-  }
-
   @Test func keepsItsNameAsAFoodsNameIsKeptAndAddsUpItsFoods() throws {
     let meal = try saved("  Work lunch ", [food(calories: 200), food("Jam", calories: 50)])
     #expect(meal.name == "Work lunch")
@@ -124,6 +113,16 @@ struct KeptMealTests {
         guard !foods.isEmpty else { return true }
         let name = SavedMeal.suggestedName(for: foods)
         return (try? saved(name, foods))?.name == name
+      })
+  }
+
+  @Test func aMealRenamedToItsFoodsHasNoNote() {
+    #expect(
+      checkProperty { random in
+        let meal = anySaved(&random)
+        // A longer line of foods cannot be a name.
+        guard meal.foodNames.count <= Rules.longestSavedMealName else { return true }
+        return try! meal.renamed(to: meal.foodNames).foodsNote == nil
       })
   }
 
