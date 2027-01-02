@@ -89,6 +89,26 @@ struct HistoryTests {
     #expect(list.days[1].note == "Nothing logged")
   }
 
+  @Test func saysOnceWhyTotalsAreShortWhereAListedDayIsMissingMeals() {
+    let note = "2 saved meals can't be read. Nothing has been deleted."
+    #expect(history(unreadable: ["01/01/2027", "02/01/2027"]).unreadableNote == note)
+    let one = "1 saved meal can't be read. Nothing has been deleted."
+    #expect(history(unreadable: [nil]).unreadableNote == one)
+    // Today's total is not shown here, so a meal of today alone is not spoken of.
+    #expect(history(unreadable: ["02/01/2027"]).unreadableNote == nil)
+    #expect(history([meal("01/01/2027", 900)]).unreadableNote == nil)
+  }
+
+  @Test func anotherDaySpeaksOfUnreadableMealsOnlyWhereItMayBeMissingOne() {
+    let data = TrackerData(unreadableMeals: [day("02/01/2027")])
+    let note = "1 saved meal can't be read. Nothing has been deleted."
+    #expect(data.summary(on: today).notesForAnotherDay == [note])
+    #expect(data.summary(on: day("01/01/2027")).notesForAnotherDay == [])
+    #expect(data.summary(on: day("01/01/2027")).notes == [note])
+    let undated = TrackerData(unreadableMeals: [nil])
+    #expect(undated.summary(on: day("01/01/2027")).notesForAnotherDay == [note])
+  }
+
   @Test func averagesTheLoggedDaysOfTheSevenBeforeToday() {
     let list = history(
       [
@@ -190,6 +210,20 @@ struct HistoryPropertyTests {
           }
           && list.days.map(\.total).reduce(.zero, +) == others.map(\.energy).reduce(.zero, +)
           && list.months(first: shown).flatMap(\.days) == Array(list.days.prefix(shown))
+      })
+  }
+
+  @Test func unreadableMealsAreSpokenOfExactlyWhereATotalShownMayBeShort() {
+    #expect(
+      checkProperty { random in
+        let (data, _) = anyData(&random)
+        let list = data.history(on: today)
+        let isShort = list.days.contains { $0.isMissingMeals }
+        return (list.unreadableNote != nil) == isShort
+          && list.days.allSatisfy { listed in
+            let summary = data.summary(on: listed.day)
+            return summary.notesForAnotherDay.isEmpty != summary.isMissingMeals
+          }
       })
   }
 

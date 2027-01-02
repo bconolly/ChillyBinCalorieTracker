@@ -109,12 +109,21 @@ public struct DaySummary: Hashable, Sendable {
     return "\(lead)\(total.figureText(in: unit)) of \(target.spoken(in: unit))"
   }
 
-  /// What could not be read, to be said on the screen.
+  /// What could not be read, to be said on Today.
   public var notes: [String] {
+    notes(ofMeals: unreadableMeals > 0)
+  }
+
+  /// The same for another day, which speaks of meals that cannot be read only where one may be of
+  /// it.
+  public var notesForAnotherDay: [String] {
+    notes(ofMeals: isMissingMeals)
+  }
+
+  private func notes(ofMeals: Bool) -> [String] {
     var notes: [String] = []
-    if unreadableMeals > 0 {
-      let meals = unreadableMeals == 1 ? "meal" : "meals"
-      notes.append(TrackerData.unreadableNote("\(unreadableMeals) saved \(meals)"))
+    if ofMeals {
+      notes.append(TrackerData.unreadableMealsNote(unreadableMeals))
     }
     if case .failure = growth {
       notes.append("Sprig isn't growing for now. Nothing has been deleted.")
@@ -143,6 +152,10 @@ extension TrackerData {
   /// What is said of things that cannot be read, given how many of what.
   static func unreadableNote(_ counted: String) -> String {
     "\(counted) can't be read. Nothing has been deleted."
+  }
+
+  static func unreadableMealsNote(_ count: Int) -> String {
+    unreadableNote("\(count) saved \(count == 1 ? "meal" : "meals")")
   }
 
   public var savedMealList: SavedMealList {

@@ -118,6 +118,8 @@ public struct History: Hashable, Sendable {
   /// Newest first.
   public let days: [Day]
   public let average: Average
+  /// Why a total listed may be short. Nil where none is.
+  public let unreadableNote: String?
 
   /// The first `count` days, grouped by their month.
   public func months(first count: Int) -> [Month] {
@@ -157,6 +159,9 @@ extension TrackerData {
     let average = History.Average(
       of: days.filter { recent.contains($0.day) }, unit: shownUnit,
       target: (try? dailyEnergy.get()) ?? nil)
-    return History(days: days, average: average)
+    let note =
+      days.contains(where: \.isMissingMeals)
+      ? TrackerData.unreadableMealsNote(unreadableMeals.count) : nil
+    return History(days: days, average: average, unreadableNote: note)
   }
 }

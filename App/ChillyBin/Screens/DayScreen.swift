@@ -29,7 +29,7 @@ struct DayScreen: View {
     Page(spacing: 10) {
       ScreenTitle(title: day.weekdayName)
       TotalCard(day: summary, saying: "Total")
-      DayNotes(day: summary)
+      DayNotes(notes: summary.notesForAnotherDay)
       // Not "Nothing logged" where there may be a meal that cannot be read.
       if !summary.meals.isEmpty || !summary.isMissingMeals {
         meals(summary)
@@ -106,12 +106,12 @@ struct TotalCard: View {
 
 /// What of a day could not be read.
 struct DayNotes: View {
-  let day: DaySummary
+  let notes: [String]
 
   var body: some View {
-    if !day.notes.isEmpty {
+    if !notes.isEmpty {
       CardNotes {
-        ForEach(day.notes, id: \.self) { Text($0) }
+        ForEach(notes, id: \.self) { Text($0) }
       }
     }
   }

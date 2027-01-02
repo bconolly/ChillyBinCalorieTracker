@@ -31,6 +31,7 @@ struct HistoryScreen: View {
   private func days(_ history: History) -> some View {
     Page(spacing: 10) {
       average(history.average)
+      DayNotes(notes: [history.unreadableNote].compactMap(\.self))
       ForEach(history.months(first: count)) { month in
         CardNotes {
           Text(month.name).accessibilityAddTraits(.isHeader)

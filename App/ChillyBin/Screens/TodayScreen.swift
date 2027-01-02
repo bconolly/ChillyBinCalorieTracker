@@ -65,7 +65,7 @@ struct TodayScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .padding(.bottom, 24)
       TotalCard(day: summary, saying: "Total today", setGoal: setGoal)
-      DayNotes(day: summary)
+      DayNotes(notes: summary.notes)
       // Not "No meals yet" where there may be one that cannot be read.
       if !summary.meals.isEmpty || !summary.isMissingMeals {
         meals(summary)
