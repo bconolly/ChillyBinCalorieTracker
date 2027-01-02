@@ -141,26 +141,14 @@ private struct FoodRow: View {
   let food: Food
   let unit: EnergyUnit
   let action: @MainActor () -> Void
-  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     let serve = food.usualServe
     let energy = (try? Portion(of: food, .serves(serve, count: 1)))?.energy
-    let layout = typeSize.rowLayout
-    Button(action: action) {
-      layout {
-        NameAndNote(name: food.name, note: serve.text)
-        if let energy {
-          Text(energy.text(in: unit))
-        }
-      }
-      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      .cardRow()
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(
-      [food.name, serve.text, energy?.spoken(in: unit)].compactMap { $0 }.joined(separator: ", ")
-    )
-    .accessibilityIdentifier("food")
+    FigureRow(name: food.name, note: serve.text, figure: energy?.text(in: unit), action: action)
+      .accessibilityLabel(
+        [food.name, serve.text, energy?.spoken(in: unit)].compactMap { $0 }.joined(separator: ", ")
+      )
+      .accessibilityIdentifier("food")
   }
 }

@@ -64,6 +64,13 @@
 | T11.3 | done | 1 | base: ea31621d0943ad04b3e3a36806082b279960b4db, head: 6c2b32696ac868423a2de7a43007777225141e2d, code: PASS, sec: PASS, 3 deferred, closed: code-1@1d, code-2@1d, code-3@1d |
 | T11.4 | done | 1 | base: 2588266bb5361ff70dc3f355b8ee17128cb084d3, head: 8e9c4427fc59b4c8691c32d3b806e511c5df4c35, code: PASS, sec: PASS, 2 deferred, closed: code-1@1d, code-2@1d |
 | T11.5 | done | 1 | base: b70748575593065e7cf2ad802a07b3a54a2de382, head: 6f8a60122863ace977a15a0dce8b7db015ac2bd6, code: PASS, sec: PASS, 0 deferred |
+| T12.1 | done | 1 | base: c266897fa88e608c29e018b9466d3306187433d1, head: 921a30166f4c1c3e4d0ba7a60cd305d426a48e8b, code: PASS, sec: PASS, 3 deferred, closed: code-1@1d, code-2@1d, code-3@1d |
+| T12.2 | done | 1 | base: 843d362e8faff80b8cb217c63b2a9dad5100982f, head: 38e6924993eb31101bbf0f36678048bef418206a, code: PASS, sec: PASS, 3 deferred, closed: code-1@1d, code-2@1d, code-3@1d |
+| T12.3 | done | 2 | base: 7048d52b331bcaaaa6091ec887d12e1a55eb4c68, head: e745c252687d8000fa78e3e975d5ccaaedac9bc7, code: PASS, sec: PASS, 0 deferred, closed: sec-1@2f, code-1@2f, code-2@2f, code-3@2f |
+| T12.4 | done | 2 | base: 178458e7e580d79bcee7219cea24a12986651a1a, head: b33b06c4bca090d01fb96a47fc069d1e3d40dadf, code: PASS, sec: PASS, 53 of 53 store tests passed on the Mac, 1 deferred, closed: code-1@2f, code-2@2d |
+| T12.5 | done | 1 | base: 1b7df7b62a84ce06a91f076f448aabc277a398e2, head: 5b923d99c423a9d34a82afdd8fb4b490da6548f8, code: PASS, sec: PASS, the app built and 7 of 7 affected screen tests passed on the Mac, 3 deferred, closed: code-1@1d, code-2@1d, code-3@1d |
+| T12.6 | done | 1 | base: 6c83f5abbf4105e8cac23769188da1f967470c4a, head: eb2cc283c18537d0d580c52d26c6daf5a5ed11d7, code: PASS, sec: PASS, its screen tests run on the Mac with T12.7, 3 deferred, closed: code-1@1d, code-2@1d, code-3@1d |
+| T12.7 | done | 3 | base: 7fbdf70fb01cfb3c5660456a159185828b27df3a, head: 575b2eb2153adec9f37509dca0794dbb8cda97f8, code: PASS, sec: PASS, closed: code-1@2f, code-2@2f, code-3@2f, code-4@3f |
 
 S3 per task from here
 
@@ -86,3 +93,5 @@ S10 app tests (T10.1 to T10.4), on the same Mac and simulator, 01/01/2027: 183 o
 S11 app tests (T11.1 to T11.5), on the same Mac and simulator, 02/01/2027: 197 of 197 passed at 19b9b6d, in 35 minutes, with Xcode's DeviceHub app closed.
 
 FIX-4 app tests, on the same Mac and simulator, 02/01/2027, at 9330ee5: 198 of 200 passed in 36 minutes, with Xcode's DeviceHub app closed. The other two, the launch test and a store test, opened a store that a later branch had left in the simulator, and passed on a new simulator.
+
+S12 app tests (T12.1 to T12.7), on the same Mac and simulator, 02/01/2027, with Xcode's DeviceHub app closed: 213 of 215 passed at 95a01f1, in 41 minutes. The other two, of saved meals, tapped beside a button whose VoiceOver area was too wide. Both passed at 575b2eb, which fixes it, with the other 17 tests of saved meals, missed meals and history.

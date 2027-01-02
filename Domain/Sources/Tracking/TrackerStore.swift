@@ -25,13 +25,23 @@ public struct TrackerData: Hashable, Sendable {
   /// told. The rows are left where they are.
   public let unreadableMeals: [LocalDay?]
 
+  /// The latest used first.
+  public let savedMeals: Result<[SavedMeal], StoreError>
+  public let unreadableSavedMeals: Int
+
   public init(
     meals: [Meal] = [], profile: Result<SavedProfile?, StoreError> = .success(nil),
     goal: Result<Goal, StoreError> = .success(.notSet),
     unit: Result<EnergyUnit, StoreError> = .success(.calories),
     growth: Result<Growth, StoreError> = .success(Growth()),
-    weighIns: Result<[WeighIn], StoreError> = .success([]), unreadableMeals: [LocalDay?] = []
+    weighIns: Result<[WeighIn], StoreError> = .success([]), unreadableMeals: [LocalDay?] = [],
+    savedMeals: Result<[SavedMeal], StoreError> = .success([]), unreadableSavedMeals: Int = 0
   ) {
+    self.unreadableSavedMeals = unreadableSavedMeals
+    // The id settles those used in the same instant, as for meals.
+    self.savedMeals = savedMeals.map {
+      $0.sorted { ($1.lastUsed, $0.id.uuidString) < ($0.lastUsed, $1.id.uuidString) }
+    }
     self.profile = profile
     self.goal = goal
     self.unit = unit
@@ -99,12 +109,21 @@ public struct DaySummary: Hashable, Sendable {
     return "\(lead)\(total.figureText(in: unit)) of \(target.spoken(in: unit))"
   }
 
-  /// What could not be read, to be said on the screen.
+  /// What could not be read, to be said on Today.
   public var notes: [String] {
+    notes(ofMeals: unreadableMeals > 0)
+  }
+
+  /// The same for another day, which speaks of meals that cannot be read only where one may be of
+  /// it.
+  public var notesForAnotherDay: [String] {
+    notes(ofMeals: isMissingMeals)
+  }
+
+  private func notes(ofMeals: Bool) -> [String] {
     var notes: [String] = []
-    if unreadableMeals > 0 {
-      let meals = unreadableMeals == 1 ? "meal" : "meals"
-      notes.append("\(unreadableMeals) saved \(meals) can't be read. Nothing has been deleted.")
+    if ofMeals {
+      notes.append(TrackerData.unreadableMealsNote(unreadableMeals))
     }
     if case .failure = growth {
       notes.append("Sprig isn't growing for now. Nothing has been deleted.")
@@ -130,6 +149,21 @@ public struct DaySummary: Hashable, Sendable {
 }
 
 extension TrackerData {
+  /// What is said of things that cannot be read, given how many of what.
+  static func unreadableNote(_ counted: String) -> String {
+    "\(counted) can't be read. Nothing has been deleted."
+  }
+
+  static func unreadableMealsNote(_ count: Int) -> String {
+    unreadableNote("\(count) saved \(count == 1 ? "meal" : "meals")")
+  }
+
+  public var savedMealList: SavedMealList {
+    let all = try? savedMeals.get()
+    return SavedMealList(
+      all: all ?? [], unreadable: unreadableSavedMeals, isUnreadable: all == nil)
+  }
+
   /// The unit to show energy in. One that cannot be read does not stop anything being shown.
   public var shownUnit: EnergyUnit {
     (try? unit.get()) ?? .calories
@@ -139,12 +173,24 @@ extension TrackerData {
     unreadableMeals.contains { $0 == nil || $0 == day }
   }
 
+  /// The target now in force. Nil when no goal is being worked on.
+  var dailyEnergy: Result<Energy?, StoreError> {
+    goal.map { $0.activePlan?.target }
+  }
+
   public func summary(on day: LocalDay) -> DaySummary {
+    summary(on: day, of: meals.filter { $0.day == day }, dailyEnergy: dailyEnergy)
+  }
+
+  /// The same from the meals already picked out for the day, so that many days need no search
+  /// each.
+  func summary(
+    on day: LocalDay, of meals: [Meal], dailyEnergy: Result<Energy?, StoreError>
+  ) -> DaySummary {
     DaySummary(
-      day: day, meals: meals.filter { $0.day == day }, total: meals.total(on: day),
-      unit: shownUnit, growth: growth, unreadableMeals: unreadableMeals.count,
-      isMissingMeals: isMissingMeals(on: day),
-      dailyEnergy: goal.map { $0.activePlan?.target })
+      day: day, meals: meals, total: meals.total(on: day), unit: shownUnit, growth: growth,
+      unreadableMeals: unreadableMeals.count, isMissingMeals: isMissingMeals(on: day),
+      dailyEnergy: dailyEnergy)
   }
 }
 
@@ -184,6 +230,16 @@ public enum TrackerChange: Hashable, Sendable {
   case noteTarget(LocalDay)
   /// Settles what every date before this one has earned.
   case closeDays(before: LocalDay)
+  /// Refused as `alreadySaved` if a saved meal with its id or the same foods is kept, and as
+  /// `tooManySavedMeals` if as many are kept as can be, unreadable ones counted.
+  case keepSavedMeal(SavedMeal)
+  /// Takes the place of the saved meal with its id, to rename it. Refused like `changeMeal`.
+  case changeSavedMeal(SavedMeal)
+  /// Refused like `changeSavedMeal`. No meal logged from it changes.
+  case removeSavedMeal(UUID)
+  /// Moves when a saved meal was last used, and nothing else of it. Refused like
+  /// `changeSavedMeal`.
+  case useSavedMeal(UUID, at: Date)
 
   /// Whether `DayLedger.after` may move growth or a day for it.
   public var movesGrowth: Bool {
@@ -201,6 +257,7 @@ public enum StoreError: Error, Equatable {
   case unreadableData
   case alreadySaved
   case notFound
+  case tooManySavedMeals
 }
 
 public protocol TrackerStore: Sendable {
@@ -219,18 +276,45 @@ public protocol TrackerStore: Sendable {
 
 extension TrackerStore {
   /// Saving a meal that is already saved is not a failure, so that a repeated tap adds nothing.
-  public func save(_ meal: Meal) async throws(StoreError) {
-    try await commit([.logDay(meal.day), .addMeal(meal)], done: .alreadySaved)
+  /// `changes` are made with it, and are not made where it is saved already.
+  public func save(_ meal: Meal, also changes: [TrackerChange] = []) async throws(StoreError) {
+    try await commit([.logDay(meal.day), .addMeal(meal)] + changes, done: .alreadySaved)
   }
 
-  /// A meal that is gone stays gone, and that is not a failure.
-  public func change(_ meal: Meal) async throws(StoreError) {
-    try await commit([.changeMeal(meal)], done: .notFound)
+  /// A meal added to an earlier date. Every date before `today` is closed first and this one is
+  /// not marked as logged, so that the meal earns nothing. One whose date is `today` by now is
+  /// saved as any meal. Saving it again adds nothing. One dated after `today`, as after the clock
+  /// has gone back, is refused as `cannotSave`, as it could earn when its date came. `changes`
+  /// are as in `save`.
+  public func save(missed meal: Meal, today: LocalDay, also changes: [TrackerChange] = [])
+    async throws(StoreError)
+  {
+    guard meal.day != today else { return try await save(meal, also: changes) }
+    guard meal.day < today else { throw .cannotSave }
+    try await commit([.closeDays(before: today), .addMeal(meal)] + changes, done: .alreadySaved)
   }
 
-  /// Deleting what is already deleted is not a failure.
-  public func delete(_ meal: Meal) async throws(StoreError) {
-    try await commit([.deleteMeal(meal.id)], done: .notFound)
+  /// One that is gone stays gone, and that is not a failure.
+  public func remove(_ saved: SavedMeal) async throws(StoreError) {
+    try await commit([.removeSavedMeal(saved.id)], done: .notFound)
+  }
+
+  /// A meal that is gone stays gone, and that is not a failure. Given `today`, the dates before
+  /// it are closed first where the meal is of one of them, so that the change earns nothing.
+  public func change(_ meal: Meal, today: LocalDay? = nil) async throws(StoreError) {
+    let changes = Self.closing(before: today, for: meal) + [.changeMeal(meal)]
+    try await commit(changes, done: .notFound)
+  }
+
+  /// Deleting what is already deleted is not a failure. `today` is as in `change`.
+  public func delete(_ meal: Meal, today: LocalDay? = nil) async throws(StoreError) {
+    let changes = Self.closing(before: today, for: meal) + [.deleteMeal(meal.id)]
+    try await commit(changes, done: .notFound)
+  }
+
+  private static func closing(before today: LocalDay?, for meal: Meal) -> [TrackerChange] {
+    guard let today, meal.day < today else { return [] }
+    return [.closeDays(before: today)]
   }
 
   /// `done` is the refusal that means there is nothing left to do.

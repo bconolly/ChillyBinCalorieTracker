@@ -37,12 +37,42 @@ public struct LocalDay: Hashable, Comparable, Sendable {
   /// saved can be read back.
   public init(_ instant: Date, in timeZone: TimeZone) {
     let seconds = Self.wallSeconds(instant, in: timeZone)
-    let parts = Self.gregorian(
-      daysSince1970: Int((seconds / 86_400).rounded(.down)))
+    self.init(daysSince1970: Int((seconds / 86_400).rounded(.down)))
+  }
+
+  /// A count beyond the years 1 to 9999 gives the nearest day in them.
+  private init(daysSince1970: Int) {
+    let parts = Self.gregorian(daysSince1970: daysSince1970)
     self =
       LocalDay(year: parts.year, month: parts.month, day: parts.day)
-      ?? (seconds < 0 ? Self.earliest : Self.latest)
+      ?? (daysSince1970 < 0 ? Self.earliest : Self.latest)
   }
+
+  /// The date that many days later, or earlier where `days` is negative, within the years 1 to
+  /// 9999.
+  public func adding(days: Int) -> LocalDay {
+    // Held first, as the arithmetic cannot take any number at all.
+    let held = min(max(days, -Self.farDays), Self.farDays)
+    return LocalDay(daysSince1970: daysSince1970 + held)
+  }
+
+  /// In English whatever the phone's region, as the rest of the app is.
+  public var weekdayName: String {
+    // 1 January 1970 was a Thursday.
+    Self.weekdays[(daysSince1970 % 7 + 11) % 7]
+  }
+
+  public var monthName: String {
+    Self.months[month - 1]
+  }
+
+  private static let weekdays = [
+    "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+  ]
+  private static let months = [
+    "January", "February", "March", "April", "May", "June", "July", "August", "September",
+    "October", "November", "December",
+  ]
 
   /// Seconds since 1970 as a clock on the wall in that zone counts them. Any number at all is
   /// taken, and one far outside the years above is held just past them.
@@ -57,6 +87,8 @@ public struct LocalDay: Hashable, Comparable, Sendable {
   private static let latest = LocalDay(year: 9999, month: 12, day: 31)!
   /// About 9,500 years, so beyond both ends as seen from 1970.
   private static let farSeconds = 3e11
+  /// More days than there are between the two ends.
+  private static let farDays = 4_000_000
 
   /// Howard Hinnant's `civil_from_days`. Foundation's calendars give Julian dates before 1582,
   /// whose leap days the check above would refuse.
@@ -73,10 +105,24 @@ public struct LocalDay: Hashable, Comparable, Sendable {
     return (year, month, ofYear - (153 * fromMarch + 2) / 5 + 1)
   }
 
+  /// Howard Hinnant's `days_from_civil`, the other way from `gregorian`.
+  private var daysSince1970: Int {
+    let fromMarch = month > 2 ? month - 3 : month + 9
+    let marchYear = month > 2 ? year : year - 1
+    let cycle = marchYear / 400
+    let yearOfCycle = marchYear - cycle * 400
+    let ofYear = (153 * fromMarch + 2) / 5 + day - 1
+    let ofCycle = yearOfCycle * 365 + yearOfCycle / 4 - yearOfCycle / 100 + ofYear
+    return cycle * 146_097 + ofCycle - 719_468
+  }
+
   /// dd/mm/yyyy, whatever the phone's region.
   public var text: String {
     "\(Self.padded(day, 2))/\(Self.padded(month, 2))/\(Self.padded(year, 4))"
   }
+
+  /// For example "Friday 01/01/2027".
+  public var weekdayAndDate: String { "\(weekdayName) \(text)" }
 
   public static func < (left: LocalDay, right: LocalDay) -> Bool {
     (left.year, left.month, left.day) < (right.year, right.month, right.day)

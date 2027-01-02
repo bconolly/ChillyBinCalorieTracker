@@ -29,8 +29,7 @@ public struct MealFood: Hashable, Sendable {
   /// For a food read back from a store, held to outer limits only, like `Meal.saved`. Nil for
   /// one that is damaged.
   public static func saved(name: String, amount: String, energy: Energy) -> MealFood? {
-    guard !Meal.isBlank(name),
-      name.unicodeScalars.count <= Meal.mostSavedNameScalars,
+    guard Meal.isSoundName(name),
       amount.unicodeScalars.count <= Meal.mostSavedNameScalars,
       energy.kilojoules <= Meal.mostSavedKilojoules
     else { return nil }
@@ -58,5 +57,13 @@ extension Sequence<MealFood> {
   /// The sum of the foods' energies.
   var energy: Energy {
     reduce(.zero) { $0 + $1.energy }
+  }
+
+  /// The foods' names in one line, to be shown and read out. Food names have commas of their
+  /// own, so three or more are parted by semicolons: "A; B and C".
+  var listedNames: String {
+    let names = map(\.name)
+    guard names.count > 1, let last = names.last else { return names.first ?? "" }
+    return "\(names.dropLast().joined(separator: "; ")) and \(last)"
   }
 }

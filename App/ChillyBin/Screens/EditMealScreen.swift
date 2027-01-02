@@ -17,6 +17,14 @@ struct EditMealScreen: View {
   @State private var isAsking = false
   /// Whether it was deleting that was last tried, for what to say if it fails.
   @State private var isDeleting = false
+  @State private var again = Saving()
+  /// One for the screen, so that a second tap adds nothing.
+  @State private var againID = UUID()
+  /// What came of logging the meal again, which takes the button's place.
+  @State private var againOutcome: String?
+  @Environment(AppLockKeeper.self) private var lock
+
+  private static let logFailedWords = "That didn't log. Try Log it again today once more."
 
   init(
     model: TodayModel, library: FoodLibrary, meal: Meal, onDone: @escaping @MainActor () -> Void
@@ -37,7 +45,12 @@ struct EditMealScreen: View {
       },
       change: { changing = $0 }, onRemove: { refusal = nil }, save: save
     ) {
+      // As for logging it again, it is the saved meal that is kept.
+      if builder.foods == meal.foods {
+        SaveToMyMeals(model: model, meal: meal)
+      }
       CardRows {
+        logAgainRow
         LinkRow(title: "Delete meal") { isAsking = true }
       }
     }
@@ -49,12 +62,45 @@ struct EditMealScreen: View {
     .toolbar(.hidden, for: .tabBar)
     .asksBeforeLeaving(builder.losesOnCancel, isSaving: saving.isRunning)
     .themed()
+    // What was said of a try to log it no longer stands once the foods are others.
+    .onChange(of: builder.foods) { again.clear() }
+    .onChange(of: again.failed) { _, failed in
+      if failed { announce(Self.logFailedWords, unlessCoveredBy: lock) }
+    }
     .alert("Delete this meal?", isPresented: $isAsking) {
       Button("Delete", role: .destructive, action: delete)
       Button("Cancel", role: .cancel) {}
     } message: {
       Text("This can't be undone.")
     }
+  }
+
+  /// Not offered once the foods are changed, as it is the saved meal that is logged.
+  @ViewBuilder private var logAgainRow: some View {
+    if let againOutcome {
+      Text(againOutcome)
+        .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+        .cardRow()
+    } else if builder.foods == meal.foods {
+      LinkRow(title: "Log it again today", action: logAgain)
+        .disabled(again.isRunning)
+    }
+  }
+
+  private func logAgain() {
+    again.start {
+      do {
+        try await model.logAgain(meal, as: againID)
+        tell("Logged today")
+      } catch let refusal as Meal.FoodsRefusal {
+        tell(refusal.words)
+      }
+    }
+  }
+
+  private func tell(_ outcome: String) {
+    againOutcome = outcome
+    announce(outcome, unlessCoveredBy: lock)
   }
 
   /// Foods added here are listed, never saved as a meal of their own.
@@ -70,6 +116,7 @@ struct EditMealScreen: View {
 
   private var problem: String? {
     if let refusal { return refusal }
+    if again.failed { return Self.logFailedWords }
     if saving.failed && isDeleting {
       return "That didn't delete. The meal is still here, so try Delete meal again."
     }
@@ -96,6 +143,7 @@ struct EditMealScreen: View {
       let new = try builder.meal(clock: model.clock)
       guard !saving.isRunning else { return }
       isDeleting = false
+      again.clear()
       saving.start {
         try await model.change(meal, to: new)
         onDone()
@@ -107,6 +155,7 @@ struct EditMealScreen: View {
     guard !saving.isRunning else { return }
     refusal = nil
     isDeleting = true
+    again.clear()
     saving.start {
       try await model.delete(meal)
       onDone()

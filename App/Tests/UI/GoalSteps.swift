@@ -4,9 +4,9 @@ import XCTest
 extension XCTestCase {
   /// Starts the app on an empty store of its own and stops at "About you".
   @MainActor
-  func launchOnAboutYou() -> XCUIApplication {
+  func launchOnAboutYou(with extra: [String] = []) -> XCUIApplication {
     let app = XCUIApplication()
-    app.launchArguments = ["-temporaryStore", UUID().uuidString]
+    app.launchArguments = ["-temporaryStore", UUID().uuidString] + extra
     app.launch()
     openGoal(app)
     assertOnAboutYou(app)

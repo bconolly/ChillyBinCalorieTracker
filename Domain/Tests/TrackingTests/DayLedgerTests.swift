@@ -31,6 +31,9 @@ struct DayTests {
       (.closed, .mealSaved, nil),
       (.closed, .targetSet(target), nil),
       (.closed, near, nil),
+      (.empty, .mealMissed, .init(.closed)),
+      (.logged(target: target), .mealMissed, nil),
+      (.closed, .mealMissed, nil),
     ] as [Case])
   func movesAsTheTableSaysAndRefusesTheRest(day: Day, event: Day.Event, move: Day.Move?) {
     #expect(day.after(event) == move)

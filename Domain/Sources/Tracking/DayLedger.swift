@@ -9,6 +9,8 @@ public enum Day: Hashable, Sendable {
 
   public enum Event: Sendable {
     case mealSaved
+    /// A meal has been added after the date was over.
+    case mealMissed
     case targetSet(Energy?)
     /// A later date has been seen. `total` is of the meals that can be read.
     case over(total: Energy, isMissingMeals: Bool)
@@ -30,6 +32,9 @@ public enum Day: Hashable, Sendable {
     switch (self, event) {
     case (.empty, .mealSaved):
       return Move(.logged(target: nil), earns: .firstMealOfDay)
+    case (.empty, .mealMissed):
+      // With no record, it could earn from the meal if the clock went back to it.
+      return Move(.closed)
     case (.logged(let old), .targetSet(let new)):
       return old == new ? nil : Move(.logged(target: new))
     case (.logged(let target), .over(let total, let isMissingMeals)):
@@ -76,9 +81,15 @@ public struct DayLedger: Hashable, Sendable {
     var ledger = self
     var meals = held.meals
     var goal = held.goal
+    var closedBefore: LocalDay?
     for change in changes {
       switch change {
-      case .addMeal(let meal): meals.append(meal)
+      case .addMeal(let meal):
+        meals.append(meal)
+        // A meal added to a date that is over was missed.
+        if let closedBefore, meal.day < closedBefore {
+          ledger.record(.mealMissed, on: meal.day)
+        }
       case .changeMeal(let meal): meals = meals.map { $0.id == meal.id ? meal : $0 }
       case .deleteMeal(let id): meals.removeAll { $0.id == id }
       case .saveGoal(let move): goal = .success(move.open)
@@ -101,12 +112,15 @@ public struct DayLedger: Hashable, Sendable {
         ledger.noteTarget(of: goal, on: date)
       case .noteTarget(let date): ledger.noteTarget(of: goal, on: date)
       case .closeDays(let today):
+        closedBefore = today
         for date in ledger.days.keys where date < today {
           let over = Day.Event.over(
             total: meals.total(on: date), isMissingMeals: held.isMissingMeals(on: date))
           ledger.record(over, on: date)
         }
-      case .saveProfile, .replaceProfile, .saveUnit, .saveRequiresUnlock: break
+      case .saveProfile, .replaceProfile, .saveUnit, .saveRequiresUnlock, .keepSavedMeal,
+        .changeSavedMeal, .removeSavedMeal, .useSavedMeal:
+        break
       }
     }
     return ledger

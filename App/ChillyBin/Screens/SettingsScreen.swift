@@ -6,16 +6,25 @@ struct SettingsGear: View {
   @Environment(GoalModel.self) private var goal
 
   var body: some View {
-    Button {
-      goal.openSettings()
-    } label: {
-      Image(systemName: "gearshape")
+    CornerButton(symbol: "gearshape", label: "Settings") { goal.openSettings() }
+  }
+}
+
+/// A button of one picture, as at the top of a tab.
+struct CornerButton: View {
+  let symbol: String
+  let label: String
+  let action: @MainActor () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: symbol)
         .font(.title2)
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(.rect)
     }
     .foregroundStyle(Theme.Pair.link.text.color)
-    .accessibilityLabel("Settings")
+    .accessibilityLabel(label)
   }
 }
 

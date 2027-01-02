@@ -21,7 +21,7 @@ actor SwiftDataStore: TrackerStore {
     self.timeZone = timeZone
     do {
       try files.createDirectory(at: folder, withIntermediateDirectories: true)
-      let schema = Schema(versionedSchema: SchemaV4.self)
+      let schema = Schema(versionedSchema: SchemaV5.self)
       // Left to itself, SwiftData syncs through iCloud once the app is allowed to use it.
       let configuration = ModelConfiguration(
         schema: schema, url: folder.appending(path: Self.fileName), cloudKitDatabase: .none)
@@ -80,9 +80,19 @@ actor SwiftDataStore: TrackerStore {
     } catch {
       weighIns = .failure(error)
     }
+    // As for meals: one that cannot be read is counted, and hides no other. Where none can be
+    // fetched, only they are said to be unreadable, and the log is still shown.
+    var savedMeals: Result<[SavedMeal], StoreError> = .failure(.unreadableData)
+    var unreadableSaved = 0
+    if let kept = try? Self.fetched(StoredSavedMeal.self, in: context) {
+      let sound = kept.rows.compactMap(\.savedMeal)
+      savedMeals = .success(sound)
+      unreadableSaved = max(0, kept.saved - sound.count)
+    }
     return TrackerData(
       meals: meals, profile: profile, goal: goal, unit: unit, growth: growth, weighIns: weighIns,
-      unreadableMeals: unreadable)
+      unreadableMeals: unreadable, savedMeals: savedMeals,
+      unreadableSavedMeals: unreadableSaved)
   }
 
   func requiresUnlock() throws(StoreError) -> Bool {
@@ -144,7 +154,8 @@ actor SwiftDataStore: TrackerStore {
         case .saveRequiresUnlock(let new):
           requiresUnlock = new
         // Settled together, once the rest of the set is in hand.
-        case .logDay, .noteTarget, .closeDays:
+        case .logDay, .noteTarget, .closeDays, .keepSavedMeal, .changeSavedMeal, .removeSavedMeal,
+          .useSavedMeal:
           break
         }
       }
@@ -160,6 +171,7 @@ actor SwiftDataStore: TrackerStore {
         }
       }
       try Self.write(moves, in: context)
+      try Self.writeSavedMeals(changes, in: context)
       if let unit {
         try Self.replaceAll(with: StoredUnit(unit), in: context)
       }
@@ -277,6 +289,33 @@ actor SwiftDataStore: TrackerStore {
   private static func meal(with id: UUID) -> Predicate<StoredMeal> {
     let wanted: UUID? = id
     return #Predicate { $0.mealID == wanted }
+  }
+
+  private static func savedMeal(with id: UUID) -> Predicate<StoredSavedMeal> {
+    let wanted: UUID? = id
+    return #Predicate { $0.savedID == wanted }
+  }
+
+  /// Makes the set's changes to saved meals, in turn. The save that writes the rest writes them.
+  private static func writeSavedMeals(_ changes: [TrackerChange], in context: ModelContext)
+    throws(StoreError)
+  {
+    var rows: SavedRows?
+    for change in changes {
+      switch change {
+      case .keepSavedMeal, .changeSavedMeal, .removeSavedMeal, .useSavedMeal:
+        var held: SavedRows
+        if let rows {
+          held = rows
+        } else {
+          held = try SavedRows(in: context)
+        }
+        try held.make(change)
+        rows = held
+      default:
+        break
+      }
+    }
   }
 
   /// The row of a meal as the set has it so far. One that cannot be read is refused, so that it
@@ -650,6 +689,32 @@ extension SwiftDataStore {
     }
   }
 
+  /// Adds the saved meals.
+  enum SchemaV5: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(5, 0, 0) }
+    static var models: [any PersistentModel.Type] {
+      SchemaV4.models + [StoredSavedMeal.self]
+    }
+
+    @Model final class StoredSavedMeal {
+      // Not `.unique`, and all optional, as for meals.
+      var savedID: UUID?
+      var name: String?
+      /// As a meal's foods.
+      var foods: Data?
+      var lastUsed: Date?
+
+      init(_ saved: SavedMeal) {
+        let record = SavedMealRecord(saved)
+        savedID = saved.id
+        name = record.name
+        foods = record.foods
+        lastUsed = record.lastUsed
+      }
+    }
+  }
+
+  typealias StoredSavedMeal = SchemaV5.StoredSavedMeal
   typealias StoredDay = SchemaV3.StoredDay
   typealias StoredGrowth = SchemaV3.StoredGrowth
   typealias StoredWeighIn = SchemaV3.StoredWeighIn
@@ -661,15 +726,90 @@ extension SwiftDataStore {
 
   enum Plan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-      [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self]
+      [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self]
     }
     static var stages: [MigrationStage] {
       [
         .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
         .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
         .lightweight(fromVersion: SchemaV3.self, toVersion: SchemaV4.self),
+        .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self),
       ]
     }
+  }
+}
+
+extension SwiftDataStore {
+  /// The saved meals' rows as a set of changes has them so far, as a fetch may not show what is
+  /// not yet saved. One that cannot be read is refused, so that it is left as it is.
+  fileprivate struct SavedRows {
+    private var rows: [StoredSavedMeal]
+    /// Rows a fetch leaves out, which still count towards the most that can be kept.
+    private let leftOut: Int
+    private let context: ModelContext
+
+    init(in context: ModelContext) throws(StoreError) {
+      let found: (rows: [StoredSavedMeal], saved: Int)
+      do {
+        found = try SwiftDataStore.fetched(StoredSavedMeal.self, in: context)
+      } catch {
+        throw .unreadableData
+      }
+      rows = found.rows
+      leftOut = max(0, found.saved - found.rows.count)
+      self.context = context
+    }
+
+    mutating func make(_ change: TrackerChange) throws(StoreError) {
+      switch change {
+      case .keepSavedMeal(let new):
+        let isThere = rows.contains { $0.savedID == new.id || $0.savedMeal?.foods == new.foods }
+        guard !isThere else { throw .alreadySaved }
+        guard rows.count + leftOut < Rules.mostSavedMeals else { throw .tooManySavedMeals }
+        add(new)
+      case .changeSavedMeal(let new):
+        let index = try place(of: new.id)
+        context.delete(rows.remove(at: index))
+        add(new)
+      case .removeSavedMeal(let id):
+        let index = try place(of: id)
+        context.delete(rows.remove(at: index))
+      case .useSavedMeal(let id, let instant):
+        let index = try place(of: id)
+        rows[index].lastUsed = instant
+      default:
+        break
+      }
+    }
+
+    private mutating func add(_ new: SavedMeal) {
+      let row = StoredSavedMeal(new)
+      context.insert(row)
+      rows.append(row)
+    }
+
+    private func place(of id: UUID) throws(StoreError) -> Int {
+      // One that a fetch leaves out is there all the same, and is refused as unreadable.
+      if leftOut > 0 {
+        let same = SwiftDataStore.savedMeal(with: id)
+        _ = try SwiftDataStore.every(StoredSavedMeal.self, where: same, in: context)
+      }
+      let indices = rows.indices.filter { rows[$0].savedID == id }
+      let found = try SwiftDataStore.only(indices) { (index) throws(StoreError) -> Int in
+        guard rows[index].savedMeal != nil else { throw .unreadableData }
+        return index
+      }
+      guard let found else { throw .notFound }
+      return found.value
+    }
+  }
+}
+
+extension SwiftDataStore.StoredSavedMeal {
+  /// Nil when the row is damaged.
+  fileprivate var savedMeal: SavedMeal? {
+    guard let savedID else { return nil }
+    return SavedMealRecord(name: name, foods: foods, lastUsed: lastUsed).savedMeal(id: savedID)
   }
 }
 

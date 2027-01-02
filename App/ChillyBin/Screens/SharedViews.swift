@@ -54,11 +54,16 @@ struct ScreenTitle: View {
 /// tab.
 struct GearRow<Content: View>: View {
   var hasGear = true
+  /// Given on Today, for the calendar button beside the gear.
+  var openHistory: (@MainActor () -> Void)?
   @ViewBuilder let content: Content
 
   var body: some View {
     HStack(alignment: .top, spacing: 10) {
       content.frame(maxWidth: .infinity, alignment: .leading)
+      if let openHistory {
+        CornerButton(symbol: "calendar", label: "History", action: openHistory)
+      }
       if hasGear {
         SettingsGear()
       }
@@ -73,9 +78,10 @@ struct TitleRow: View {
   var note: String?
   var hasGear = true
   var colours = Theme.Pair.body
+  var openHistory: (@MainActor () -> Void)?
 
   var body: some View {
-    GearRow(hasGear: hasGear) {
+    GearRow(hasGear: hasGear, openHistory: openHistory) {
       VStack(alignment: .leading, spacing: 0) {
         ScreenTitle(title: title, colours: colours)
         if let note {
@@ -534,21 +540,14 @@ struct MealRow: View {
   let meal: Meal
   let unit: EnergyUnit
   var showsType = false
+  var hasChevron = false
   let action: @MainActor () -> Void
-  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    let layout = typeSize.rowLayout
-    Button(action: action) {
-      layout {
-        NameAndNote(
-          name: showsType ? meal.type.name : meal.name, note: showsType ? meal.name : "")
-        Text(meal.energy.text(in: unit))
-      }
-      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-      .cardRow()
-    }
-    .buttonStyle(.plain)
+    FigureRow(
+      name: showsType ? meal.type.name : meal.name, note: showsType ? meal.name : "",
+      figure: meal.energy.text(in: unit), hasChevron: hasChevron, action: action
+    )
     .accessibilityLabel(spoken)
   }
 
@@ -599,6 +598,46 @@ private struct LeaveQuestion: ViewModifier {
   }
 }
 
+/// A card's row that opens something, with a figure at its end.
+struct FigureRow: View {
+  let name: String
+  let note: String
+  /// Nil where there is none to show.
+  let figure: String?
+  var hasChevron = false
+  let action: @MainActor () -> Void
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let layout = typeSize.rowLayout
+    Button(action: action) {
+      layout {
+        NameAndNote(name: name, note: note)
+        // Left out when empty, so that it takes no spacing.
+        if figure != nil || hasChevron {
+          HStack(spacing: 6) {
+            if let figure { Text(figure) }
+            if hasChevron { RowChevron() }
+          }
+        }
+      }
+      .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+      .cardRow()
+    }
+    .buttonStyle(.plain)
+  }
+}
+
+/// Says that a row opens something. VoiceOver says the row is a button.
+private struct RowChevron: View {
+  var body: some View {
+    Image(systemName: "chevron.right")
+      .font(.footnote.weight(.semibold))
+      .foregroundStyle(Theme.Pair.muteOnCard.text.color)
+      .accessibilityHidden(true)
+  }
+}
+
 /// A name with a smaller line under it, filling the width of a button's row.
 struct NameAndNote: View {
   let name: String
@@ -613,12 +652,7 @@ struct NameAndNote: View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text(name).cutName(after: nameLines)
-        if hasChevron {
-          Image(systemName: "chevron.right")
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(Theme.Pair.muteOnCard.text.color)
-            .accessibilityHidden(true)
-        }
+        if hasChevron { RowChevron() }
       }
       if !note.isEmpty {
         Text(note)

@@ -17,6 +17,12 @@ public enum MealType: String, CaseIterable, Sendable {
     }
   }
 
+  /// What a meal added to an earlier day starts as, as the time now says nothing of when it was
+  /// eaten: the first main meal that day lacks, or a snack. `logged` is that day's types.
+  public static func missed(logged: Set<MealType>) -> MealType {
+    [breakfast, lunch, dinner].first { !logged.contains($0) } ?? snack
+  }
+
   /// `usual(at:in:logged:)` for now.
   public static func usual(on clock: some Clock, logged: Set<MealType>) -> MealType {
     usual(at: clock.now, in: clock.timeZone, logged: logged)

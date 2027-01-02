@@ -10,6 +10,7 @@ struct TodayScreen: View {
   let goal: GoalModel
   @State private var showsAll = false
   @State private var editing: Meal?
+  @State private var showsHistory = false
   @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
@@ -18,8 +19,9 @@ struct TodayScreen: View {
         // Names the way back from a meal. Today has its own large title.
         .navigationTitle("Today")
         .toolbar(.hidden, for: .navigationBar)
-        .navigationDestination(item: $editing) { meal in
-          EditMealScreen(model: model, library: library, meal: meal) { editing.close(meal) }
+        .changesMeal($editing, model: model, library: library)
+        .navigationDestination(isPresented: $showsHistory) {
+          HistoryScreen(model: model, library: library)
         }
     }
   }
@@ -55,50 +57,21 @@ struct TodayScreen: View {
 
   private func day(_ summary: DaySummary) -> some View {
     Page(spacing: 10) {
-      TitleRow(title: "Today", note: summary.day.text)
+      TitleRow(title: "Today", note: summary.day.text, openHistory: { showsHistory = true })
       // Where growth cannot be read, the notes say so below.
       // Sized by the width alone, so that nothing logged draws Sprig smaller. The page scrolls.
       SprigView(growth: summary.growth.drawn, trimsSky: true)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .padding(.bottom, 24)
-      total(summary)
-      if !summary.notes.isEmpty {
-        CardNotes {
-          ForEach(summary.notes, id: \.self) { Text($0) }
-        }
-      }
+      TotalCard(day: summary, saying: "Total today", setGoal: setGoal)
+      DayNotes(notes: summary.notes)
       // Not "No meals yet" where there may be one that cannot be read.
       if !summary.meals.isEmpty || !summary.isMissingMeals {
         meals(summary)
       }
     }
     .footer("Log a meal") { goal.openLog() }
-  }
-
-  private func total(_ day: DaySummary) -> some View {
-    VStack(alignment: .leading, spacing: 4) {
-      VStack(alignment: .leading, spacing: 8) {
-        let number = Text(day.total.figureText(in: day.unit)).font(.largeTitle.bold())
-        Text("\(day.totalLead)\(number) \(day.totalTail)")
-          .frame(maxWidth: .infinity, alignment: .leading)
-        // The figures beside it say the same, so nothing depends on seeing the bar.
-        if let progress = day.progress {
-          ProgressView(value: progress)
-            .tint(Theme.accent.color)
-        }
-      }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel("Total today, \(day.spokenTotal)")
-      .accessibilityIdentifier("total")
-      if day.needsDailyEnergy {
-        LinkRow(title: "Set your daily energy", minHeight: 44, action: setGoal)
-      }
-    }
-    .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-    .padding(.horizontal, 16)
-    .padding(.vertical, 12)
-    .card()
   }
 
   private func meals(_ day: DaySummary) -> some View {
@@ -118,9 +91,7 @@ struct TodayScreen: View {
         LinkRow(title: "Show more") { showsAll = true }
       }
       ForEach(shown) { meal in
-        MealRow(meal: meal, unit: day.unit, showsType: true) { editing = meal }
-          .accessibilityHint("Change or delete this meal")
-          .accessibilityIdentifier("meal")
+        ChangeableMealRow(meal: meal, unit: day.unit) { editing = meal }
       }
     }
   }

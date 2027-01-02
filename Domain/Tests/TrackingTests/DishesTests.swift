@@ -151,6 +151,14 @@ struct DishesTests {
     #expect(listed([part] + beside, menuName) == [menuName] + beside)
   }
 
+  /// A kind's bare word takes in the parts around another food, and moves ahead of that food.
+  @Test func aKindsBareWordMovesToTheFirstOfItsPartsPastAnotherFood() {
+    let said = [
+      "lettuce", "chicken breast", "cheese", "curry", "chicken breast", "\u{4CD59}", "unicorn",
+    ]
+    #expect(listed(said, "curry") == ["lettuce", "curry", "cheese", "\u{4CD59}", "unicorn"])
+  }
+
   @Test func onlyTheFirstEntriesAreLookedAt() {
     let others = Array(repeating: "bread", count: Rules.mostAnswerEntries)
     #expect(listed(others + ["salmon"], "sushi") == others + ["salmon"])
@@ -212,17 +220,30 @@ struct DishesPropertyTests {
         let menuName = Self.menuName(&random)
         let result = SeenFood.listed(said, showsFoodOrDrink: true, menuName: menuName)
         let dish = Dishes.bundled.first { $0.name == menuName }
-        let others = said.filter { food in
+        let isAmong = { (food: SeenFood, names: [[FoodSearch.Word]]) in
           let words = FoodMatcher.wholeWords(of: food.name).map(FoodSearch.Wanted.whole)
-          return !(dish?.parts.contains { FoodSearch.isSame(words, $0) } ?? false)
+          return names.contains { FoodSearch.isSame(words, $0) }
+        }
+        var others = said.filter { !isAmong($0, dish?.parts ?? []) }
+        var kept = result
+        // A kind's bare word moves to the first of its parts' places, so it is looked for anywhere.
+        if let dish, dish.kind != nil,
+          let place = others.firstIndex(where: { isAmong($0, dish.names) })
+        {
+          let bare = others.remove(at: place)
+          guard
+            let moved = kept.firstIndex(where: { $0.name == bare.name && $0.count == bare.count })
+          else { return false }
+          kept.remove(at: moved)
         }
         // In their order, among what is left. A dish eaten by the piece that was listed by its
         // name may have the pieces' larger count.
-        var left = result[...]
+        var left = kept[...]
         let isKept = others.allSatisfy { food in
           let isTheDish = dish?.isSummed == true && food.name == menuName
+          // A kind's bare word also takes in the list, to give way to it where no dish is chosen.
           let isSame = { (kept: SeenFood) in
-            kept == food
+            kept.name == food.name && kept.count == food.count
               || isTheDish && kept.name == food.name
                 && kept.count >= Rules.seenCounts.holding(food.count)
           }

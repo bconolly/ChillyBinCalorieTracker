@@ -115,6 +115,11 @@ public enum Rules {
 
   /// How many foods one meal can be made of.
   public static let foodsInAMeal = 1...30
+  public static let mostSavedMeals = 100
+  /// Short enough to show in a row.
+  public static let longestSavedMealName = 60
+  /// How many saved meals are offered when a meal is to be logged.
+  static let savedMealsOnPanel = 3
   /// Room for a count, the longest serve name of the food table and its weight.
   public static let longestAmount = 200
 
@@ -158,6 +163,12 @@ public enum Rules {
 
   /// With the lock on, being away for longer than this, in seconds, locks the app.
   static let longestAwayUnlocked: TimeInterval = 60
+
+  /// History lists each of this many days before today, even with nothing logged, and averages
+  /// those of them that have a meal.
+  static let recentDays = 7
+  /// How many days History lists at first, and how many more each "Show more" adds.
+  public static let historyDaysShownAtOnce = 31
 
   /// How many meals Today lists before "Show more".
   public static let mealsFirstShown = 4

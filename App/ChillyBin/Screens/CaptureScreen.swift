@@ -136,7 +136,6 @@ struct CaptureScreen: View {
         .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         .clipShape(.rect(cornerRadius: Theme.corner))
         .overlay { if keeper.phase == .taking { holdStill } }
-        .accessibilityHidden(keeper.phase == .finishing)
       if keeper.phase != .finishing {
         if keeper.failed {
           PinnedNote(words: Self.failedWords)
@@ -191,9 +190,18 @@ struct CaptureScreen: View {
     switch keeper.phase {
     case .ready, .taking, .finishing:
       preview
+        .accessibilityHidden(true)
         .overlay { CornerMarks().padding(16) }
-        .accessibilityElement()
-        .accessibilityLabel(subject.finderWords)
+        // Laid over the preview, not made of it, so that it can go while the preview stays. There
+        // is none while the shot is finished, as hiding did not keep what is covered from
+        // VoiceOver.
+        .overlay {
+          if keeper.phase != .finishing {
+            Color.clear
+              .accessibilityElement()
+              .accessibilityLabel(subject.finderWords)
+          }
+        }
     case .starting:
       Notice(words: "Getting the camera ready")
     case .refused:

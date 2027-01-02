@@ -78,6 +78,8 @@ final class PhotoFlowTests: XCTestCase {
     let app = try openPhoto(camera: "holdStill")
     XCTAssertTrue(app.staticTexts["Hold still"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.buttons["Take photo"].isEnabled)
+    // There while the camera is shown, so that its absence below says something.
+    XCTAssertTrue(finder("Camera view of your meal", in: app).exists)
     try saveProof("fix4-hold-still")
   }
 
@@ -92,6 +94,7 @@ final class PhotoFlowTests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Check your meal"].exists)
     XCTAssertFalse(app.buttons["Take photo"].exists)
     XCTAssertFalse(app.buttons["captureTypeIt"].exists)
+    XCTAssertFalse(finder("Camera view of your meal", in: app).exists)
   }
 
   @MainActor
@@ -106,6 +109,7 @@ final class PhotoFlowTests: XCTestCase {
     assertShown(["This can take a moment."], in: app)
     XCTAssertTrue(app.buttons["captureTypeIt"].exists)
     XCTAssertFalse(app.buttons["Take photo"].exists)
+    XCTAssertFalse(finder("Camera view of the label", in: app).exists)
   }
 
   @MainActor
@@ -489,6 +493,11 @@ final class PhotoFlowTests: XCTestCase {
     }
     takePhoto(app)
     return app
+  }
+
+  @MainActor
+  private func finder(_ words: String, in app: XCUIApplication) -> XCUIElement {
+    app.descendants(matching: .any)[words].firstMatch
   }
 
   @MainActor

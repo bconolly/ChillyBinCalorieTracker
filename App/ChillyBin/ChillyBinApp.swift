@@ -26,7 +26,7 @@ struct ChillyBinApp: App {
       let folder = ChillyBinApp.storeFolder
       let store = try SwiftDataStore(folder: folder)
       #if DEBUG
-        ChillyBinApp.addDamage(to: store)
+        ChillyBinApp.seed(store)
         return ChillyBinApp.reportingProtection(of: store, in: folder)
       #else
         return store
@@ -173,22 +173,50 @@ struct ChillyBinApp: App {
       #endif
     }
 
-    /// For a test of the screens, and only in a temporary store: leaves a meal of today with no
-    /// energy, as damage would.
-    private static func addDamage(to store: SwiftDataStore) {
-      guard ProcessInfo.processInfo.arguments.contains("-damagedMeal") else { return }
-      guard testFolder != nil else { fatalError("-damagedMeal needs -temporaryStore") }
+    /// What a test of the screens asks to find in its store, which only a temporary one is
+    /// given: a meal of today with no energy, as damage would leave, or meals of earlier days.
+    private static func seed(_ store: SwiftDataStore) {
+      let arguments = ProcessInfo.processInfo.arguments
+      let isDamaged = arguments.contains("-damagedMeal")
+      let isPast = arguments.contains("-earlierDays")
+      guard isDamaged || isPast else { return }
+      guard testFolder != nil else { fatalError("seeded meals need -temporaryStore") }
       do {
         let context = ModelContext(store.container)
-        let meal = try Meal(
-          name: "Damaged", energy: .zero, clock: SystemClock(), type: .snack)
-        let row = SwiftDataStore.StoredMeal(meal)
-        row.kilojoules = nil
-        context.insert(row)
+        if isDamaged {
+          let meal = try Meal(
+            name: "Damaged", energy: .zero, clock: SystemClock(), type: .snack)
+          let row = SwiftDataStore.StoredMeal(meal)
+          row.kilojoules = nil
+          context.insert(row)
+        }
+        if isPast {
+          for meal in try earlierMeals() {
+            context.insert(SwiftDataStore.StoredMeal(meal))
+          }
+        }
         try context.save()
       } catch {
-        fatalError("-damagedMeal could not be saved")
+        fatalError("the seeded meals could not be saved")
       }
+    }
+
+    /// Two meals yesterday, one the day before, and one on each day of a month some weeks back,
+    /// so that History has more than it lists at once.
+    private static func earlierMeals() throws -> [Meal] {
+      let clock = SystemClock()
+      func meal(_ daysAgo: Int, _ type: MealType, _ name: String, _ calories: Int) throws -> Meal {
+        try Meal(
+          id: UUID(), name: name, energy: Energy(calories: calories) ?? .zero,
+          day: clock.today.adding(days: -daysAgo),
+          loggedAt: clock.now - Double(daysAgo) * 86_400, type: type)
+      }
+      let recent = try [
+        meal(1, .breakfast, "Toast", 270), meal(1, .lunch, "Chicken sandwich", 560),
+        meal(2, .breakfast, "Porridge", 620),
+      ]
+      let older = try (10...40).map { try meal($0, .dinner, "Soup", 300) }
+      return recent + older
     }
 
     /// What a test of the screens asked to stand in for the phone. Only beside a temporary store,

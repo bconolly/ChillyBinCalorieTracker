@@ -13,7 +13,13 @@ import Tracking
   var onSaved: @MainActor () -> Void
   var onListed: @MainActor () -> Void
 
-  var saveTitle: String { isFirst ? "Save meal" : "Add to meal" }
+  /// What the button that saves the meal says. It names the day of a missed meal, so that nothing
+  /// is logged to the wrong one.
+  var mealSaveTitle: String {
+    builder.wrappedValue.missedOn.map { "Save for \($0.text)" } ?? "Save meal"
+  }
+
+  var saveTitle: String { isFirst ? mealSaveTitle : "Add to meal" }
 
   /// The two things done with a food: the button that keeps it, and "Add another food".
   enum Way {
@@ -86,7 +92,7 @@ import Tracking
     isSaving.wrappedValue = true
     saving.start {
       defer { isSaving.wrappedValue = false }
-      try await model.save(meal)
+      try await model.save(meal, isMissed: builder.missedOn != nil)
       onSaved()
     }
   }
@@ -188,7 +194,8 @@ struct YourMealScreen<Adding: View>: View {
 
   var body: some View {
     MealPage(
-      taker: taker, saveTitle: "Save meal", saving: saving, problem: problem, adding: $adding,
+      taker: taker, saveTitle: taker.mealSaveTitle, saving: saving, problem: problem,
+      adding: $adding,
       screen: screen, onRemove: { refusal = nil }, save: save
     ) {}
     .heldWhile(saving.isRunning)
@@ -196,7 +203,7 @@ struct YourMealScreen<Adding: View>: View {
   }
 
   private var problem: String? {
-    refusal ?? saving.failureWords("Your foods are", again: "Save meal")
+    refusal ?? saving.failureWords("Your foods are", again: taker.mealSaveTitle)
   }
 
   private func save() {

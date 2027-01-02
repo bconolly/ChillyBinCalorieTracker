@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 import Testing
 import Tracking
@@ -64,6 +65,28 @@ import Tracking
     // Saving is of this meal and one more, as for a food added to it.
     let taker = taker(builder, isFirst: true)
     #expect(taker.put(most, way, with: Saving()) == Meal.FoodsRefusal.tooMuchEnergy.words)
+  }
+
+  @Test(.timeLimit(.minutes(1)))
+  func aMealSavedThroughATakerBuiltForYesterdayEarnsNothing() async throws {
+    let folder = newFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let store = try SwiftDataStore(folder: folder)
+    let log = TodayLog(clock: SystemClock()) { () throws(StoreError) -> any TrackerStore in store }
+    let yesterday = SystemClock().today.adding(days: -1)
+    let before = try await store.read().growth
+    let (saves, save) = AsyncStream.makeStream(of: Void.self)
+    let taker = FoodTaker(
+      model: TodayModel(log: log),
+      builder: .constant(MealBuilder(missedOn: yesterday, logged: [])),
+      isSaving: .constant(false), isFirst: true, onSaved: { save.yield() }, onListed: {})
+    try taker.take(
+      [MealFood(name: "Toast", energy: #require(Energy(calories: 80)))], with: Saving())
+    var done = saves.makeAsyncIterator()
+    _ = await done.next()
+    let after = try await store.read()
+    #expect(after.meals.map(\.day) == [yesterday])
+    #expect(after.growth == before)
   }
 
   @Test func onlyTheFirstFoodIsOfferedAnother() {

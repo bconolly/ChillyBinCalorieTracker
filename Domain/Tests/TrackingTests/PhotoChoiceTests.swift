@@ -344,3 +344,29 @@ private let gatheredAmong =
     #expect(holds)
   }
 }
+
+/// The bare word of a kind listed beside its parts is the dish they make up, not a food more.
+@MainActor struct PhotoBareKindTests {
+  @Test(
+    arguments: [
+      ("sandwich", [("sandwich", 1), ("ham", 2), ("bread", 2)], "ham sandwich", 958, 927),
+      ("curry", [("curry", 1), ("chicken", 1), ("rice", 1)], "chicken curry", 3419, 2247),
+      (
+        "pasta", [("pasta", 1), ("beef mince", 1), ("tomato sauce", 1)], "spaghetti bolognese",
+        2376, 2765
+      ),
+    ] as [(String, [(String, Int)], String, Int, Int)])
+  func isTheDishThePartsMakeUp(
+    menuName: String, said: [(String, Int)], chosen: String, once: Int, asFirstSaid: Int
+  ) async {
+    let foods = said.map { SeenFood(name: $0.0, count: $0.1) }
+    let listed = SeenFood.listed(foods, showsFoodOrDrink: true, menuName: menuName)
+    let answered = keeper(listed, ScriptedFoodChooser([.success([chosen])]))
+    await answered.read(picture)
+    #expect(answered.total.kilojoules == once)
+    let unanswered = keeper(listed, ScriptedFoodChooser())
+    await unanswered.read(picture)
+    #expect(unanswered.total.kilojoules == asFirstSaid)
+    #expect(unanswered.rows?.count == said.count)
+  }
+}

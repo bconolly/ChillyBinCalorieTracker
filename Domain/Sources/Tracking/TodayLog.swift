@@ -1,3 +1,5 @@
+import Foundation
+
 /// What the Goal tab shows once details are saved.
 public struct GoalDetails: Hashable, Sendable {
   public let saved: SavedProfile
@@ -18,6 +20,26 @@ extension TrackerData {
   fileprivate func details() throws(StoreError) -> GoalDetails? {
     guard let saved = try profile.get() else { return nil }
     return GoalDetails(saved: saved, plan: try goal.get().activePlan, growth: growth.drawn)
+  }
+
+  /// The saved meal that a new one of these would repeat.
+  fileprivate func kept(_ id: UUID, or foods: [MealFood]) throws(StoreError) -> SavedMeal? {
+    try savedMeals.get().first { $0.id == id } ?? savedMealList.keeping(foods)
+  }
+
+  /// When a saved meal used at `now` is held to have been used: after every other, so that it is
+  /// first even with the clock set back.
+  fileprivate func lastUsed(at now: Date, of id: UUID) -> Date {
+    guard let newest = savedMealList.all.first(where: { $0.id != id }) else { return now }
+    return max(now, newest.lastUsed + 1)
+  }
+
+  /// A saved meal as it is kept now.
+  fileprivate func held(_ saved: SavedMeal) throws(StoreError) -> SavedMeal {
+    guard let held = try savedMeals.get().first(where: { $0.id == saved.id }) else {
+      throw .notFound
+    }
+    return held
   }
 }
 
@@ -44,6 +66,100 @@ extension TrackerData {
     return data.summary(on: clock.today)
   }
 
+  /// A day as it is shown, which is against the target now in force.
+  public func summary(on day: LocalDay) async throws(StoreError) -> DaySummary {
+    try await read().summary(on: day)
+  }
+
+  /// See `TrackerData.history`.
+  public func history() async throws(StoreError) -> History {
+    try await read().history(on: clock.today)
+  }
+
+  /// Saves the foods of `meal` as a new meal of today, with its type filled in as any new meal's
+  /// is. Given the same `id` again, as for a repeated tap, it adds nothing more. Throws a
+  /// `Meal.FoodsRefusal` for foods that could not be entered now, or a `StoreError`.
+  @discardableResult
+  public func logAgain(_ meal: Meal, as id: UUID = UUID()) async throws -> Meal {
+    let data = try await read()
+    if let done = data.meals.first(where: { $0.id == id }) { return done }
+    return try await log(meal.foods, as: id, at: clock.now, over: data)
+  }
+
+  /// See `TrackerData.savedMealList`.
+  public func savedMeals() async throws(StoreError) -> SavedMealList {
+    try await read().savedMealList
+  }
+
+  /// Keeps the foods of `meal` under a name, and logs nothing. Foods that are kept already are
+  /// not kept again. Throws a `SavedMeal.Refusal` or a `StoreError`.
+  public func keep(_ meal: Meal, as name: String, id: UUID = UUID()) async throws -> KeptMeal {
+    let data = try await read()
+    if let old = try data.kept(id, or: meal.foods) { return .alreadyKept(old) }
+    let new = try SavedMeal(
+      id: id, name: name, foods: meal.foods, lastUsed: data.lastUsed(at: clock.now, of: id))
+    do {
+      try await opened().commit([.keepSavedMeal(new)])
+    } catch .tooManySavedMeals {
+      throw SavedMeal.Refusal.full
+    } catch {
+      // Another tap may have kept it first.
+      guard error == .alreadySaved, let old = try await read().kept(id, or: meal.foods) else {
+        throw error
+      }
+      return .alreadyKept(old)
+    }
+    return .added(new)
+  }
+
+  /// Throws a `SavedMeal.Refusal` for the name, or a `StoreError`.
+  public func rename(_ saved: SavedMeal, to name: String) async throws {
+    let held = try await read().held(saved)
+    try await opened().commit([.changeSavedMeal(held.renamed(to: name))])
+  }
+
+  /// One that is gone already is done. No logged meal changes.
+  public func remove(_ saved: SavedMeal) async throws(StoreError) {
+    _ = try await read().savedMeals.get()
+    try await opened().remove(saved)
+  }
+
+  /// Logs a saved meal's foods as `logAgain` does, and notes that it was used. Given `day`, an
+  /// earlier one, it is a missed meal of that day, which earns nothing.
+  @discardableResult
+  public func add(_ saved: SavedMeal, missedOn day: LocalDay? = nil, as id: UUID = UUID())
+    async throws -> Meal
+  {
+    let data = try await read()
+    if let done = data.meals.first(where: { $0.id == id }) { return done }
+    let held = try data.held(saved)
+    let now = clock.now
+    let use = TrackerChange.useSavedMeal(held.id, at: data.lastUsed(at: now, of: held.id))
+    return try await log(held.foods, as: id, on: day, at: now, over: data, also: [use])
+  }
+
+  /// `now` is read once, so that the type, the time and the day agree.
+  private func log(
+    _ foods: [MealFood], as id: UUID, on chosen: LocalDay? = nil, at now: Date,
+    over data: TrackerData, also changes: [TrackerChange] = []
+  ) async throws -> Meal {
+    let today = LocalDay(now, in: clock.timeZone)
+    let day = chosen ?? today
+    let logged = data.summary(on: day).loggedTypes
+    let type =
+      day == today
+      ? MealType.usual(at: now, in: clock.timeZone, logged: logged)
+      : MealType.missed(logged: logged)
+    let new = try Meal(id: id, type: type, foods: foods, day: day, loggedAt: now)
+    if day == today {
+      try await opened().save(new, also: changes)
+    } else {
+      try await opened().save(missed: new, today: today, also: changes)
+    }
+    // Another tap may have saved first, and then it is its meal that is kept.
+    return (try? await read())?.meals.first { $0.id == id } ?? new
+  }
+
   /// See `TrackerData.recentMeals`.
   public func recentMeals() async throws(StoreError) -> [Meal] {
     try await read().recentMeals
@@ -53,14 +169,19 @@ extension TrackerData {
     try await opened().save(meal)
   }
 
+  /// A meal of an earlier day, which earns nothing. See `TrackerStore.save(missed:today:)`.
+  public func saveMissed(_ meal: Meal) async throws(StoreError) {
+    try await opened().save(missed: meal, today: clock.today)
+  }
+
   /// A meal left as it was is not written.
   public func change(_ meal: Meal, to new: Meal) async throws(StoreError) {
     guard new != meal else { return }
-    try await opened().change(new)
+    try await opened().change(new, today: clock.today)
   }
 
   public func delete(_ meal: Meal) async throws(StoreError) {
-    try await opened().delete(meal)
+    try await opened().delete(meal, today: clock.today)
   }
 
   /// Nil until "About you" has been saved.

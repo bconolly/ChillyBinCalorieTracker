@@ -72,7 +72,7 @@ final class TypedMealFlowTests: XCTestCase {
   private func deleteJamToast(_ app: XCUIApplication) throws {
     mealRows("Jam toast, 300 calories", in: app).firstMatch.tap()
     let delete = app.buttons["Delete meal"]
-    XCTAssertTrue(delete.waitForExistence(timeout: 10))
+    dragAboveSaveChanges(delete, in: app)
     delete.tap()
     let question = app.alerts["Delete this meal?"]
     XCTAssertTrue(question.waitForExistence(timeout: 10))

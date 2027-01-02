@@ -15,6 +15,7 @@ All are in `docs/plan/mockups/`, each with a `.png` beside the `.html`. Numbers 
 - `family-child`, `family-adult`, `family-sharing`
 - Food list, added 30/12/2026: `log-a-meal`, `food-search`, `food-serve`, `food-search-none`
 - Several foods, added 31/12/2026: `add-food-first`, `add-food-next`, `your-meal`, `label-result-name`, `today-meals`, `add-food-overview` (these replace `food-serve`, `label-result` and the meal rows of `today`)
+- History and saved meals, added 02/01/2027: `history-saved-meals`, five screens in one
 - States: `today-empty`, `photo-result-loading`, `photo-result-error`, `photo-result-unknown`, `photo-result-choices`, `capture-limit`, `family-sharing-empty`, `family-sharing-invite`
 
 ## Rules
@@ -116,6 +117,17 @@ Naming foods in two steps, approved by the owner on 02/01/2027
 - AC-69: When Apple's AI gives a food only a vague name, such as "pie", "cake" or "pasta", it is asked again and can only answer from the app's list of that kind of food. Its first choice is shown as the food, with "Or is it" and up to two other choices below. One tap on a choice changes the food and the total.
 - AC-70: If the second question is unavailable, declined or fails, or its 10 seconds for the photo are up, the first answer stands, so a plain "pie" still shows "Choose a food". It is asked for at most two foods of a photo, with no network.
 - AC-71: Each choice is a button at least 44 points high, says to VoiceOver which food it would replace, and stays readable at the largest text size. The choices go once another food is chosen by hand.
+
+History and saved meals, asked for and approved by the owner on 02/01/2027
+- AC-72: A calendar button beside the gear on Today opens History: each earlier day with a meal, and each of the seven days before today even with none, newest first and grouped by month, with its weekday, date, number of meals and total. A long list is capped with "Show more".
+- AC-73: History starts with the average of the logged days among the seven days before today, how many of them were logged, and the daily target now in force when there is one. With none logged it says so and shows no average.
+- AC-74: Opening a day shows its weekday and date, its total against the target now in force, and its meals. Tapping a meal opens it, to change or delete it as on Today.
+- AC-75: A day in History offers "Add a missed meal", with the same ways to log as today. The meal is saved on that day and counts in its total. It gives Sprig no growth, also when it brings that day near its target.
+- AC-76: Any saved meal can be kept with "Save to my meals", under a name that is filled in from its foods and can be changed. Saving it does not log anything.
+- AC-77: Any saved meal offers "Log it again today", which adds the same foods to today in one tap as a new meal, with the type filled in as in AC-55.
+- AC-78: "Log a meal" starts with up to three saved meals, the latest used first, each with its name, foods, energy and a + button. One tap on + adds that meal and closes the panel. "See all" lists the rest. With none saved, the panel is as before.
+- AC-79: A saved meal can be renamed or removed from my meals. Meals already logged from it do not change.
+- AC-80: Saved meals are kept only on the phone, beside the meals and under the same protection. A store from the version before opens with nothing lost, and a saved meal that cannot be read hides no other.
 
 Deferred
 - AC-36: The tracker can choose, per adult, to share Calories, Meals and photos, or Weight and goal. Every option starts off. Deferred by the owner on 29/12/2026 until Apple says whether this data may be shared through iCloud.

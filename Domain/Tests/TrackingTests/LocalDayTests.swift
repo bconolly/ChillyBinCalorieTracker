@@ -121,4 +121,67 @@ struct LocalDayTests {
           && day <= LocalDay(later, in: here) && day.text.count == 10
       })
   }
+
+  @Test(
+    arguments: [
+      ("02/01/2027", -1, "01/01/2027"), ("01/01/2027", -1, "31/12/2026"),
+      ("28/02/2028", 1, "29/02/2028"), ("01/03/2027", -1, "28/02/2027"),
+      ("02/01/2027", -7, "26/12/2026"), ("01/01/0001", -1, "01/01/0001"),
+      ("31/12/9999", 1, "31/12/9999"), ("15/06/2027", Int.max, "31/12/9999"),
+      ("15/06/2027", Int.min, "01/01/0001"), ("15/10/1582", -1, "14/10/1582"),
+    ] as [(String, Int, String)])
+  func isMovedByWholeDaysWithinTheYearsThatCanBeSaved(from: String, by: Int, to: String) {
+    #expect(day(from).adding(days: by).text == to)
+  }
+
+  @Test(arguments: [
+    ("02/01/2027", "Saturday", "January"), ("01/01/2027", "Friday", "January"),
+    ("31/12/2026", "Thursday", "December"), ("01/01/1970", "Thursday", "January"),
+    ("29/02/2028", "Tuesday", "February"), ("31/12/1969", "Wednesday", "December"),
+  ])
+  func namesItsWeekdayAndMonthInEnglish(date: String, weekday: String, month: String) {
+    #expect(day(date).weekdayName == weekday)
+    #expect(day(date).monthName == month)
+  }
+
+  @Test func aDayMovedBackAndForwardIsTheSameAndWeekdaysRepeat() {
+    #expect(
+      checkProperty(cases: 2000) { random in
+        let start = anyDay(&random)
+        let count = Int.random(in: -1_000...1_000, using: &random)
+        return start.adding(days: count).adding(days: -count) == start
+          && start.adding(days: 7 * count).weekdayName == start.weekdayName
+          && (start.adding(days: count) > start) == (count > 0)
+      })
+  }
+
+  // Foundation is right from the year 1600 on, so it can judge the arithmetic there.
+  @Test func movesAndNamesDaysAsTheSystemCalendarDoes() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = zone("UTC")
+    calendar.locale = Locale(identifier: "en_AU")
+    #expect(
+      checkProperty(cases: 2000) { random in
+        let date = Date(timeIntervalSince1970: .random(in: -1.1e10...2.5e11, using: &random))
+        let count = Int.random(in: -3_000...3_000, using: &random)
+        let moved = LocalDay(date.addingTimeInterval(Double(count) * 86_400), in: zone("UTC"))
+        let start = LocalDay(date, in: zone("UTC"))
+        let parts = calendar.dateComponents([.weekday, .month], from: date)
+        return start.adding(days: count) == moved
+          && start.weekdayName == calendar.weekdaySymbols[parts.weekday! - 1]
+          && start.monthName == calendar.monthSymbols[parts.month! - 1]
+      })
+  }
+}
+
+/// A day written as `LocalDay.text` writes it.
+func day(_ text: String) -> LocalDay {
+  let parts = text.split(separator: "/").map { Int($0)! }
+  return LocalDay(year: parts[2], month: parts[1], day: parts[0])!
+}
+
+/// A day far enough from both ends of the years that can be saved to be moved by thousands.
+func anyDay(_ random: inout SeededGenerator) -> LocalDay {
+  LocalDay(
+    Date(timeIntervalSince1970: .random(in: -6e10...2.5e11, using: &random)), in: zone("UTC"))
 }

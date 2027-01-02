@@ -10,13 +10,15 @@ public actor InMemoryTrackerStore: TrackerStore {
   private var isLocking = false
   private var ledger = DayLedger()
   private var weighIns: [WeighIn] = []
+  private var savedMeals: [SavedMeal] = []
 
   public init() {}
 
   public func read() -> TrackerData {
     TrackerData(
       meals: meals, profile: .success(profile), goal: .success(goal), unit: .success(unit),
-      growth: .success(ledger.growth), weighIns: .success(weighIns))
+      growth: .success(ledger.growth), weighIns: .success(weighIns),
+      savedMeals: .success(savedMeals))
   }
 
   public func requiresUnlock() -> Bool { isLocking }
@@ -28,6 +30,7 @@ public actor InMemoryTrackerStore: TrackerStore {
     var shown = unit
     var locks = isLocking
     var weighed = weighIns
+    var kept = savedMeals
     for change in changes {
       switch change {
       case .addMeal(let meal):
@@ -52,6 +55,8 @@ public actor InMemoryTrackerStore: TrackerStore {
         locks = new
       case .logDay, .noteTarget, .closeDays:
         break
+      case .keepSavedMeal, .changeSavedMeal, .removeSavedMeal, .useSavedMeal:
+        try Self.make(change, in: &kept)
       }
     }
     // Worked out from what was held before the set, which it walks through itself.
@@ -62,10 +67,34 @@ public actor InMemoryTrackerStore: TrackerStore {
     unit = shown
     isLocking = locks
     weighIns = weighed
+    savedMeals = kept
   }
 
-  private static func index(of id: UUID, in meals: [Meal]) throws(StoreError) -> Int {
-    guard let index = meals.firstIndex(where: { $0.id == id }) else { throw .notFound }
+  private static func make(_ change: TrackerChange, in kept: inout [SavedMeal])
+    throws(StoreError)
+  {
+    switch change {
+    case .keepSavedMeal(let new):
+      guard !kept.contains(where: { $0.id == new.id || $0.foods == new.foods }) else {
+        throw .alreadySaved
+      }
+      guard kept.count < Rules.mostSavedMeals else { throw .tooManySavedMeals }
+      kept.append(new)
+    case .changeSavedMeal(let new):
+      kept[try index(of: new.id, in: kept)] = new
+    case .removeSavedMeal(let id):
+      kept.remove(at: try index(of: id, in: kept))
+    case .useSavedMeal(let id, let instant):
+      let place = try index(of: id, in: kept)
+      kept[place] = kept[place].used(at: instant)
+    default: break
+    }
+  }
+
+  private static func index<Item: Identifiable>(of id: Item.ID, in items: [Item])
+    throws(StoreError) -> Int
+  {
+    guard let index = items.firstIndex(where: { $0.id == id }) else { throw .notFound }
     return index
   }
 }
