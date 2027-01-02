@@ -123,6 +123,8 @@ public struct SavedMealList: Hashable, Sendable {
   public let all: [SavedMeal]
   /// How many cannot be read. They are left where they are.
   public let unreadable: Int
+  /// Whether none can be read at all, and so none can be kept or changed.
+  public let isUnreadable: Bool
 
   /// Those offered when a meal is to be logged.
   public var onPanel: [SavedMeal] {
@@ -136,6 +138,7 @@ public struct SavedMealList: Hashable, Sendable {
 
   /// What could not be read, to be said on the screen.
   public var note: String? {
+    if isUnreadable { return TrackerData.unreadableNote("My meals") }
     guard unreadable > 0 else { return nil }
     return TrackerData.unreadableNote("\(unreadable) of my meals")
   }

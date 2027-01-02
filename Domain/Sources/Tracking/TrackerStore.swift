@@ -26,7 +26,7 @@ public struct TrackerData: Hashable, Sendable {
   public let unreadableMeals: [LocalDay?]
 
   /// The latest used first.
-  public let savedMeals: [SavedMeal]
+  public let savedMeals: Result<[SavedMeal], StoreError>
   public let unreadableSavedMeals: Int
 
   public init(
@@ -35,12 +35,12 @@ public struct TrackerData: Hashable, Sendable {
     unit: Result<EnergyUnit, StoreError> = .success(.calories),
     growth: Result<Growth, StoreError> = .success(Growth()),
     weighIns: Result<[WeighIn], StoreError> = .success([]), unreadableMeals: [LocalDay?] = [],
-    savedMeals: [SavedMeal] = [], unreadableSavedMeals: Int = 0
+    savedMeals: Result<[SavedMeal], StoreError> = .success([]), unreadableSavedMeals: Int = 0
   ) {
     self.unreadableSavedMeals = unreadableSavedMeals
     // The id settles those used in the same instant, as for meals.
-    self.savedMeals = savedMeals.sorted {
-      ($1.lastUsed, $0.id.uuidString) < ($0.lastUsed, $1.id.uuidString)
+    self.savedMeals = savedMeals.map {
+      $0.sorted { ($1.lastUsed, $0.id.uuidString) < ($0.lastUsed, $1.id.uuidString) }
     }
     self.profile = profile
     self.goal = goal
@@ -146,7 +146,9 @@ extension TrackerData {
   }
 
   public var savedMealList: SavedMealList {
-    SavedMealList(all: savedMeals, unreadable: unreadableSavedMeals)
+    let all = try? savedMeals.get()
+    return SavedMealList(
+      all: all ?? [], unreadable: unreadableSavedMeals, isUnreadable: all == nil)
   }
 
   /// The unit to show energy in. One that cannot be read does not stop anything being shown.

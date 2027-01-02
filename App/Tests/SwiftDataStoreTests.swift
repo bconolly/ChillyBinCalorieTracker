@@ -964,7 +964,7 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     let toast = try savedMeal("Toast")
     try await store.commit([.keepSavedMeal(toast)])
     let reopened = try await SwiftDataStore(folder: folder).read()
-    #expect(reopened.savedMeals == [toast])
+    #expect(reopened.savedMeals == .success([toast]))
     #expect(reopened.meals == expected.meals)
   }
 
@@ -974,7 +974,7 @@ private func refuseToInsert(into table: String, when condition: String, in folde
   func oneThatCannotBeReadIsCountedAndHidesNoOther(damage: String) async throws {
     let held = try await damaged(damage)
     let data = try await SwiftDataStore(folder: held.folder).read()
-    #expect(data == TrackerData(savedMeals: [held.toast], unreadableSavedMeals: 1))
+    #expect(data == TrackerData(savedMeals: .success([held.toast]), unreadableSavedMeals: 1))
     #expect(try rowsOnDisk(in: held.folder, table: table) == 2)
   }
 
@@ -995,6 +995,31 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     // The others can still be removed.
     try await store.remove(held.toast)
     #expect(try rowsOnDisk(in: held.folder, table: table) == 1)
+  }
+
+  @Test func aTableThatCannotBeReadStopsOnlyMyMeals() async throws {
+    let folder = newFolder()
+    let toast = try meal("Toast")
+    let kept = try savedMeal("Soup")
+    try await SwiftDataStore(folder: folder).commit(
+      [.addMeal(toast), .saveProfile(saved()), .keepSavedMeal(kept)])
+    try run("DROP TABLE \(table)", in: folder)
+    let store = try SwiftDataStore(folder: folder)
+    let expected = try TrackerData(
+      meals: [toast], profile: .success(saved()), savedMeals: .failure(.unreadableData))
+    #expect(try await store.read() == expected)
+    let changes = try [
+      TrackerChange.keepSavedMeal(savedMeal("Jam")), .changeSavedMeal(kept),
+      .useSavedMeal(kept.id, at: Date()), .removeSavedMeal(kept.id),
+    ]
+    for change in changes {
+      await #expect(throws: StoreError.unreadableData) { try await store.commit([change]) }
+    }
+    // A meal is still saved, with what it earns.
+    try await store.save(meal("Jam", day: 3))
+    let data = try await store.read()
+    #expect(data.meals.count == 2)
+    #expect(try data.growth.get().points == 2)
   }
 
   @Test func onesThatCannotBeReadCountTowardsTheMost() async throws {
@@ -1025,6 +1050,6 @@ private func refuseToInsert(into table: String, when condition: String, in folde
     let changes = try [TrackerChange.addMeal(meal("Jam")), change]
     await #expect(throws: StoreError.cannotSave) { try await store.commit(changes) }
     let reopened = try await SwiftDataStore(folder: folder).read()
-    #expect(reopened == TrackerData(savedMeals: [toast]))
+    #expect(reopened == TrackerData(savedMeals: .success([toast])))
   }
 }

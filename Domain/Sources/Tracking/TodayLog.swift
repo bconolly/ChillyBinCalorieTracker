@@ -23,20 +23,22 @@ extension TrackerData {
   }
 
   /// The saved meal that a new one of these would repeat.
-  fileprivate func kept(_ id: UUID, or foods: [MealFood]) -> SavedMeal? {
-    savedMeals.first { $0.id == id } ?? savedMealList.keeping(foods)
+  fileprivate func kept(_ id: UUID, or foods: [MealFood]) throws(StoreError) -> SavedMeal? {
+    try savedMeals.get().first { $0.id == id } ?? savedMealList.keeping(foods)
   }
 
   /// When a saved meal used at `now` is held to have been used: after every other, so that it is
   /// first even with the clock set back.
   fileprivate func lastUsed(at now: Date, of id: UUID) -> Date {
-    guard let newest = savedMeals.first(where: { $0.id != id }) else { return now }
+    guard let newest = savedMealList.all.first(where: { $0.id != id }) else { return now }
     return max(now, newest.lastUsed + 1)
   }
 
   /// A saved meal as it is kept now.
   fileprivate func held(_ saved: SavedMeal) throws(StoreError) -> SavedMeal {
-    guard let held = savedMeals.first(where: { $0.id == saved.id }) else { throw .notFound }
+    guard let held = try savedMeals.get().first(where: { $0.id == saved.id }) else {
+      throw .notFound
+    }
     return held
   }
 }
@@ -93,7 +95,7 @@ extension TrackerData {
   /// not kept again. Throws a `SavedMeal.Refusal` or a `StoreError`.
   public func keep(_ meal: Meal, as name: String, id: UUID = UUID()) async throws -> KeptMeal {
     let data = try await read()
-    if let old = data.kept(id, or: meal.foods) { return .alreadyKept(old) }
+    if let old = try data.kept(id, or: meal.foods) { return .alreadyKept(old) }
     let new = try SavedMeal(
       id: id, name: name, foods: meal.foods, lastUsed: data.lastUsed(at: clock.now, of: id))
     do {
@@ -118,6 +120,7 @@ extension TrackerData {
 
   /// One that is gone already is done. No logged meal changes.
   public func remove(_ saved: SavedMeal) async throws(StoreError) {
+    _ = try await read().savedMeals.get()
     try await opened().remove(saved)
   }
 

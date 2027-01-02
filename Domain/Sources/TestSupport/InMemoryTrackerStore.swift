@@ -17,7 +17,8 @@ public actor InMemoryTrackerStore: TrackerStore {
   public func read() -> TrackerData {
     TrackerData(
       meals: meals, profile: .success(profile), goal: .success(goal), unit: .success(unit),
-      growth: .success(ledger.growth), weighIns: .success(weighIns), savedMeals: savedMeals)
+      growth: .success(ledger.growth), weighIns: .success(weighIns),
+      savedMeals: .success(savedMeals))
   }
 
   public func requiresUnlock() -> Bool { isLocking }

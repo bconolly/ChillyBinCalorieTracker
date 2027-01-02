@@ -80,13 +80,19 @@ actor SwiftDataStore: TrackerStore {
     } catch {
       weighIns = .failure(error)
     }
-    // As for meals: one that cannot be read is counted, and hides no other.
-    let kept = try Self.fetched(StoredSavedMeal.self, in: context)
-    let savedMeals = kept.rows.compactMap(\.savedMeal)
+    // As for meals: one that cannot be read is counted, and hides no other. Where none can be
+    // fetched, only they are said to be unreadable, and the log is still shown.
+    var savedMeals: Result<[SavedMeal], StoreError> = .failure(.unreadableData)
+    var unreadableSaved = 0
+    if let kept = try? Self.fetched(StoredSavedMeal.self, in: context) {
+      let sound = kept.rows.compactMap(\.savedMeal)
+      savedMeals = .success(sound)
+      unreadableSaved = max(0, kept.saved - sound.count)
+    }
     return TrackerData(
       meals: meals, profile: profile, goal: goal, unit: unit, growth: growth, weighIns: weighIns,
       unreadableMeals: unreadable, savedMeals: savedMeals,
-      unreadableSavedMeals: max(0, kept.saved - savedMeals.count))
+      unreadableSavedMeals: unreadableSaved)
   }
 
   func requiresUnlock() throws(StoreError) -> Bool {
@@ -743,7 +749,12 @@ extension SwiftDataStore {
     private let context: ModelContext
 
     init(in context: ModelContext) throws(StoreError) {
-      let found = try SwiftDataStore.fetched(StoredSavedMeal.self, in: context)
+      let found: (rows: [StoredSavedMeal], saved: Int)
+      do {
+        found = try SwiftDataStore.fetched(StoredSavedMeal.self, in: context)
+      } catch {
+        throw .unreadableData
+      }
       rows = found.rows
       leftOut = max(0, found.saved - found.rows.count)
       self.context = context

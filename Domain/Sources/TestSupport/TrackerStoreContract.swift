@@ -28,7 +28,7 @@ public func checkTrackerStoreContract(
   func holding() -> TrackerData {
     TrackerData(
       meals: saved, profile: .success(details), goal: .success(goal), unit: .success(unit),
-      growth: .success(ledger.growth), weighIns: .success(weighIns), savedMeals: kept)
+      growth: .success(ledger.growth), weighIns: .success(weighIns), savedMeals: .success(kept))
   }
   for index in 0...sets {
     // The first pass saves nothing, to see that an empty store reads as empty.
@@ -157,7 +157,7 @@ private func checkKeepsNoMoreSavedMealsThanItCan(
     try await store.commit([.keepSavedMeal(extra)])
   } catch { refusal = error }
   let held = try await store.read()
-  guard refusal == .tooManySavedMeals, held == TrackerData(savedMeals: full) else {
+  guard refusal == .tooManySavedMeals, held == TrackerData(savedMeals: .success(full)) else {
     throw ContractBroken(what: "one more saved meal than can be kept was not refused")
   }
   try await store.commit(full.map { .removeSavedMeal($0.id) })
@@ -249,7 +249,7 @@ private func checkKeepsFoodsAndType(
     name: String(repeating: "é", count: Rules.longestSavedMealName), foods: longest.foods,
     lastUsed: longest.loggedAt)
   try await store.commit([.keepSavedMeal(saved)])
-  guard try await store.read().savedMeals == [saved] else {
+  guard try await store.read().savedMeals == .success([saved]) else {
     throw ContractBroken(what: "a saved meal as large as one can be did not come back")
   }
   try await store.commit([.removeSavedMeal(saved.id)])

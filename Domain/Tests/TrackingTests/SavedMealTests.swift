@@ -124,10 +124,10 @@ struct KeptMealTests {
     #expect(
       checkProperty { random in
         let meals = (0..<Int.random(in: 0...12, using: &random)).map { _ in anySaved(&random) }
-        let list = TrackerData(savedMeals: meals).savedMealList
+        let list = TrackerData(savedMeals: .success(meals)).savedMealList
         let order = list.all.map { (-$0.lastUsed.timeIntervalSince1970, $0.id.uuidString) }
         return zip(order, order.dropFirst()).allSatisfy(<)
-          && list == TrackerData(savedMeals: meals.shuffled(using: &random)).savedMealList
+          && list == TrackerData(savedMeals: .success(meals.shuffled(using: &random))).savedMealList
           && list.onPanel == Array(list.all.prefix(3))
           && list.seeAll == (meals.count > 3 ? meals.count : nil)
       })
@@ -135,7 +135,7 @@ struct KeptMealTests {
 
   @Test func saysHowManyCannotBeReadAndWhatIsKeptAlready() throws {
     let toast = try saved()
-    let list = TrackerData(savedMeals: [toast], unreadableSavedMeals: 2).savedMealList
+    let list = TrackerData(savedMeals: .success([toast]), unreadableSavedMeals: 2).savedMealList
     #expect(list.unreadable == 2)
     #expect(list.note == "2 of my meals can't be read. Nothing has been deleted.")
     #expect(

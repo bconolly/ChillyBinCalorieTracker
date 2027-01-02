@@ -32,6 +32,24 @@ extension NoonLog {
   }
 }
 
+/// The store of a log whose saved meals cannot be read at all.
+private struct SavedMealsUnreadable: TrackerStore {
+  let store: InMemoryTrackerStore
+
+  func read() async -> TrackerData {
+    let held = await store.read()
+    return TrackerData(
+      meals: held.meals, profile: held.profile, goal: held.goal, unit: held.unit,
+      growth: held.growth, weighIns: held.weighIns, savedMeals: .failure(.unreadableData))
+  }
+
+  func requiresUnlock() async -> Bool { await store.requiresUnlock() }
+
+  func commit(_ changes: [TrackerChange]) async throws(StoreError) {
+    try await store.commit(changes)
+  }
+}
+
 @MainActor struct SavedMealLogTests {
   @Test func keepingAMealLogsNothing() async throws {
     let tracked = try await NoonLog()
@@ -87,6 +105,31 @@ extension NoonLog {
     #expect(await tracked.store.read().meals == [logged])
     await #expect(throws: StoreError.notFound) { try await tracked.log.rename(kept, to: "a") }
     await #expect(throws: StoreError.notFound) { try await tracked.log.add(kept) }
+  }
+
+  @Test func mealsThatCannotBeReadStopOnlyMyMeals() async throws {
+    let tracked = try await NoonLog()
+    let toast = try await tracked.kept("Toast")
+    let broken = TodayLog(clock: tracked.clock) { [store = tracked.store] in
+      SavedMealsUnreadable(store: store)
+    }
+    let list = try await broken.savedMeals()
+    #expect(list.all.isEmpty && list.onPanel.isEmpty && list.seeAll == nil)
+    #expect(list.keeping(toast.foods) == nil)
+    #expect(list.note == "My meals can't be read. Nothing has been deleted.")
+    let meal = try tracked.meal([food("Eggs")])
+    let refused = StoreError.unreadableData
+    await #expect(throws: refused) { try await broken.keep(meal, as: "Eggs") }
+    await #expect(throws: refused) { try await broken.rename(toast, to: "Early toast") }
+    await #expect(throws: refused) { try await broken.remove(toast) }
+    await #expect(throws: refused) { try await broken.add(toast) }
+    await #expect(throws: refused) { try await broken.add(toast, missedOn: tracked.yesterday) }
+    // Ordinary meals are logged, changed and logged again as ever.
+    let logged = try await broken.logAgain(meal)
+    try await broken.change(logged, to: meal)
+    let again = try await broken.logAgain(logged)
+    #expect(try await broken.today().meals.contains(again))
+    #expect(try await tracked.log.savedMeals().all == [toast])
   }
 
   @Test func addingOneToTodayFillsInItsTypeAndPutsItFirst() async throws {
