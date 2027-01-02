@@ -1,0 +1,28 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 77;
+	objects = {
+		B00000000000000000000001 = {isa = PBXProject; buildConfigurationList = B00000000000000000000010; compatibilityVersion = "Xcode 16.0"; mainGroup = B00000000000000000000002; productRefGroup = B00000000000000000000003; targets = (B00000000000000000000004); };
+
+		B00000000000000000000002 = {isa = PBXGroup; children = (B0000000000000000000000A, B00000000000000000000005, B00000000000000000000003); sourceTree = "<group>"; };
+		B00000000000000000000003 = {isa = PBXGroup; name = Products; children = (B00000000000000000000006); sourceTree = "<group>"; };
+		B0000000000000000000000A = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Settings.xcconfig; sourceTree = "<group>"; };
+		B00000000000000000000005 = {isa = PBXFileSystemSynchronizedRootGroup; path = FamilyShareTest; sourceTree = "<group>"; };
+		B00000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = FamilyShareTest.app; sourceTree = BUILT_PRODUCTS_DIR; };
+
+		B00000000000000000000004 = {isa = PBXNativeTarget; name = FamilyShareTest; productName = FamilyShareTest; productType = "com.apple.product-type.application"; productReference = B00000000000000000000006; buildConfigurationList = B00000000000000000000011; buildPhases = (B00000000000000000000007, B00000000000000000000008, B00000000000000000000009); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (B00000000000000000000005); };
+		B00000000000000000000007 = {isa = PBXSourcesBuildPhase; files = (); };
+		B00000000000000000000008 = {isa = PBXFrameworksBuildPhase; files = (); };
+		B00000000000000000000009 = {isa = PBXResourcesBuildPhase; files = (); };
+
+		B00000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (B00000000000000000000020, B00000000000000000000021); defaultConfigurationName = Release; };
+		B00000000000000000000011 = {isa = XCConfigurationList; buildConfigurations = (B00000000000000000000022, B00000000000000000000023); defaultConfigurationName = Release; };
+
+		B00000000000000000000020 = {isa = XCBuildConfiguration; name = Debug; baseConfigurationReference = B0000000000000000000000A; buildSettings = { ONLY_ACTIVE_ARCH = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; };
+		B00000000000000000000021 = {isa = XCBuildConfiguration; name = Release; baseConfigurationReference = B0000000000000000000000A; buildSettings = { SWIFT_COMPILATION_MODE = wholemodule; }; };
+		B00000000000000000000022 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {}; };
+		B00000000000000000000023 = {isa = XCBuildConfiguration; name = Release; buildSettings = {}; };
+	};
+	rootObject = B00000000000000000000001;
+}
