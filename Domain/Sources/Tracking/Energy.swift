@@ -62,18 +62,20 @@ public struct Energy: Hashable, Comparable, Sendable {
     self.init(figure: figure, in: unit)
   }
 
-  /// Whole Cal, halves rounded up. Split so that no amount overflows.
   public var calories: Int {
-    let (whole, rest) = kilojoules.quotientAndRemainder(dividingBy: Self.joulesPerCalorie)
-    return whole * 1000 + (rest * 1000 + Self.joulesPerCalorie / 2) / Self.joulesPerCalorie
+    figure(in: .calories)
   }
 
-  /// The whole number shown for this energy in `unit`.
-  public func figure(in unit: EnergyUnit) -> Int {
-    switch unit {
-    case .calories: calories
-    case .kilojoules: kilojoules
-    }
+  /// The whole number shown for this energy in `unit`, or for one of `count` equal shares of it,
+  /// halves rounded up. It is rounded only once, and split so that no amount overflows.
+  public func figure(in unit: EnergyUnit, sharedBy count: Int = 1) -> Int {
+    let (scale, divisor) =
+      switch unit {
+      case .calories: (1000, Self.joulesPerCalorie * count)
+      case .kilojoules: (1, count)
+      }
+    let (whole, rest) = kilojoules.quotientAndRemainder(dividingBy: divisor)
+    return whole * scale + (rest * scale + divisor / 2) / divisor
   }
 
   /// What to store when this is typed over `old`. A figure is rounded when shown, so one left as

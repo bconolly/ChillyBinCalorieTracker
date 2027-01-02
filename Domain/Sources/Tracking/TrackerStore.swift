@@ -139,12 +139,24 @@ extension TrackerData {
     unreadableMeals.contains { $0 == nil || $0 == day }
   }
 
+  /// The target now in force. Nil when no goal is being worked on.
+  var dailyEnergy: Result<Energy?, StoreError> {
+    goal.map { $0.activePlan?.target }
+  }
+
   public func summary(on day: LocalDay) -> DaySummary {
+    summary(on: day, of: meals.filter { $0.day == day }, dailyEnergy: dailyEnergy)
+  }
+
+  /// The same from the meals already picked out for the day, so that many days need no search
+  /// each.
+  func summary(
+    on day: LocalDay, of meals: [Meal], dailyEnergy: Result<Energy?, StoreError>
+  ) -> DaySummary {
     DaySummary(
-      day: day, meals: meals.filter { $0.day == day }, total: meals.total(on: day),
-      unit: shownUnit, growth: growth, unreadableMeals: unreadableMeals.count,
-      isMissingMeals: isMissingMeals(on: day),
-      dailyEnergy: goal.map { $0.activePlan?.target })
+      day: day, meals: meals, total: meals.total(on: day), unit: shownUnit, growth: growth,
+      unreadableMeals: unreadableMeals.count, isMissingMeals: isMissingMeals(on: day),
+      dailyEnergy: dailyEnergy)
   }
 }
 

@@ -156,6 +156,12 @@ public enum Rules {
   /// With the lock on, being away for longer than this, in seconds, locks the app.
   static let longestAwayUnlocked: TimeInterval = 60
 
+  /// History lists each of this many days before today, even with nothing logged, and averages
+  /// those of them that have a meal.
+  static let recentDays = 7
+  /// How many days History lists at first, and how many more each "Show more" adds.
+  public static let historyDaysShownAtOnce = 31
+
   /// How many meals Today lists before "Show more".
   public static let mealsFirstShown = 4
   /// How many meals "Search foods" offers to log again.
