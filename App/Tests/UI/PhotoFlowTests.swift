@@ -71,6 +71,43 @@ final class PhotoFlowTests: XCTestCase {
     XCTAssertTrue(app.buttons["Log a meal"].waitForExistence(timeout: 10))
   }
 
+  /// Looked for at once, as the app gives up on the shot after ten seconds.
+  @MainActor
+  func testUntilTheShotIsCapturedThePersonIsToldToHoldStill() throws {
+    continueAfterFailure = false
+    let app = try openPhoto(camera: "holdStill")
+    XCTAssertTrue(app.staticTexts["Hold still"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["Take photo"].isEnabled)
+    try saveProof("fix4-hold-still")
+  }
+
+  /// The words are looked for first, as the app gives up on the file after twenty seconds.
+  @MainActor
+  func testOnceTheShotIsCapturedThePhotoIsSaidToBeChecked() throws {
+    continueAfterFailure = false
+    let app = try openPhoto(camera: "finishing")
+    XCTAssertTrue(app.staticTexts["Checking photo"].waitForExistence(timeout: 5))
+    try saveProof("fix4-photo-finishing")
+    assertShown(["This can take a moment."], in: app)
+    XCTAssertTrue(app.navigationBars["Check your meal"].exists)
+    XCTAssertFalse(app.buttons["Take photo"].exists)
+    XCTAssertFalse(app.buttons["captureTypeIt"].exists)
+  }
+
+  @MainActor
+  func testOnceTheShotIsCapturedTheLabelIsSaidToBeRead() throws {
+    continueAfterFailure = false
+    let app = launch(camera: "finishing")
+    openLog(app)
+    app.buttons["scanLabel"].tap()
+    takePhoto(app)
+    XCTAssertTrue(app.staticTexts["Reading the label"].waitForExistence(timeout: 5))
+    try saveProof("fix4-label-finishing")
+    assertShown(["This can take a moment."], in: app)
+    XCTAssertTrue(app.buttons["captureTypeIt"].exists)
+    XCTAssertFalse(app.buttons["Take photo"].exists)
+  }
+
   @MainActor
   func testAPhotoWithNoFoodCanBeTakenAgainOrTypedIn() throws {
     continueAfterFailure = false

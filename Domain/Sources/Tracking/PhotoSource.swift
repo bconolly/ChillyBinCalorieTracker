@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 public enum CameraState: Equatable, Sendable {
   case ready
@@ -15,5 +16,32 @@ public protocol PhotoSource: Sendable {
   func states() -> AsyncStream<CameraState>
 
   /// A still photo as the bytes of an image file, which say which way is up. Nothing is stored.
-  func photo() async throws -> Data
+  /// `captured` is called when the shot is taken and the file is still being made.
+  func photo(captured: @escaping @Sendable () -> Void) async throws -> Data
+}
+
+/// For a source to say that a shot is captured: once at most, and not once the photo has been
+/// given up on.
+public final class ShotSignal: Sendable {
+  private let waiting: Mutex<(@Sendable () -> Void)?>
+
+  public init(_ captured: @escaping @Sendable () -> Void) {
+    waiting = Mutex(captured)
+  }
+
+  public func captured() {
+    tell { $0?() }
+  }
+
+  public func giveUp() {
+    tell { _ in }
+  }
+
+  /// Under the lock, so that nothing is said once `giveUp` has returned.
+  private func tell(_ say: ((@Sendable () -> Void)?) -> Void) {
+    waiting.withLock {
+      say($0)
+      $0 = nil
+    }
+  }
 }

@@ -80,6 +80,52 @@ struct TimeLimitTests {
     await #expect(throws: CancellationError.self) { try await call.value }
   }
 
+  @Test func allowsTheFurtherTimeOnceTheWorkHasReachedThere() async throws {
+    let (asked, ask) = AsyncStream.makeStream(of: Duration.self)
+    let first = Gate()
+    let limit = TimeLimit(.seconds(5)) { time in
+      ask.yield(time)
+      // Only the first wait ends, and only when the test says.
+      if time == .seconds(5) {
+        await first.wait()
+      } else {
+        try await Task.sleep(for: .seconds(600))
+      }
+    }
+    let end = Gate()
+    let call = Task {
+      try await limit.run(thenAllowing: .seconds(7)) { reached in
+        reached()
+        reached()
+        await end.wait()
+        return 7
+      }
+    }
+    var times = asked.makeAsyncIterator()
+    let waits = [await times.next(), await times.next()]
+    #expect(Set(waits) == [.seconds(5), .seconds(7)])
+    await first.open()
+    try await Task.sleep(for: .milliseconds(50))
+    await end.open()
+    #expect(try await call.value == 7)
+    ask.finish()
+    #expect(await times.next() == nil)
+  }
+
+  @Test func theFurtherTimeEndsTheCallToo() async {
+    let limit = TimeLimit(.seconds(3600)) { time in
+      if time != .zero { try await Task.sleep(for: time) }
+    }
+    let gate = Gate()
+    await #expect(throws: TimedOut.self) {
+      try await limit.run(thenAllowing: .zero) { reached in
+        reached()
+        await gate.wait()
+      }
+    }
+    await gate.open()
+  }
+
   /// Real waits of a few milliseconds at most, against work that only ends once the call has.
   @Test func everyCallEndsByItsTimeLimit() async {
     let holds = await checkAsyncProperty(cases: 500) { random in
