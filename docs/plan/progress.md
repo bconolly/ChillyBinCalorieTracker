@@ -69,6 +69,7 @@
 | T12.4 | done | 2 | base: 178458e7e580d79bcee7219cea24a12986651a1a, head: b33b06c4bca090d01fb96a47fc069d1e3d40dadf, code: PASS, sec: PASS, 53 of 53 store tests passed on the Mac, 1 deferred, closed: code-1@2f, code-2@2d |
 | T12.5 | done | 1 | base: 1b7df7b62a84ce06a91f076f448aabc277a398e2, head: 5b923d99c423a9d34a82afdd8fb4b490da6548f8, code: PASS, sec: PASS, the app built and 7 of 7 affected screen tests passed on the Mac, 3 deferred, closed: code-1@1d, code-2@1d, code-3@1d |
 | T12.6 | done | 1 | base: 6c83f5abbf4105e8cac23769188da1f967470c4a, head: eb2cc283c18537d0d580c52d26c6daf5a5ed11d7, code: PASS, sec: PASS, its screen tests run on the Mac with T12.7, 3 deferred, closed: code-1@1d, code-2@1d, code-3@1d |
+| T12.7 | reviewing | 1 | base: 7fbdf70fb01cfb3c5660456a159185828b27df3a |
 
 S3 per task from here
 
