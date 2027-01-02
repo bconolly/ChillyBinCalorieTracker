@@ -131,20 +131,22 @@ extension View {
       .background(Theme.card.color, in: .rect(cornerRadius: Theme.corner))
   }
 
-  /// The button at the foot of a screen, which stays in reach above the keyboard.
+  /// The button at the foot of a screen, which stays in reach above the keyboard. It is filled,
+  /// or tinted where it is a lesser way on.
   func footer(
-    _ title: String, isEnabled: Bool = true, isShown: Bool = true,
+    _ title: String, isEnabled: Bool = true, isShown: Bool = true, isTinted: Bool = false,
     addAnother: (@MainActor () -> Void)? = nil, action: @escaping @MainActor () -> Void
   ) -> some View {
     footer(
-      title, isEnabled: isEnabled, isShown: isShown, addAnother: addAnother, action: action
+      title, isEnabled: isEnabled, isShown: isShown, isTinted: isTinted, addAnother: addAnother,
+      action: action
     ) {}
   }
 
   /// The same, with what stays in sight above the button. `addAnother` puts "Add another food"
   /// below it.
   func footer<Above: View>(
-    _ title: String, isEnabled: Bool = true, isShown: Bool = true,
+    _ title: String, isEnabled: Bool = true, isShown: Bool = true, isTinted: Bool = false,
     addAnother: (@MainActor () -> Void)? = nil, action: @escaping @MainActor () -> Void,
     @ViewBuilder above: () -> Above
   ) -> some View {
@@ -156,11 +158,17 @@ extension View {
         above.padding(.horizontal, 16).padding(.top, 8)
         // Hidden without swapping the view, which would take the keyboard from a field above it.
         if isShown {
-          Button(title, action: action)
-            .buttonStyle(PrimaryButtonStyle())
-            .disabled(!isEnabled)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+          Group {
+            if isTinted {
+              SecondButton(title: title, isEnabled: isEnabled, isFilled: true, action: action)
+            } else {
+              Button(title, action: action)
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(!isEnabled)
+            }
+          }
+          .padding(.horizontal, 16)
+          .padding(.vertical, 8)
           if let addAnother {
             SecondButton(title: "Add another food", isEnabled: isEnabled, action: addAnother)
           }

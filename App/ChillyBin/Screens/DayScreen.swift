@@ -45,16 +45,9 @@ struct DayScreen: View {
         meals(summary)
       }
     }
-    .safeAreaInset(edge: .bottom, spacing: 0) {
-      // A day dated ahead, as after travel, is not one a meal was missed on.
-      if model.isBeforeToday(summary.day) {
-        SecondButton(title: "Add a missed meal", isFilled: true) {
-          adding = Missed(summary: summary)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(Theme.surface.color)
-      }
+    // A day dated ahead, as after travel, is not one a meal was missed on.
+    .footer("Add a missed meal", isShown: model.isBeforeToday(summary.day), isTinted: true) {
+      adding = Missed(summary: summary)
     }
   }
 
