@@ -237,9 +237,11 @@ extension TrackerStore {
 
   /// A meal added to an earlier date. Every date before `today` is closed first and this one is
   /// not marked as logged, so that the meal earns nothing. One whose date is `today` by now is
-  /// saved as any meal. Saving it again adds nothing.
+  /// saved as any meal. Saving it again adds nothing. One dated after `today`, as after the clock
+  /// has gone back, is refused as `cannotSave`, as it could earn when its date came.
   public func save(missed meal: Meal, today: LocalDay) async throws(StoreError) {
     guard meal.day != today else { return try await save(meal) }
+    guard meal.day < today else { throw .cannotSave }
     try await commit([.closeDays(before: today), .addMeal(meal)], done: .alreadySaved)
   }
 

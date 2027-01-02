@@ -9,6 +9,8 @@ public enum Day: Hashable, Sendable {
 
   public enum Event: Sendable {
     case mealSaved
+    /// A meal has been added after the date was over.
+    case mealMissed
     case targetSet(Energy?)
     /// A later date has been seen. `total` is of the meals that can be read.
     case over(total: Energy, isMissingMeals: Bool)
@@ -30,6 +32,9 @@ public enum Day: Hashable, Sendable {
     switch (self, event) {
     case (.empty, .mealSaved):
       return Move(.logged(target: nil), earns: .firstMealOfDay)
+    case (.empty, .mealMissed):
+      // With no record, it could earn from the meal if the clock went back to it.
+      return Move(.closed)
     case (.logged(let old), .targetSet(let new)):
       return old == new ? nil : Move(.logged(target: new))
     case (.logged(let target), .over(let total, let isMissingMeals)):
@@ -81,10 +86,9 @@ public struct DayLedger: Hashable, Sendable {
       switch change {
       case .addMeal(let meal):
         meals.append(meal)
-        // A meal added to a date that is over was missed. A date with no record is closed with
-        // it, or it could earn from the meal if the clock went back.
-        if let closedBefore, meal.day < closedBefore, ledger.days[meal.day] == nil {
-          ledger.days[meal.day] = .closed
+        // A meal added to a date that is over was missed.
+        if let closedBefore, meal.day < closedBefore {
+          ledger.record(.mealMissed, on: meal.day)
         }
       case .changeMeal(let meal): meals = meals.map { $0.id == meal.id ? meal : $0 }
       case .deleteMeal(let id): meals.removeAll { $0.id == id }

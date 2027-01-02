@@ -61,14 +61,17 @@ extension TrackerData {
   /// `Meal.FoodsRefusal` for foods that could not be entered now, or a `StoreError`.
   @discardableResult
   public func logAgain(_ meal: Meal, as id: UUID = UUID()) async throws -> Meal {
-    let logged = try await read().summary(on: clock.today).loggedTypes
+    let data = try await read()
+    if let saved = data.meals.first(where: { $0.id == id }) { return saved }
+    let logged = data.summary(on: clock.today).loggedTypes
     // Read once, so that the type, the time and the day agree.
     let now = clock.now
     let type = MealType.usual(at: now, in: clock.timeZone, logged: logged)
     let new = try Meal(
       id: id, type: type, foods: meal.foods, day: LocalDay(now, in: clock.timeZone), loggedAt: now)
     try await save(new)
-    return new
+    // Another tap may have saved first, and then it is its meal that is kept.
+    return (try? await read())?.meals.first { $0.id == id } ?? new
   }
 
   /// See `TrackerData.recentMeals`.

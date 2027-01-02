@@ -87,14 +87,16 @@ struct MissedMealBuilderTests {
     #expect(try await again.today().meals.count == 2)
   }
 
-  @Test func theSameTapTwiceLogsOneMeal() async throws {
+  @Test func theSameTapTwiceLogsOneMealAndGivesBackTheOneSaved() async throws {
     let store = InMemoryTrackerStore()
     let clock = MovingClock()
     let again = log(store, clock)
     let old = try meal(on: yesterday)
     let id = UUID()
-    _ = try await again.logAgain(old, as: id)
-    _ = try await again.logAgain(old, as: id)
+    let first = try await again.logAgain(old, as: id)
+    // By then the time, and with it the type, would be another.
+    clock.now += 6 * 3600
+    #expect(try await again.logAgain(old, as: id) == first)
     #expect(await store.read().meals.map(\.id) == [id])
   }
 
@@ -160,6 +162,15 @@ struct MissedMealBuilderTests {
     try await tracked.log.saveMissed(missed)
     try await tracked.log.saveMissed(missed)
     #expect(await tracked.store.read().meals == [missed])
+  }
+
+  /// As one added after the clock has gone back would be. Nothing may be kept for a date that
+  /// has not come.
+  @Test func oneOfALaterDateIsRefused() async throws {
+    let tracked = try await Tracked()
+    let later = try meal(on: tracked.clock.today.adding(days: 1))
+    await #expect(throws: StoreError.cannotSave) { try await tracked.log.saveMissed(later) }
+    #expect(await tracked.store.read().meals.isEmpty)
   }
 
   @Test func oneWhoseDayIsTodayByNowIsSavedAsAnyMeal() async throws {
