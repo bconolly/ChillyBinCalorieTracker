@@ -219,7 +219,6 @@ struct SavedMealsScreen: View {
       if let missedOn {
         CardNotes { Text("For \(missedOn.weekdayAndDate)") }
       }
-      if let problem { PinnedNote(words: problem) }
       if let list {
         if !list.all.isEmpty {
           CardRows {
@@ -234,6 +233,11 @@ struct SavedMealsScreen: View {
         DayNotes(notes: [list.note].compactMap(\.self))
       }
     }
+    // Pinned, so that it is seen wherever the list has been scrolled to.
+    .footer(
+      "", isShown: false, action: {},
+      above: { if let problem { PinnedNote(words: problem) } }
+    )
     .navigationTitle("My meals")
     .navigationDestination(item: $opened) { saved in
       SavedMealScreen(model: model, saved: saved)
