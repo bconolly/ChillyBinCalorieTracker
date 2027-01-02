@@ -126,8 +126,12 @@ private struct SavedMealsUnreadable: TrackerStore {
     await #expect(throws: refused) { try await broken.add(toast, missedOn: tracked.yesterday) }
     // Ordinary meals are logged, changed and logged again as ever.
     let logged = try await broken.logAgain(meal)
-    try await broken.change(logged, to: meal)
-    let again = try await broken.logAgain(logged)
+    let changed = try Meal(
+      id: logged.id, type: logged.type, foods: [food("Jam")], day: logged.day,
+      loggedAt: logged.loggedAt)
+    try await broken.change(logged, to: changed)
+    #expect(try await broken.today().meals == [changed])
+    let again = try await broken.logAgain(changed)
     #expect(try await broken.today().meals.contains(again))
     #expect(try await tracked.log.savedMeals().all == [toast])
   }
