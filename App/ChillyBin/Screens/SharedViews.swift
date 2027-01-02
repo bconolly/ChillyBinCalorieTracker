@@ -613,9 +613,12 @@ struct FigureRow: View {
     Button(action: action) {
       layout {
         NameAndNote(name: name, note: note)
-        HStack(spacing: 6) {
-          if let figure { Text(figure) }
-          if hasChevron { RowChevron() }
+        // Left out when empty, so that it takes no spacing.
+        if figure != nil || hasChevron {
+          HStack(spacing: 6) {
+            if let figure { Text(figure) }
+            if hasChevron { RowChevron() }
+          }
         }
       }
       .foregroundStyle(Theme.Pair.bodyOnCard.text.color)

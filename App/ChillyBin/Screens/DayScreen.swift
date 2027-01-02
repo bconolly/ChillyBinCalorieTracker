@@ -32,16 +32,20 @@ struct DayScreen: View {
       DayNotes(day: summary)
       // Not "Nothing logged" where there may be a meal that cannot be read.
       if !summary.meals.isEmpty || !summary.isMissingMeals {
-        CardRows {
-          if summary.meals.isEmpty {
-            Text("Nothing logged")
-              .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
-              .cardRow()
-          }
-          ForEach(summary.meals) { meal in
-            ChangeableMealRow(meal: meal, unit: summary.unit, hasChevron: true) { editing = meal }
-          }
-        }
+        meals(summary)
+      }
+    }
+  }
+
+  private func meals(_ summary: DaySummary) -> some View {
+    CardRows {
+      if summary.meals.isEmpty {
+        Text("Nothing logged")
+          .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+          .cardRow()
+      }
+      ForEach(summary.meals) { meal in
+        ChangeableMealRow(meal: meal, unit: summary.unit, hasChevron: true) { editing = meal }
       }
     }
   }
