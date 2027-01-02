@@ -277,7 +277,7 @@ private struct SavedMealScreen: View {
       }
     }
     .disabled(saving.isRunning)
-    .heldWhile(saving.isRunning)
+    .asksBeforeLeaving(name != saved.name, isSaving: saving.isRunning)
     .navigationTitle(saved.name)
     .navigationBarTitleDisplayMode(.inline)
     .themed()

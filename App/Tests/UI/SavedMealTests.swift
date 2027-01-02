@@ -108,8 +108,12 @@ final class SavedMealTests: XCTestCase {
 
     open("Porridge, ", in: app)
     retype("Oats", over: "Name", of: app)
+    // Leaving now would lose the name, so it is asked about.
+    app.navigationBars.buttons["Cancel"].tap()
+    app.alerts["Discard your changes?"].buttons["Keep editing"].tap()
     app.buttons["Save name"].tap()
     XCTAssertTrue(app.buttons["Add Oats, 620 calories"].waitForExistence(timeout: 10))
+    XCTAssertFalse(app.alerts.firstMatch.exists)
 
     open("Breakfast toast, ", in: app)
     app.buttons["Remove from my meals"].tap()
