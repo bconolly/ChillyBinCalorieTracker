@@ -201,7 +201,7 @@ There is no end state. The app starts Locked. Its contents are covered whenever 
 | No network | On-device only |
 | Not entitled or not supported | On-device only |
 
-The model's answer is untrusted: at most 12 foods, names up to 40 characters, a count of 1 to 20 each, no tools, plain text only. Photos are never stored, on the phone or elsewhere. A saved meal is names, portions and energy.
+The model's answer is untrusted: at most 8 foods, names up to 40 characters, a count of 1 to 20 each, no tools, plain text only. Photos are never stored, on the phone or elsewhere. A saved meal is names, portions and energy.
 
 ## Reading labels
 
