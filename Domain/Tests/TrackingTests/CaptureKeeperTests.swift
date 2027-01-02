@@ -1,5 +1,6 @@
 import FamilySharing
 import Foundation
+import Synchronization
 import TestSupport
 import Testing
 import Tracking
@@ -9,6 +10,11 @@ private let picture = Data([1, 2, 3])
 /// Waits for what another task is about to do. A test that never gets there is ended by its limit.
 @MainActor private func wait(until holds: () async -> Bool) async {
   while await !holds() { await Task.yield() }
+}
+
+/// Lets what has been sent to the main actor run.
+@MainActor private func settle() async {
+  for _ in 0..<20 { await Task.yield() }
 }
 
 /// A keeper that has been told `state`, and the task that goes on listening.
@@ -71,6 +77,139 @@ private let picture = Data([1, 2, 3])
     await first.value
     #expect(await source.photos == 1)
     #expect(keeper.phase == .taken(picture))
+  }
+
+  /// The owner waited about ten seconds on the camera, with nothing said, for the file of a shot
+  /// already captured.
+  @Test func theScreenMovesOnOnceTheShotIsCaptured() async {
+    let source = ScriptedPhotoSource([.held])
+    let (keeper, watching) = await watched(source)
+    defer { watching.cancel() }
+    let take = Task { await keeper.take() }
+    await wait { await source.photos == 1 }
+    await source.capture()
+    // A bounded wait, so that a screen that never moves on fails here and does not hang.
+    for _ in 0..<1000 where keeper.phase == .taking { await Task.yield() }
+    #expect(keeper.phase == .finishing)
+    #expect(keeper.needsCamera)
+    await source.release(picture)
+    await take.value
+    #expect(keeper.phase == .taken(picture))
+  }
+
+  @Test(arguments: [false, true])
+  func aCapturedShotThatGivesNoPhotoGoesBackToTheCamera(isTimedOut: Bool) async {
+    let source = ScriptedPhotoSource([.held])
+    let alarm = Gate<Void>()
+    let limit = TimeLimit(.seconds(10)) { _ in try await alarm.wait() }
+    let (keeper, watching) = await watched(source, limit: limit)
+    defer { watching.cancel() }
+    let take = Task { await keeper.take() }
+    await wait { await source.photos == 1 }
+    await source.capture()
+    await wait { keeper.phase == .finishing }
+    if isTimedOut {
+      await wait { await alarm.waits == 1 }
+      await alarm.answer(.success(()))
+    } else {
+      await source.fail()
+    }
+    await take.value
+    #expect(keeper.phase == .ready)
+    #expect(keeper.failed)
+    // Said again, and late.
+    await source.capture()
+    await settle()
+    #expect(keeper.phase == .ready)
+    await source.fail()
+    await alarm.close()
+  }
+
+  @Test func theShotOfAnEarlierTryChangesNothing() async {
+    let source = ScriptedPhotoSource([.failure, .held])
+    let (keeper, watching) = await watched(source)
+    defer { watching.cancel() }
+    await keeper.take()
+    let take = Task { await keeper.take() }
+    await wait { await source.photos == 2 }
+    await source.capture(0)
+    await settle()
+    #expect(keeper.phase == .taking)
+    await source.release(picture)
+    await take.value
+    keeper.retake()
+    await source.capture()
+    await settle()
+    #expect(keeper.phase == .starting)
+  }
+
+  @Test func aShotIsSaidOnceAndNotAfterItIsGivenUpOn() {
+    let said = Mutex(0)
+    let signal = ShotSignal { said.withLock { $0 += 1 } }
+    signal.captured()
+    signal.captured()
+    #expect(said.withLock { $0 } == 1)
+    let late = ShotSignal { said.withLock { $0 += 1 } }
+    late.giveUp()
+    late.captured()
+    #expect(said.withLock { $0 } == 1)
+  }
+
+  @Test func noPhotoIsSaidToBeFinishingWithNoneOnItsWay() async {
+    let holds = await checkAsyncProperty(cases: 200) { random in
+      let source = ScriptedPhotoSource(Array(repeating: .held, count: 12))
+      let alarm = Gate<Void>()
+      let limit = TimeLimit(.seconds(10)) { _ in try await alarm.wait() }
+      let (keeper, watching) = await watched(source, limit: limit)
+      defer { watching.cancel() }
+      var take: Task<Void, Never>?
+      var isCaptured = false
+      var isRight = true
+      for _ in 0..<12 where isRight {
+        switch Int.random(in: 0..<6, using: &random) {
+        case 0 where take == nil && keeper.phase == .ready:
+          let before = await source.photos
+          take = Task { await keeper.take() }
+          await wait { await source.photos > before }
+          isCaptured = false
+        case 1:
+          await source.capture()
+          isCaptured = take != nil
+        case 2:
+          // Of an earlier try, where there is one.
+          let photos = await source.photos
+          if photos > 1 { await source.capture(Int.random(in: 0..<photos - 1, using: &random)) }
+        case 3 where take != nil:
+          if Bool.random(using: &random) {
+            await source.release(picture)
+          } else {
+            await source.fail()
+          }
+          await take?.value
+          take = nil
+        case 4 where take != nil:
+          while keeper.phase == .taking || keeper.phase == .finishing {
+            await alarm.answer(.success(()))
+            await Task.yield()
+          }
+          await take?.value
+          take = nil
+          await source.fail()
+        case 5 where take == nil:
+          keeper.retake()
+          source.camera.yield(.ready)
+          await wait { keeper.phase == .ready }
+        default: break
+        }
+        await settle()
+        isRight = (keeper.phase == .finishing) == (take != nil && isCaptured)
+      }
+      await source.fail()
+      await take?.value
+      await alarm.close()
+      return isRight
+    }
+    #expect(holds)
   }
 
   @Test func aPhotoThatFailsCanBeTakenAgain() async {
