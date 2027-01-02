@@ -161,10 +161,14 @@ struct DishesTests {
     let matcher = FoodMatcher(search: FoodSearch(foods: try FoodTable.bundled().foods))
     let lines = Dishes.text.split(separator: "\n").filter { !$0.hasPrefix("#") }
     #expect(Dishes.bundled.count == lines.count)
-    #expect(Dishes.bundled.count == 21)
+    #expect(Dishes.bundled.count == 29)
+    let kinds = FoodKinds.bundled.flatMap(\.words)
     for dish in Dishes.bundled {
-      #expect(EverydayFoods.bundled.contains { $0.name == dish.name }, "\(dish.name)")
-      #expect(matcher.chosen(dish.name) != nil, "\(dish.name)")
+      // A kind is asked about again, and any other dish has its food straight away.
+      if !kinds.contains(where: { [$0] == FoodSearch.words(dish.name) }) {
+        #expect(EverydayFoods.bundled.contains { $0.name == dish.name }, "\(dish.name)")
+        #expect(matcher.chosen(dish.name) != nil, "\(dish.name)")
+      }
       #expect(!dish.parts.isEmpty, "\(dish.name)")
       #expect(dish.counted.allSatisfy { dish.parts.contains($0) }, "\(dish.name)")
       // Another name that were a part too would have the dish taken out with its parts.
@@ -181,6 +185,7 @@ struct DishesTests {
 private let heard = [
   "curry", "rice", "noodles", "salmon", "egg", "cheese", "cake", "slices", "lettuce", "tomatoes",
   "sushi", "green curry", "bread", "coffee", "ice cream", "meat pie", "chicken breast", "unicorn",
+  "ham", "ham sandwich", "kebab", "chicken curry", "milk",
 ]
 
 struct DishesPropertyTests {

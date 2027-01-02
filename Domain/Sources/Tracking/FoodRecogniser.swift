@@ -13,12 +13,14 @@ public struct SeenFood: Hashable, Sendable {
 
   /// A model's list, which is dropped where it says the photo shows no food or drink, as it may
   /// list some all the same. Where its menu name for the main item is a dish, the dish's parts
-  /// are listed as that one dish, as `Dishes.whole` does.
+  /// are listed as that one dish, as `Dishes.whole` does, and a food named with what is listed
+  /// beside it as `Dishes.withoutSides` does.
   public static func listed(
     _ foods: [SeenFood], showsFoodOrDrink: Bool, menuName: String? = nil
   ) -> [SeenFood] {
     guard showsFoodOrDrink else { return [] }
-    return menuName.map { Dishes.whole(foods, menuName: $0) } ?? foods
+    let apart = Dishes.withoutSides(foods)
+    return menuName.map { Dishes.whole(apart, menuName: $0) } ?? apart
   }
 }
 
