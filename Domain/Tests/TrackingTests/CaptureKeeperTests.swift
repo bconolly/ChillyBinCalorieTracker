@@ -46,6 +46,18 @@ private struct Alarms {
   }
 }
 
+/// A keeper with a photo on its way, once it is waiting for the shot.
+@MainActor private func waitingForTheShot() async throws -> (
+  ScriptedPhotoSource, Alarms, CaptureKeeper, Task<Void, Never>, take: Task<Void, Never>
+) {
+  let source = ScriptedPhotoSource([.held])
+  let alarms = Alarms()
+  let (keeper, watching) = await watched(source, limit: alarms.limit)
+  let take = Task { await keeper.take() }
+  try await alarms.shot.reached()
+  return (source, alarms, keeper, watching, take)
+}
+
 @MainActor @Suite(.timeLimit(.minutes(1))) struct CaptureKeeperTests {
   @Test func nothingIsKnownOfTheCameraUntilItSays() {
     #expect(CaptureKeeper(source: ScriptedPhotoSource()).phase == .starting)
@@ -142,12 +154,8 @@ private struct Alarms {
   }
 
   @Test func aShotThatIsNotCapturedIsGivenUpOnAtTheFirstLimit() async throws {
-    let source = ScriptedPhotoSource([.held])
-    let alarms = Alarms()
-    let (keeper, watching) = await watched(source, limit: alarms.limit)
+    let (source, alarms, keeper, watching, take) = try await waitingForTheShot()
     defer { watching.cancel() }
-    let take = Task { await keeper.take() }
-    try await alarms.shot.reached()
     await alarms.shot.answer(.success(()))
     await take.value
     #expect(keeper.phase == .ready)
@@ -161,12 +169,8 @@ private struct Alarms {
 
   /// A file that is slow to finish is not thrown away with the photo already taken.
   @Test func aCapturedShotIsWaitedForPastTheFirstLimit() async throws {
-    let source = ScriptedPhotoSource([.held])
-    let alarms = Alarms()
-    let (keeper, watching) = await watched(source, limit: alarms.limit)
+    let (source, alarms, keeper, watching, take) = try await waitingForTheShot()
     defer { watching.cancel() }
-    let take = Task { await keeper.take() }
-    try await alarms.shot.reached()
     await source.capture()
     try await alarms.file.reached()
     await alarms.shot.answer(.success(()))
