@@ -7,7 +7,7 @@ public actor ScriptedPhotoSource: PhotoSource {
   public enum Answer: Sendable {
     case picture(Data)
     case failure
-    /// Not answered until `release`.
+    /// Not answered until `release` or `fail`.
     case held
   }
 
@@ -15,7 +15,9 @@ public actor ScriptedPhotoSource: PhotoSource {
 
   public private(set) var photos = 0
   private var answers: [Answer]
-  private var waiting: CheckedContinuation<Data, Never>?
+  private var waiting: CheckedContinuation<Data, any Error>?
+  /// What each photo asked for was told to call, in the order asked.
+  private var signals: [@Sendable () -> Void] = []
   private nonisolated let said = Said()
 
   public init(_ answers: [Answer] = []) {
@@ -29,18 +31,31 @@ public actor ScriptedPhotoSource: PhotoSource {
   /// A new stream, for listening again once the last has ended.
   public nonisolated func reopen() { said.reopen() }
 
-  public func photo() async throws -> Data {
+  public func photo(captured: @escaping @Sendable () -> Void) async throws -> Data {
     photos += 1
+    signals.append(captured)
     switch answers.isEmpty ? .failure : answers.removeFirst() {
     case .picture(let data): return data
     case .failure: throw NoPhoto()
-    case .held: return await withCheckedContinuation { waiting = $0 }
+    case .held: return try await withCheckedThrowingContinuation { waiting = $0 }
     }
   }
 
   public func release(_ data: Data) {
     waiting?.resume(returning: data)
     waiting = nil
+  }
+
+  public func fail() {
+    waiting?.resume(throwing: NoPhoto())
+    waiting = nil
+  }
+
+  /// Says that a shot is captured: the latest asked for, or the one at `place`, and as often as
+  /// called, which a camera may not do but a keeper must bear.
+  public func capture(_ place: Int? = nil) {
+    guard let last = signals.indices.last else { return }
+    signals[min(place ?? last, last)]()
   }
 }
 

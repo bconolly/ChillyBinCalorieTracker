@@ -30,12 +30,18 @@
       case checking
       /// A plate with one food named only by its kind, which the model is asked about again.
       case vague
+      /// A shot that is captured and whose file is never made.
+      case finishing
+      /// A shot that is never captured.
+      case holdStill
 
       /// Whether its picture is the plate, which has no words.
       var isPlate: Bool {
         switch self {
         case .meal, .unknown, .noFood, .checking, .vague: true
-        case .refused, .photo, .label, .unsure, .noFigure, .doubtful, .blank: false
+        case .refused, .photo, .label, .unsure, .noFigure, .doubtful, .blank, .finishing,
+          .holdStill:
+          false
         }
       }
     }
@@ -51,11 +57,14 @@
       AsyncStream { $0.yield(script == .refused ? .refused : .ready) }
     }
 
-    func photo() -> Data {
+    func photo(captured: @escaping @Sendable () -> Void) async throws -> Data {
+      if script != .holdStill { captured() }
+      // Longer than the keeper waits for any photo.
+      if script == .finishing || script == .holdStill { try await Task.sleep(for: .seconds(600)) }
       precondition(script != .photo || !isTaken, "a second photo was asked for")
       isTaken = true
       return switch script {
-      case .refused, .photo: Data()
+      case .refused, .photo, .finishing, .holdStill: Data()
       case .label:
         Self.drawn([
           ["NUTRITION INFORMATION"], ["Serving size: 60 g"],
@@ -138,7 +147,9 @@
         // Longer than any test waits, and ended when the screen is left.
         try await Task.sleep(for: .seconds(600))
         return []
-      case .refused, .photo, .label, .unsure, .noFigure, .doubtful, .blank, .noFood: return []
+      case .refused, .photo, .label, .unsure, .noFigure, .doubtful, .blank, .noFood, .finishing,
+        .holdStill:
+        return []
       }
     }
   }

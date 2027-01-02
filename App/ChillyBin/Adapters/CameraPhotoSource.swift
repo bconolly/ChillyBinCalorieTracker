@@ -46,13 +46,18 @@ final class CameraPhotoSource: PhotoSource, @unchecked Sendable {
     return stream
   }
 
-  func photo() async throws -> Data {
-    try await withCheckedThrowingContinuation { continuation in
-      queue.async { self.shoot(continuation) }
+  func photo(captured: @escaping @Sendable () -> Void) async throws -> Data {
+    let signal = ShotSignal(captured)
+    return try await withTaskCancellationHandler {
+      try await withCheckedThrowingContinuation { continuation in
+        queue.async { self.shoot(continuation, signal) }
+      }
+    } onCancel: {
+      signal.giveUp()
     }
   }
 
-  private func shoot(_ continuation: CheckedContinuation<Data, any Error>) {
+  private func shoot(_ continuation: CheckedContinuation<Data, any Error>, _ signal: ShotSignal) {
     // Asking for a photo with no live connection ends the app. A photo that was given up on is
     // still being taken, and another is not asked for over it.
     guard shots.isEmpty, session.isRunning, let connection = output.connection(with: .video),
@@ -66,7 +71,7 @@ final class CameraPhotoSource: PhotoSource, @unchecked Sendable {
     }
     let settings = AVCapturePhotoSettings()
     settings.maxPhotoDimensions = output.maxPhotoDimensions
-    let shot = Shot { shot, result in
+    let shot = Shot(signal: signal) { shot, result in
       self.queue.async { self.shots.remove(shot) }
       continuation.resume(with: result)
     }
@@ -177,12 +182,23 @@ final class CameraPhotoSource: PhotoSource, @unchecked Sendable {
 /// Waits for one photo. The system calls these one at a time.
 private final class Shot: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
   private var data: Data?
+  private let signal: ShotSignal
   private let done: @Sendable (Shot, Result<Data, any Error>) -> Void
 
   private struct NoData: Error {}
 
-  init(done: @escaping @Sendable (Shot, Result<Data, any Error>) -> Void) {
+  init(
+    signal: ShotSignal, done: @escaping @Sendable (Shot, Result<Data, any Error>) -> Void
+  ) {
+    self.signal = signal
     self.done = done
+  }
+
+  func photoOutput(
+    _ output: AVCapturePhotoOutput,
+    didCapturePhotoFor resolvedSettings: AVCaptureResolvedPhotoSettings
+  ) {
+    signal.captured()
   }
 
   func photoOutput(

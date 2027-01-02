@@ -48,7 +48,7 @@ struct PhotoResultScreen: View {
       } else if case .unavailable(let reason) = photo.draft.state {
         unread(reason)
       } else {
-        checking
+        Self.checking(image, taker: taker)
       }
     }
     .navigationDestination(item: $opened) { screen(for: $0) }
@@ -86,7 +86,7 @@ struct PhotoResultScreen: View {
 
   private var spokenHeading: String { "\(spokenTotal). \(Self.estimateWords)" }
 
-  private func box(height: CGFloat) -> some View {
+  private static func box(_ image: UIImage?, height: CGFloat) -> some View {
     Theme.line.color
       .frame(maxWidth: .infinity)
       .frame(height: height)
@@ -97,13 +97,15 @@ struct PhotoResultScreen: View {
       .accessibilityElement()
       .accessibilityLabel("Photo of your meal")
       .accessibilityAddTraits(.isImage)
+      // There is no photo to speak of until it arrives.
+      .accessibilityHidden(image == nil)
   }
 
-  private var checking: some View {
+  /// While a photo is checked, and before it arrives, when there is no `image` of it.
+  static func checking(_ image: UIImage?, taker: FoodTaker) -> some View {
     Page(spacing: 12) {
-      box(height: Self.photoHeight)
-      TitleRow(
-        title: Self.checkingWords, note: Self.momentWords, hasGear: false, colours: .mute)
+      box(image, height: photoHeight)
+      TitleRow(title: checkingWords, note: momentWords, hasGear: false, colours: .mute)
       PlaceholderRows(isFirst: taker.isFirst)
     }
     .footer(taker.saveTitle, isEnabled: false) {}
@@ -111,7 +113,7 @@ struct PhotoResultScreen: View {
 
   private func result(_ rows: [PhotoMeal.Row]) -> some View {
     Page(spacing: 12) {
-      box(height: Self.photoHeight)
+      Self.box(image, height: Self.photoHeight)
       TitleRow(
         title: "About \(photo.total.text(in: unit))", note: Self.estimateWords, hasGear: false
       )
@@ -248,7 +250,7 @@ struct PhotoResultScreen: View {
   private func unread(_ reason: PhotoMeal.Reason) -> some View {
     VStack(spacing: 8) {
       Page(spacing: 12) {
-        box(height: 235)
+        Self.box(image, height: 235)
         VStack(alignment: .leading, spacing: 0) {
           Text(reason.title)
             .font(.title2.bold())

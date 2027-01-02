@@ -20,6 +20,13 @@ extension HeldWords {
   }
 }
 
+/// Reads out `words` only where the lock does not cover the app now, for words that are out of
+/// date by the time it is uncovered.
+@MainActor func announce(_ words: String, unlessCoveredBy lock: AppLockKeeper) {
+  var unkept = HeldWords()
+  unkept.readOut(words, behind: lock)
+}
+
 /// A screen's tries at keeping the food that was checked on it.
 @MainActor @Observable final class Submission {
   let saving = Saving()

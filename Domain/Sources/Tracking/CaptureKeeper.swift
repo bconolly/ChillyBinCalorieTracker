@@ -8,13 +8,17 @@ import Observation
     /// The camera has not said yet, as while the person is asked for access.
     case starting
     case ready, refused, unavailable, taking
+    /// The shot is captured and its file is still being made.
+    case finishing
     case taken(Data)
   }
 
   /// Set when the last try gave no photo.
   public private(set) var failed = false
   private var camera: CameraState?
-  private var isTaking = false
+  /// The photo on its way, by which try it is.
+  private var shot: (number: Int, isCaptured: Bool)?
+  private var tries = 0
   private var picture: Data?
   private let source: any PhotoSource
   private let limit: TimeLimit
@@ -26,7 +30,7 @@ import Observation
 
   public var phase: Phase {
     if let picture { return .taken(picture) }
-    if isTaking { return .taking }
+    if let shot { return shot.isCaptured ? .finishing : .taking }
     return switch camera {
     case nil: .starting
     case .ready: .ready
@@ -65,14 +69,27 @@ import Observation
   /// Does nothing unless the camera is ready, so that a second tap takes no second photo.
   public func take() async {
     guard phase == .ready else { return }
+    tries += 1
+    let number = tries
     // Before the first wait, so that a second call finds it.
-    isTaking = true
-    defer { isTaking = false }
+    shot = (number, false)
+    defer { shot = nil }
     failed = false
+    // By its number, so that one said late, of an earlier try, changes nothing.
+    let captured: @Sendable () -> Void = { Task { @MainActor in self.noteCaptured(number) } }
     do {
-      picture = try await limit.run { [source] in try await source.photo() }
+      picture = try await limit.run(thenAllowing: Rules.photoFileLimit) { [source] reached in
+        try await source.photo {
+          reached()
+          captured()
+        }
+      }
     } catch {
       failed = true
     }
+  }
+
+  private func noteCaptured(_ number: Int) {
+    if shot?.number == number { shot?.isCaptured = true }
   }
 }

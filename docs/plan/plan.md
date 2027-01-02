@@ -80,6 +80,7 @@ Rules, mockups and the owner's answers are in `ux.md`. Rules are cited below by 
 - AC-69: When Apple's AI gives a food only a vague name, such as "pie", "cake" or "pasta", it is asked again and can only answer from the app's list of that kind of food. Its first choice is shown as the food, with "Or is it" and up to two other choices below. One tap on a choice changes the food and the total.
 - AC-70: If the second question is unavailable, declined or fails, or its 10 seconds for the photo are up, the first answer stands, so a plain "pie" still shows "Choose a food". It is asked for at most two foods of a photo, with no network.
 - AC-71: Each choice is a button at least 44 points high, says to VoiceOver which food it would replace, and stays readable at the largest text size. The choices go once another food is chosen by hand.
+- AC-81: After "Take photo", the camera says "Hold still" until the shot is captured. Then, while the iPhone finishes the picture, the screen says "Checking photo" (Food) or "Reading the label" (Label), with "This can take a moment." If no picture comes, the camera is back with "That didn't work. Try again." The phone's model gets ready while the camera is open. The regression test `theScreenMovesOnOnceTheShotIsCaptured` passes, it fails for the reported wait before the fix, and the full suite passes.
 
 ## Architecture
 
@@ -191,6 +192,7 @@ S1 is approved by the owner before S2 starts. Notes on stop conditions and spike
 | FIX-1 | Read a tilted or dirty label | BUG-1 | AC-61 | `Domain/Sources/Tracking/LabelText.swift`, `Domain/Sources/Tracking/LabelPanel.swift`, `Domain/Sources/Tracking/LabelParser.swift`, `Domain/Sources/Tracking/Rules.swift`, `Domain/Tests/TrackingTests/LabelCanTests.swift`, `Domain/Tests/TrackingTests/LabelParserPropertyTests.swift` | 380 | Tilting a level label by up to 5 degrees never changes its reading; print beside the panel never changes it; a reading with a heading that was not understood always needs checking |
 | FIX-2 | Ask which pie | BUG-2 | AC-62 | `Domain/Sources/Tracking/Resources/everyday-foods.txt`, `Domain/Tests/TrackingTests/FoodMatcherTests.swift`, `Domain/Tests/TrackingTests/EverydayFoodsTests.swift` | 40 | No amount or filler around "pie" ever gives it a food |
 | FIX-3 | Keep every letter of a typed name | BUG-3 | AC-63 | `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/Tests/UI/LabelFlowTests.swift`, `App/Tests/UI/MealSteps.swift` | 60 | n/a: where a text box reads its text from, no new logic |
+| FIX-4 | Say what is happening once a photo is taken | BUG-4 | AC-81 | `Domain/Sources/Tracking/PhotoSource.swift`, `Domain/Sources/Tracking/CaptureKeeper.swift`, `Domain/Tests/TrackingTests/CaptureKeeperTests.swift`, `App/ChillyBin/Adapters/CameraPhotoSource.swift`, `App/ChillyBin/Adapters/OnDeviceModel.swift`, `App/ChillyBin/Screens/CaptureScreen.swift`, `App/ChillyBin/Screens/PhotoResultScreen.swift`, `App/ChillyBin/Screens/LabelResultScreen.swift`, `App/ChillyBin/ScriptedCamera.swift`, `App/Tests/UI/PhotoFlowTests.swift` | 250 | In any order of captured, finished, failed and timed out, the screen never says a photo is being checked with none on its way |
 
 Review: S3 once per slice, the tasks share one set of growth rules and none touches access, CI, deletion or outside accounts
 
@@ -202,7 +204,7 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 
 - [x] Intent framed through the interview: docs/plan/intent.md, confirmed 29/12/2026
 - [x] UX mocked up: docs/plan/mockups/, screens agreed 29/12/2026, food list screens and the "Log a meal" options added 30/12/2026, meals with several foods and the photo screens added 31/12/2026, the choices on a photo added 02/01/2027
-- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-60, AC-61 to AC-63 for fixes, and AC-64 to AC-67 for S10, AC-68 to AC-71 for S11
+- [x] Goals and acceptance criteria written from the mockups: docs/plan/ux.md, AC-1 to AC-60, AC-61 to AC-63 and AC-81 for fixes, and AC-64 to AC-67 for S10, AC-68 to AC-71 for S11
 - [x] Architecture uses DDD and vertical slices: architecture.md, Domains and Slices
 - [x] SOLID principles applied: architecture.md, Ports and Tiers
 - [x] ACID transactions wherever there is a data store: architecture.md, Data stores and transactions
@@ -216,4 +218,4 @@ Review: S3 once per slice, the tasks share one set of growth rules and none touc
 - [ ] CI security checks in place before PR acceptance
 - [x] Costs considered: Cost section, two items unknown
 - [x] CI planned and deployment assessed: CI and deployment section
-- [x] Plan approved: by the owner, 02/01/2027, "Approve, build it next" (S11), after the same words for S10 (01/01/2027), "Approve the name fix" (FIX-3), "Approve the fix" (FIX-1) and "Seems sensible" to "Ask me which pie" (FIX-2)
+- [x] Plan approved: by the owner, 02/01/2027, "Approve, fix it now" to "Shall I show progress as soon as your photo is taken?" (FIX-4), after "Approve, build it next" (S11) and the same words for S10 (01/01/2027), "Approve the name fix" (FIX-3), "Approve the fix" (FIX-1) and "Seems sensible" to "Ask me which pie" (FIX-2)

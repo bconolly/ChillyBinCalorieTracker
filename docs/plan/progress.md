@@ -54,6 +54,7 @@
 | FIX-1 | done | 4 | base: fe360079a42a98af5ebbc2f5a56cb67f0eb224e5, head: e8e3b78860a9354d08c4c61b471ab43fea1338e1, code: PASS, sec: CHANGES, turn 4 authorised, msg: "Yes, fix it and review again", 4 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@1d, code-5@3f, code-6@3f, code-7@3f, code-8@4f, code-9@4d, sec-1@2f, sec-2@2f, sec-3@3f, sec-4@3f, sec-5@4a, sec-6@4d, sec-7@4d, owner accepted FIX-1-sec-5, 01/01/2027, msg: "Yes, sign it off" |
 | FIX-2 | done | 1 | base: 638cd6b725841afe89981c56292a4bbfa56fec15, head: 9e04d8cfdb0936025cb18811487c5e2e0a862416, code: PASS, sec: PASS, 2 deferred, closed: code-1@1d, code-2@1d |
 | FIX-3 | done | 3 | base: 1d0e65702562becfecfd37bcd4fe8498ff200726, head: 10b06c4f3d83e477b8fd89b8c6dcc210ac406925, code: PASS, sec: PASS, at 10b06c4 the test failed 5 of 5 without the fix and passed 8 of 8 with it, 2 deferred, closed: code-1@2f, code-2@2f, code-3@3d, sec-1@2d |
+| FIX-4 | done | 2 | base: e948fff72576d301d946b5c55b325e490f5267fa, head: 9330ee5b54c73bfb2aae33c887189a4f65d18de0, code: PASS, sec: PASS, 1 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2f, code-5@2d |
 | T10.1 | done | 2 | base: 8ba634059fe1a3c68cb5aacc9321933309a7b5ab, head: c3d4334d431fda89fc51623d8af19071508f4716, code: PASS, sec: PASS, 2 deferred, closed: code-1@2f, code-2@2f, code-3@2f, code-4@2d, code-5@2d |
 | T10.2 | done | 1 | base: d05baadcf2ee7e957db600d9d8dbbfa052be7b10, head: 8ef3628fc0d77dd43c272cfd9ff9a8125ca9ebd7, code: PASS, sec: PASS, 2 deferred, closed: code-1@1d, code-2@1d |
 | T10.3 | done | 2 | base: 849f49036586e27c70329545dd3a0d6a474ecc04, head: 69f190eb529f422c7afc2d7a5abeeafd5a048398, code: PASS, sec: PASS, 0 deferred, closed: code-1@2f, code-2@2f |
@@ -83,3 +84,5 @@ FIX-1, FIX-2 and FIX-3 app tests, on the same Mac and simulator, 01/01/2027: 166
 S10 app tests (T10.1 to T10.4), on the same Mac and simulator, 01/01/2027: 183 of 183 passed at ec6264d, in 33 minutes, with Xcode's DeviceHub app closed. With the model's turn no longer shared, the two one-at-a-time tests failed, as they should.
 
 S11 app tests (T11.1 to T11.5), on the same Mac and simulator, 02/01/2027: 197 of 197 passed at 19b9b6d, in 35 minutes, with Xcode's DeviceHub app closed.
+
+FIX-4 app tests, on the same Mac and simulator, 02/01/2027, at 9330ee5: 198 of 200 passed in 36 minutes, with Xcode's DeviceHub app closed. The other two, the launch test and a store test, opened a store that a later branch had left in the simulator, and passed on a new simulator.
