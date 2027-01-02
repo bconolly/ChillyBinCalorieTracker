@@ -28,18 +28,19 @@ struct LabelResultScreen: View {
       } else if case .unavailable(let reason) = label.draft.state {
         unread(reason)
       } else {
-        reading
+        Self.reading(typeIt: taken.typeIt)
       }
     }
     .task { await read() }
     .onChange(of: lock.lock.isCovered) { unsaid.readOut(nil, behind: lock) }
   }
 
-  private var reading: some View {
+  /// While a label is read, and before its photo arrives.
+  static func reading(typeIt: @escaping @MainActor () -> Void) -> some View {
     VStack(spacing: 8) {
-      Notice(words: Self.readingWords, note: PhotoResultScreen.momentWords)
+      Notice(words: readingWords, note: PhotoResultScreen.momentWords)
         .clipShape(.rect(cornerRadius: Theme.corner))
-      typeItButton
+      typeItButton(typeIt)
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 8)
@@ -51,14 +52,14 @@ struct LabelResultScreen: View {
         .clipShape(.rect(cornerRadius: Theme.corner))
       Button("Retake photo", action: taken.retake)
         .buttonStyle(PrimaryButtonStyle())
-      typeItButton
+      Self.typeItButton(taken.typeIt)
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 8)
   }
 
-  private var typeItButton: some View {
-    SecondButton(title: "Type it in", action: taken.typeIt)
+  private static func typeItButton(_ typeIt: @escaping @MainActor () -> Void) -> some View {
+    SecondButton(title: "Type it in", action: typeIt)
       .accessibilityIdentifier("captureTypeIt")
   }
 

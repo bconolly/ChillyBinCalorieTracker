@@ -17,6 +17,17 @@ enum OnDeviceModel {
       && model.supportsLocale(Locale(identifier: "en_AU"))
   }
 
+  /// Gets the model ready ahead of the first picture, where it can be asked, off the main thread
+  /// and without taking the turn. Returns when the caller is cancelled, or after a while.
+  @concurrent static func stayReady() async {
+    guard isReady() else { return }
+    let ready = session("")
+    ready.prewarm()
+    // Held meanwhile, as what was loaded may be let go with the session.
+    try? await Task.sleep(for: .seconds(600))
+    withExtendedLifetime(ready) {}
+  }
+
   /// A new session for each picture, with no tools, so that nothing carries from one to another.
   static func session(_ instructions: String) -> LanguageModelSession {
     LanguageModelSession(

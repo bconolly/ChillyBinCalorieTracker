@@ -75,13 +75,22 @@ struct CaptureScreen: View {
           LabelResultScreen(taker: taker, label: label, taken: taken)
         }
       } else {
+        // Left in place while the shot is finished, as taking the preview away then could
+        // disturb the camera.
         camera
+          .accessibilityHidden(keeper.phase == .finishing)
+          .allowsHitTesting(keeper.phase != .finishing)
+        if keeper.phase == .finishing {
+          finishing.background(Theme.surface.color)
+        }
       }
     }
     .themed()
     .navigationTitle(title)
     .navigationBarTitleDisplayMode(.inline)
     .task(id: isCameraOn) { if isCameraOn { await keeper.watch() } }
+    // Only beside the real camera, so that a scripted test asks nothing of the phone's model.
+    .task { if source is CameraPhotoSource { await OnDeviceModel.stayReady() } }
     .onChange(of: keeper.phase) { old, new in say(new, after: old) }
     // As a photo taken under Label says when it is taken.
     .onChange(of: label.foundPanel) { _, found in
@@ -98,21 +107,34 @@ struct CaptureScreen: View {
 
   private var title: String {
     if label.proposal != nil { return "Check the label" }
-    if case .taken = keeper.phase, showsMeal { return "Check your meal" }
+    switch keeper.phase {
+    case .finishing, .taken: if showsMeal { return "Check your meal" }
+    case .starting, .ready, .refused, .unavailable, .taking: break
+    }
     return "Log a meal"
+  }
+
+  /// What the photo's own screen shows while it waits, before there is a photo to give it.
+  @ViewBuilder private var finishing: some View {
+    if subject == .food {
+      PhotoResultScreen.checking(nil, taker: taker)
+    } else {
+      LabelResultScreen.reading(typeIt: typeInstead)
+    }
   }
 
   private var camera: some View {
     VStack(spacing: 8) {
       // Only the words change with it, so the camera runs on.
       SubjectSwitch(subject: $subject)
-        .disabled(keeper.phase == .taking)
+        .disabled(keeper.phase == .taking || keeper.phase == .finishing)
         // More than between what is under it, as in the mockup.
         .padding(.bottom, 6)
       // Gives way to large text, so that the buttons stay.
       finder
         .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         .clipShape(.rect(cornerRadius: Theme.corner))
+        .overlay { if keeper.phase == .taking { holdStill } }
       if keeper.failed {
         PinnedNote(words: Self.failedWords)
       }
@@ -122,6 +144,17 @@ struct CaptureScreen: View {
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 8)
+  }
+
+  /// On a ground of its own, so that it can be read over any picture.
+  private var holdStill: some View {
+    Text(Self.holdStillWords)
+      .font(.title2.bold())
+      .multilineTextAlignment(.center)
+      .minimumScaleFactor(0.5)
+      .padding(12)
+      .background(Theme.surface.color, in: .rect(cornerRadius: Theme.corner))
+      .padding(12)
   }
 
   private func retake() {
@@ -152,7 +185,7 @@ struct CaptureScreen: View {
 
   @ViewBuilder private var finder: some View {
     switch keeper.phase {
-    case .ready, .taking:
+    case .ready, .taking, .finishing:
       preview
         .overlay { CornerMarks().padding(16) }
         .accessibilityElement()
@@ -181,19 +214,25 @@ struct CaptureScreen: View {
     "ChillyBin isn't allowed to use the camera. You can change that in Settings, or type the food in."
   private static let unavailableWords =
     "The camera can't be used just now. Another app may have it."
+  private static let holdStillWords = "Hold still"
   private static let failedWords = "That didn't work. Try again."
 
   private func say(_ phase: CaptureKeeper.Phase, after old: CaptureKeeper.Phase) {
     switch phase {
     case .refused: announce(Self.refusedWords)
     case .unavailable: announce(Self.unavailableWords)
-    // Not again when the picture's bytes are dropped.
+    case .taking: announce(Self.holdStillWords)
+    case .finishing: announce(waitingWords)
+    // Not again when it was said while the file was made, or when the bytes are dropped.
     case .taken:
       if case .taken = old { break }
-      announce(
-        subject == .food ? PhotoResultScreen.checkingWords : LabelResultScreen.readingWords)
-    case .starting, .ready, .taking: break
+      if old != .finishing { announce(waitingWords) }
+    case .starting, .ready: break
     }
+  }
+
+  private var waitingWords: String {
+    subject == .food ? PhotoResultScreen.checkingWords : LabelResultScreen.readingWords
   }
 }
 
