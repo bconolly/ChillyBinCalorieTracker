@@ -45,6 +45,8 @@ final class SavedMealTests: XCTestCase {
     app.buttons["Add a missed meal"].tap()
     let add = app.buttons["Add Chicken sandwich, 560 calories"]
     XCTAssertTrue(add.waitForExistence(timeout: 10))
+    // With three saved there is nothing more to see, and the way to the list stays.
+    XCTAssertTrue(app.buttons["Edit my meals"].exists)
     add.tap()
     assertShown(["Total, 1,390 calories"], in: app)
     goBack(app)
