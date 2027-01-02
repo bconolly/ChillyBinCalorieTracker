@@ -1,4 +1,5 @@
-/// The days before today, as History lists them, with the average of the last few.
+/// The days History lists, with the average of the last few before today. Every day but today that
+/// has a meal is listed, so one dated after today, as after travel, is too.
 public struct History: Hashable, Sendable {
   /// One day's row.
   public struct Day: Identifiable, Hashable, Sendable {

@@ -151,8 +151,12 @@ struct HistoryTests {
     }
     let data = TrackerData(meals: meals)
     let clock = ContinuousClock()
-    // Far above what one pass takes, and far below a pass a day.
-    #expect(clock.measure { _ = data.history(on: today) } < .milliseconds(500))
+    // Compared with a pass over the meals for every day, so that a fast machine cannot hide one.
+    // The best of three, so that a busy one cannot fail one pass.
+    let onePass = (1...3).map { _ in clock.measure { _ = data.history(on: today) } }.min()!
+    let days = data.history(on: today).days.map(\.day)
+    let aPassADay = clock.measure { for day in days { _ = data.summary(on: day) } }
+    #expect(onePass * 5 < aPassADay)
   }
 }
 

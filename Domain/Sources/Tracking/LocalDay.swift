@@ -109,8 +109,7 @@ public struct LocalDay: Hashable, Comparable, Sendable {
   private var daysSince1970: Int {
     let fromMarch = month > 2 ? month - 3 : month + 9
     let marchYear = month > 2 ? year : year - 1
-    // The year 0, which January and February of year 1 count from, is in the cycle before.
-    let cycle = (marchYear >= 0 ? marchYear : marchYear - 399) / 400
+    let cycle = marchYear / 400
     let yearOfCycle = marchYear - cycle * 400
     let ofYear = (153 * fromMarch + 2) / 5 + day - 1
     let ofCycle = yearOfCycle * 365 + yearOfCycle / 4 - yearOfCycle / 100 + ofYear
