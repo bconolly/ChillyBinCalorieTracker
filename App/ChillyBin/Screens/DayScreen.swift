@@ -8,6 +8,13 @@ struct DayScreen: View {
   let day: LocalDay
   @State private var reading = TodayModel.Reading<DaySummary>.loading
   @State private var editing: Meal?
+  @State private var adding: Missed?
+
+  /// The day as it was when a missed meal was asked for, which the sheet keeps to.
+  private struct Missed: Identifiable {
+    let summary: DaySummary
+    var id: LocalDay { summary.day }
+  }
 
   var body: some View {
     ReadingView(reading: reading, failure: "Your meals couldn't be opened.", retry: read) {
@@ -18,6 +25,9 @@ struct DayScreen: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.hidden, for: .tabBar)
     .changesMeal($editing, model: model, library: library)
+    .sheet(item: $adding) { missed in
+      LogMealSheet(model: model, library: library, missed: missed.summary)
+    }
     .task(id: model.reads) { await read() }
   }
 
@@ -33,6 +43,17 @@ struct DayScreen: View {
       // Not "Nothing logged" where there may be a meal that cannot be read.
       if !summary.meals.isEmpty || !summary.isMissingMeals {
         meals(summary)
+      }
+    }
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      // A day dated ahead, as after travel, is not one a meal was missed on.
+      if model.isBeforeToday(summary.day) {
+        SecondButton(title: "Add a missed meal", isFilled: true) {
+          adding = Missed(summary: summary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Theme.surface.color)
       }
     }
   }

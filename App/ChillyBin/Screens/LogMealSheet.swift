@@ -27,11 +27,13 @@ struct LogMealSheet: View {
   @State private var isAsking = false
   @Environment(\.dismiss) private var dismiss
 
-  init(model: TodayModel, library: FoodLibrary) {
+  /// `missed` is the earlier day a meal is added to. Nil for a meal eaten now.
+  init(model: TodayModel, library: FoodLibrary, missed: DaySummary? = nil) {
     self.model = model
     self.library = library
     _builder = State(
-      initialValue: MealBuilder(clock: model.clock, logged: model.loggedTypes))
+      initialValue: missed.map { MealBuilder(missedOn: $0.day, logged: $0.loggedTypes) }
+        ?? MealBuilder(clock: model.clock, logged: model.loggedTypes))
   }
 
   var body: some View {
@@ -42,7 +44,8 @@ struct LogMealSheet: View {
         CancellableSheet(canCancel: !isSaving) { screen(way, isFirst: true) }
       } else {
         LogMealPanel(
-          library: library, height: $panelHeight, camera: { way = .scanning($0) },
+          missedOn: builder.missedOn, library: library, height: $panelHeight,
+          camera: { way = .scanning($0) },
           search: { way = .finding }, typeIt: { way = .typing(name: "") })
       }
     }
@@ -122,6 +125,7 @@ struct LogWayScreen: View {
 
 /// One way a row. A new way goes above these.
 private struct LogMealPanel: View {
+  let missedOn: LocalDay?
   let library: FoodLibrary
   @Binding var height: CGFloat
   let camera: @MainActor (CaptureSubject) -> Void
@@ -132,10 +136,17 @@ private struct LogMealPanel: View {
   var body: some View {
     ScrollView {
       VStack(spacing: 14) {
-        Text("Log a meal")
-          .font(.headline)
-          .keepsItsHeight()
-          .accessibilityAddTraits(.isHeader)
+        VStack(spacing: 2) {
+          Text(missedOn == nil ? "Log a meal" : "Add a missed meal")
+            .font(.headline)
+            .keepsItsHeight()
+            .accessibilityAddTraits(.isHeader)
+          if let missedOn {
+            Text("For \(missedOn.weekdayAndDate)")
+              .font(.subheadline)
+              .keepsItsHeight()
+          }
+        }
         MealWays(
           notes: (
             "Of your meal", "From a packet",

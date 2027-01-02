@@ -17,6 +17,11 @@ struct EditMealScreen: View {
   @State private var isAsking = false
   /// Whether it was deleting that was last tried, for what to say if it fails.
   @State private var isDeleting = false
+  @State private var again = Saving()
+  /// One for the screen, so that a second tap adds nothing.
+  @State private var againID = UUID()
+  /// What came of logging the meal again, which takes the button's place.
+  @State private var againOutcome: String?
 
   init(
     model: TodayModel, library: FoodLibrary, meal: Meal, onDone: @escaping @MainActor () -> Void
@@ -38,6 +43,7 @@ struct EditMealScreen: View {
       change: { changing = $0 }, onRemove: { refusal = nil }, save: save
     ) {
       CardRows {
+        logAgainRow
         LinkRow(title: "Delete meal") { isAsking = true }
       }
     }
@@ -57,6 +63,34 @@ struct EditMealScreen: View {
     }
   }
 
+  /// Not offered once the foods are changed, as it is the saved meal that is logged.
+  @ViewBuilder private var logAgainRow: some View {
+    if let againOutcome {
+      Text(againOutcome)
+        .foregroundStyle(Theme.Pair.bodyOnCard.text.color)
+        .cardRow()
+    } else if builder.foods == meal.foods {
+      LinkRow(title: "Log it again today", action: logAgain)
+        .disabled(again.isRunning)
+    }
+  }
+
+  private func logAgain() {
+    again.start {
+      do {
+        try await model.logAgain(meal, as: againID)
+        tell("Logged today")
+      } catch let refusal as Meal.FoodsRefusal {
+        tell(refusal.words)
+      }
+    }
+  }
+
+  private func tell(_ outcome: String) {
+    againOutcome = outcome
+    announce(outcome)
+  }
+
   /// Foods added here are listed, never saved as a meal of their own.
   private var taker: FoodTaker {
     FoodTaker(
@@ -70,6 +104,7 @@ struct EditMealScreen: View {
 
   private var problem: String? {
     if let refusal { return refusal }
+    if again.failed { return "That didn't log. Try Log it again today once more." }
     if saving.failed && isDeleting {
       return "That didn't delete. The meal is still here, so try Delete meal again."
     }

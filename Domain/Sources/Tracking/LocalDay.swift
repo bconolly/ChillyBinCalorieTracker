@@ -121,6 +121,9 @@ public struct LocalDay: Hashable, Comparable, Sendable {
     "\(Self.padded(day, 2))/\(Self.padded(month, 2))/\(Self.padded(year, 4))"
   }
 
+  /// For example "Friday 01/01/2027".
+  public var weekdayAndDate: String { "\(weekdayName) \(text)" }
+
   public static func < (left: LocalDay, right: LocalDay) -> Bool {
     (left.year, left.month, left.day) < (right.year, right.month, right.day)
   }

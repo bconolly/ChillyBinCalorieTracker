@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import Tracking
 
@@ -49,13 +50,29 @@ import Tracking
     Reading(try? await log.summary(on: day))
   }
 
+  /// Whether `day` is over, so that a meal added to it is a missed one.
+  func isBeforeToday(_ day: LocalDay) -> Bool {
+    day < clock.today
+  }
+
   /// Nil when they cannot be read.
   func recentMeals() async -> [Meal]? {
     try? await log.recentMeals()
   }
 
-  func save(_ meal: Meal) async throws(StoreError) {
-    try await log.save(meal)
+  /// A missed meal is one of an earlier day, which earns nothing.
+  func save(_ meal: Meal, isMissed: Bool) async throws(StoreError) {
+    if isMissed {
+      try await log.saveMissed(meal)
+    } else {
+      try await log.save(meal)
+    }
+    await refresh()
+  }
+
+  /// See `TodayLog.logAgain`.
+  func logAgain(_ meal: Meal, as id: UUID) async throws {
+    try await log.logAgain(meal, as: id)
     await refresh()
   }
 

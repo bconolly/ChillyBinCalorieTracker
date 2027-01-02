@@ -20,8 +20,7 @@ public struct History: Hashable, Sendable {
     public var isMissingMeals: Bool { summary.isMissingMeals }
     fileprivate var totalLead: String { summary.totalLead }
 
-    /// For example "Friday 01/01/2027".
-    public var title: String { "\(day.weekdayName) \(day.text)" }
+    public var title: String { day.weekdayAndDate }
 
     public var note: String {
       switch mealCount {
