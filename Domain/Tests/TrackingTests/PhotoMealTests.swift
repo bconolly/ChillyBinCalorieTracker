@@ -109,10 +109,10 @@ struct PhotoMealTests {
   }
 
   @Test func saysWhatTheMealItselfRefuses() {
-    // Matched three times over, as one photo names no more than a meal can have.
+    // Matched four times over, as one photo names no more than a meal can have.
     var meal = PhotoMeal()
-    let twelve = matched((1...12).map { ("rice \($0)", 1, rice) })
-    meal.found(twelve + twelve + twelve, for: meal.attempt)
+    let eight = matched((1...8).map { ("rice \($0)", 1, rice) })
+    meal.found(eight + eight + eight + eight, for: meal.attempt)
     #expect(meal.problem == .meal(.tooManyFoods))
     meal = proposed([("oil", 9, oil), ("more oil", 9, oil)])
     #expect(meal.problem == .meal(.tooMuchEnergy))

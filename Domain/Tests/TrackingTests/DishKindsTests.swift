@@ -93,6 +93,11 @@ struct DishKindsTests {
   func takesEachNewNameAsTheFoodMeant(name: String, id: String) {
     #expect(matcher.match(name)?.id == id)
   }
+
+  @Test func noMoreThanEightFoodsAreRead() {
+    let said = (1...20).map { SeenFood(name: "food \($0)", count: 1) }
+    #expect(SeenFoods(said).foods.count == 8)
+  }
 }
 
 struct DishKindsPropertyTests {

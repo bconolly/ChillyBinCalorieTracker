@@ -57,9 +57,9 @@ struct SeenFoodsTests {
 
   @Test func readsOnlySoMuchOfAnAnswer() {
     let repeated = Array(repeating: ("egg", 1), count: 100)
-    // Only the first 48 are read, so the larger count after them is not seen.
+    // Only the first 32 are read, so the larger count after them is not seen.
     #expect(seen(repeated + [("egg", 9)]).map(\.count) == [1])
-    #expect(seen(Array(repeated.prefix(47)) + [("egg", 9)]).map(\.count) == [9])
+    #expect(seen(Array(repeated.prefix(31)) + [("egg", 9)]).map(\.count) == [9])
     #expect(seen([(String(repeating: " ", count: 1000) + "egg", 1)]).isEmpty)
   }
 
@@ -77,10 +77,10 @@ struct SeenFoodsTests {
     #expect(kept([("Rice", .max), ("rice", .max)]) == ["Rice 20"])
   }
 
-  @Test func keepsTheFirstTwelveAndStillCountsThemAgain() {
+  @Test func keepsTheFirstEightAndStillCountsThemAgain() {
     let answer = (1...20).map { ("food \($0)", 1) } + [("food 1", 3)]
     let foods = seen(answer)
-    #expect(foods.map(\.name) == (1...12).map { "food \($0)" })
+    #expect(foods.map(\.name) == (1...8).map { "food \($0)" })
     #expect(foods[0].count == 3)
   }
 
@@ -103,7 +103,7 @@ struct SeenFoodsTests {
       }
       let foods = SeenFoods(answer).foods
       let whole = foods.filter { !$0.isCut }.map { $0.name.lowercased() }
-      return foods.count <= 12 && Set(whole).count == whole.count
+      return foods.count <= Rules.mostFoodsSeen && Set(whole).count == whole.count
         && foods.allSatisfy { food in
           (1...20).contains(food.count) && food.name.count <= 40
             && (try? Meal.checked(food.name, longest: 40)) == food.name
