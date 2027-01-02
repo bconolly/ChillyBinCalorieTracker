@@ -84,3 +84,5 @@ FIX-1, FIX-2 and FIX-3 app tests, on the same Mac and simulator, 01/01/2027: 166
 S10 app tests (T10.1 to T10.4), on the same Mac and simulator, 01/01/2027: 183 of 183 passed at ec6264d, in 33 minutes, with Xcode's DeviceHub app closed. With the model's turn no longer shared, the two one-at-a-time tests failed, as they should.
 
 S11 app tests (T11.1 to T11.5), on the same Mac and simulator, 02/01/2027: 197 of 197 passed at 19b9b6d, in 35 minutes, with Xcode's DeviceHub app closed.
+
+FIX-4 app tests, on the same Mac and simulator, 02/01/2027, at 9330ee5: 198 of 200 passed in 36 minutes, with Xcode's DeviceHub app closed. The other two, the launch test and a store test, opened a store that a later branch had left in the simulator, and passed on a new simulator.
