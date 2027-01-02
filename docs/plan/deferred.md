@@ -168,5 +168,5 @@ Status is one of: `open`, `planned in <task id>`, `fixed in <task id>`, `dropped
 | T11.3-code-1 | T11.3 | Domain/Sources/Tracking/Resources/dishes.txt:10 one sushi roll is taken as one piece, about a third of a roll, without asking: take it out of the parts | commissar | fixed in T11.4 |
 | T11.3-code-2 | T11.3 | Domain/Tests/TrackingTests/PhotoMealTests.swift:193 no test fails if a choice's own serve is ignored: use a choice whose serve is not the food's usual one | commissar | fixed in T11.4 |
 | T11.3-code-3 | T11.3 | Domain/Tests/TrackingTests/PhotoChoiceTests.swift:19 each case reads the whole food table again, about a second each: share one library | commissar | fixed in T11.4 |
-| T11.4-code-1 | T11.4 | App/ChillyBin/Adapters/OnDeviceFoodChooser.swift:42 the name is asked about as the model wrote it, where the try-out put it in lower case: put it in lower case | commissar | planned in T11.5 |
-| T11.4-code-2 | T11.4 | App/Tests/FoodChooserTests.swift:100 the chooser and the recogniser share one ModelCall, so the test cannot show that they share the app's turn: give each its own | commissar | planned in T11.5 |
+| T11.4-code-1 | T11.4 | App/ChillyBin/Adapters/OnDeviceFoodChooser.swift:42 the name is asked about as the model wrote it, where the try-out put it in lower case: put it in lower case | commissar | fixed in T11.5 |
+| T11.4-code-2 | T11.4 | App/Tests/FoodChooserTests.swift:100 the chooser and the recogniser share one ModelCall, so the test cannot show that they share the app's turn: give each its own | commissar | fixed in T11.5 |
