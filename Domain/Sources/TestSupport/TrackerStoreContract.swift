@@ -16,6 +16,7 @@ public func checkTrackerStoreContract(
   try await checkRefusesAWeighInWithNoDetails(store, &random)
   try await checkKeepsFoodsAndType(store, &random)
   try await checkAMissedMealEarnsNothing(store, &random)
+  try await checkKeepsNoMoreSavedMealsThanItCan(store, &random)
   var saved: [Meal] = []
   var details: SavedProfile?
   var goal = Goal.notSet
@@ -23,10 +24,11 @@ public func checkTrackerStoreContract(
   var requiresUnlock = false
   var ledger = DayLedger()
   var weighIns: [WeighIn] = []
+  var kept: [SavedMeal] = []
   func holding() -> TrackerData {
     TrackerData(
       meals: saved, profile: .success(details), goal: .success(goal), unit: .success(unit),
-      growth: .success(ledger.growth), weighIns: .success(weighIns))
+      growth: .success(ledger.growth), weighIns: .success(weighIns), savedMeals: kept)
   }
   for index in 0...sets {
     // The first pass saves nothing, to see that an empty store reads as empty.
@@ -68,11 +70,14 @@ public func checkTrackerStoreContract(
       locks = Bool.random(using: &random)
       changes.append(.saveRequiresUnlock(locks))
     }
+    var stillKept = try addSavedMealChanges(&random, to: &changes, on: kept, any: index > 0)
     addDayChanges(&random, to: &changes, any: index > 0)
     // Some sets have one change that the store must refuse, somewhere among the others.
     var expected: StoreError?
     if Int.random(in: 0..<4, using: &random) == 0 {
       expected = try addBadChange(&random, to: &changes, on: saved)
+    } else if index > 0, Int.random(in: 0..<6, using: &random) == 0 {
+      expected = try addBadSavedMealChange(&random, to: &changes, on: &stillKept)
     }
     var refusal: StoreError?
     do { try await store.commit(changes) } catch { refusal = error }
@@ -87,6 +92,7 @@ public func checkTrackerStoreContract(
       goal = moved
       unit = shown
       requiresUnlock = locks
+      kept = stillKept
     }
     let isLocking = try await store.requiresUnlock()
     guard try await store.read() == holding(), isLocking == requiresUnlock else {
@@ -139,6 +145,85 @@ private func checkAMissedMealEarnsNothing(
   try await store.commit([.deleteMeal(after.id)])
 }
 
+/// `store` starts with no saved meals and is left so.
+private func checkKeepsNoMoreSavedMealsThanItCan(
+  _ store: some TrackerStore, _ random: inout SeededGenerator
+) async throws {
+  let full = try (0..<Rules.mostSavedMeals).map { _ in try randomSavedMeal(&random) }
+  try await store.commit(full.map(TrackerChange.keepSavedMeal))
+  let extra = try randomSavedMeal(&random)
+  var refusal: StoreError?
+  do {
+    try await store.commit([.keepSavedMeal(extra)])
+  } catch { refusal = error }
+  let held = try await store.read()
+  guard refusal == .tooManySavedMeals, held == TrackerData(savedMeals: full) else {
+    throw ContractBroken(what: "one more saved meal than can be kept was not refused")
+  }
+  try await store.commit(full.map { .removeSavedMeal($0.id) })
+}
+
+/// Saved meals to keep, and ones already kept, or just kept, to rename, use and remove. Gives
+/// what the store then holds.
+private func addSavedMealChanges(
+  _ random: inout SeededGenerator, to changes: inout [TrackerChange], on kept: [SavedMeal],
+  any: Bool
+) throws -> [SavedMeal] {
+  var after = kept
+  for _ in 0..<(any ? Int.random(in: 0...3, using: &random) : 0) {
+    let old = after.indices.randomElement(using: &random)
+    switch (Int.random(in: 0..<5, using: &random), old) {
+    case (0, let old?):
+      after[old] = try after[old].renamed(to: "Renamed \(Int.random(in: 0...9, using: &random))")
+      changes.append(.changeSavedMeal(after[old]))
+    case (1, let old?):
+      changes.append(.removeSavedMeal(after.remove(at: old).id))
+    case (2, let old?):
+      let at = randomInstant(&random)
+      after[old] = after[old].used(at: at)
+      changes.append(.useSavedMeal(after[old].id, at: at))
+    default:
+      guard after.count < Rules.mostSavedMeals else { continue }
+      let new = try randomSavedMeal(&random)
+      changes.append(.keepSavedMeal(new))
+      after.append(new)
+    }
+  }
+  return after
+}
+
+/// Puts at the end one change of a saved meal that cannot be made: the same foods or id kept
+/// twice, or a change of one that is not kept.
+private func addBadSavedMealChange(
+  _ random: inout SeededGenerator, to changes: inout [TrackerChange], on kept: inout [SavedMeal]
+) throws -> StoreError {
+  let missing = try randomSavedMeal(&random)
+  if let held = kept.randomElement(using: &random), Bool.random(using: &random) {
+    let sameFoods = try SavedMeal(name: "Again", foods: held.foods, lastUsed: held.lastUsed)
+    let sameID = try SavedMeal(
+      id: held.id, name: "Again", foods: missing.foods, lastUsed: held.lastUsed)
+    changes.append(.keepSavedMeal(Bool.random(using: &random) ? sameFoods : sameID))
+    return .alreadySaved
+  }
+  let bad: [TrackerChange] = [
+    .changeSavedMeal(missing), .removeSavedMeal(missing.id),
+    .useSavedMeal(missing.id, at: missing.lastUsed),
+  ]
+  changes.append(bad.randomElement(using: &random) ?? .removeSavedMeal(missing.id))
+  return .notFound
+}
+
+/// Few instants, so that some share one.
+private func randomInstant(_ random: inout SeededGenerator) -> Date {
+  Date(timeIntervalSince1970: Double(Int.random(in: 0...50, using: &random)) * 1000.1)
+}
+
+private func randomSavedMeal(_ random: inout SeededGenerator) throws -> SavedMeal {
+  let meal = try randomMeal(&random)
+  return try SavedMeal(
+    id: randomID(&random), name: "Saved", foods: meal.foods, lastUsed: randomInstant(&random))
+}
+
 /// The most and longest foods a meal can have, then other foods and another type in their place.
 /// `store` starts empty and is left so.
 private func checkKeepsFoodsAndType(
@@ -160,6 +245,14 @@ private func checkKeepsFoodsAndType(
     }
   }
   try await store.commit([.deleteMeal(changed.id)])
+  let saved = try SavedMeal(
+    name: String(repeating: "é", count: Rules.longestSavedMealName), foods: longest.foods,
+    lastUsed: longest.loggedAt)
+  try await store.commit([.keepSavedMeal(saved)])
+  guard try await store.read().savedMeals == [saved] else {
+    throw ContractBroken(what: "a saved meal as large as one can be did not come back")
+  }
+  try await store.commit([.removeSavedMeal(saved.id)])
 }
 
 /// As many foods as a meal takes, each with a name and amount as long as one can be.
@@ -292,9 +385,7 @@ private func randomMeal(
 ) throws -> Meal {
   let names = ["Toast", "Crème brûlée", "Cre\u{300}me", "寿司", "👩‍🍳 special", "O'Brien; --"]
   let day = randomDay(&random)
-  // Few instants, so that some meals share one.
-  let loggedAt = Date(
-    timeIntervalSince1970: Double(Int.random(in: 0...50, using: &random)) * 1000.1)
+  let loggedAt = randomInstant(&random)
   let most = Energy.mostPerMeal.kilojoules / 4
   let own = try (0..<Int.random(in: 1...4, using: &random)).map { _ in
     try MealFood(

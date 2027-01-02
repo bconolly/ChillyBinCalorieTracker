@@ -210,6 +210,16 @@ public enum TrackerChange: Hashable, Sendable {
   case noteTarget(LocalDay)
   /// Settles what every date before this one has earned.
   case closeDays(before: LocalDay)
+  /// Refused as `alreadySaved` if a saved meal with its id or the same foods is kept, and as
+  /// `tooManySavedMeals` if as many are kept as can be, unreadable ones counted.
+  case keepSavedMeal(SavedMeal)
+  /// Takes the place of the saved meal with its id, to rename it. Refused like `changeMeal`.
+  case changeSavedMeal(SavedMeal)
+  /// Refused like `changeSavedMeal`. No meal logged from it changes.
+  case removeSavedMeal(UUID)
+  /// Moves when a saved meal was last used, and nothing else of it. Refused like
+  /// `changeSavedMeal`.
+  case useSavedMeal(UUID, at: Date)
 
   /// Whether `DayLedger.after` may move growth or a day for it.
   public var movesGrowth: Bool {
@@ -227,6 +237,7 @@ public enum StoreError: Error, Equatable {
   case unreadableData
   case alreadySaved
   case notFound
+  case tooManySavedMeals
 }
 
 public protocol TrackerStore: Sendable {
@@ -245,18 +256,27 @@ public protocol TrackerStore: Sendable {
 
 extension TrackerStore {
   /// Saving a meal that is already saved is not a failure, so that a repeated tap adds nothing.
-  public func save(_ meal: Meal) async throws(StoreError) {
-    try await commit([.logDay(meal.day), .addMeal(meal)], done: .alreadySaved)
+  /// `changes` are made with it, and are not made where it is saved already.
+  public func save(_ meal: Meal, also changes: [TrackerChange] = []) async throws(StoreError) {
+    try await commit([.logDay(meal.day), .addMeal(meal)] + changes, done: .alreadySaved)
   }
 
   /// A meal added to an earlier date. Every date before `today` is closed first and this one is
   /// not marked as logged, so that the meal earns nothing. One whose date is `today` by now is
   /// saved as any meal. Saving it again adds nothing. One dated after `today`, as after the clock
-  /// has gone back, is refused as `cannotSave`, as it could earn when its date came.
-  public func save(missed meal: Meal, today: LocalDay) async throws(StoreError) {
-    guard meal.day != today else { return try await save(meal) }
+  /// has gone back, is refused as `cannotSave`, as it could earn when its date came. `changes`
+  /// are as in `save`.
+  public func save(missed meal: Meal, today: LocalDay, also changes: [TrackerChange] = [])
+    async throws(StoreError)
+  {
+    guard meal.day != today else { return try await save(meal, also: changes) }
     guard meal.day < today else { throw .cannotSave }
-    try await commit([.closeDays(before: today), .addMeal(meal)], done: .alreadySaved)
+    try await commit([.closeDays(before: today), .addMeal(meal)] + changes, done: .alreadySaved)
+  }
+
+  /// One that is gone stays gone, and that is not a failure.
+  public func remove(_ saved: SavedMeal) async throws(StoreError) {
+    try await commit([.removeSavedMeal(saved.id)], done: .notFound)
   }
 
   /// A meal that is gone stays gone, and that is not a failure. Given `today`, the dates before

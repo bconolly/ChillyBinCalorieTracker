@@ -68,7 +68,8 @@ public struct SavedMeal: Identifiable, Hashable, Sendable {
     return renamed
   }
 
-  func used(at instant: Date) -> SavedMeal {
+  /// The same, last used at `instant`. For a store.
+  public func used(at instant: Date) -> SavedMeal {
     var used = self
     used.lastUsed = instant
     return used
