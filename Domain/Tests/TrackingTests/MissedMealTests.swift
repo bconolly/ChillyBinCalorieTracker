@@ -121,7 +121,7 @@ struct MissedMealBuilderTests {
 }
 
 /// A log with a target of 2,000 Cal, on 29/12/2026 at noon.
-@MainActor private struct Tracked {
+@MainActor struct NoonLog {
   let store = InMemoryTrackerStore()
   let clock = MovingClock()
   let log: TodayLog
@@ -138,7 +138,7 @@ struct MissedMealBuilderTests {
 
 @MainActor struct MissedMealLogTests {
   @Test func earnsNothingOnADateWithNothingLogged() async throws {
-    let tracked = try await Tracked()
+    let tracked = try await NoonLog()
     try await tracked.log.saveMissed(meal(2000, on: yesterday))
     _ = try await tracked.log.today()
     #expect(try await points(tracked.store) == 0)
@@ -147,7 +147,7 @@ struct MissedMealBuilderTests {
 
   /// The day is settled with what it had, before anything reads it.
   @Test func earnsNothingOnADayThatWasNotYetClosed() async throws {
-    let tracked = try await Tracked()
+    let tracked = try await NoonLog()
     try await tracked.log.save(tracked.eaten(500))
     let eatenOn = tracked.clock.today
     tracked.clock.now += 86_400
@@ -157,7 +157,7 @@ struct MissedMealBuilderTests {
   }
 
   @Test func savedTwiceIsOneMeal() async throws {
-    let tracked = try await Tracked()
+    let tracked = try await NoonLog()
     let missed = try meal(on: yesterday)
     try await tracked.log.saveMissed(missed)
     try await tracked.log.saveMissed(missed)
@@ -167,14 +167,14 @@ struct MissedMealBuilderTests {
   /// As one added after the clock has gone back would be. Nothing may be kept for a date that
   /// has not come.
   @Test func oneOfALaterDateIsRefused() async throws {
-    let tracked = try await Tracked()
+    let tracked = try await NoonLog()
     let later = try meal(on: tracked.clock.today.adding(days: 1))
     await #expect(throws: StoreError.cannotSave) { try await tracked.log.saveMissed(later) }
     #expect(await tracked.store.read().meals.isEmpty)
   }
 
   @Test func oneWhoseDayIsTodayByNowIsSavedAsAnyMeal() async throws {
-    let tracked = try await Tracked()
+    let tracked = try await NoonLog()
     try await tracked.log.saveMissed(meal(on: tracked.clock.today))
     #expect(try await points(tracked.store) == 2)
   }
@@ -183,7 +183,7 @@ struct MissedMealBuilderTests {
   /// that is deleted, and neither may earn for it.
   @Test(arguments: [false, true])
   func theDateCanEarnNothingEvenIfTheClockGoesBackToIt(isDeleted: Bool) async throws {
-    let tracked = try await Tracked()
+    let tracked = try await NoonLog()
     let missedOn = tracked.clock.today.adding(days: -1)
     let missed = try meal(1000, on: missedOn)
     try await tracked.log.saveMissed(missed)
@@ -198,7 +198,7 @@ struct MissedMealBuilderTests {
   /// Before anything has read the day after, so that it is not closed yet.
   @Test(arguments: [false, true])
   func changingOrDeletingAPastDaysMealEarnsNothing(isDeleted: Bool) async throws {
-    let tracked = try await Tracked()
+    let tracked = try await NoonLog()
     let small = try tracked.eaten(isDeleted ? 2000 : 500)
     let extra = try tracked.eaten(1000)
     try await tracked.log.save(small)

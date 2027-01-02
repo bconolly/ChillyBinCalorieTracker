@@ -21,6 +21,17 @@ extension TrackerData {
     guard let saved = try profile.get() else { return nil }
     return GoalDetails(saved: saved, plan: try goal.get().activePlan, growth: growth.drawn)
   }
+
+  /// The saved meal that a new one of these would repeat.
+  fileprivate func kept(_ id: UUID, or foods: [MealFood]) -> SavedMeal? {
+    savedMeals.first { $0.id == id } ?? savedMealList.keeping(foods)
+  }
+
+  /// A saved meal as it is kept now.
+  fileprivate func held(_ saved: SavedMeal) throws(StoreError) -> SavedMeal {
+    guard let held = savedMeals.first(where: { $0.id == saved.id }) else { throw .notFound }
+    return held
+  }
 }
 
 /// Opens the store when first asked, and reads and saves what the screens show.
@@ -62,14 +73,77 @@ extension TrackerData {
   @discardableResult
   public func logAgain(_ meal: Meal, as id: UUID = UUID()) async throws -> Meal {
     let data = try await read()
-    if let saved = data.meals.first(where: { $0.id == id }) { return saved }
-    let logged = data.summary(on: clock.today).loggedTypes
-    // Read once, so that the type, the time and the day agree.
+    if let done = data.meals.first(where: { $0.id == id }) { return done }
+    return try await log(meal.foods, as: id, at: clock.now, over: data)
+  }
+
+  /// See `TrackerData.savedMealList`.
+  public func savedMeals() async throws(StoreError) -> SavedMealList {
+    try await read().savedMealList
+  }
+
+  /// Keeps the foods of `meal` under a name, and logs nothing. Foods that are kept already are
+  /// not kept again. Throws a `SavedMeal.Refusal` or a `StoreError`.
+  public func keep(_ meal: Meal, as name: String, id: UUID = UUID()) async throws -> KeptMeal {
+    if let old = try await read().kept(id, or: meal.foods) { return .alreadyKept(old) }
+    let new = try SavedMeal(id: id, name: name, foods: meal.foods, lastUsed: clock.now)
+    do {
+      try await opened().commit([.keepSavedMeal(new)])
+    } catch .tooManySavedMeals {
+      throw SavedMeal.Refusal.full
+    } catch {
+      // Another tap may have kept it first.
+      guard error == .alreadySaved, let old = try await read().kept(id, or: meal.foods) else {
+        throw error
+      }
+      return .alreadyKept(old)
+    }
+    return .added(new)
+  }
+
+  /// Throws a `SavedMeal.Refusal` for the name, or a `StoreError`.
+  public func rename(_ saved: SavedMeal, to name: String) async throws {
+    let held = try await read().held(saved)
+    try await opened().commit([.changeSavedMeal(held.renamed(to: name))])
+  }
+
+  /// One that is gone already is done. No logged meal changes.
+  public func remove(_ saved: SavedMeal) async throws(StoreError) {
+    try await opened().remove(saved)
+  }
+
+  /// Logs a saved meal's foods as `logAgain` does, and notes that it was used. Given `day`, an
+  /// earlier one, it is a missed meal of that day, which earns nothing.
+  @discardableResult
+  public func add(_ saved: SavedMeal, missedOn day: LocalDay? = nil, as id: UUID = UUID())
+    async throws -> Meal
+  {
+    let data = try await read()
+    if let done = data.meals.first(where: { $0.id == id }) { return done }
+    let held = try data.held(saved)
     let now = clock.now
-    let type = MealType.usual(at: now, in: clock.timeZone, logged: logged)
-    let new = try Meal(
-      id: id, type: type, foods: meal.foods, day: LocalDay(now, in: clock.timeZone), loggedAt: now)
-    try await save(new)
+    return try await log(
+      held.foods, as: id, on: day, at: now, over: data, also: [.useSavedMeal(held.id, at: now)])
+  }
+
+  /// `now` is read once, so that the type, the time and the day agree.
+  private func log(
+    _ foods: [MealFood], as id: UUID, on chosen: LocalDay? = nil, at now: Date,
+    over data: TrackerData, also changes: [TrackerChange] = []
+  ) async throws -> Meal {
+    let today = LocalDay(now, in: clock.timeZone)
+    let day = chosen ?? today
+    let logged = data.summary(on: day).loggedTypes
+    let type =
+      day == today
+      ? MealType.usual(at: now, in: clock.timeZone, logged: logged)
+      : MealType.missed(logged: logged)
+    let new = try Meal(id: id, type: type, foods: foods, day: day, loggedAt: now)
+    if day == today {
+      try await opened().save(new, also: changes)
+    } else {
+      try await opened().save(missed: new, today: today, also: changes)
+    }
     // Another tap may have saved first, and then it is its meal that is kept.
     return (try? await read())?.meals.first { $0.id == id } ?? new
   }

@@ -107,6 +107,19 @@ public struct SavedMeal: Identifiable, Hashable, Sendable {
   }
 }
 
+/// What came of keeping a meal.
+public enum KeptMeal: Equatable, Sendable {
+  case added(SavedMeal)
+  /// Its foods were kept before, so the screen shows it as kept and no second is made.
+  case alreadyKept(SavedMeal)
+
+  public var saved: SavedMeal {
+    switch self {
+    case .added(let saved), .alreadyKept(let saved): saved
+    }
+  }
+}
+
 /// The saved meals as they are shown.
 public struct SavedMealList: Hashable, Sendable {
   /// The latest used first.
