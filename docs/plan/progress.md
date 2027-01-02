@@ -93,3 +93,5 @@ S10 app tests (T10.1 to T10.4), on the same Mac and simulator, 01/01/2027: 183 o
 S11 app tests (T11.1 to T11.5), on the same Mac and simulator, 02/01/2027: 197 of 197 passed at 19b9b6d, in 35 minutes, with Xcode's DeviceHub app closed.
 
 FIX-4 app tests, on the same Mac and simulator, 02/01/2027, at 9330ee5: 198 of 200 passed in 36 minutes, with Xcode's DeviceHub app closed. The other two, the launch test and a store test, opened a store that a later branch had left in the simulator, and passed on a new simulator.
+
+S12 app tests (T12.1 to T12.7), on the same Mac and simulator, 02/01/2027, with Xcode's DeviceHub app closed: 213 of 215 passed at 95a01f1, in 41 minutes. The other two, of saved meals, tapped beside a button whose VoiceOver area was too wide. Both passed at 575b2eb, which fixes it, with the other 17 tests of saved meals, missed meals and history.
