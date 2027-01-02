@@ -118,7 +118,7 @@ struct TotalCard: View {
   }
 }
 
-/// What of a day could not be read.
+/// What of a day, or of a list, could not be read.
 struct DayNotes: View {
   let notes: [String]
 

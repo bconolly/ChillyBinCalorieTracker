@@ -40,7 +40,7 @@ struct SaveToMyMeals: View {
         if let words = keptWords(list) {
           CardRows { keptRow(words) }
         } else if list.isUnreadable {
-          CardNotes { Text(list.note ?? "") }
+          DayNotes(notes: [list.note].compactMap(\.self))
         } else {
           CardRows {
             saveRow
@@ -196,9 +196,7 @@ struct SavedMealsSection: View {
             LinkRow(title: list.seeAll.map { "See all \($0)" } ?? "Edit my meals", action: seeAll)
           }
         }
-        if let note = list.note {
-          CardNotes { Text(note) }
-        }
+        DayNotes(notes: [list.note].compactMap(\.self))
       }
     }
   }
@@ -233,9 +231,7 @@ struct SavedMealsScreen: View {
         } else if list.note == nil {
           Text("No saved meals")
         }
-        if let note = list.note {
-          CardNotes { Text(note) }
-        }
+        DayNotes(notes: [list.note].compactMap(\.self))
       }
     }
     .navigationTitle("My meals")
