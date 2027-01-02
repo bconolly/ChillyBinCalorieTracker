@@ -29,6 +29,23 @@ private let picture = Data([1, 2, 3])
   return (keeper, watching)
 }
 
+/// The test clock: one alarm for the wait for the shot, and one for the wait for its file.
+private struct Alarms {
+  let shot = Gate<Void>()
+  let file = Gate<Void>()
+
+  var limit: TimeLimit {
+    TimeLimit(Rules.photoTakingLimit) { [shot, file] time in
+      try await (time == Rules.photoTakingLimit ? shot : file).wait()
+    }
+  }
+
+  func close() async {
+    await shot.close()
+    await file.close()
+  }
+}
+
 @MainActor @Suite(.timeLimit(.minutes(1))) struct CaptureKeeperTests {
   @Test func nothingIsKnownOfTheCameraUntilItSays() {
     #expect(CaptureKeeper(source: ScriptedPhotoSource()).phase == .starting)
@@ -100,17 +117,16 @@ private let picture = Data([1, 2, 3])
   @Test(arguments: [false, true])
   func aCapturedShotThatGivesNoPhotoGoesBackToTheCamera(isTimedOut: Bool) async {
     let source = ScriptedPhotoSource([.held])
-    let alarm = Gate<Void>()
-    let limit = TimeLimit(.seconds(10)) { _ in try await alarm.wait() }
-    let (keeper, watching) = await watched(source, limit: limit)
+    let alarms = Alarms()
+    let (keeper, watching) = await watched(source, limit: alarms.limit)
     defer { watching.cancel() }
     let take = Task { await keeper.take() }
     await wait { await source.photos == 1 }
     await source.capture()
     await wait { keeper.phase == .finishing }
     if isTimedOut {
-      await wait { await alarm.waits == 1 }
-      await alarm.answer(.success(()))
+      await wait { await alarms.file.waits == 1 }
+      await alarms.file.answer(.success(()))
     } else {
       await source.fail()
     }
@@ -122,7 +138,63 @@ private let picture = Data([1, 2, 3])
     await settle()
     #expect(keeper.phase == .ready)
     await source.fail()
-    await alarm.close()
+    await alarms.close()
+  }
+
+  @Test func aShotThatIsNotCapturedIsGivenUpOnAtTheFirstLimit() async throws {
+    let source = ScriptedPhotoSource([.held])
+    let alarms = Alarms()
+    let (keeper, watching) = await watched(source, limit: alarms.limit)
+    defer { watching.cancel() }
+    let take = Task { await keeper.take() }
+    try await alarms.shot.reached()
+    await alarms.shot.answer(.success(()))
+    await take.value
+    #expect(keeper.phase == .ready)
+    #expect(keeper.failed)
+    #expect(await alarms.file.waits == 0)
+    await source.release(picture)
+    await settle()
+    #expect(keeper.phase == .ready)
+    await alarms.close()
+  }
+
+  /// A file that is slow to finish is not thrown away with the photo already taken.
+  @Test func aCapturedShotIsWaitedForPastTheFirstLimit() async throws {
+    let source = ScriptedPhotoSource([.held])
+    let alarms = Alarms()
+    let (keeper, watching) = await watched(source, limit: alarms.limit)
+    defer { watching.cancel() }
+    let take = Task { await keeper.take() }
+    try await alarms.shot.reached()
+    await source.capture()
+    try await alarms.file.reached()
+    await alarms.shot.answer(.success(()))
+    // Time for a keeper that gave up here to show it.
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(keeper.phase == .finishing)
+    await source.release(picture)
+    await take.value
+    #expect(keeper.phase == .taken(picture))
+    await alarms.close()
+  }
+
+  @Test func theShotIsAllowedTenSecondsAndThenItsFileTwentyMore() async {
+    let asked = Mutex<[Duration]>([])
+    let limit = TimeLimit(Rules.photoTakingLimit) { time in
+      asked.withLock { $0.append(time) }
+      try await Task.sleep(for: .seconds(600))
+    }
+    let source = ScriptedPhotoSource([.held])
+    let (keeper, watching) = await watched(source, limit: limit)
+    defer { watching.cancel() }
+    let take = Task { await keeper.take() }
+    await wait { await source.photos == 1 }
+    await source.capture()
+    await wait { asked.withLock { $0.count } == 2 }
+    #expect(asked.withLock { $0 } == [.seconds(10), .seconds(20)])
+    await source.release(picture)
+    await take.value
   }
 
   @Test func theShotOfAnEarlierTryChangesNothing() async {
@@ -158,15 +230,14 @@ private let picture = Data([1, 2, 3])
   @Test func noPhotoIsSaidToBeFinishingWithNoneOnItsWay() async {
     let holds = await checkAsyncProperty(cases: 200) { random in
       let source = ScriptedPhotoSource(Array(repeating: .held, count: 12))
-      let alarm = Gate<Void>()
-      let limit = TimeLimit(.seconds(10)) { _ in try await alarm.wait() }
-      let (keeper, watching) = await watched(source, limit: limit)
+      let alarms = Alarms()
+      let (keeper, watching) = await watched(source, limit: alarms.limit)
       defer { watching.cancel() }
       var take: Task<Void, Never>?
       var isCaptured = false
       var isRight = true
       for _ in 0..<12 where isRight {
-        switch Int.random(in: 0..<6, using: &random) {
+        switch Int.random(in: 0..<7, using: &random) {
         case 0 where take == nil && keeper.phase == .ready:
           let before = await source.photos
           take = Task { await keeper.take() }
@@ -188,8 +259,9 @@ private let picture = Data([1, 2, 3])
           await take?.value
           take = nil
         case 4 where take != nil:
+          let due = isCaptured ? alarms.file : alarms.shot
           while keeper.phase == .taking || keeper.phase == .finishing {
-            await alarm.answer(.success(()))
+            await due.answer(.success(()))
             await Task.yield()
           }
           await take?.value
@@ -199,6 +271,9 @@ private let picture = Data([1, 2, 3])
           keeper.retake()
           source.camera.yield(.ready)
           await wait { keeper.phase == .ready }
+        case 6 where take != nil && isCaptured:
+          // The first limit no longer counts.
+          await alarms.shot.answer(.success(()))
         default: break
         }
         await settle()
@@ -206,7 +281,7 @@ private let picture = Data([1, 2, 3])
       }
       await source.fail()
       await take?.value
-      await alarm.close()
+      await alarms.close()
       return isRight
     }
     #expect(holds)

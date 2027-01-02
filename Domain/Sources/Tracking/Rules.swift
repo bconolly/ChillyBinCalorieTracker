@@ -89,8 +89,11 @@ public enum Rules {
   /// How many different things a panel says, beside naming the energy, that it takes to tell one
   /// from other print with energy in it, as a menu's.
   static let leastPanelSigns = 2
-  /// How long the camera may take to give a photo.
+  /// How long the camera may take to capture a shot.
   public static let photoTakingLimit = Duration.seconds(10)
+  /// How much longer it may then take to finish the file, so that a photo already taken is not
+  /// thrown away.
+  public static let photoFileLimit = Duration.seconds(20)
   /// The longest side a picture is decoded at, in pixels, so that no file can use up the memory.
   /// A 12 megapixel photo is kept whole.
   public static let longestPictureSide = 4096

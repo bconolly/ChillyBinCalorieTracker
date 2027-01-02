@@ -78,7 +78,12 @@ import Observation
     // By its number, so that one said late, of an earlier try, changes nothing.
     let captured: @Sendable () -> Void = { Task { @MainActor in self.noteCaptured(number) } }
     do {
-      picture = try await limit.run { [source] in try await source.photo(captured: captured) }
+      picture = try await limit.run(thenAllowing: Rules.photoFileLimit) { [source] reached in
+        try await source.photo {
+          reached()
+          captured()
+        }
+      }
     } catch {
       failed = true
     }
