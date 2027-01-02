@@ -71,7 +71,17 @@ final class PhotoFlowTests: XCTestCase {
     XCTAssertTrue(app.buttons["Log a meal"].waitForExistence(timeout: 10))
   }
 
-  /// The words are looked for first, as the app gives up on the photo after ten seconds.
+  /// Looked for at once, as the app gives up on the shot after ten seconds.
+  @MainActor
+  func testUntilTheShotIsCapturedThePersonIsToldToHoldStill() throws {
+    continueAfterFailure = false
+    let app = try openPhoto(camera: "holdStill")
+    XCTAssertTrue(app.staticTexts["Hold still"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["Take photo"].isEnabled)
+    try saveProof("fix4-hold-still")
+  }
+
+  /// The words are looked for first, as the app gives up on the file after twenty seconds.
   @MainActor
   func testOnceTheShotIsCapturedThePhotoIsSaidToBeChecked() throws {
     continueAfterFailure = false

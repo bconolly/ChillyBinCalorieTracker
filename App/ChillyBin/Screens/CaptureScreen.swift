@@ -75,11 +75,7 @@ struct CaptureScreen: View {
           LabelResultScreen(taker: taker, label: label, taken: taken)
         }
       } else {
-        // Left in place while the shot is finished, as taking the preview away then could
-        // disturb the camera.
         camera
-          .accessibilityHidden(keeper.phase == .finishing)
-          .allowsHitTesting(keeper.phase != .finishing)
         if keeper.phase == .finishing {
           finishing.background(Theme.surface.color)
         }
@@ -91,13 +87,13 @@ struct CaptureScreen: View {
     .task(id: isCameraOn) { if isCameraOn { await keeper.watch() } }
     // Only beside the real camera, so that a scripted test asks nothing of the phone's model.
     .task { if source is CameraPhotoSource { await OnDeviceModel.stayReady() } }
-    .onChange(of: keeper.phase) { old, new in say(new, after: old) }
+    .onChange(of: keeper.phase) { old, new in sayPhase(new, after: old) }
     // As a photo taken under Label says when it is taken.
     .onChange(of: label.foundPanel) { _, found in
-      if found { announce(LabelResultScreen.readingWords) }
+      if found { say(LabelResultScreen.readingWords) }
     }
     .onChange(of: keeper.failed) { _, failed in
-      if failed { announce(Self.failedWords) }
+      if failed { say(Self.failedWords) }
     }
   }
 
@@ -125,22 +121,30 @@ struct CaptureScreen: View {
 
   private var camera: some View {
     VStack(spacing: 8) {
-      // Only the words change with it, so the camera runs on.
-      SubjectSwitch(subject: $subject)
-        .disabled(keeper.phase == .taking || keeper.phase == .finishing)
-        // More than between what is under it, as in the mockup.
-        .padding(.bottom, 6)
+      // While the shot is finished only the finder is left, under the waiting screen: VoiceOver
+      // can reach a control that is merely covered. The finder stays, as taking the preview away
+      // then could disturb the camera.
+      if keeper.phase != .finishing {
+        // Only the words change with it, so the camera runs on.
+        SubjectSwitch(subject: $subject)
+          .disabled(keeper.phase == .taking)
+          // More than between what is under it, as in the mockup.
+          .padding(.bottom, 6)
+      }
       // Gives way to large text, so that the buttons stay.
       finder
         .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         .clipShape(.rect(cornerRadius: Theme.corner))
         .overlay { if keeper.phase == .taking { holdStill } }
-      if keeper.failed {
-        PinnedNote(words: Self.failedWords)
+        .accessibilityHidden(keeper.phase == .finishing)
+      if keeper.phase != .finishing {
+        if keeper.failed {
+          PinnedNote(words: Self.failedWords)
+        }
+        mainButton
+        SecondButton(title: "Type it in", action: typeInstead)
+          .accessibilityIdentifier("captureTypeIt")
       }
-      mainButton
-      SecondButton(title: "Type it in", action: typeInstead)
-        .accessibilityIdentifier("captureTypeIt")
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 8)
@@ -217,18 +221,22 @@ struct CaptureScreen: View {
   private static let holdStillWords = "Hold still"
   private static let failedWords = "That didn't work. Try again."
 
-  private func say(_ phase: CaptureKeeper.Phase, after old: CaptureKeeper.Phase) {
+  private func sayPhase(_ phase: CaptureKeeper.Phase, after old: CaptureKeeper.Phase) {
     switch phase {
-    case .refused: announce(Self.refusedWords)
-    case .unavailable: announce(Self.unavailableWords)
-    case .taking: announce(Self.holdStillWords)
-    case .finishing: announce(waitingWords)
+    case .refused: say(Self.refusedWords)
+    case .unavailable: say(Self.unavailableWords)
+    case .taking: say(Self.holdStillWords)
+    case .finishing: say(waitingWords)
     // Not again when it was said while the file was made, or when the bytes are dropped.
     case .taken:
       if case .taken = old { break }
-      if old != .finishing { announce(waitingWords) }
+      if old != .finishing { say(waitingWords) }
     case .starting, .ready: break
     }
+  }
+
+  private func say(_ words: String) {
+    announce(words, unlessCoveredBy: lock)
   }
 
   private var waitingWords: String {
