@@ -1,8 +1,11 @@
 # Each line is: dish | its usual parts | how it is counted, each separated by commas. The dish may
-# go by several names, the first being the one in everyday-foods.txt that it is listed by. A part is
+# go by several names, the first being the one it is listed by, which is in everyday-foods.txt or is
+# a word of food-kinds.txt. A dish listed by such a word is then asked about, from the kind's foods. A part is
 # a whole name as a model would list it. What is commonly served beside a dish, such as rice with a
 # curry, is no part of it. The count is "once" for one, or the parts whose count is the dish's: the
-# largest of theirs, or their total where it starts "sum of", as for a dish eaten by the piece.
+# largest of theirs, or their total where it starts "sum of", as for a dish eaten by the piece. Such
+# a piece may also be named with "nigiri", "sushi" or "sashimi" after it. A dish listed by a kind
+# stands only where it is then given a food of that kind, and otherwise its parts do.
 caesar salad | salad, lettuce, cos lettuce, bacon, parmesan, parmesan cheese, cheese, crouton, egg, anchovy, caesar dressing, dressing, romaine lettuce, boiled egg, grated parmesan | salad
 greek salad | salad, feta, feta cheese, cheese, tomato, cucumber, olive, black olive, red onion, onion, capsicum, lettuce, olive oil, dressing, cherry tomato, kalamata olive, romaine lettuce | salad
 caprese salad | salad, tomato, mozzarella, mozzarella cheese, cheese, basil, olive oil, dressing, cherry tomato | salad
@@ -24,3 +27,11 @@ tiramisu | cake, layer cake, slice, sponge, sponge cake, cream, mascarpone, coco
 cheesecake | cake, pie, layer cake, slice, cream cheese, biscuit base, crust | cake, layer cake, slice, pie
 apple pie | pie, cake, layer cake, slice, apple, pastry, crust | pie
 lemon meringue pie, lemon meringue | pie, cake, layer cake, slice, meringue, lemon curd, pastry, crust | pie
+latte | coffee, espresso, milk, steamed milk, milk foam, foam | coffee
+flat white | coffee, espresso, milk, steamed milk, milk foam, foam | coffee
+cappuccino | coffee, espresso, milk, steamed milk, milk foam, foam, chocolate powder, cocoa powder | coffee
+roast chicken, roasted chicken | chicken, chicken breast | once
+sandwich | toast, white toast, wholemeal toast, multigrain toast, sourdough toast, bread, white bread, wholemeal bread, slice of bread, butter, margarine, mayonnaise, mustard, ham, meat, chicken, chicken breast, tuna, salami, bacon, egg, boiled egg, cheese, lettuce, tomato, cucumber, carrot, onion, red onion, beetroot, avocado, jam, vegemite, peanut butter | once
+curry | chicken, chicken breast, chicken thigh, beef, lamb, meat, fish, prawn, tofu, paneer, chickpea, lentil, potato, carrot, pea, green bean, capsicum, eggplant, spinach, onion, tomato, vegetable, coconut milk, curry sauce, sauce | once
+pasta | spaghetti, penne, fettuccine, macaroni, ravioli, linguine, tagliatelle, fusilli, rigatoni, tortellini, noodle, plain pasta, mince, beef mince, beef, meat, chicken, chicken breast, bacon, ham, tuna, prawn, mushroom, capsicum, onion, tomato, olive, basil, pesto, cream, cheese, parmesan, parmesan cheese, tomato sauce, meat sauce, sauce | once
+wrap | tortilla, flatbread, pita bread, chicken, chicken breast, beef, lamb, meat, falafel, cheese, lettuce, tomato, cucumber, carrot, capsicum, onion, red onion, avocado, hummus, mayonnaise, sauce | once

@@ -124,6 +124,8 @@ hot chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, s
 chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
 fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
 french fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
+fried chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
+deep fried chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
 potato wedge | F007409 | Potato, wedges, takeaway outlet, deep fried, salted | 1 takeaway serve, medium | many
 baked potato wedges | F007411 | Potato, wedges, purchased frozen, baked or roasted | = 150 g | many
 potato chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
@@ -157,6 +159,9 @@ burrito bowl | F010547 | Burrito bowl | = 400 g | many
 quiche | F007577 | Quiche, lorraine | 1 quiche, individual | many
 quiche lorraine | F007577 | Quiche, lorraine | 1 quiche, individual | many
 battered fish | F003951 | Fish, white flesh, battered, takeaway outlet, deep fried | 1 fillet, medium | many
+fried fish | F003951 | Fish, white flesh, battered, takeaway outlet, deep fried | 1 fillet, medium | many
+deep fried fish | F003951 | Fish, white flesh, battered, takeaway outlet, deep fried | 1 fillet, medium | many
+beer battered fish | F003951 | Fish, white flesh, battered, takeaway outlet, deep fried | 1 fillet, medium | many
 crumbed fish | F003955 | Fish, white flesh, crumbed, takeaway outlet, deep fried | 1 fillet, medium | many
 fish finger | F003896 | Fish finger, crumbed, purchased frozen, cooked | 1 fish finger | one
 fish stick | F003896 | Fish finger, crumbed, purchased frozen, cooked | 1 fish finger | one
@@ -214,6 +219,12 @@ chicken wing | F002850 | Chicken, wing, lean, skin & fat, baked, roasted, fried,
 fried chicken | F002800 | Chicken, thigh, lean, coated, cooked | 1 thigh | one
 chicken schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
 schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+fried chicken cutlet | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+crumbed chicken cutlet | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+crumbed chicken | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+crumbed chicken breast | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+fried chicken schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+chicken katsu | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
 chicken parmigiana | F002607 | Chicken, schnitzel, breadcrumb coating, topped with tomato sauce & cheese (parmigiana) | 1 parmigiana | many
 chicken parmi | F002607 | Chicken, schnitzel, breadcrumb coating, topped with tomato sauce & cheese (parmigiana) | 1 parmigiana | many
 beef schnitzel | F000768 | Beef, schnitzel, breadcrumb coating, cooked | = 150 g | many

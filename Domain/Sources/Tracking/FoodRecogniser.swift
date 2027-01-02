@@ -5,6 +5,9 @@ public struct SeenFood: Hashable, Sendable {
   public let name: String
   /// How many pieces or ordinary serves of it there are.
   public let count: Int
+  /// For a kind of dish gathered from its parts, the whole list as it was before. Empty for any
+  /// other food.
+  var ungathered: [SeenFood] = []
 
   public init(name: String, count: Int) {
     self.name = name
@@ -13,12 +16,14 @@ public struct SeenFood: Hashable, Sendable {
 
   /// A model's list, which is dropped where it says the photo shows no food or drink, as it may
   /// list some all the same. Where its menu name for the main item is a dish, the dish's parts
-  /// are listed as that one dish, as `Dishes.whole` does.
+  /// are listed as that one dish, as `Dishes.whole` does, and a food named with what is listed
+  /// beside it as `Dishes.withoutSides` does.
   public static func listed(
     _ foods: [SeenFood], showsFoodOrDrink: Bool, menuName: String? = nil
   ) -> [SeenFood] {
     guard showsFoodOrDrink else { return [] }
-    return menuName.map { Dishes.whole(foods, menuName: $0) } ?? foods
+    let apart = Dishes.withoutSides(foods)
+    return menuName.map { Dishes.whole(apart, menuName: $0) } ?? apart
   }
 }
 
@@ -44,6 +49,8 @@ public struct SeenFoods: Equatable, Sendable {
     /// what the food is.
     public let isCut: Bool
     public fileprivate(set) var count: Int
+    /// As `SeenFood.ungathered`.
+    var ungathered: [SeenFood] = []
   }
 
   public let foods: [Food]
@@ -65,7 +72,7 @@ public struct SeenFoods: Equatable, Sendable {
         foods[place].count = max(foods[place].count, count)
       } else if foods.count < Rules.mostFoodsSeen {
         if let key { places[key] = foods.count }
-        foods.append(Food(name: name, isCut: isLost, count: count))
+        foods.append(Food(name: name, isCut: isLost, count: count, ungathered: seen.ungathered))
       }
     }
     self.foods = foods

@@ -41,7 +41,8 @@ import Observation
       let seen = SeenFoods(try await recogniser.foods(in: picture))
       // Without the food list there is nothing a food can be found in.
       guard let matched = await library.matched(seen) else { throw RecogniserUnavailable() }
-      return try await askedAgain(matched, in: picture, for: attempt)
+      let asked = try await askedAgain(matched, in: picture, for: attempt)
+      return await partsWhereUnchosen(asked)
     } found: { matched, attempt in
       draft.found(matched, for: attempt)
     }
@@ -95,6 +96,20 @@ import Observation
       asked[question.place].choices = await library.choices(said, of: question.offered)
     }
     return asked
+  }
+
+  /// A kind gathered from its parts stands only where it was given choices. Otherwise the foods
+  /// are as first listed, so that no part is lost, with the choices any other of them was given.
+  private func partsWhereUnchosen(_ foods: [MatchedFood]) async -> [MatchedFood] {
+    let unchosen = foods.first { !$0.seen.ungathered.isEmpty && $0.choices.isEmpty }
+    guard let unchosen,
+      let first = await library.matched(SeenFoods(unchosen.seen.ungathered))
+    else { return foods }
+    return first.map { food in
+      var food = food
+      food.choices = foods.first { $0.seen == food.seen }?.choices ?? []
+      return food
+    }
   }
 
   private func questions(about foods: [MatchedFood]) -> [Question] {

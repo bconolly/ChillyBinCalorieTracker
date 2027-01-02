@@ -117,7 +117,7 @@ public enum Rules {
 
   /// A food recogniser's answer is untrusted, so it is cut to these: how many foods, how long a
   /// name, and how many pieces or serves there can be of one food.
-  public static let mostFoodsSeen = 12
+  public static let mostFoodsSeen = 8
   static let longestSeenName = 40
   public static let seenCounts = 1...20
   /// How much of an answer is read before it is cut to those, so that the work does not grow with
