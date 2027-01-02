@@ -69,6 +69,12 @@ public struct FoodSearch: Sendable {
     }
   }
 
+  /// Whether these are the same words in the same order, each in the singular or the plural.
+  /// The said ones are given as whole words, so that they are worked out once for a whole list.
+  static func isSame(_ said: [Wanted], _ listed: [Word]) -> Bool {
+    said.count == listed.count && zip(said, listed).allSatisfy { $0.isWhole($1) }
+  }
+
   /// Every food in which each typed word finds a word of the name, the likeliest first.
   public func matches(_ text: String) -> [Food] {
     let typed = String(String.UnicodeScalarView(text.unicodeScalars.prefix(Rules.longestSearch)))

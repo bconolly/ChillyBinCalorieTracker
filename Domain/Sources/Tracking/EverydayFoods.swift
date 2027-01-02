@@ -41,17 +41,31 @@ struct EverydayFood: Equatable, Sendable {
   }
 }
 
+/// The text of a list that comes with the app, empty where it cannot be read.
+func bundledList(_ resource: String) -> String {
+  Bundle.module.url(forResource: resource, withExtension: "txt")
+    .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+}
+
+/// The ` | ` fields of each line of such a list. A line starting with `#` is a heading.
+func listRows(_ text: String) -> [[String]] {
+  text.split(separator: "\n").filter { !$0.hasPrefix("#") }
+    .map { $0.split(separator: " | ").map(String.init) }
+}
+
+/// The names in one field of such a line.
+func listNames(_ field: String) -> [String] {
+  field.split(separator: ", ").map(String.init)
+}
+
 /// The names checked by hand. A match is corrected in `Resources/everyday-foods.txt`.
 enum EverydayFoods {
   /// A line for each name: `name | id | the food's name | one serve of it | one or many`, the last
-  /// saying whether the serve is one piece or holds many. A line starting with `#` is a heading.
-  static let text =
-    Bundle.module.url(forResource: "everyday-foods", withExtension: "txt")
-    .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+  /// saying whether the serve is one piece or holds many.
+  static let text = bundledList("everyday-foods")
 
-  static let bundled: [EverydayFood] = text.split(separator: "\n").compactMap { line in
-    let fields = line.split(separator: " | ").map(String.init)
-    guard !line.hasPrefix("#"), fields.count == 5, ["one", "many"].contains(fields[4]) else {
+  static let bundled: [EverydayFood] = listRows(text).compactMap { fields in
+    guard fields.count == 5, ["one", "many"].contains(fields[4]) else {
       return nil
     }
     return EverydayFood(
@@ -70,8 +84,6 @@ enum EverydayFoods {
   /// The listed name that is these words in this order, each in the singular or the plural.
   static func named(_ words: [FoodSearch.Word]) -> EverydayFood? {
     let said = words.map(FoodSearch.Wanted.whole)
-    return keyed.first { listed in
-      listed.words.count == said.count && zip(said, listed.words).allSatisfy { $0.isWhole($1) }
-    }?.food
+    return keyed.first { FoodSearch.isSame(said, $0.words) }?.food
   }
 }

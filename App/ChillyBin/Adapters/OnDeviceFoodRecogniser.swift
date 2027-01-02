@@ -48,10 +48,7 @@ struct OnDeviceFoodRecogniser: FoodRecogniser {
         "Identify the foods and drinks in this photo and count the pieces or serves of each."
         Attachment(image).label("meal")
       }
-      let answer = response.content
-      return SeenFood.listed(
-        answer.foods.map { SeenFood(name: $0.name, count: $0.count) },
-        showsFoodOrDrink: answer.showsFoodOrDrink)
+      return response.content.listed
     } catch {
       throw OnDeviceModel.plain(error)
     }
@@ -67,8 +64,14 @@ struct FoodPhotoAnswer {
   @Guide(description: "True only if real food or drink can clearly be seen in the photo")
   var showsFoodOrDrink: Bool
 
+  @Guide(description: "The exact name a menu or bakery would give the main item, or none")
+  var menuName: String
+
   @Guide(
-    description: "Each separate food or drink in the photo; empty if showsFoodOrDrink is false",
+    description: """
+      Each separate food or drink in the photo, starting with the main item by its menu name; not \
+      the ingredients of a dish; empty if showsFoodOrDrink is false
+      """,
     .maximumCount(Rules.mostFoodsSeen))
   var foods: [Food]
 
@@ -84,5 +87,15 @@ struct FoodPhotoAnswer {
         """,
       .range(Rules.seenCounts))
     var count: Int
+  }
+}
+
+extension FoodPhotoAnswer {
+  /// The foods as the app takes them. The menu name only says which of them are one dish's, and
+  /// goes no further.
+  var listed: [SeenFood] {
+    SeenFood.listed(
+      foods.map { SeenFood(name: $0.name, count: $0.count) }, showsFoodOrDrink: showsFoodOrDrink,
+      menuName: menuName)
   }
 }

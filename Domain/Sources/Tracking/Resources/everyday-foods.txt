@@ -14,11 +14,15 @@ brown rice | F007641 | Rice, brown, cooked | 1 cup (250 mL) | many
 fried rice | F007666 | Fried rice | = 250 g | many
 sushi rice | F007649 | Rice, cooked, for making sushi | = 150 g | many
 pasta | F006456 | Pasta, white, plain, boiled, no added salt | = 250 g | many
+plain pasta | F006456 | Pasta, white, plain, boiled, no added salt | = 250 g | many
 spaghetti | F006456 | Pasta, white, plain, boiled, no added salt | = 250 g | many
 penne | F006456 | Pasta, white, plain, boiled, no added salt | = 250 g | many
 fettuccine | F006456 | Pasta, white, plain, boiled, no added salt | = 250 g | many
 spaghetti bolognese | F006346 | Pasta dish, bolognese sauce | = 400 g | many
 pasta bolognese | F006346 | Pasta dish, bolognese sauce | = 400 g | many
+pasta with tomato sauce | F006355 | Pasta dish, tomato based sauce | = 400 g | many
+chicken pasta | F006397 | Pasta dish, homemade, dairy based sauce, added chicken | = 400 g | many
+tuna pasta | F006353 | Pasta dish, dairy based sauce, added fish/seafood | = 400 g | many
 carbonara | F010931 | Pasta dish, carbonara sauce | = 350 g | many
 spaghetti carbonara | F010931 | Pasta dish, carbonara sauce | = 350 g | many
 lasagne | F005146 | Lasagne (Lasagna), beef, homemade | = 300 g | many
@@ -31,6 +35,8 @@ noodle | F006048 | Noodle, wheat, Asian style, cooked | = 250 g | many
 instant noodle | F006053 | Noodle, wheat, instant, flavoured, boiled, drained | = 250 g | many
 egg noodles | F006044 | Noodle, wheat with egg, boiled, drained | = 200 g | many
 rice noodles | F006038 | Noodle, rice stick, boiled, drained | = 200 g | many
+fried noodles | F008856 | Stir-fry, chicken, with noodles | = 350 g | many
+pad thai | F008856 | Stir-fry, chicken, with noodles | = 350 g | many
 couscous | F003235 | Couscous, cooked | 1 cup (250 mL) | many
 quinoa | F007596 | Quinoa, cooked | 1 cup (250 mL) | many
 risotto | F007694 | Risotto, plain | = 300 g | many
@@ -97,6 +103,12 @@ chicken sandwich | F007890 | Sandwich or roll, chicken | 1 sandwich | many
 egg sandwich | F007892 | Sandwich or roll, egg | 1 sandwich | many
 salad sandwich | F007901 | Sandwich or roll, salad | 1 sandwich | many
 vegemite sandwich | F007904 | Sandwich or roll, vegemite | 1 sandwich | many
+jam sandwich | F010149 | Sandwich or roll, jam | 1 sandwich | many
+burrito | F010557 | Mexican wrap, meat | 1 wrap, regular | one
+chicken wrap | F002563 | Chicken wrap, chicken breast, with salad, fast food chain | 1 wrap, regular | one
+falafel wrap | F004804 | Kebab wrap, falafel, with salad, takeaway | 1 wrap, regular | one
+kebab | F010165 | Kebab wrap, meat, with salad, takeaway | 1 wrap, regular | one
+salad wrap | F010779 | Wrap, salad, takeaway | 1 wrap, regular | one
 cheese toastie | F007889 | Sandwich or roll, cheese, toasted | 1 sandwich | many
 grilled cheese | F007889 | Sandwich or roll, cheese, toasted | 1 sandwich | many
 toasted cheese sandwich | F007889 | Sandwich or roll, cheese, toasted | 1 sandwich | many
@@ -112,6 +124,8 @@ hot chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, s
 chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
 fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
 french fries | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
+fried chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
+deep fried chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
 potato wedge | F007409 | Potato, wedges, takeaway outlet, deep fried, salted | 1 takeaway serve, medium | many
 baked potato wedges | F007411 | Potato, wedges, purchased frozen, baked or roasted | = 150 g | many
 potato chips | F007238 | Potato, chips, takeaway outlet, deep fried, blended oil, salted | 1 takeaway serve, medium | many
@@ -125,6 +139,8 @@ cheese pizza | F006730 | Pizza, cheese, homemade | 1 slice | one
 margherita pizza | F006730 | Pizza, cheese, homemade | 1 slice | one
 pepperoni pizza | F006776 | Pizza, meat (e.g. meat lovers, pepperoni), homemade | 1 slice | one
 meat pie | F006665 | Pie, savoury, meat | 1 pie, individual | one
+shepherd's pie | F006674 | Pie, savoury, without pastry, meat filling, topped with potato, homemade | = 300 g | many
+cottage pie | F006674 | Pie, savoury, without pastry, meat filling, topped with potato, homemade | = 300 g | many
 sausage roll | F008098 | Sausage roll | 1 sausage roll, individual | one
 spring roll | F008794 | Spring roll, meat & vegetable, takeaway, deep fried | 1 spring roll, regular | one
 samosa | F007885 | Samosa, meat & vegetable, deep fried | 1 samosa, regular | one
@@ -143,6 +159,9 @@ burrito bowl | F010547 | Burrito bowl | = 400 g | many
 quiche | F007577 | Quiche, lorraine | 1 quiche, individual | many
 quiche lorraine | F007577 | Quiche, lorraine | 1 quiche, individual | many
 battered fish | F003951 | Fish, white flesh, battered, takeaway outlet, deep fried | 1 fillet, medium | many
+fried fish | F003951 | Fish, white flesh, battered, takeaway outlet, deep fried | 1 fillet, medium | many
+deep fried fish | F003951 | Fish, white flesh, battered, takeaway outlet, deep fried | 1 fillet, medium | many
+beer battered fish | F003951 | Fish, white flesh, battered, takeaway outlet, deep fried | 1 fillet, medium | many
 crumbed fish | F003955 | Fish, white flesh, crumbed, takeaway outlet, deep fried | 1 fillet, medium | many
 fish finger | F003896 | Fish finger, crumbed, purchased frozen, cooked | 1 fish finger | one
 fish stick | F003896 | Fish finger, crumbed, purchased frozen, cooked | 1 fish finger | one
@@ -157,18 +176,30 @@ tomato soup | F008655 | Soup, tomato, homemade | = 300 g | many
 pumpkin soup | F008639 | Soup, pumpkin, homemade | = 300 g | many
 vegetable soup | F008669 | Soup, vegetable, homemade | = 300 g | many
 chicken soup | F008520 | Soup, chicken & vegetable, homemade | = 300 g | many
+pea soup | F008626 | Soup, pea & ham, homemade | = 300 g | many
+ramen | F008510 | Soup, broth with meat & noodles | = 500 g | many
 minestrone | F008605 | Soup, minestrone, homemade | = 300 g | many
 chicken curry | F003344 | Curry, chicken, coconut milk sauce | = 350 g | many
 green curry | F003344 | Curry, chicken, coconut milk sauce | = 350 g | many
 chicken green curry | F003344 | Curry, chicken, coconut milk sauce | = 350 g | many
 butter chicken | F003345 | Curry, chicken, dairy based sauce | = 350 g | many
 beef curry | F003342 | Curry, beef, tomato based sauce | = 350 g | many
+chickpea curry | F010654 | Curry, chickpea/legumes | = 350 g | many
+dhal | F003349 | Curry, lentils (dhal) | = 350 g | many
+fish curry | F003346 | Curry, fish, coconut based sauce | = 350 g | many
+lamb curry | F003347 | Curry, lamb, dairy based sauce | = 350 g | many
+vegetable curry | F010651 | Curry, vegetable, coconut based sauce | = 350 g | many
 beef stew | F010688 | Casserole, beef, gravy sauce | = 350 g | many
 stir fry | F008844 | Stir-fry, beef | = 350 g | many
 caesar salad | F007735 | Salad, caesar, made with lettuce, bacon, parmesan, croutons & egg, no added dressing | 1 bowl, single serve | many
 coleslaw | F007742 | Salad, coleslaw, added dressing | 1 bowl, single serve | many
 garden salad | F007779 | Salad, garden, no added dressing | 1 bowl, single serve | many
 green salad | F007779 | Salad, garden, no added dressing | 1 bowl, single serve | many
+greek salad | F007781 | Salad, greek, no added dressing | = 200 g | many
+caprese salad | F007737 | Salad, caprese, made with tomato, basil & mozzarella cheese, no added dressing | = 200 g | many
+pasta salad | F007795 | Salad, pasta, with vegetables, added dressing | = 200 g | many
+tuna salad | F007771 | Salad, garden, added salmon or tuna, no added dressing | = 200 g | many
+potato salad | F007796 | Salad, potato, added dressing | = 150 g | many
 # Meat and fish
 chicken | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | = 150 g | many
 chicken breast | F002592 | Chicken, breast, lean, baked, roasted, fried, grilled or BBQ'd, no added fat | 1 breast, small | many
@@ -188,6 +219,12 @@ chicken wing | F002850 | Chicken, wing, lean, skin & fat, baked, roasted, fried,
 fried chicken | F002800 | Chicken, thigh, lean, coated, cooked | 1 thigh | one
 chicken schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
 schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+fried chicken cutlet | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+crumbed chicken cutlet | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+crumbed chicken | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+crumbed chicken breast | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+fried chicken schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
+chicken katsu | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
 chicken parmigiana | F002607 | Chicken, schnitzel, breadcrumb coating, topped with tomato sauce & cheese (parmigiana) | 1 parmigiana | many
 chicken parmi | F002607 | Chicken, schnitzel, breadcrumb coating, topped with tomato sauce & cheese (parmigiana) | 1 parmigiana | many
 beef schnitzel | F000768 | Beef, schnitzel, breadcrumb coating, cooked | = 150 g | many
@@ -398,11 +435,18 @@ white chocolate | F002946 | Chocolate, white | 1 bar, regular | many
 cheesecake | F002106 | Cake, cheesecake, biscuit base, plain | 1 slice | many
 chocolate cake | F002044 | Cake, chocolate, iced | = 80 g | one
 carrot cake | F002100 | Cake, carrot, iced | = 80 g | one
+banana bread | F001374 | Cake or bread, banana | 1 slice | one
+fruit cake | F002146 | Cake, fruit, uniced | = 80 g | one
+sponge cake | F002178 | Cake, sponge, unfilled, uniced | = 80 g | one
+tiramisu | F009165 | Tiramisu, coffee, homemade | = 150 g | many
 lamington | F002159 | Cake, lamington, unfilled | = 80 g | one
 pavlova | F006526 | Pavlova, topped with whipped cream & fresh fruit | 1 pavlova, individual | many
 brownie | F008273 | Brownie | 1 slice, square, small | one
 caramel slice | F008277 | Slice, caramel | 1 slice, square, large | one
 apple pie | F006679 | Pie, sweet, apple | 1 pie, individual | one
+lemon meringue pie | F006689 | Pie, sweet, lemon meringue | 1 pie, individual | one
+custard tart | F009102 | Tart, custard | 1 tart, individual | one
+strudel | F008954 | Strudel, apple | 1 strudel, individual | one
 biscuit | F001182 | Biscuit, sweet, chocolate flavoured | 1 biscuit, regular | one
 chocolate biscuit | F001182 | Biscuit, sweet, chocolate flavoured | 1 biscuit, regular | one
 cracker | F001126 | Biscuit, savoury, wheat, plain cracker style | 1 biscuit/cracker, regular | one

@@ -5,6 +5,9 @@ public struct SeenFood: Hashable, Sendable {
   public let name: String
   /// How many pieces or ordinary serves of it there are.
   public let count: Int
+  /// For a kind of dish gathered from its parts, the whole list as it was before. Empty for any
+  /// other food.
+  var ungathered: [SeenFood] = []
 
   public init(name: String, count: Int) {
     self.name = name
@@ -12,9 +15,15 @@ public struct SeenFood: Hashable, Sendable {
   }
 
   /// A model's list, which is dropped where it says the photo shows no food or drink, as it may
-  /// list some all the same.
-  public static func listed(_ foods: [SeenFood], showsFoodOrDrink: Bool) -> [SeenFood] {
-    showsFoodOrDrink ? foods : []
+  /// list some all the same. Where its menu name for the main item is a dish, the dish's parts
+  /// are listed as that one dish, as `Dishes.whole` does, and a food named with what is listed
+  /// beside it as `Dishes.withoutSides` does.
+  public static func listed(
+    _ foods: [SeenFood], showsFoodOrDrink: Bool, menuName: String? = nil
+  ) -> [SeenFood] {
+    guard showsFoodOrDrink else { return [] }
+    let apart = Dishes.withoutSides(foods)
+    return menuName.map { Dishes.whole(apart, menuName: $0) } ?? apart
   }
 }
 
@@ -40,6 +49,8 @@ public struct SeenFoods: Equatable, Sendable {
     /// what the food is.
     public let isCut: Bool
     public fileprivate(set) var count: Int
+    /// As `SeenFood.ungathered`.
+    var ungathered: [SeenFood] = []
   }
 
   public let foods: [Food]
@@ -52,22 +63,27 @@ public struct SeenFoods: Equatable, Sendable {
     var foods: [Food] = []
     var places: [String: Int] = [:]
     for seen in answer.prefix(Rules.mostAnswerEntries) {
-      let scalars = seen.name.unicodeScalars
-      let start = scalars.prefix(Rules.mostAnswerNameScalars)
-      let (name, isCut) = Meal.cutName(
-        from: String(String.UnicodeScalarView(start)), longest: Rules.longestSeenName)
+      let (name, isLost) = Self.bounded(seen.name)
       guard !name.isEmpty else { continue }
       let count = Rules.seenCounts.holding(seen.count)
-      let isLost = isCut || start.endIndex != scalars.endIndex
       // A cut name may have been any food, so nothing is added to it or from it.
       let key = isLost ? nil : name.lowercased()
       if let key, let place = places[key] {
         foods[place].count = max(foods[place].count, count)
       } else if foods.count < Rules.mostFoodsSeen {
         if let key { places[key] = foods.count }
-        foods.append(Food(name: name, isCut: isLost, count: count))
+        foods.append(Food(name: name, isCut: isLost, count: count, ungathered: seen.ungathered))
       }
     }
     self.foods = foods
+  }
+
+  /// A name of any length as plain text of no more than the longest, and whether words were lost.
+  static func bounded(_ text: String) -> (name: String, isLost: Bool) {
+    let scalars = text.unicodeScalars
+    let start = scalars.prefix(Rules.mostAnswerNameScalars)
+    let (name, isCut) = Meal.cutName(
+      from: String(String.UnicodeScalarView(start)), longest: Rules.longestSeenName)
+    return (name, isCut || start.endIndex != scalars.endIndex)
   }
 }

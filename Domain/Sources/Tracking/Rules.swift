@@ -72,6 +72,8 @@ public enum Rules {
   public static let longestModelPictureSide = 1024
   /// Room for a full answer of foods, and no more.
   public static let mostAnswerTokens = 800
+  /// The same for the few words of a choice between foods.
+  public static let mostChoiceAnswerTokens = 400
   /// The same for the few figures copied from a label.
   public static let mostLabelAnswerTokens = 500
   /// In Unicode scalars. Far more than a figure, a size or a heading takes.
@@ -115,7 +117,7 @@ public enum Rules {
 
   /// A food recogniser's answer is untrusted, so it is cut to these: how many foods, how long a
   /// name, and how many pieces or serves there can be of one food.
-  public static let mostFoodsSeen = 12
+  public static let mostFoodsSeen = 8
   static let longestSeenName = 40
   public static let seenCounts = 1...20
   /// How much of an answer is read before it is cut to those, so that the work does not grow with
@@ -135,6 +137,12 @@ public enum Rules {
   static let mostServesOfMany = 3
   /// More serves than this of one food are offered as a weight, as nobody counts so many.
   static let mostFirstServes = 10
+
+  /// A photo's foods that are named only by their kind are asked about again: this many of them,
+  /// all within this time, and this many choices kept for each.
+  static let mostFoodsAskedAgain = 2
+  public static let foodChoiceLimit = Duration.seconds(10)
+  static let mostFoodChoices = 3
 
   /// How far apart in energy the foods a name could mean may be for one of them to be taken.
   static let mostMatchSpreadPercent = 25

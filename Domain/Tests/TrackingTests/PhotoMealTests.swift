@@ -109,10 +109,10 @@ struct PhotoMealTests {
   }
 
   @Test func saysWhatTheMealItselfRefuses() {
-    // Matched three times over, as one photo names no more than a meal can have.
+    // Matched four times over, as one photo names no more than a meal can have.
     var meal = PhotoMeal()
-    let twelve = matched((1...12).map { ("rice \($0)", 1, rice) })
-    meal.found(twelve + twelve + twelve, for: meal.attempt)
+    let eight = matched((1...8).map { ("rice \($0)", 1, rice) })
+    meal.found(eight + eight + eight + eight, for: meal.attempt)
     #expect(meal.problem == .meal(.tooManyFoods))
     meal = proposed([("oil", 9, oil), ("more oil", 9, oil)])
     #expect(meal.problem == .meal(.tooMuchEnergy))
@@ -182,6 +182,34 @@ struct PhotoMealTests {
     #expect(amounts(weighed) == ["300 g"])
   }
 
+  @Test func aChoiceTakenLeavesTheFormerFoodAmongTheOthers() {
+    var meal = chosen([rice, oil, loose])
+    let id = meal.rows[0].id
+    #expect(amounts(meal) == ["2 × 1 cup, 190 g"])
+    #expect(meal.rows[0].otherChoices.map(\.food) == [oil, loose])
+    meal.take(meal.rows[0].otherChoices[1], for: id)
+    #expect(meal.rows[0].name == "Loose" && meal.rows[0].seenName == "Pie")
+    #expect(meal.rows[0].otherChoices.map(\.food) == [rice, oil])
+    // Its own serve, and the count seen.
+    #expect(meal.rows[0].portion == Portion.first(of: loose, count: 2, serve: onePiece(loose)))
+  }
+
+  @Test func theChoicesGoOnceAFoodThatIsNoneOfThemIsChosen() throws {
+    var meal = chosen([rice, oil])
+    let id = meal.rows[0].id
+    meal.raise(id)
+    meal.lower(id)
+    meal.set(try Portion(of: rice, .grams(55)), for: id)
+    meal.choose(oil, for: id)
+    #expect(meal.rows[0].otherChoices.map(\.food) == [rice])
+    var typed = meal
+    meal.choose(loose, for: id)
+    meal.choose(rice, for: id)
+    #expect(meal.rows[0].otherChoices.isEmpty)
+    typed.set(try Portion(of: loose, .grams(55)), for: id)
+    #expect(typed.rows[0].otherChoices.isEmpty)
+  }
+
   @Test func isUnavailableWithNoFoodOrAFailedRead() {
     #expect(proposed([]).state == .unavailable(.noFoodFound))
     let failures: [(any Error, PhotoMeal.Reason)] = [
@@ -213,16 +241,30 @@ struct PhotoMealTests {
 
 private let dishes = [rice, oil, loose, food("Water", per100: 0)]
 
+private func choice(_ food: Food) -> PhotoMeal.Choice {
+  PhotoMeal.Choice(name: food.name, food: food, serve: onePiece(food))
+}
+
+/// A meal of one food asked about, with these choices.
+private func chosen(_ foods: [Food], count: Int = 2) -> PhotoMeal {
+  var found = matched([("pie", count, nil)])
+  found[0].choices = foods.map(choice)
+  var meal = PhotoMeal()
+  meal.found(found, for: meal.attempt)
+  return meal
+}
+
 /// Any one change the person can make.
 private func edit(_ meal: inout PhotoMeal, _ random: inout SeededGenerator) throws {
   let id = meal.rows.randomElement(using: &random)?.id ?? UUID()
   let dish = dishes.randomElement(using: &random)!
   let grams = Int.random(in: 1...10_000, using: &random)
-  switch Int.random(in: 0..<5, using: &random) {
+  switch Int.random(in: 0..<6, using: &random) {
   case 0: meal.raise(id)
   case 1: meal.lower(id)
   case 2: meal.choose(dish, for: id)
   case 3: if let portion = try? Portion(of: dish, .grams(grams)) { meal.set(portion, for: id) }
+  case 4: meal.take(choice(dish), for: id)
   default: meal.remove(id)
   }
 }

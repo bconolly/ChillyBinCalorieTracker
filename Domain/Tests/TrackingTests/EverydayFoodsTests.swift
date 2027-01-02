@@ -55,7 +55,8 @@ struct EverydayFoodsTests {
     ("grapes", 10, 1), ("calamari", 8, 1), ("tofu", 5, 1), ("eggs", 6, 6), ("toast", 5, 5),
     ("sushi", 8, 8), ("calamari rings", 8, 8), ("boiled potato", 4, 4), ("beef", 5, 5),
     ("pumpkin", 5, 5), ("roast pumpkin", 4, 4), ("kiwi", 4, 4), ("kiwi fruit", 4, 4),
-    ("kiwifruit", 4, 4), ("mandarin", 6, 6),
+    ("kiwifruit", 4, 4), ("mandarin", 6, 6), ("sponge cake", 6, 6), ("fruit cake", 6, 6),
+    ("banana bread", 6, 6),
   ])
   func countsPiecesOnlyWhereAServeIsOnePiece(name: String, seen: Int, serves: Int) throws {
     let matcher = FoodMatcher(search: FoodSearch(foods: table))
@@ -73,7 +74,8 @@ struct EverydayFoodsTests {
     ("barbecued chicken", "F002568"), ("roasted tomato", "F009193"),
     ("roast tomato", "F009193"), ("barbecued sausages", "F008106"), ("chips", "F007238"),
     ("hot chips", "F007238"), ("potato chips", "F007238"), ("packet of chips", "F007193"),
-    ("crisps", "F007193"),
+    ("crisps", "F007193"), ("shepherd's pie", "F006674"), ("shepherds pie", "F006674"),
+    ("shepherd’s pie", "F006674"), ("cottage pie", "F006674"),
   ])
   func takesEachNameAsTheFoodMeant(name: String, id: String) {
     #expect(FoodMatcher(search: FoodSearch(foods: table)).match(name)?.id == id)
@@ -84,6 +86,8 @@ struct EverydayFoodsTests {
     "burger", "hamburger", "beef burger", "cheeseburger", "chicken burger", "fish burger",
     "meat pie", "apple pie", "sausage roll", "muffin", "blueberry muffin", "chocolate muffin",
     "banana muffin", "bagel", "danish", "danish pastry", "samosa", "fried chicken",
+    "burrito", "chicken wrap", "falafel wrap", "kebab", "salad wrap", "lemon meringue pie",
+    "custard tart",
   ]
 
   @Test func aBigServeMultipliesAboveThreeOnlyWhereNamedHere() throws {

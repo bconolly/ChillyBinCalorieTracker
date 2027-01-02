@@ -7,7 +7,7 @@ import UIKit
 @testable import ChillyBin
 
 /// A plate of something round and something green.
-private func plate() throws -> Data {
+func plate() throws -> Data {
   let size = CGSize(width: 600, height: 600)
   let picture = VisionLabelReaderTests.renderer(size).image { context in
     UIColor.white.setFill()
@@ -34,6 +34,17 @@ struct FoodRecogniserTests {
   @Test func givesTheModelsAnswer() async throws {
     let model = recogniser { _ in rice }
     #expect(try await model.foods(in: plate()) == rice)
+  }
+
+  @Test(arguments: [(true, ["green curry", "rice"]), (false, [])] as [(Bool, [String])])
+  func listsADishByTheMenuNameTheModelGaveIt(shows: Bool, names: [String]) {
+    let answer = FoodPhotoAnswer(
+      scene: "a bowl on a table", showsFoodOrDrink: shows, menuName: "green curry",
+      foods: [
+        FoodPhotoAnswer.Food(name: "curry", count: 1),
+        FoodPhotoAnswer.Food(name: "rice", count: 1),
+      ])
+    #expect(answer.listed.map(\.name) == names)
   }
 
   @Test func asksNothingOfAModelThatCannotBeAsked() async {

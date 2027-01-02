@@ -15,7 +15,7 @@ All are in `docs/plan/mockups/`, each with a `.png` beside the `.html`. Numbers 
 - `family-child`, `family-adult`, `family-sharing`
 - Food list, added 30/12/2026: `log-a-meal`, `food-search`, `food-serve`, `food-search-none`
 - Several foods, added 31/12/2026: `add-food-first`, `add-food-next`, `your-meal`, `label-result-name`, `today-meals`, `add-food-overview` (these replace `food-serve`, `label-result` and the meal rows of `today`)
-- States: `today-empty`, `photo-result-loading`, `photo-result-error`, `photo-result-unknown`, `capture-limit`, `family-sharing-empty`, `family-sharing-invite`
+- States: `today-empty`, `photo-result-loading`, `photo-result-error`, `photo-result-unknown`, `photo-result-choices`, `capture-limit`, `family-sharing-empty`, `family-sharing-invite`
 
 ## Rules
 1. The suggested daily target uses the Mifflin-St Jeor formula with NHMRC's activity levels and aims for gradual change.
@@ -110,6 +110,12 @@ Meals with several foods, asked for by the owner on 31/12/2026
 - AC-65: When that reader finds no figure or is not sure, Apple's on-device AI reads the nutrition panel, with no network. A figure from it always shows "Check this number" and cannot be saved until it is confirmed or corrected. A percentage, a figure with no unit, or one out of range is never offered.
 - AC-66: If Apple's AI is unavailable, declines, finds nothing or passes its 10 second limit, what the phone's own reader found stands, or the screen says why there is no figure, with "Retake photo" and "Type it in".
 - AC-67: A photo taken under Food that shows a nutrition panel opens "Check the label", the same as one taken under Label. Any other photo taken under Food is read for foods as before, also when its text cannot be read.
+
+Naming foods in two steps, approved by the owner on 02/01/2027
+- AC-68: A well-known dish made of several foods, such as a Caesar salad, is listed once by its name and not as its parts. Any other food beside it stays listed.
+- AC-69: When Apple's AI gives a food only a vague name, such as "pie", "cake" or "pasta", it is asked again and can only answer from the app's list of that kind of food. Its first choice is shown as the food, with "Or is it" and up to two other choices below. One tap on a choice changes the food and the total.
+- AC-70: If the second question is unavailable, declined or fails, or its 10 seconds for the photo are up, the first answer stands, so a plain "pie" still shows "Choose a food". It is asked for at most two foods of a photo, with no network.
+- AC-71: Each choice is a button at least 44 points high, says to VoiceOver which food it would replace, and stays readable at the largest text size. The choices go once another food is chosen by hand.
 
 Deferred
 - AC-36: The tracker can choose, per adult, to share Calories, Meals and photos, or Weight and goal. Every option starts off. Deferred by the owner on 29/12/2026 until Apple says whether this data may be shared through iCloud.

@@ -10,7 +10,7 @@ private let other = Data([4, 5, 6])
 private struct NotExpected: Error {}
 
 /// Answers only when it is told to.
-private actor Gate<Value: Sendable> {
+actor Gate<Value: Sendable> {
   private(set) var waits = 0
   private var waiting: [CheckedContinuation<Value, any Error>] = []
 

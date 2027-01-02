@@ -28,11 +28,13 @@
       case noFood
       /// A plate that is still being checked when a test is done.
       case checking
+      /// A plate with one food named only by its kind, which the model is asked about again.
+      case vague
 
       /// Whether its picture is the plate, which has no words.
       var isPlate: Bool {
         switch self {
-        case .meal, .unknown, .noFood, .checking: true
+        case .meal, .unknown, .noFood, .checking, .vague: true
         case .refused, .photo, .label, .unsure, .noFigure, .doubtful, .blank: false
         }
       }
@@ -72,7 +74,7 @@
         ])
       case .doubtful: Self.drawn([["", "Per serve"], ["Energy", "1050 kJ"]])
       case .blank: Self.drawn([])
-      case .meal, .unknown, .noFood, .checking: Self.plate()
+      case .meal, .unknown, .noFood, .checking, .vague: Self.plate()
       }
     }
 
@@ -131,12 +133,25 @@
       switch script {
       case .meal: return meal + [SeenFood(name: "dressing", count: 1)]
       case .unknown: return meal + [SeenFood(name: "House sauce", count: 1)]
+      case .vague: return [SeenFood(name: "cake", count: 1)]
       case .checking:
         // Longer than any test waits, and ended when the screen is left.
         try await Task.sleep(for: .seconds(600))
         return []
       case .refused, .photo, .label, .unsure, .noFigure, .doubtful, .blank, .noFood: return []
       }
+    }
+  }
+
+  /// Stands in for the model that chooses between foods. It chooses only for the vague plate, so
+  /// that the "chicken" of the other plates stays as it was seen.
+  struct ScriptedChooser: FoodChooser {
+    let script: ScriptedCamera.Script
+
+    func likeliest(of choices: [String], for name: String, in picture: Data) async throws
+      -> [String]
+    {
+      script == .vague ? ["cheesecake", "quiche", "custard tart"] : []
     }
   }
 
