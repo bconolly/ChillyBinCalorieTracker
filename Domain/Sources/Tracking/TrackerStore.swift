@@ -235,14 +235,30 @@ extension TrackerStore {
     try await commit([.logDay(meal.day), .addMeal(meal)], done: .alreadySaved)
   }
 
-  /// A meal that is gone stays gone, and that is not a failure.
-  public func change(_ meal: Meal) async throws(StoreError) {
-    try await commit([.changeMeal(meal)], done: .notFound)
+  /// A meal added to an earlier date. Every date before `today` is closed first and this one is
+  /// not marked as logged, so that the meal earns nothing. One whose date is `today` by now is
+  /// saved as any meal. Saving it again adds nothing.
+  public func save(missed meal: Meal, today: LocalDay) async throws(StoreError) {
+    guard meal.day != today else { return try await save(meal) }
+    try await commit([.closeDays(before: today), .addMeal(meal)], done: .alreadySaved)
   }
 
-  /// Deleting what is already deleted is not a failure.
-  public func delete(_ meal: Meal) async throws(StoreError) {
-    try await commit([.deleteMeal(meal.id)], done: .notFound)
+  /// A meal that is gone stays gone, and that is not a failure. Given `today`, the dates before
+  /// it are closed first where the meal is of one of them, so that the change earns nothing.
+  public func change(_ meal: Meal, today: LocalDay? = nil) async throws(StoreError) {
+    let changes = Self.closing(before: today, for: meal) + [.changeMeal(meal)]
+    try await commit(changes, done: .notFound)
+  }
+
+  /// Deleting what is already deleted is not a failure. `today` is as in `change`.
+  public func delete(_ meal: Meal, today: LocalDay? = nil) async throws(StoreError) {
+    let changes = Self.closing(before: today, for: meal) + [.deleteMeal(meal.id)]
+    try await commit(changes, done: .notFound)
+  }
+
+  private static func closing(before today: LocalDay?, for meal: Meal) -> [TrackerChange] {
+    guard let today, meal.day < today else { return [] }
+    return [.closeDays(before: today)]
   }
 
   /// `done` is the refusal that means there is nothing left to do.

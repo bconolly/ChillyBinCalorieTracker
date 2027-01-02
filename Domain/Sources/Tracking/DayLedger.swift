@@ -76,9 +76,16 @@ public struct DayLedger: Hashable, Sendable {
     var ledger = self
     var meals = held.meals
     var goal = held.goal
+    var closedBefore: LocalDay?
     for change in changes {
       switch change {
-      case .addMeal(let meal): meals.append(meal)
+      case .addMeal(let meal):
+        meals.append(meal)
+        // A meal added to a date that is over was missed. A date with no record is closed with
+        // it, or it could earn from the meal if the clock went back.
+        if let closedBefore, meal.day < closedBefore, ledger.days[meal.day] == nil {
+          ledger.days[meal.day] = .closed
+        }
       case .changeMeal(let meal): meals = meals.map { $0.id == meal.id ? meal : $0 }
       case .deleteMeal(let id): meals.removeAll { $0.id == id }
       case .saveGoal(let move): goal = .success(move.open)
@@ -101,6 +108,7 @@ public struct DayLedger: Hashable, Sendable {
         ledger.noteTarget(of: goal, on: date)
       case .noteTarget(let date): ledger.noteTarget(of: goal, on: date)
       case .closeDays(let today):
+        closedBefore = today
         for date in ledger.days.keys where date < today {
           let over = Day.Event.over(
             total: meals.total(on: date), isMissingMeals: held.isMissingMeals(on: date))

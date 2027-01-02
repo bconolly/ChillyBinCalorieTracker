@@ -9,7 +9,7 @@ private func meal(_ calories: Int, clock: some Clock) throws -> Meal {
     name: "Toast", energy: #require(Energy(calories: calories)), clock: clock, type: .snack)
 }
 
-private func plan(_ calories: Int) throws -> GoalPlan {
+func plan(_ calories: Int) throws -> GoalPlan {
   try GoalPlan(
     profile: #require(AboutYouTests.complete().profile),
     goal: #require(Weight(kilograms: 60)), target: #require(Energy(calories: calories)))

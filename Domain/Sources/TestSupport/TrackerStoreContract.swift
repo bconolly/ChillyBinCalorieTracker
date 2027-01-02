@@ -15,6 +15,7 @@ public func checkTrackerStoreContract(
   var random = SeededGenerator(seed: seed)
   try await checkRefusesAWeighInWithNoDetails(store, &random)
   try await checkKeepsFoodsAndType(store, &random)
+  try await checkAMissedMealEarnsNothing(store, &random)
   var saved: [Meal] = []
   var details: SavedProfile?
   var goal = Goal.notSet
@@ -107,6 +108,35 @@ private func checkRefusesAWeighInWithNoDetails(
   guard refusal == .notFound, held == TrackerData() else {
     throw ContractBroken(what: "a weigh-in with no details was not refused, or left something")
   }
+}
+
+/// A meal for a date that is over is saved once, and the date earns nothing by it or after it.
+/// `store` starts empty and is left so, but for its record of that date, which no generated date
+/// can be, as theirs stop at the 28th.
+private func checkAMissedMealEarnsNothing(
+  _ store: some TrackerStore, _ random: inout SeededGenerator
+) async throws {
+  let date = LocalDay(year: 2000, month: 6, day: 30)!
+  let later = LocalDay(year: 2000, month: 7, day: 1)!
+  let any = try randomMeal(&random)
+  let (missed, after) = (try any.moved(to: date), try randomMeal(&random).moved(to: date))
+  try await store.commit([.closeDays(before: later), .addMeal(missed)])
+  var refusal: StoreError?
+  do {
+    try await store.commit([.closeDays(before: later), .addMeal(missed)])
+  } catch { refusal = error }
+  let held = try await store.read()
+  guard refusal == .alreadySaved, held == TrackerData(meals: [missed]) else {
+    throw ContractBroken(what: "a missed meal was not kept once with nothing earned")
+  }
+  // With it gone the date holds nothing, and a meal logged on it still earns nothing.
+  try await store.commit([.deleteMeal(missed.id)])
+  try await store.commit([.logDay(date), .addMeal(after)])
+  try await store.commit([.closeDays(before: later)])
+  guard try await store.read() == TrackerData(meals: [after]) else {
+    throw ContractBroken(what: "the date of a missed meal earned something")
+  }
+  try await store.commit([.deleteMeal(after.id)])
 }
 
 /// The most and longest foods a meal can have, then other foods and another type in their place.
@@ -276,6 +306,12 @@ private func randomMeal(
   return try Meal(
     id: id ?? randomID(&random), type: type ?? chosen, foods: foods ?? own, day: day,
     loggedAt: loggedAt)
+}
+
+extension Meal {
+  fileprivate func moved(to day: LocalDay) throws -> Meal {
+    try Meal(id: id, type: type, foods: foods, day: day, loggedAt: loggedAt)
+  }
 }
 
 private func randomID(_ random: inout SeededGenerator) -> UUID {

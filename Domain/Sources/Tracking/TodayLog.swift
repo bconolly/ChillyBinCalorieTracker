@@ -80,14 +80,19 @@ extension TrackerData {
     try await opened().save(meal)
   }
 
+  /// A meal of an earlier day, which earns nothing. See `TrackerStore.save(missed:today:)`.
+  public func saveMissed(_ meal: Meal) async throws(StoreError) {
+    try await opened().save(missed: meal, today: clock.today)
+  }
+
   /// A meal left as it was is not written.
   public func change(_ meal: Meal, to new: Meal) async throws(StoreError) {
     guard new != meal else { return }
-    try await opened().change(new)
+    try await opened().change(new, today: clock.today)
   }
 
   public func delete(_ meal: Meal) async throws(StoreError) {
-    try await opened().delete(meal)
+    try await opened().delete(meal, today: clock.today)
   }
 
   /// Nil until "About you" has been saved.
