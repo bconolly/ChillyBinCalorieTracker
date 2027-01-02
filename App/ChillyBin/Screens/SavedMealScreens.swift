@@ -172,11 +172,11 @@ struct SavedMealRow: View {
         .accessibilityHint("Rename or remove")
         .accessibilityIdentifier("saved-meal")
     } else {
-      // The button says the name and the energy.
+      // The button says the name and the energy. The words are never hidden, as the button's
+      // accessibility frame would then grow to the whole row.
       shown
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(saved.foodsNote ?? "")
-        .accessibilityHidden(saved.foodsNote == nil)
+        .accessibilityLabel(saved.foodsNote ?? saved.name)
     }
   }
 }

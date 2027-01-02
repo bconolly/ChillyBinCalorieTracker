@@ -101,6 +101,8 @@ final class SavedMealTests: XCTestCase {
     XCTAssertTrue(add.waitForExistence(timeout: 10), said)
     assertTouchSize(add.frame.height)
     assertTouchSize(add.frame.width)
+    // The button's own frame, not the row's, whose centre a tap would miss the button by.
+    XCTAssertLessThan(add.frame.width, app.frame.width / 2, said)
   }
 
   /// From the panel to the list of all four and back to a sheet that shows it.
