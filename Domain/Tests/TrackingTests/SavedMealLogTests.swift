@@ -103,6 +103,28 @@ extension NoonLog {
     #expect(try await tracked.points() == 2)
   }
 
+  @Test func oneJustKeptOrUsedIsFirstWithTheClockSetBack() async throws {
+    let tracked = try await NoonLog()
+    let toast = try await tracked.kept("Toast")
+    _ = try await tracked.kept("Porridge")
+    tracked.clock.now -= 3600
+    let logged = try await tracked.log.add(toast)
+    #expect(logged.loggedAt == tracked.clock.now)
+    #expect(try await tracked.names() == ["Toast", "Porridge"])
+    tracked.clock.now -= 3600
+    _ = try await tracked.kept("Eggs")
+    #expect(try await tracked.names() == ["Eggs", "Toast", "Porridge"])
+  }
+
+  @Test func anIdKeepsOnlyTheFoodsItWasFirstKeptWith() async throws {
+    let tracked = try await NoonLog()
+    let id = UUID()
+    let first = try await tracked.log.keep(tracked.meal([food()]), as: "One", id: id).saved
+    let again = try await tracked.log.keep(tracked.meal([food("Banana")]), as: "Two", id: id)
+    #expect(again == .alreadyKept(first))
+    #expect(try await tracked.log.savedMeals().all == [first])
+  }
+
   @Test func theSameTapTwiceAddsOneMeal() async throws {
     let tracked = try await NoonLog()
     let toast = try await tracked.kept("Toast")

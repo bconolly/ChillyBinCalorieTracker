@@ -38,7 +38,7 @@ public struct SavedMeal: Identifiable, Hashable, Sendable {
     } catch {
       throw .foods(error)
     }
-    guard lastUsed.timeIntervalSince1970.isFinite else { throw .foods(.noTime) }
+    guard Meal.isATime(lastUsed) else { throw .foods(.noTime) }
     self.init(unchecked: id, name: try Self.checked(name), foods: foods, lastUsed: lastUsed)
   }
 
@@ -54,10 +54,7 @@ public struct SavedMeal: Identifiable, Hashable, Sendable {
   public static func saved(id: UUID, name: String, foods: [MealFood], lastUsed: Date)
     -> SavedMeal?
   {
-    guard !Meal.isBlank(name), name.unicodeScalars.count <= Meal.mostSavedNameScalars,
-      !foods.isEmpty, foods.count <= Meal.mostSavedFoods,
-      foods.energy.kilojoules <= Meal.mostSavedKilojoules, lastUsed.timeIntervalSince1970.isFinite
-    else { return nil }
+    guard Meal.isSoundName(name), Meal.isSound(foods, at: lastUsed) else { return nil }
     return SavedMeal(unchecked: id, name: name, foods: foods, lastUsed: lastUsed)
   }
 
@@ -140,8 +137,7 @@ public struct SavedMealList: Hashable, Sendable {
   /// What could not be read, to be said on the screen.
   public var note: String? {
     guard unreadable > 0 else { return nil }
-    let meals = unreadable == 1 ? "meal" : "meals"
-    return "\(unreadable) saved \(meals) can't be read. Nothing has been deleted."
+    return TrackerData.unreadableNote("\(unreadable) of my meals")
   }
 
   /// The one that keeps these foods, in this order and with these amounts and energies.

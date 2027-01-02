@@ -137,9 +137,9 @@ struct KeptMealTests {
     let toast = try saved()
     let list = TrackerData(savedMeals: [toast], unreadableSavedMeals: 2).savedMealList
     #expect(list.unreadable == 2)
-    #expect(list.note == "2 saved meals can't be read. Nothing has been deleted.")
+    #expect(list.note == "2 of my meals can't be read. Nothing has been deleted.")
     #expect(
-      TrackerData(unreadableSavedMeals: 1).savedMealList.note?.hasPrefix("1 saved meal ") == true)
+      TrackerData(unreadableSavedMeals: 1).savedMealList.note?.hasPrefix("1 of my meals ") == true)
     #expect(TrackerData().savedMealList.note == nil)
     #expect(list.keeping(toast.foods) == toast)
     #expect(try list.keeping([food(amount: "1 slice")]) == nil)

@@ -105,9 +105,8 @@ public struct Meal: Identifiable, Hashable, Sendable {
   public static func saved(
     id: UUID, type: MealType, foods: [MealFood], day: LocalDay, loggedAt: Date
   ) -> Meal? {
-    guard !foods.isEmpty, foods.count <= mostSavedFoods, isATime(loggedAt) else { return nil }
-    let meal = Meal(unchecked: id, type: type, foods: foods, day: day, loggedAt: loggedAt)
-    return meal.energy.kilojoules <= mostSavedKilojoules ? meal : nil
+    guard isSound(foods, at: loggedAt) else { return nil }
+    return Meal(unchecked: id, type: type, foods: foods, day: day, loggedAt: loggedAt)
   }
 
   private init(
@@ -121,8 +120,19 @@ public struct Meal: Identifiable, Hashable, Sendable {
   }
 
   /// A store keeps a time that is not a number as no value at all.
-  private static func isATime(_ instant: Date) -> Bool {
+  static func isATime(_ instant: Date) -> Bool {
     instant.timeIntervalSince1970.isFinite
+  }
+
+  /// Whether foods and their time, read back from a store, are within the outer limits.
+  static func isSound(_ foods: [MealFood], at instant: Date) -> Bool {
+    !foods.isEmpty && foods.count <= mostSavedFoods
+      && foods.energy.kilojoules <= mostSavedKilojoules && isATime(instant)
+  }
+
+  /// A name read back from a store, within the outer limits.
+  static func isSoundName(_ name: String) -> Bool {
+    !isBlank(name) && name.unicodeScalars.count <= mostSavedNameScalars
   }
 
   /// Nothing but space, or nothing at all.

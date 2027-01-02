@@ -29,8 +29,7 @@ public struct MealFood: Hashable, Sendable {
   /// For a food read back from a store, held to outer limits only, like `Meal.saved`. Nil for
   /// one that is damaged.
   public static func saved(name: String, amount: String, energy: Energy) -> MealFood? {
-    guard !Meal.isBlank(name),
-      name.unicodeScalars.count <= Meal.mostSavedNameScalars,
+    guard Meal.isSoundName(name),
       amount.unicodeScalars.count <= Meal.mostSavedNameScalars,
       energy.kilojoules <= Meal.mostSavedKilojoules
     else { return nil }

@@ -27,6 +27,13 @@ extension TrackerData {
     savedMeals.first { $0.id == id } ?? savedMealList.keeping(foods)
   }
 
+  /// When a saved meal used at `now` is held to have been used: after every other, so that it is
+  /// first even with the clock set back.
+  fileprivate func lastUsed(at now: Date, of id: UUID) -> Date {
+    guard let newest = savedMeals.first(where: { $0.id != id }) else { return now }
+    return max(now, newest.lastUsed + 1)
+  }
+
   /// A saved meal as it is kept now.
   fileprivate func held(_ saved: SavedMeal) throws(StoreError) -> SavedMeal {
     guard let held = savedMeals.first(where: { $0.id == saved.id }) else { throw .notFound }
@@ -85,8 +92,10 @@ extension TrackerData {
   /// Keeps the foods of `meal` under a name, and logs nothing. Foods that are kept already are
   /// not kept again. Throws a `SavedMeal.Refusal` or a `StoreError`.
   public func keep(_ meal: Meal, as name: String, id: UUID = UUID()) async throws -> KeptMeal {
-    if let old = try await read().kept(id, or: meal.foods) { return .alreadyKept(old) }
-    let new = try SavedMeal(id: id, name: name, foods: meal.foods, lastUsed: clock.now)
+    let data = try await read()
+    if let old = data.kept(id, or: meal.foods) { return .alreadyKept(old) }
+    let new = try SavedMeal(
+      id: id, name: name, foods: meal.foods, lastUsed: data.lastUsed(at: clock.now, of: id))
     do {
       try await opened().commit([.keepSavedMeal(new)])
     } catch .tooManySavedMeals {
@@ -122,8 +131,8 @@ extension TrackerData {
     if let done = data.meals.first(where: { $0.id == id }) { return done }
     let held = try data.held(saved)
     let now = clock.now
-    return try await log(
-      held.foods, as: id, on: day, at: now, over: data, also: [.useSavedMeal(held.id, at: now)])
+    let use = TrackerChange.useSavedMeal(held.id, at: data.lastUsed(at: now, of: held.id))
+    return try await log(held.foods, as: id, on: day, at: now, over: data, also: [use])
   }
 
   /// `now` is read once, so that the type, the time and the day agree.

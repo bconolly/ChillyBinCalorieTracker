@@ -114,7 +114,7 @@ public struct DaySummary: Hashable, Sendable {
     var notes: [String] = []
     if unreadableMeals > 0 {
       let meals = unreadableMeals == 1 ? "meal" : "meals"
-      notes.append("\(unreadableMeals) saved \(meals) can't be read. Nothing has been deleted.")
+      notes.append(TrackerData.unreadableNote("\(unreadableMeals) saved \(meals)"))
     }
     if case .failure = growth {
       notes.append("Sprig isn't growing for now. Nothing has been deleted.")
@@ -140,6 +140,11 @@ public struct DaySummary: Hashable, Sendable {
 }
 
 extension TrackerData {
+  /// What is said of things that cannot be read, given how many of what.
+  static func unreadableNote(_ counted: String) -> String {
+    "\(counted) can't be read. Nothing has been deleted."
+  }
+
   public var savedMealList: SavedMealList {
     SavedMealList(all: savedMeals, unreadable: unreadableSavedMeals)
   }

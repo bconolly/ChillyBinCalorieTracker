@@ -70,14 +70,14 @@ public func checkTrackerStoreContract(
       locks = Bool.random(using: &random)
       changes.append(.saveRequiresUnlock(locks))
     }
-    var stillKept = try addSavedMealChanges(&random, to: &changes, on: kept, any: index > 0)
+    let stillKept = try addSavedMealChanges(&random, to: &changes, on: kept, any: index > 0)
     addDayChanges(&random, to: &changes, any: index > 0)
     // Some sets have one change that the store must refuse, somewhere among the others.
     var expected: StoreError?
     if Int.random(in: 0..<4, using: &random) == 0 {
       expected = try addBadChange(&random, to: &changes, on: saved)
     } else if index > 0, Int.random(in: 0..<6, using: &random) == 0 {
-      expected = try addBadSavedMealChange(&random, to: &changes, on: &stillKept)
+      expected = try addBadSavedMealChange(&random, to: &changes, on: stillKept)
     }
     var refusal: StoreError?
     do { try await store.commit(changes) } catch { refusal = error }
@@ -195,7 +195,7 @@ private func addSavedMealChanges(
 /// Puts at the end one change of a saved meal that cannot be made: the same foods or id kept
 /// twice, or a change of one that is not kept.
 private func addBadSavedMealChange(
-  _ random: inout SeededGenerator, to changes: inout [TrackerChange], on kept: inout [SavedMeal]
+  _ random: inout SeededGenerator, to changes: inout [TrackerChange], on kept: [SavedMeal]
 ) throws -> StoreError {
   let missing = try randomSavedMeal(&random)
   if let held = kept.randomElement(using: &random), Bool.random(using: &random) {
