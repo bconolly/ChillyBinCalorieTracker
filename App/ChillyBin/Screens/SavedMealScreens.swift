@@ -132,6 +132,9 @@ struct SavedMealRow: View {
   var open: (@MainActor () -> Void)?
   let add: @MainActor () -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
+  /// More than the 44 a finger needs, as a sheet floating at part of the screen's height, which
+  /// the panel is, is drawn at about 0.96 of its size.
+  private let plusSide: CGFloat = 46
 
   var body: some View {
     HStack(spacing: 8) {
@@ -140,7 +143,7 @@ struct SavedMealRow: View {
         Image(systemName: "plus")
           .font(.headline)
           .foregroundStyle(Theme.Pair.tinted.text.color)
-          .frame(minWidth: 44, minHeight: 44)
+          .frame(minWidth: plusSide, minHeight: plusSide)
           .background(Theme.Pair.tinted.background.color, in: .circle)
           .contentShape(.rect)
       }
