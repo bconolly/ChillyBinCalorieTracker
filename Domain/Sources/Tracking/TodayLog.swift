@@ -1,3 +1,5 @@
+import Foundation
+
 /// What the Goal tab shows once details are saved.
 public struct GoalDetails: Hashable, Sendable {
   public let saved: SavedProfile
@@ -42,6 +44,31 @@ extension TrackerData {
     try? await store.commit([.closeDays(before: clock.today)])
     let data = try await store.read()
     return data.summary(on: clock.today)
+  }
+
+  /// A day as it is shown, which is against the target now in force.
+  public func summary(on day: LocalDay) async throws(StoreError) -> DaySummary {
+    try await read().summary(on: day)
+  }
+
+  /// See `TrackerData.history`.
+  public func history() async throws(StoreError) -> History {
+    try await read().history(on: clock.today)
+  }
+
+  /// Saves the foods of `meal` as a new meal of today, with its type filled in as any new meal's
+  /// is. Given the same `id` again, as for a repeated tap, it adds nothing more. Throws a
+  /// `Meal.FoodsRefusal` for foods that could not be entered now, or a `StoreError`.
+  @discardableResult
+  public func logAgain(_ meal: Meal, as id: UUID = UUID()) async throws -> Meal {
+    let logged = try await read().summary(on: clock.today).loggedTypes
+    // Read once, so that the type, the time and the day agree.
+    let now = clock.now
+    let type = MealType.usual(at: now, in: clock.timeZone, logged: logged)
+    let new = try Meal(
+      id: id, type: type, foods: meal.foods, day: LocalDay(now, in: clock.timeZone), loggedAt: now)
+    try await save(new)
+    return new
   }
 
   /// See `TrackerData.recentMeals`.

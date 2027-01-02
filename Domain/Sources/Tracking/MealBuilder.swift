@@ -5,7 +5,8 @@ import Foundation
 ///
 /// The type of a new meal is filled in when it is started and then only the person changes it,
 /// even if the hour or the day has moved on by the time it is saved, so that what is on screen
-/// never changes on its own. Its day and time are those of saving.
+/// never changes on its own. Its time is that of saving, and so is its day, unless it is a meal
+/// missed on an earlier day, which keeps the day it was started for.
 public struct MealBuilder: Sendable {
   /// A food in the list, with an id of its own so that two alike stay apart.
   public struct Item: Identifiable, Hashable, Sendable {
@@ -20,6 +21,8 @@ public struct MealBuilder: Sendable {
   public private(set) var items: [Item]
   /// The saved meal being changed. Nil for a new one.
   private let original: Meal?
+  /// The day of a meal added to an earlier day. Nil for one eaten now, and for a saved one.
+  public let missedOn: LocalDay?
 
   /// A new meal. `logged` is the types already logged today.
   public init(clock: some Clock, logged: Set<MealType>) {
@@ -27,6 +30,16 @@ public struct MealBuilder: Sendable {
     type = .usual(on: clock, logged: logged)
     items = []
     original = nil
+    missedOn = nil
+  }
+
+  /// A meal missed on an earlier day. `logged` is the types already logged on that day.
+  public init(missedOn day: LocalDay, logged: Set<MealType>) {
+    id = UUID()
+    type = .missed(logged: logged)
+    items = []
+    original = nil
+    missedOn = day
   }
 
   /// A saved meal, to change. It keeps its id, day and time logged.
@@ -35,6 +48,7 @@ public struct MealBuilder: Sendable {
     type = meal.type
     items = meal.foods.map { Item(food: $0) }
     original = meal
+    missedOn = nil
   }
 
   public var foods: [MealFood] { items.map(\.food) }
@@ -76,7 +90,10 @@ public struct MealBuilder: Sendable {
   /// The meal to save. A saved one left as it was is given back as it is, even where it could no
   /// longer be entered.
   public func meal(clock: some Clock) throws(Meal.FoodsRefusal) -> Meal {
-    guard let original else { return try Meal(id: id, type: type, foods: foods, clock: clock) }
+    guard let original else {
+      guard let missedOn else { return try Meal(id: id, type: type, foods: foods, clock: clock) }
+      return try Meal(id: id, type: type, foods: foods, day: missedOn, loggedAt: clock.now)
+    }
     guard losesOnCancel else { return original }
     return try Meal(
       id: id, type: type, foods: foods, day: original.day, loggedAt: original.loggedAt)
