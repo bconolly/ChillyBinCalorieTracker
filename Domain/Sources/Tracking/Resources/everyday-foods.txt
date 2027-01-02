@@ -219,7 +219,6 @@ chicken wing | F002850 | Chicken, wing, lean, skin & fat, baked, roasted, fried,
 fried chicken | F002800 | Chicken, thigh, lean, coated, cooked | 1 thigh | one
 chicken schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
 schnitzel | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
-chicken cutlet | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
 fried chicken cutlet | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
 crumbed chicken cutlet | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many
 crumbed chicken | F009790 | Chicken, schnitzel, breadcrumb coating, cooked | = 150 g | many

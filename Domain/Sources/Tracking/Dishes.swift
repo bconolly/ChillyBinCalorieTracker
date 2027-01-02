@@ -39,7 +39,7 @@ enum Dishes {
 
   private static let sumMark = "sum of "
   /// What may follow the name of a piece's filling or topping, as in "eel sushi".
-  private static let pieceForms = ["nigiri", "sushi", "sashimi", "roll"]
+  private static let pieceForms = ["nigiri", "sushi", "sashimi"]
     .flatMap { FoodSearch.words($0) }
 
   /// A food that a model may name together with its chips, and what is left without them.
@@ -61,12 +61,13 @@ enum Dishes {
   }
 
   private static func listedId(_ name: String) -> String? {
-    EverydayFoods.named(FoodMatcher.essentials(of: name).plain)?.id
+    keptName(name).flatMap { EverydayFoods.named(FoodMatcher.essentials(of: $0).plain)?.id }
   }
 
   /// The foods with the parts of the dish the menu names listed once, by its name. The list is
   /// as it was where that name is no dish, or none of the foods is a part of it. No food that is
-  /// not a part is dropped.
+  /// not a part is dropped. A kind also leaves the list as it was where a food already says which
+  /// of the kind it is, and carries the list as it was, for where it is given no such food.
   static func whole(_ foods: [SeenFood], menuName: String) -> [SeenFood] {
     guard let said = words(of: menuName),
       let dish = bundled.first(where: { isOne(said, of: $0.names) })
@@ -74,21 +75,42 @@ enum Dishes {
     let looked = foods.prefix(Rules.mostAnswerEntries)
     let parts = looked.indices.filter { isPart(looked[$0].name, of: dish) }
     guard let first = parts.first else { return foods }
-    var whole = foods
     let kind = dish.kind
-    let isListed = looked.contains { food in
-      isOne(food.name, of: dish.names)
-        || kind.map { !isPart(food.name, of: dish) && isOne(food.name, ofKind: $0) } ?? false
+    if let kind {
+      let isNamed = looked.contains { food in
+        !isPart(food.name, of: dish)
+          && (isOne(food.name, of: dish.names) || isOne(food.name, ofKind: kind))
+      }
+      if isNamed || isToastWithATopping(parts.map { looked[$0].name }, in: dish) { return foods }
+    }
+    var whole = foods
+    let listed = looked.indices.first { isOne(looked[$0].name, of: dish.names) }
+    // The pieces may be the ones already counted by the name, so they are not added to it.
+    if dish.isSummed, let listed {
+      let pieces = count(of: dish, from: parts.map { foods[$0] })
+      whole[listed] = SeenFood(
+        name: foods[listed].name, count: max(Rules.seenCounts.holding(foods[listed].count), pieces))
     }
     // From the last, so that the places before stay as they are.
     for place in parts.reversed() {
       whole.remove(at: place)
     }
-    if !isListed {
-      whole.insert(
-        SeenFood(name: dish.name, count: count(of: dish, from: parts.map { foods[$0] })), at: first)
+    if listed == nil {
+      var gathered = SeenFood(
+        name: dish.name, count: count(of: dish, from: parts.map { foods[$0] }))
+      if kind != nil { gathered.ungathered = foods }
+      whole.insert(gathered, at: first)
     }
     return whole
+  }
+
+  /// Toast with one thing on it is two foods that are right as they are.
+  private static func isToastWithATopping(_ parts: [String], in dish: Dish) -> Bool {
+    let toast = FoodSearch.words("toast")
+    let isToast = parts.map { name in
+      keptName(name).map { FoodMatcher.wholeWords(of: $0).suffix(1) == toast[...] } ?? false
+    }
+    return dish.name == "sandwich" && parts.count == 2 && isToast.filter(\.self).count == 1
   }
 
   private static func count(of dish: Dish, from foods: [SeenFood]) -> Int {
@@ -107,9 +129,8 @@ enum Dishes {
 
   private static func isCounted(_ name: String, of dish: Dish) -> Bool {
     if isOne(name, of: dish.counted) { return true }
-    let words = FoodMatcher.wholeWords(of: name)
-    guard dish.isSummed, words.count > 1, let last = words.last,
-      FoodMatcher.isOne(last, of: pieceForms)
+    guard dish.isSummed, let words = keptName(name).map({ FoodMatcher.wholeWords(of: $0) }),
+      words.count > 1, let last = words.last, FoodMatcher.isOne(last, of: pieceForms)
     else { return false }
     let before = words.dropLast().map(FoodSearch.Wanted.whole)
     return isOne(before, of: dish.counted)
@@ -117,11 +138,9 @@ enum Dishes {
 
   /// Whether the food already says which of the kind it is, or ends in the kind's word.
   private static func isOne(_ name: String, ofKind kind: FoodKinds.Kind) -> Bool {
-    let isChoice = isOne(name, of: kind.choices.map { FoodSearch.words($0) })
-    return isChoice
-      || words(of: name) != nil
-        && FoodMatcher.wholeWords(of: name).last.map { FoodMatcher.isOne($0, of: kind.words) }
-          ?? false
+    if isOne(name, of: kind.choices.map { FoodSearch.words($0) }) { return true }
+    let last = keptName(name).flatMap { FoodMatcher.wholeWords(of: $0).last }
+    return last.map { FoodMatcher.isOne($0, of: kind.words) } ?? false
   }
 
   private static func isOne(_ name: String, of names: [[FoodSearch.Word]]) -> Bool {
@@ -134,8 +153,12 @@ enum Dishes {
 
   /// The words a name is compared by. Nil for a name cut short, which may have been any food.
   private static func words(of name: String) -> [FoodSearch.Wanted]? {
+    keptName(name).map { FoodMatcher.wholeWords(of: $0).map(FoodSearch.Wanted.whole) }
+  }
+
+  /// The name cut to the longest that is read. Nil where that loses words, or there are none.
+  private static func keptName(_ name: String) -> String? {
     let (kept, isLost) = SeenFoods.bounded(name)
-    return isLost || kept.isEmpty
-      ? nil : FoodMatcher.wholeWords(of: kept).map(FoodSearch.Wanted.whole)
+    return isLost || kept.isEmpty ? nil : kept
   }
 }

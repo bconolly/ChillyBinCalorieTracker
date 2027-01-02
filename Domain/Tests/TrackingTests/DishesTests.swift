@@ -216,10 +216,17 @@ struct DishesPropertyTests {
           let words = FoodMatcher.wholeWords(of: food.name).map(FoodSearch.Wanted.whole)
           return !(dish?.parts.contains { FoodSearch.isSame(words, $0) } ?? false)
         }
-        // In their order, among what is left.
+        // In their order, among what is left. A dish eaten by the piece that was listed by its
+        // name may have the pieces' larger count.
         var left = result[...]
         let isKept = others.allSatisfy { food in
-          guard let place = left.firstIndex(of: food) else { return false }
+          let isTheDish = dish?.isSummed == true && food.name == menuName
+          let isSame = { (kept: SeenFood) in
+            kept == food
+              || isTheDish && kept.name == food.name
+                && kept.count >= Rules.seenCounts.holding(food.count)
+          }
+          guard let place = left.firstIndex(where: isSame) else { return false }
           left = left[(place + 1)...]
           return true
         }

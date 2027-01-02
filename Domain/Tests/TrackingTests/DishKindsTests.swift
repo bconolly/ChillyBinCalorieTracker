@@ -6,6 +6,11 @@ import Testing
 private let table = try! FoodTable.bundled().foods
 private let matcher = FoodMatcher(search: FoodSearch(foods: table))
 
+private func listed(_ names: [String], _ menuName: String) -> [String] {
+  let foods = names.map { SeenFood(name: $0, count: 1) }
+  return SeenFood.listed(foods, showsFoodOrDrink: true, menuName: menuName).map(\.name)
+}
+
 /// What a photo shows after an answer: each food's name with its count, and "?" after one the
 /// chooser is asked about.
 private func shown(_ menuName: String, _ said: [(String, Int)]) -> [String] {
@@ -48,7 +53,7 @@ struct DishKindsTests {
       ),
       ("Roasted chicken", [("chicken", 2)], ["roast chicken 1"]),
       (
-        "Sushi", [("salmon nigiri", 2), ("eel sushi", 1), ("tuna sashimi", 1), ("prawn roll", 3)],
+        "Sushi", [("salmon nigiri", 2), ("eel sushi", 1), ("tuna sashimi", 1), ("prawn sushi", 3)],
         ["sushi 7"]
       ),
       ("salad", [("chicken", 1), ("carrot", 2)], ["chicken 1?", "carrot 2"]),
@@ -59,19 +64,73 @@ struct DishKindsTests {
     #expect(shown(menuName, said) == expected)
   }
 
-  /// A food that already says which of the kind it is would be counted twice.
+  /// A food that already says which of the kind it is would be counted twice, and what is beside
+  /// it may be no part of it.
   @Test(
     arguments: [
-      ("sandwich", [("ham sandwich", 1), ("butter", 1)], ["ham sandwich 1"]),
-      ("sandwich", [("cheese toastie", 1), ("cheese", 1)], ["cheese toastie 1"]),
-      ("curry", [("butter chicken", 1), ("chicken", 1)], ["butter chicken 1"]),
-      ("wrap", [("kebabs", 2), ("lettuce", 1)], ["kebabs 2"]),
-      ("pasta", [("lasagne", 1), ("mince", 1)], ["lasagne 1"]),
-    ] as [(String, [(String, Int)], [String])])
-  func aFoodOfTheKindAlreadyListedTakesInTheParts(
-    menuName: String, said: [(String, Int)], expected: [String]
-  ) {
-    #expect(shown(menuName, said) == expected)
+      ("sandwich", ["ham sandwich", "butter"]), ("sandwich", ["cheese toastie", "cheese"]),
+      ("curry", ["butter chicken", "lamb"]), ("curry", ["dhal", "chicken"]),
+      ("wrap", ["kebabs", "lettuce"]), ("pasta", ["lasagne", "mince"]),
+      ("pasta", ["pasta", "tomato sauce"]),
+    ] as [(String, [String])])
+  func aFoodOfTheKindAlreadyListedLeavesTheListAlone(menuName: String, said: [String]) {
+    #expect(listed(said, menuName) == said)
+  }
+
+  /// Toast with a thing on it is two foods that are right as they are.
+  @Test func toastWithOneToppingIsNoSandwich() {
+    for said in [
+      ["toast", "avocado"], ["jam", "sourdough toast"], ["toast", "cheese", "coffee"],
+    ] {
+      #expect(listed(said, "sandwich") == said)
+    }
+    #expect(listed(["toast", "ham", "cheese"], "sandwich") == ["sandwich"])
+    #expect(listed(["bread", "avocado"], "sandwich") == ["sandwich"])
+  }
+
+  @Test(arguments: [
+    "toast", "white toast", "wholemeal toast", "multigrain toast", "sourdough toast",
+  ])
+  func toastIsAPartOfASandwich(toast: String) {
+    #expect(listed([toast, "ham", "tomato"], "sandwich") == ["sandwich"])
+  }
+
+  @Test(arguments: [
+    "macaroni", "ravioli", "linguine", "tagliatelle", "fusilli", "rigatoni", "tortellini",
+  ])
+  func eachShapeIsAPartOfPasta(shape: String) {
+    #expect(listed([shape, "tomato sauce"], "pasta") == ["pasta"])
+  }
+
+  /// The pieces may be the ones already counted by name, so they are not added.
+  @Test(arguments: [(2, [3, 4], 7), (9, [3, 4], 9), (3, [1, 1], 3), (.max, [1, 1], 20)])
+  func sushiListedWithItsPiecesTakesTheLargerCount(named: Int, pieces: [Int], expected: Int) {
+    let said = [
+      SeenFood(name: "salmon nigiri", count: pieces[0]), SeenFood(name: "sushi", count: named),
+      SeenFood(name: "eel sushi", count: pieces[1]), SeenFood(name: "edamame", count: 1),
+    ]
+    let result = SeenFood.listed(said, showsFoodOrDrink: true, menuName: "sushi")
+    #expect(result == [SeenFood(name: "sushi", count: expected), said[3]])
+  }
+
+  /// A roll of a fish is more often a whole hand roll than one piece.
+  @Test func aRollIsNoPieceOfSushi() {
+    #expect(listed(["salmon roll", "tuna roll"], "sushi") == ["salmon roll", "tuna roll"])
+  }
+
+  /// As often as not it is a thigh on the bone, with no crumbs.
+  @Test(arguments: ["chicken cutlet", "grilled chicken cutlet"])
+  func aCutletNotSaidToBeCrumbedIsNoSchnitzel(name: String) {
+    #expect(matcher.match(name)?.id != "F009790")
+  }
+
+  private static let endless = String(repeating: " ", count: 100_000)
+
+  @Test func aLongNameIsNeitherAPieceNorChips() {
+    let piece = ["salmon" + Self.endless + "nigiri"]
+    #expect(listed(piece, "sushi") == piece)
+    let chips = ["fish and chips", "fries" + Self.endless + "a"]
+    #expect(listed(chips, "fish and chips") == chips)
   }
 
   /// With no chips listed the fish alone would leave them uncounted, so it is left to the person.
@@ -85,7 +144,7 @@ struct DishKindsTests {
 
   @Test(arguments: [
     ("fried fish", "F003951"), ("deep fried fish", "F003951"), ("beer battered fish", "F003951"),
-    ("fried chips", "F007238"), ("deep fried chips", "F007238"), ("chicken cutlet", "F009790"),
+    ("fried chips", "F007238"), ("deep fried chips", "F007238"),
     ("fried chicken cutlet", "F009790"), ("crumbed chicken cutlet", "F009790"),
     ("crumbed chicken", "F009790"), ("crumbed chicken breast", "F009790"),
     ("fried chicken schnitzel", "F009790"), ("chicken katsu", "F009790"),

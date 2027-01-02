@@ -5,6 +5,9 @@ public struct SeenFood: Hashable, Sendable {
   public let name: String
   /// How many pieces or ordinary serves of it there are.
   public let count: Int
+  /// For a kind of dish gathered from its parts, the whole list as it was before. Empty for any
+  /// other food.
+  var ungathered: [SeenFood] = []
 
   public init(name: String, count: Int) {
     self.name = name
@@ -46,6 +49,8 @@ public struct SeenFoods: Equatable, Sendable {
     /// what the food is.
     public let isCut: Bool
     public fileprivate(set) var count: Int
+    /// As `SeenFood.ungathered`.
+    var ungathered: [SeenFood] = []
   }
 
   public let foods: [Food]
@@ -67,7 +72,7 @@ public struct SeenFoods: Equatable, Sendable {
         foods[place].count = max(foods[place].count, count)
       } else if foods.count < Rules.mostFoodsSeen {
         if let key { places[key] = foods.count }
-        foods.append(Food(name: name, isCut: isLost, count: count))
+        foods.append(Food(name: name, isCut: isLost, count: count, ungathered: seen.ungathered))
       }
     }
     self.foods = foods
